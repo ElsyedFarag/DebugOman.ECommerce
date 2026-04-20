@@ -1,0 +1,155 @@
+﻿@model DebugOman.Domain.Entities.Brand
+@{
+    ViewData["Title"] = "Create Brand";
+}
+
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Create Brand</h1>
+        <p class="page-description">Add a new product brand</p>
+    </div>
+    <a asp-action="Index" class="btn btn-outline">
+        <i class="bi bi-arrow-left"></i> Back to List
+    </a>
+</div>
+
+<div class="card">
+    <div class="card-header">
+        <span>Brand Information</span>
+    </div>
+    <div class="card-body">
+        <form asp-action="Create" method="post" enctype="multipart/form-data">
+            <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+
+            <div class="row">
+                <div class="col-md-8">
+                    <div class="form-group">
+                        <label asp-for="Name" class="form-label">Brand Name *</label>
+                        <input asp-for="Name" class="form-control" placeholder="Enter brand name" />
+                        <span asp-validation-for="Name" class="text-danger"></span>
+                        <small class="form-text text-muted">Example: Nike, Samsung, Apple</small>
+                    </div>
+
+                    <div class="form-group">
+                        <label asp-for="Slug" class="form-label">Slug *</label>
+                        <input asp-for="Slug" class="form-control" placeholder="brand-url-slug" />
+                        <span asp-validation-for="Slug" class="text-danger"></span>
+                        <small class="form-text text-muted">URL-friendly version (e.g., nike, samsung)</small>
+                    </div>
+
+                    <div class="form-group">
+                        <label asp-for="Description" class="form-label">Description</label>
+                        <textarea asp-for="Description" class="form-control" rows="4" placeholder="Enter brand description..."></textarea>
+                        <span asp-validation-for="Description" class="text-danger"></span>
+                        <small class="form-text text-muted">Optional description about the brand</small>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label">Status</label>
+                        <div class="checkbox-group">
+                            <input type="checkbox" asp-for="IsActive" class="form-check-input" />
+                            <label asp-for="IsActive" class="form-check-label">Active</label>
+                        </div>
+                        <small class="form-text text-muted">Inactive brands won't be displayed in the store</small>
+                    </div>
+                </div>
+
+                <div class="col-md-4">
+                    <div class="form-group">
+                        <label class="form-label">Brand Logo</label>
+                        <div class="image-upload-container">
+                            <div class="image-preview" id="imagePreview">
+                                <i class="bi bi-image"></i>
+                                <span>No image selected</span>
+                            </div>
+                            <div class="image-upload-btn">
+                                <label for="logoFile" class="btn btn-outline btn-block">
+                                    <i class="bi bi-upload"></i> Choose Image
+                                </label>
+                                <input type="file" id="logoFile" name="logoFile" accept="image/*" style="display:none" />
+                                <button type="button" class="btn btn-outline-danger" id="removeImage" style="display:none">
+                                    <i class="bi bi-trash"></i> Remove
+                                </button>
+                            </div>
+                            <input type="hidden" asp-for="Logo" id="LogoUrl" />
+                            <small class="form-text text-muted">Supported formats: JPG, PNG, GIF (Max 2MB)</small>
+                        </div>
+                        <span asp-validation-for="Logo" class="text-danger"></span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="form-actions">
+                <button type="submit" class="btn btn-primary">
+                    <i class="bi bi-check-lg"></i> Create Brand
+                </button>
+                <a asp-action="Index" class="btn btn-outline">Cancel</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    @{
+        await Html.RenderPartialAsync("_ValidationScriptsPartial");
+    }
+    <script>
+        // Auto-generate slug from name
+        $('#Name').on('keyup', function() {
+            if (!$('#Slug').val()) {
+                var slug = $(this).val()
+                    .toLowerCase()
+                    .replace(/[^a-z0-9]+/g, '-')
+                    .replace(/^-+|-+$/g, '');
+                $('#Slug').val(slug);
+            }
+        });
+
+        // Image upload preview
+        $('#logoFile').on('change', function(e) {
+            const file = e.target.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    $('#imagePreview').html('<img src="' + e.target.result + '" alt="Preview">');
+                    $('#removeImage').show();
+
+                    // Upload image to server
+                    uploadImage(file);
+                }
+                reader.readAsDataURL(file);
+            }
+        });
+
+        function uploadImage(file) {
+            const formData = new FormData();
+            formData.append('file', file);
+
+            $.ajax({
+                url: '/Admin/Brands/UploadLogo',
+                type: 'POST',
+                data: formData,
+                processData: false,
+                contentType: false,
+                success: function(response) {
+                    if (response.success) {
+                        $('#LogoUrl').val(response.url);
+                        showToast('Image uploaded successfully!', 'success');
+                    } else {
+                        showToast('Error uploading image', 'error');
+                    }
+                },
+                error: function() {
+                    showToast('Error uploading image', 'error');
+                }
+            });
+        }
+
+        $('#removeImage').on('click', function() {
+            $('#imagePreview').html('<i class="bi bi-image"></i><span>No image selected</span>');
+            $('#logoFile').val('');
+            $('#LogoUrl').val('');
+            $(this).hide();
+        });
+    </script>
+}

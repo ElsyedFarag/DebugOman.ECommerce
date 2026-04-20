@@ -1,0 +1,89 @@
+﻿@{
+    ViewData["Title"] = "Dashboard";
+}
+
+<div class="stats-grid">
+    <div class="stat-card">
+        <div class="stat-label">Total Products</div>
+        <div class="stat-value">1,234</div>
+        <div class="stat-change positive">
+            <i class="bi bi-arrow-up"></i> 12% from last month
+        </div>
+    </div>
+
+    <div class="stat-card">
+        <div class="stat-label">Total Orders</div>
+        <div class="stat-value">567</div>
+        <div class="stat-change positive">
+            <i class="bi bi-arrow-up"></i> 8% from last month
+        </div>
+    </div>
+
+    <div class="stat-card">
+        <div class="stat-label">Revenue</div>
+        <div class="stat-value">$45,678</div>
+        <div class="stat-change positive">
+            <i class="bi bi-arrow-up"></i> 23% from last month
+        </div>
+    </div>
+
+    <div class="stat-card">
+        <div class="stat-label">Customers</div>
+        <div class="stat-value">892</div>
+        <div class="stat-change positive">
+            <i class="bi bi-arrow-up"></i> 15% from last month
+        </div>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-header">
+        <span>Recent Orders</span>
+        <button class="btn btn-outline btn-sm">View All</button>
+    </div>
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>Order ID</th>
+                        <th>Customer</th>
+                        <th>Amount</th>
+                        <th>Status</th>
+                        <th>Date</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>#ORD-001</td>
+                        <td>John Doe</td>
+                        <td>$245.00</td>
+                        <td><span class="badge badge-success">Completed</span></td>
+                        <td>2024-01-15</td>
+                    </tr>
+                    <tr>
+                        <td>#ORD-002</td>
+                        <td>Jane Smith</td>
+                        <td>$89.00</td>
+                        <td><span class="badge badge-warning">Pending</span></td>
+                        <td>2024-01-14</td>
+                    </tr>
+                    <tr>
+                        <td>#ORD-003</td>
+                        <td>Mike Johnson</td>
+                        <td>$567.00</td>
+                        <td><span class="badge badge-success">Completed</span></td>
+                        <td>2024-01-14</td>
+                    </tr>
+                    <tr>
+                        <td>#ORD-004</td>
+                        <td>Sarah Wilson</td>
+                        <td>$123.00</td>
+                        <td><span class="badge badge-danger">Cancelled</span></td>
+                        <td>2024-01-13</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>

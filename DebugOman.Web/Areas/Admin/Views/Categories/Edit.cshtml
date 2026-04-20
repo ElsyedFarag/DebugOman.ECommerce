@@ -1,0 +1,105 @@
+﻿@model DebugOman.Domain.Entities.Category
+@{
+    ViewData["Title"] = "Edit Category";
+}
+
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Edit Category</h1>
+        <p class="page-description">Update category information</p>
+    </div>
+    <a asp-action="Index" class="btn btn-outline">
+        <i class="bi bi-arrow-left"></i> Back to List
+    </a>
+</div>
+
+<div class="card">
+    <div class="card-header">
+        <span>Edit @Model.Name</span>
+    </div>
+    <div class="card-body">
+        <form asp-action="Edit" method="post">
+            <input type="hidden" asp-for="Id" />
+            <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+
+            <div class="form-group">
+                <label asp-for="Name" class="form-label">Category Name *</label>
+                <input asp-for="Name" class="form-control" placeholder="Enter category name" />
+                <span asp-validation-for="Name" class="text-danger"></span>
+                <small class="form-text text-muted">This will be displayed in the store</small>
+            </div>
+
+            <div class="form-group">
+                <label asp-for="Slug" class="form-label">Slug *</label>
+                <input asp-for="Slug" class="form-control" placeholder="category-url-slug" />
+                <span asp-validation-for="Slug" class="text-danger"></span>
+                <small class="form-text text-muted">URL-friendly version of the name</small>
+            </div>
+
+            <div class="form-group">
+                <label asp-for="ParentCategoryId" class="form-label">Parent Category</label>
+                <select asp-for="ParentCategoryId" class="form-select" asp-items="ViewBag.ParentCategoryId">
+                    <option value="">— None (Top Level) —</option>
+                </select>
+                <span asp-validation-for="ParentCategoryId" class="text-danger"></span>
+                <small class="form-text text-muted">Select parent category if this is a subcategory</small>
+            </div>
+
+            <div class="form-group">
+                <label asp-for="Description" class="form-label">Description</label>
+                <textarea asp-for="Description" class="form-control" rows="4" placeholder="Enter category description..."></textarea>
+                <span asp-validation-for="Description" class="text-danger"></span>
+                <small class="form-text text-muted">Optional description for SEO purposes</small>
+            </div>
+
+            <div class="form-actions">
+                <button type="submit" class="btn btn-primary">
+                    <i class="bi bi-save"></i> Save Changes
+                </button>
+                <a asp-action="Index" class="btn btn-outline">Cancel</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+@if (Model.SubCategories.Any())
+{
+    <div class="card mt-3">
+        <div class="card-header">
+            <span>Subcategories</span>
+        </div>
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table mb-0">
+                    <thead>
+                        <tr>
+                            <th>Name</th>
+                            <th>Slug</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var subCategory in Model.SubCategories)
+                        {
+                            <tr>
+                                <td><i class="bi bi-folder"></i> @subCategory.Name</td>
+                                <td><code>@subCategory.Slug</code></td>
+                                <td>
+                                    <a asp-action="Edit" asp-route-id="@subCategory.Id" class="btn-action edit">
+                                        <i class="bi bi-pencil"></i>
+                                    </a>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+}
+
+@section Scripts {
+    @{
+        await Html.RenderPartialAsync("_ValidationScriptsPartial");
+    }
+}

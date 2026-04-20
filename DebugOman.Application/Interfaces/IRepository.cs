@@ -1,0 +1,54 @@
+﻿using System.Linq.Expressions;
+
+namespace DebugOman.Application.Interfaces
+{
+    public interface IRepository<T> where T : class
+    {
+        // ========================
+        // Query
+        // ========================
+
+        IQueryable<T> Query();
+
+        Task<IEnumerable<T>> GetAllAsync(
+            Expression<Func<T, bool>>? predicate = null,
+            Func<IQueryable<T>, IOrderedQueryable<T>>? orderBy = null,
+            Func<IQueryable<T>, IQueryable<T>>? include = null,
+            bool asNoTracking = true);
+
+        Task<T?> FirstOrDefaultAsync(
+            Expression<Func<T, bool>> predicate,
+            Func<IQueryable<T>, IQueryable<T>>? include = null,
+            bool asNoTracking = true);
+
+        Task<T?> GetByIdAsync(object id);
+
+        Task<bool> ExistsAsync(Expression<Func<T, bool>> predicate);
+
+        Task<int> CountAsync(Expression<Func<T, bool>>? predicate = null);
+
+        // ========================
+        // Pagination
+        // ========================
+
+        Task<(IEnumerable<T> Items, int TotalCount)> GetPagedAsync(
+            int pageNumber,
+            int pageSize,
+            Expression<Func<T, bool>>? predicate = null,
+            Func<IQueryable<T>, IOrderedQueryable<T>>? orderBy = null,
+            Func<IQueryable<T>, IQueryable<T>>? include = null,
+            bool asNoTracking = true);
+
+        // ========================
+        // Commands
+        // ========================
+
+        Task AddAsync(T entity);
+        Task AddRangeAsync(IEnumerable<T> entities);
+
+        void Update(T entity);
+
+        void Delete(T entity);
+        void DeleteRange(IEnumerable<T> entities);
+    }
+}

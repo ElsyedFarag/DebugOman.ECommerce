@@ -1,0 +1,282 @@
+﻿@model IEnumerable<DebugOman.Domain.Entities.Product>
+@{
+    ViewData["Title"] = "Products";
+    int currentPage = ViewBag.CurrentPage ?? 1;
+    int totalPages = ViewBag.TotalPages ?? 1;
+    string searchTerm = ViewBag.SearchTerm ?? "";
+    string currentSort = ViewBag.CurrentSort ?? "newest";
+}
+
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Products</h1>
+        <p class="page-description">Manage your product catalog</p>
+    </div>
+    <div class="page-actions">
+        <a asp-action="Create" class="btn btn-primary">
+            <i class="bi bi-plus-lg"></i> Add Product
+        </a>
+    </div>
+</div>
+
+@if (TempData["Success"] != null)
+{
+    <div class="alert alert-success alert-dismissible fade show" role="alert">
+        <i class="bi bi-check-circle-fill"></i> @TempData["Success"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+}
+
+@if (TempData["Error"] != null)
+{
+    <div class="alert alert-danger alert-dismissible fade show" role="alert">
+        <i class="bi bi-exclamation-triangle-fill"></i> @TempData["Error"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+}
+
+<div class="card">
+    <div class="card-header">
+        <div class="card-header-actions">
+            <div class="search-input">
+                <i class="bi bi-search"></i>
+                <input type="text" id="searchInput" placeholder="Search products..." value="@searchTerm">
+            </div>
+            <select id="sortSelect" class="form-select" style="width: auto;">
+                <option value="newest" selected="@(currentSort == "newest")">Newest First</option>
+                <option value="oldest" selected="@(currentSort == "oldest")">Oldest First</option>
+                <option value="name_asc" selected="@(currentSort == "name_asc")">Name A-Z</option>
+                <option value="name_desc" selected="@(currentSort == "name_desc")">Name Z-A</option>
+                <option value="price_asc" selected="@(currentSort == "price_asc")">Price Low to High</option>
+                <option value="price_desc" selected="@(currentSort == "price_desc")">Price High to Low</option>
+            </select>
+        </div>
+    </div>
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table" id="productsTable">
+                <thead>
+                    <tr>
+                        <th style="width: 40px;">
+                            <input type="checkbox" id="selectAll">
+                        </th>
+                        <th>Image</th>
+                        <th>Name / SKU</th>
+                        <th>Category</th>
+                        <th>Price</th>
+                        <th>Stock</th>
+                        <th>Status</th>
+                        <th>Featured</th>
+                        <th style="width: 100px;">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var item in Model)
+                    {
+                        var inventory = item.Inventories?.FirstOrDefault();
+                        var stockQty = inventory?.Quantity ?? 0;
+                        var isLowStock = inventory?.IsLowStock ?? false;
+
+                        <tr>
+                            <td>
+                                <input type="checkbox" class="product-checkbox" value="@item.Id">
+                            </td>
+                            <td>
+                                @if (item.Images != null && item.Images.Any())
+                                {
+                                    <img src="@item.Images.First().ImageUrl" alt="@item.Name" class="product-thumbnail">
+                                }
+                                else
+                                {
+                                    <div class="product-thumbnail-placeholder">
+                                        <i class="bi bi-image"></i>
+                                    </div>
+                                }
+                            </td>
+                            <td>
+                                <div class="product-name">
+                                    <a asp-action="Details" asp-route-id="@item.Id">@item.Name</a>
+                                </div>
+                                <div class="product-sku"><code>@item.Sku</code></div>
+                            </td>
+                            <td>
+                                @if (item.Category != null)
+                                {
+                                    <span class="badge badge-info">@item.Category.Name</span>
+                                }
+                                else
+                                {
+                                    <span class="text-muted">—</span>
+                                }
+                            </td>
+                            <td>
+                                <div class="product-price">
+                                    $@item.Price.ToString("N2")
+                                    @if (item.HasActiveDiscount())
+                                    {
+                                        <span class="discount-badge">-@item.DiscountPercentage%</span>
+                                    }
+                                </div>
+                            </td>
+                            <td>
+                                @if (stockQty > 0)
+                                {
+                                    <span class="badge @(isLowStock ? "badge-warning" : "badge-success")">
+                                        @stockQty in stock
+                                    </span>
+                                }
+                                else
+                                {
+                                    <span class="badge badge-danger">Out of stock</span>
+                                }
+                            </td>
+                            <td>
+                                <div class="status-toggle" data-id="@item.Id" data-active="@item.IsActive.ToString().ToLower()" style="cursor:pointer;">
+                                    <span class="badge @(item.IsActive ? "badge-success" : "badge-danger")">
+                                        @(item.IsActive ? "Active" : "Inactive")
+                                    </span>
+                                </div>
+                            </td>
+                            <td>
+                                <div class="featured-toggle" data-id="@item.Id" data-featured="@item.IsFeatured.ToString().ToLower()" style="cursor:pointer;">
+                                    <i class="bi bi-star@(item.IsFeatured ? "-fill" : "") featured-icon @(item.IsFeatured ? "active" : "")"></i>
+                                </div>
+                            </td>
+                            <td>
+                                <div class="action-buttons">
+                                    <a asp-action="Details" asp-route-id="@item.Id" class="btn-action view" title="View">
+                                        <i class="bi bi-eye"></i>
+                                    </a>
+                                    <a asp-action="Edit" asp-route-id="@item.Id" class="btn-action edit" title="Edit">
+                                        <i class="bi bi-pencil"></i>
+                                    </a>
+                                    <a asp-action="Delete" asp-route-id="@item.Id" class="btn-action delete" title="Delete">
+                                        <i class="bi bi-trash"></i>
+                                    </a>
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+    <div class="card-footer">
+        <div class="pagination-container">
+            <div class="pagination-info">
+                Showing @(((currentPage - 1) * 10) + 1) to @(Math.Min(currentPage * 10, ViewBag.TotalCount)) of @ViewBag.TotalCount products
+            </div>
+            <nav>
+                <ul class="pagination">
+                    @if (currentPage > 1)
+                    {
+                        <li class="page-item">
+                            <a class="page-link" href="?page=@(currentPage-1)&search=@searchTerm&sort=@currentSort">Previous</a>
+                        </li>
+                    }
+                    @for (int i = 1; i <= totalPages && i <= 10; i++)
+                    {
+                        <li class="page-item @(i == currentPage ? "active" : "")">
+                            <a class="page-link" href="?page=@i&search=@searchTerm&sort=@currentSort">@i</a>
+                        </li>
+                    }
+                    @if (currentPage < totalPages)
+                    {
+                        <li class="page-item">
+                            <a class="page-link" href="?page=@(currentPage+1)&search=@searchTerm&sort=@currentSort">Next</a>
+                        </li>
+                    }
+                </ul>
+            </nav>
+            <div class="bulk-actions">
+                <button class="btn btn-sm btn-outline-danger" id="bulkDeleteBtn" style="display:none">
+                    <i class="bi bi-trash"></i> Delete Selected
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        // Search functionality
+        let searchTimeout;
+        $('#searchInput').on('keyup', function() {
+            clearTimeout(searchTimeout);
+            searchTimeout = setTimeout(() => {
+                const search = $(this).val();
+                const sort = $('#sortSelect').val();
+                window.location.href = `?search=${search}&sort=${sort}`;
+            }, 500);
+        });
+
+        // Sort functionality
+        $('#sortSelect').on('change', function() {
+            const sort = $(this).val();
+            const search = $('#searchInput').val();
+            window.location.href = `?search=${search}&sort=${sort}`;
+        });
+
+        // Select all functionality
+        $('#selectAll').on('change', function() {
+            $('.product-checkbox').prop('checked', $(this).is(':checked'));
+            $('#bulkDeleteBtn').toggle($('.product-checkbox:checked').length > 0);
+        });
+
+        $('.product-checkbox').on('change', function() {
+            $('#bulkDeleteBtn').toggle($('.product-checkbox:checked').length > 0);
+        });
+
+        // Bulk delete
+        $('#bulkDeleteBtn').on('click', function() {
+            const selectedIds = $('.product-checkbox:checked').map(function() {
+                return $(this).val();
+            }).get();
+
+            if (selectedIds.length > 0 && confirm(`Delete ${selectedIds.length} products?`)) {
+                const form = $('<form method="post" action="/Admin/Products/BulkDelete"></form>');
+                $.each(selectedIds, function(i, id) {
+                    form.append($('<input type="hidden" name="productIds" value="' + id + '">'));
+                });
+                $('body').append(form);
+                form.submit();
+            }
+        });
+
+        // Toggle featured
+        $('.featured-toggle').on('click', function() {
+            const id = $(this).data('id');
+            const icon = $(this).find('.featured-icon');
+
+            $.post('/Admin/Products/ToggleFeatured', { id: id })
+                .done(function(response) {
+                    if (response.success) {
+                        if (response.isFeatured) {
+                            icon.addClass('bi-star-fill').removeClass('bi-star').addClass('active');
+                        } else {
+                            icon.removeClass('bi-star-fill').addClass('bi-star').removeClass('active');
+                        }
+                        showToast('Product updated successfully!', 'success');
+                    }
+                });
+        });
+
+        // Toggle status
+        $('.status-toggle').on('click', function() {
+            const id = $(this).data('id');
+            const badge = $(this).find('.badge');
+
+            $.post('/Admin/Products/ToggleStatus', { id: id })
+                .done(function(response) {
+                    if (response.success) {
+                        if (response.isActive) {
+                            badge.removeClass('badge-danger').addClass('badge-success').text('Active');
+                        } else {
+                            badge.removeClass('badge-success').addClass('badge-danger').text('Inactive');
+                        }
+                        showToast('Product status updated!', 'success');
+                    }
+                });
+        });
+    </script>
+}

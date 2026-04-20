@@ -1,0 +1,147 @@
+﻿@model DebugOman.Domain.Entities.Inventory
+@{
+    ViewData["Title"] = "Update Stock";
+    var productName = ViewBag.ProductName;
+    var productId = ViewBag.ProductId;
+}
+
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Update Stock</h1>
+        <p class="page-description">Manage inventory for @productName</p>
+    </div>
+    <a asp-action="Details" asp-route-id="@productId" class="btn btn-outline">
+        <i class="bi bi-arrow-left"></i> Back to Product
+    </a>
+</div>
+
+<div class="row">
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header">
+                <span>Stock Information</span>
+            </div>
+            <div class="card-body">
+                <form asp-action="Stock" method="post">
+                    <input type="hidden" name="id" value="@productId" />
+
+                    <div class="form-group">
+                        <label class="form-label">Product</label>
+                        <input type="text" class="form-control" value="@productName" disabled />
+                    </div>
+
+                    <div class="form-group">
+                        <label asp-for="Quantity" class="form-label">Quantity *</label>
+                        <input asp-for="Quantity" class="form-control" type="number" min="0" />
+                        <span asp-validation-for="Quantity" class="text-danger"></span>
+                        <small class="form-text text-muted">Current stock quantity available for sale</small>
+                    </div>
+
+                    <div class="form-group">
+                        <label asp-for="ReservedQuantity" class="form-label">Reserved Quantity</label>
+                        <input asp-for="ReservedQuantity" class="form-control" type="number" min="0" />
+                        <span asp-validation-for="ReservedQuantity" class="text-danger"></span>
+                        <small class="form-text text-muted">Quantity reserved for pending orders</small>
+                    </div>
+
+                    <div class="form-group">
+                        <label asp-for="MinimumStockThreshold" class="form-label">Minimum Stock Threshold</label>
+                        <input asp-for="MinimumStockThreshold" class="form-control" type="number" min="0" />
+                        <span asp-validation-for="MinimumStockThreshold" class="text-danger"></span>
+                        <small class="form-text text-muted">Alert when stock falls below this level</small>
+                    </div>
+
+                    <div class="form-group">
+                        <label asp-for="StockStatus" class="form-label">Stock Status</label>
+                        <select asp-for="StockStatus" class="form-select" asp-items="Html.GetEnumSelectList<DebugOman.Domain.Enums.StockStatus>()"></select>
+                        <span asp-validation-for="StockStatus" class="text-danger"></span>
+                    </div>
+
+                    <div class="form-actions">
+                        <button type="submit" class="btn btn-primary">
+                            <i class="bi bi-save"></i> Update Stock
+                        </button>
+                        <a asp-action="Details" asp-route-id="@productId" class="btn btn-outline">Cancel</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header">
+                <span>Stock Summary</span>
+            </div>
+            <div class="card-body">
+                <div class="stock-summary">
+                    <div class="summary-item">
+                        <label>Available Quantity:</label>
+                        <span class="available-stock">@Model.AvailableQuantity</span>
+                    </div>
+                    <div class="summary-item">
+                        <label>Total Quantity:</label>
+                        <span>@Model.Quantity</span>
+                    </div>
+                    <div class="summary-item">
+                        <label>Reserved:</label>
+                        <span>@Model.ReservedQuantity</span>
+                    </div>
+                    <div class="summary-item">
+                        <label>Sold:</label>
+                        <span>@Model.SoldQuantity</span>
+                    </div>
+                    <div class="summary-item">
+                        <label>Stock Status:</label>
+                        <span class="badge @(Model.IsInStock ? "badge-success" : "badge-danger")">
+                            @Model.StockStatus
+                        </span>
+                    </div>
+                </div>
+
+                @if (Model.IsLowStock)
+                {
+                    <div class="alert alert-warning mt-3">
+                        <i class="bi bi-exclamation-triangle-fill"></i>
+                        <strong>Low Stock Alert!</strong> Current stock (@Model.Quantity) is at or below threshold (@Model.MinimumStockThreshold).
+                    </div>
+                }
+
+                <div class="info-box mt-3">
+                    <div class="info-box-header">
+                        <i class="bi bi-info-circle"></i>
+                        <span>Stock Tips</span>
+                    </div>
+                    <div class="info-box-body">
+                        <ul class="mb-0">
+                            <li>Available Stock = Quantity - Reserved Quantity</li>
+                            <li>Set minimum threshold to get low stock alerts</li>
+                            <li>Reserved quantity is for pending orders</li>
+                            <li>Update stock regularly to maintain accuracy</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    @{
+        await Html.RenderPartialAsync("_ValidationScriptsPartial");
+    }
+    <script>
+        $('#Quantity, #ReservedQuantity').on('input', function() {
+            var quantity = parseInt($('#Quantity').val()) || 0;
+            var reserved = parseInt($('#ReservedQuantity').val()) || 0;
+            var available = quantity - reserved;
+            $('.available-stock').text(available);
+
+            if (available < 0) {
+                $('.available-stock').css('color', 'var(--danger)');
+            } else {
+                $('.available-stock').css('color', 'var(--success)');
+            }
+        });
+    </script>
+}

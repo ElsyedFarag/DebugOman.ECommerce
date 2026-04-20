@@ -1,0 +1,29 @@
+﻿using DebugOman.Domain.Entities;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Metadata.Builders;
+
+namespace DebugOman.Infrastructure.Configurations
+{
+    public class ProductRatingConfiguration : IEntityTypeConfiguration<ProductRating>
+    {
+        public void Configure(EntityTypeBuilder<ProductRating> builder)
+        {
+            builder.HasKey(pr => pr.Id);
+
+            builder.Property(pr => pr.Stars)
+                .IsRequired();
+
+            builder.Property(pr => pr.Comment)
+                .HasMaxLength(1000);
+
+            builder.Property(pr => pr.CreatedAt)
+                .IsRequired()
+                .HasDefaultValueSql("GETUTCDATE()");
+
+            builder.HasOne<Product>()
+                .WithMany()
+                .HasForeignKey(pr => pr.ProductId)
+                .OnDelete(DeleteBehavior.Cascade);
+        }
+    }
+}

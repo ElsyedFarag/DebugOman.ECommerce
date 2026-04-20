@@ -1,0 +1,231 @@
+﻿@model IEnumerable<DebugOman.Domain.Entities.ProductVariant>
+@{
+    ViewData["Title"] = "Product Variants";
+    var productName = ViewBag.ProductName;
+    var productId = ViewBag.ProductId;
+}
+
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Product Variants</h1>
+        <p class="page-description">Manage variants for @productName</p>
+    </div>
+    <div>
+        <a asp-action="AddVariant" asp-route-productId="@productId" class="btn btn-primary">
+            <i class="bi bi-plus-lg"></i> Add Variant
+        </a>
+        <a asp-action="Details" asp-route-id="@productId" class="btn btn-outline">
+            <i class="bi bi-arrow-left"></i> Back to Product
+        </a>
+    </div>
+</div>
+
+@if (TempData["Success"] != null)
+{
+    <div class="alert alert-success alert-dismissible fade show" role="alert">
+        <i class="bi bi-check-circle-fill"></i> @TempData["Success"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+}
+
+@if (TempData["Error"] != null)
+{
+    <div class="alert alert-danger alert-dismissible fade show" role="alert">
+        <i class="bi bi-exclamation-triangle-fill"></i> @TempData["Error"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+}
+
+<div class="card">
+    <div class="card-header">
+        <span>Product Variants (@Model.Count())</span>
+    </div>
+    <div class="card-body p-0">
+        @if (Model.Any())
+        {
+            <div class="table-responsive">
+                <table class="table table-hover">
+                    <thead>
+                        <tr>
+                            <th>SKU</th>
+                            <th>Variant Name</th>
+                            <th>Attributes</th>
+                            <th>Price Adjustment</th>
+                            <th>Quantity</th>
+                            <th>Image</th>
+                            <th style="width: 100px;">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var variant in Model)
+                        {
+                            <tr>
+                                <td>
+                                    <code>@variant.Sku</code>
+                                </td>
+                                <td>
+                                    <strong>@variant.VariantName</strong>
+                                </td>
+                                <td>
+                                    @if (!string.IsNullOrEmpty(variant.AttributesJson))
+                                    {
+                                        try
+                                        {
+                                            var attributes = System.Text.Json.JsonSerializer.Deserialize<Dictionary<string, string>>(variant.AttributesJson);
+                                            if (attributes != null && attributes.Any())
+                                            {
+                                                foreach (var attr in attributes)
+                                                {
+                                                    <span class="badge bg-secondary me-1 mb-1">
+                                                        @attr.Key: @attr.Value
+                                                    </span>
+                                                }
+                                            }
+                                            else
+                                            {
+                                                <span class="text-muted">—</span>
+                                            }
+                                        }
+                                        catch
+                                        {
+                                            <span class="text-muted">Invalid JSON format</span>
+                                        }
+                                    }
+                                    else
+                                    {
+                                        <span class="text-muted">—</span>
+                                    }
+                                </td>
+                                <td>
+                                    @if (variant.PriceAdjustment != 0)
+                                    {
+                                        <span class="@(variant.PriceAdjustment > 0 ? "text-success" : "text-danger")">
+                                            @(variant.PriceAdjustment > 0 ? "+" : "")@variant.PriceAdjustment.ToString("C")
+                                        </span>
+                                    }
+                                    else
+                                    {
+                                        <span class="text-muted">$0.00</span>
+                                    }
+                                </td>
+                                <td>
+                                    @if (variant.Quantity > 0)
+                                    {
+                                        <span class="badge bg-success">
+                                            <i class="bi bi-check-circle"></i> @variant.Quantity in stock
+                                        </span>
+                                    }
+                                    else if (variant.Quantity == 0)
+                                    {
+                                        <span class="badge bg-danger">
+                                            <i class="bi bi-x-circle"></i> Out of stock
+                                        </span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge bg-warning text-dark">
+                                            @variant.Quantity units
+                                        </span>
+                                    }
+                                </td>
+                                <td>
+                                    @if (!string.IsNullOrEmpty(variant.ImageUrl))
+                                    {
+                                        <img src="@variant.ImageUrl" alt="@variant.VariantName"
+                                             style="width: 40px; height: 40px; object-fit: cover; border-radius: 4px;"
+                                             onerror="this.src='/images/no-image.png'" />
+                                    }
+                                    else
+                                    {
+                                        <div class="bg-light d-flex align-items-center justify-content-center"
+                                             style="width: 40px; height: 40px; border-radius: 4px;">
+                                            <i class="bi bi-image text-muted"></i>
+                                        </div>
+                                    }
+                                </td>
+                                <td>
+                                    <div class="btn-group btn-group-sm" role="group">
+                                        <a asp-action="EditVariant" asp-route-id="@variant.Id"
+                                           class="btn btn-outline-primary" title="Edit Variant">
+                                            <i class="bi bi-pencil"></i>
+                                        </a>
+                                        <button type="button" class="btn btn-outline-danger"
+                                                title="Delete Variant"
+                                                onclick="confirmDelete(@variant.Id, @productId, '@variant.VariantName')">
+                                            <i class="bi bi-trash"></i>
+                                        </button>
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+        else
+        {
+            <div class="text-center py-5">
+                <i class="bi bi-grid-3x3-gap-fill" style="font-size: 48px; color: #dee2e6;"></i>
+                <h5 class="mt-3">No variants found</h5>
+                <p class="text-muted">This product doesn't have any variants yet.</p>
+                <a asp-action="AddVariant" asp-route-productId="@productId" class="btn btn-primary mt-2">
+                    <i class="bi bi-plus-lg"></i> Add First Variant
+                </a>
+            </div>
+        }
+    </div>
+</div>
+
+@if (Model.Any())
+{
+    <div class="card mt-3">
+        <div class="card-header">
+            <i class="bi bi-info-circle"></i> Variant Information
+        </div>
+        <div class="card-body">
+            <div class="row">
+                <div class="col-md-4">
+                    <div class="small text-muted">Total Variants</div>
+                    <div class="h5">@Model.Count()</div>
+                </div>
+                <div class="col-md-4">
+                    <div class="small text-muted">Total Stock Quantity</div>
+                    <div class="h5">@Model.Sum(v => v.Quantity)</div>
+                </div>
+                <div class="col-md-4">
+                    <div class="small text-muted">Out of Stock Variants</div>
+                    <div class="h5 text-danger">@Model.Count(v => v.Quantity == 0)</div>
+                </div>
+            </div>
+        </div>
+    </div>
+}
+
+<form id="deleteForm" asp-action="DeleteVariant" method="post" style="display: none;">
+    @Html.AntiForgeryToken()
+    <input type="hidden" name="id" id="deleteVariantId" />
+    <input type="hidden" name="productId" id="deleteProductId" />
+</form>
+
+@section Scripts {
+    <script>
+        function confirmDelete(variantId, productId, variantName) {
+            Swal.fire({
+                title: 'Delete Variant',
+                html: `Are you sure you want to delete variant <strong>${variantName}</strong>?<br>This action cannot be undone.`,
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonColor: '#d33',
+                cancelButtonColor: '#6c757d',
+                confirmButtonText: 'Yes, delete it!',
+                cancelButtonText: 'Cancel'
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    document.getElementById('deleteVariantId').value = variantId;
+                    document.getElementById('deleteProductId').value = productId;
+                    document.getElementById('deleteForm').submit();
+                }
+            });
+        }
+    </script>
+}

@@ -1,0 +1,712 @@
+﻿@model IEnumerable<DebugOman.Domain.Entities.ProductImage>
+@{
+    ViewData["Title"] = "Product Images";
+    var productName = ViewBag.ProductName;
+    var productId = ViewBag.ProductId;
+}
+
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Product Images</h1>
+        <p class="page-description">Manage images for @productName</p>
+    </div>
+    <a asp-action="Details" asp-route-id="@productId" class="btn btn-outline">
+        <i class="bi bi-arrow-left"></i> Back to Product
+    </a>
+</div>
+
+@if (TempData["Success"] != null)
+{
+    <div class="alert alert-success alert-dismissible fade show" role="alert">
+        <i class="bi bi-check-circle-fill"></i> @TempData["Success"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+}
+
+@if (TempData["Error"] != null)
+{
+    <div class="alert alert-danger alert-dismissible fade show" role="alert">
+        <i class="bi bi-exclamation-triangle-fill"></i> @TempData["Error"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+}
+
+<div class="row">
+    <div class="col-md-5">
+        <div class="card">
+            <div class="card-header">
+                <span>Add Images</span>
+            </div>
+            <div class="card-body">
+                <form asp-action="AddImages" method="post" enctype="multipart/form-data" id="uploadForm">
+                    <input type="hidden" name="productId" value="@productId" />
+
+                    <div class="form-group">
+                        <label class="form-label">Image Files *</label>
+                        <input type="file" name="imageFiles" class="form-control" multiple 
+                               accept="image/jpeg,image/png,image/gif,image/webp" 
+                               id="imageFilesInput" />
+                        <small class="form-text text-muted">
+                            Allowed formats: JPG, JPEG, PNG, GIF, WEBP (Max: 5MB per file)
+                        </small>
+                    </div>
+
+                    <!-- Preview Area -->
+                    <div class="preview-area" id="previewArea" style="display: none;">
+                        <label class="form-label">Selected Images (@@<span id="selectedCount">0</span>)</label>
+                        <div class="preview-grid" id="previewGrid"></div>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label">Alt Text (SEO) - Will be applied to all images</label>
+                        <input type="text" name="altText" class="form-control" 
+                               placeholder="Image description for SEO and accessibility" 
+                               id="globalAltText" />
+                        <small class="form-text text-muted">Leave empty to use filenames. You can edit individual alt text after upload.</small>
+                    </div>
+
+                    <div class="checkbox-group">
+                        <input type="checkbox" name="setFirstAsPrimary" value="true" class="form-check-input" id="setFirstAsPrimary" checked />
+                        <label class="form-check-label">Set first image as Primary</label>
+                    </div>
+
+                    <div class="form-actions">
+                        <button type="submit" class="btn btn-primary" id="uploadBtn">
+                            <i class="bi bi-cloud-upload"></i> Upload @*<span id="uploadCount">0</span>*@ Images
+                        </button>
+                        <button type="button" class="btn btn-outline-secondary" id="clearSelectionBtn" style="display: none;">
+                            <i class="bi bi-x-circle"></i> Clear All
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- Bulk Actions Card -->
+        <div class="card mt-3">
+            <div class="card-header">
+                <span>Bulk Actions</span>
+            </div>
+            <div class="card-body">
+                <div class="bulk-actions">
+                    <button class="btn btn-sm btn-outline-danger" id="bulkDeleteBtn" disabled>
+                        <i class="bi bi-trash"></i> Delete Selected
+                    </button>
+                    <button class="btn btn-sm btn-outline-primary" id="selectAllBtn">
+                        <i class="bi bi-check-all"></i> Select All
+                    </button>
+                    <button class="btn btn-sm btn-outline-secondary" id="deselectAllBtn" style="display: none;">
+                        <i class="bi bi-x-lg"></i> Deselect All
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Image Guidelines -->
+        <div class="card mt-3">
+            <div class="card-header">
+                <span>Image Guidelines</span>
+            </div>
+            <div class="card-body">
+                <ul class="guidelines-list">
+                    <li><i class="bi bi-check-circle-fill text-success"></i> Use high-quality images (recommended: 800x800px or larger)</li>
+                    <li><i class="bi bi-check-circle-fill text-success"></i> Maintain consistent aspect ratio (1:1 recommended for products)</li>
+                    <li><i class="bi bi-check-circle-fill text-success"></i> First image will be shown as thumbnail on product listings</li>
+                    <li><i class="bi bi-check-circle-fill text-success"></i> Provide descriptive alt text for better SEO</li>
+                    <li><i class="bi bi-check-circle-fill text-success"></i> You can upload up to 20 images at once</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-7">
+        <div class="card">
+            <div class="card-header">
+                <span>Product Images (@Model.Count())</span>
+                <div class="header-actions">
+                    <label class="checkbox-group-sm">
+                        <input type="checkbox" id="masterSelectCheckbox" />
+                        <span>Select All</span>
+                    </label>
+                </div>
+            </div>
+            <div class="card-body">
+                @if (Model.Any())
+                {
+                    <div class="images-grid">
+                        @foreach (var image in Model.OrderBy(i => i.DisplayOrder))
+                        {
+                            <div class="image-card @(image.IsPrimary ? "primary" : "")" data-image-id="@image.Id">
+                                <div class="image-select-overlay">
+                                    <input type="checkbox" class="image-select-checkbox" data-image-id="@image.Id" />
+                                </div>
+                                <img src="@image.ImageUrl" alt="@image.AltText" loading="lazy">
+                                <div class="image-overlay">
+                                    @if (!image.IsPrimary)
+                                    {
+                                        <button class="image-action set-primary" data-id="@image.Id" data-product="@productId" title="Set as Primary">
+                                            <i class="bi bi-star"></i>
+                                        </button>
+                                    }
+                                    <button class="image-action edit-alt" data-id="@image.Id" data-alt="@image.AltText" title="Edit Alt Text">
+                                        <i class="bi bi-pencil"></i>
+                                    </button>
+                                    <button class="image-action delete-image" data-id="@image.Id" data-product="@productId" title="Delete">
+                                        <i class="bi bi-trash"></i>
+                                    </button>
+                                </div>
+                                @if (image.IsPrimary)
+                                {
+                                    <div class="primary-label">
+                                        <i class="bi bi-star-fill"></i> Primary
+                                    </div>
+                                }
+                                <div class="image-info">
+                                    <span class="image-filename" title="@image.FileName">
+                                        @(image.FileName?.Length > 20 ? image.FileName[..20] + "..." : image.FileName)
+                                    </span>
+                                    <div class="image-alt-preview" title="@image.AltText">
+                                        @(image.AltText?.Length > 30 ? image.AltText[..30] + "..." : image.AltText)
+                                    </div>
+                                </div>
+                            </div>
+                        }
+                    </div>
+                }
+                else
+                {
+                    <div class="empty-images">
+                        <i class="bi bi-image"></i>
+                        <p>No images added yet</p>
+                        <small>Upload images using the form on the left</small>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Edit Alt Text Modal -->
+<div class="modal fade" id="editAltModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Edit Alt Text</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <input type="hidden" id="editImageId" />
+                <div class="form-group">
+                    <label class="form-label">Alt Text (SEO)</label>
+                    <input type="text" id="editAltText" class="form-control" placeholder="Image description for SEO" />
+                    <small class="form-text text-muted">Describe the image content for better SEO and accessibility</small>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-primary" id="saveAltTextBtn">Save Changes</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        let selectedFiles = [];
+        let selectedImageIds = new Set();
+
+        // Preview images before upload
+        $('#imageFilesInput').on('change', function() {
+            const files = Array.from(this.files);
+            selectedFiles = files;
+            
+            if (files.length > 20) {
+                alert('You can only upload up to 20 images at once.');
+                this.value = '';
+                selectedFiles = [];
+                $('#previewArea').hide();
+                return;
+            }
+            
+            const previewGrid = $('#previewGrid');
+            previewGrid.empty();
+            
+            files.forEach((file, index) => {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    const previewItem = $(`
+                        <div class="preview-item" data-index="${index}">
+                            <img src="${e.target.result}" alt="Preview">
+                            <div class="preview-info">
+                                <span class="preview-filename">${file.name.length > 20 ? file.name.substring(0, 20) + '...' : file.name}</span>
+                                <span class="preview-size">${(file.size / 1024).toFixed(2)} KB</span>
+                                <button type="button" class="preview-remove" data-index="${index}">
+                                    <i class="bi bi-x-circle"></i>
+                                </button>
+                            </div>
+                        </div>
+                    `);
+                    previewGrid.append(previewItem);
+                };
+                reader.readAsDataURL(file);
+            });
+            
+            $('#selectedCount').text(files.length);
+            $('#uploadCount').text(files.length);
+            $('#previewArea').show();
+            $('#clearSelectionBtn').show();
+            
+            // Add remove functionality
+            $('.preview-remove').on('click', function() {
+                const index = $(this).data('index');
+                removeFile(index);
+            });
+        });
+        
+        function removeFile(index) {
+            selectedFiles.splice(index, 1);
+            
+            // Update input files
+            const dataTransfer = new DataTransfer();
+            selectedFiles.forEach(file => dataTransfer.items.add(file));
+            $('#imageFilesInput')[0].files = dataTransfer.files;
+            
+            // Refresh preview
+            $('#imageFilesInput').trigger('change');
+        }
+        
+        $('#clearSelectionBtn').on('click', function() {
+            $('#imageFilesInput').val('');
+            selectedFiles = [];
+            $('#previewArea').hide();
+            $(this).hide();
+            $('#selectedCount').text('0');
+            $('#uploadCount').text('0');
+        });
+        
+        // Handle form submission with loading state
+        $('#uploadForm').on('submit', function() {
+            if (selectedFiles.length === 0) {
+                alert('Please select at least one image to upload.');
+                return false;
+            }
+            
+            $('#uploadBtn').html('<i class="bi bi-hourglass-split"></i> Uploading...').prop('disabled', true);
+            return true;
+        });
+        
+        // Set primary image
+        $('.set-primary').on('click', function() {
+            const button = $(this);
+            const imageId = button.data('id');
+            const productId = button.data('product');
+            
+            button.html('<i class="bi bi-hourglass-split"></i>').prop('disabled', true);
+            
+            $.post('/Admin/Products/SetPrimaryImage', { productId: productId, imageId: imageId })
+                .done(function() {
+                    location.reload();
+                })
+                .fail(function() {
+                    alert('Failed to set primary image. Please try again.');
+                    button.html('<i class="bi bi-star"></i>').prop('disabled', false);
+                });
+        });
+        
+        // Delete single image
+        $('.delete-image').on('click', function() {
+            const imageId = $(this).data('id');
+            const productId = $(this).data('product');
+            const imageCard = $(this).closest('.image-card');
+            
+            if (confirm('Are you sure you want to delete this image? This action cannot be undone.')) {
+                imageCard.addClass('deleting');
+                
+                const form = $('<form method="post" action="/Admin/Products/DeleteImage"></form>');
+                form.append($('<input type="hidden" name="imageId" value="' + imageId + '">'));
+                form.append($('<input type="hidden" name="productId" value="' + productId + '">'));
+                $('body').append(form);
+                form.submit();
+            }
+        });
+        
+        // Edit alt text
+        let currentEditImageId = null;
+        
+        $('.edit-alt').on('click', function() {
+            currentEditImageId = $(this).data('id');
+            const currentAlt = $(this).data('alt') || '';
+            $('#editImageId').val(currentEditImageId);
+            $('#editAltText').val(currentAlt);
+            $('#editAltModal').modal('show');
+        });
+        
+        $('#saveAltTextBtn').on('click', function() {
+            const imageId = $('#editImageId').val();
+            const altText = $('#editAltText').val();
+            
+            $.post('/Admin/Products/UpdateAltText', { imageId: imageId, altText: altText })
+                .done(function() {
+                    location.reload();
+                })
+                .fail(function() {
+                    alert('Failed to update alt text. Please try again.');
+                });
+        });
+        
+        // Bulk delete functionality
+        $('.image-select-checkbox').on('change', function() {
+            const imageId = $(this).data('image-id');
+            if ($(this).is(':checked')) {
+                selectedImageIds.add(imageId);
+            } else {
+                selectedImageIds.delete(imageId);
+            }
+            updateBulkDeleteButton();
+        });
+        
+        $('#masterSelectCheckbox').on('change', function() {
+            const isChecked = $(this).is(':checked');
+            $('.image-select-checkbox').prop('checked', isChecked).trigger('change');
+        });
+        
+        $('#selectAllBtn').on('click', function() {
+            $('#masterSelectCheckbox').prop('checked', true).trigger('change');
+        });
+        
+        $('#deselectAllBtn').on('click', function() {
+            $('#masterSelectCheckbox').prop('checked', false).trigger('change');
+        });
+        
+        $('#bulkDeleteBtn').on('click', function() {
+            if (selectedImageIds.size === 0) return;
+            
+            if (confirm(`Are you sure you want to delete ${selectedImageIds.size} selected images? This action cannot be undone.`)) {
+                const imageIds = Array.from(selectedImageIds);
+                
+                $.ajax({
+                    url: '/Admin/Products/BulkDeleteImages',
+                    type: 'POST',
+                    contentType: 'application/json',
+                    data: JSON.stringify({ imageIds: imageIds, productId: @productId }),
+                    success: function() {
+                        location.reload();
+                    },
+                    error: function() {
+                        alert('Failed to delete selected images. Please try again.');
+                    }
+                });
+            }
+        });
+        
+        function updateBulkDeleteButton() {
+            const count = selectedImageIds.size;
+            $('#bulkDeleteBtn').text(`Delete Selected (${count})`).prop('disabled', count === 0);
+            if (count > 0) {
+                $('#bulkDeleteBtn').removeClass('btn-outline-danger').addClass('btn-danger');
+            } else {
+                $('#bulkDeleteBtn').removeClass('btn-danger').addClass('btn-outline-danger');
+            }
+        }
+        
+        // Drag and drop support
+        const dropZone = document.querySelector('.card-body form');
+        if (dropZone) {
+            dropZone.addEventListener('dragover', (e) => {
+                e.preventDefault();
+                dropZone.classList.add('drag-over');
+            });
+            
+            dropZone.addEventListener('dragleave', () => {
+                dropZone.classList.remove('drag-over');
+            });
+            
+            dropZone.addEventListener('drop', (e) => {
+                e.preventDefault();
+                dropZone.classList.remove('drag-over');
+                const files = e.dataTransfer.files;
+                if (files.length > 0) {
+                    $('#imageFilesInput')[0].files = files;
+                    $('#imageFilesInput').trigger('change');
+                }
+            });
+        }
+    </script>
+}
+
+<style>
+    .images-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+        gap: 20px;
+    }
+    
+    .preview-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+        gap: 12px;
+        margin-top: 12px;
+        max-height: 300px;
+        overflow-y: auto;
+        padding: 8px;
+        background: var(--gray-50);
+        border-radius: 8px;
+    }
+    
+    .preview-item {
+        position: relative;
+        border-radius: 8px;
+        overflow: hidden;
+        border: 1px solid var(--gray-200);
+        background: white;
+    }
+    
+    .preview-item img {
+        width: 100%;
+        height: 100px;
+        object-fit: cover;
+    }
+    
+    .preview-info {
+        padding: 6px;
+        font-size: 10px;
+        background: white;
+    }
+    
+    .preview-filename, .preview-size {
+        display: block;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+    
+    .preview-remove {
+        position: absolute;
+        top: 4px;
+        right: 4px;
+        background: rgba(0,0,0,0.7);
+        border: none;
+        color: white;
+        border-radius: 50%;
+        width: 24px;
+        height: 24px;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+    
+    .preview-remove:hover {
+        background: var(--danger);
+    }
+    
+    .image-card {
+        position: relative;
+        border-radius: 12px;
+        overflow: hidden;
+        border: 2px solid var(--gray-200);
+        transition: all 0.2s ease;
+        background: #f8f9fa;
+    }
+    
+    .image-select-overlay {
+        position: absolute;
+        top: 8px;
+        left: 8px;
+        z-index: 2;
+        background: rgba(0,0,0,0.6);
+        border-radius: 6px;
+        padding: 4px;
+    }
+    
+    .image-select-checkbox {
+        width: 20px;
+        height: 20px;
+        cursor: pointer;
+    }
+    
+    .image-card.deleting {
+        opacity: 0.5;
+        pointer-events: none;
+    }
+    
+    .image-card:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+        border-color: var(--primary);
+    }
+    
+    .image-card.primary {
+        border-color: var(--primary);
+        box-shadow: 0 0 0 2px rgba(var(--primary-rgb), 0.2);
+    }
+    
+    .image-card img {
+        width: 100%;
+        height: 160px;
+        object-fit: cover;
+        background: #f0f0f0;
+    }
+    
+    .image-overlay {
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background: rgba(0,0,0,0.7);
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        gap: 12px;
+        opacity: 0;
+        transition: opacity 0.2s ease;
+    }
+    
+    .image-card:hover .image-overlay {
+        opacity: 1;
+    }
+    
+    .image-action {
+        width: 40px;
+        height: 40px;
+        border-radius: 50%;
+        background: white;
+        border: none;
+        cursor: pointer;
+        transition: all 0.2s ease;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 18px;
+    }
+    
+    .image-action:hover {
+        transform: scale(1.1);
+    }
+    
+    .set-primary:hover {
+        background: var(--primary);
+        color: white;
+    }
+    
+    .edit-alt:hover {
+        background: var(--info);
+        color: white;
+    }
+    
+    .delete-image:hover {
+        background: var(--danger);
+        color: white;
+    }
+    
+    .primary-label {
+        position: absolute;
+        bottom: 8px;
+        left: 8px;
+        background: var(--primary);
+        color: white;
+        padding: 4px 10px;
+        border-radius: 20px;
+        font-size: 11px;
+        font-weight: 600;
+        display: flex;
+        align-items: center;
+        gap: 4px;
+        z-index: 1;
+    }
+    
+    .image-info {
+        position: absolute;
+        bottom: 0;
+        left: 0;
+        right: 0;
+        background: rgba(0,0,0,0.7);
+        padding: 6px 8px;
+        font-size: 10px;
+        color: white;
+        transform: translateY(100%);
+        transition: transform 0.2s ease;
+    }
+    
+    .image-card:hover .image-info {
+        transform: translateY(0);
+    }
+    
+    .image-filename, .image-alt-preview {
+        display: block;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+    
+    .image-alt-preview {
+        font-size: 9px;
+        opacity: 0.8;
+        margin-top: 2px;
+        font-style: italic;
+    }
+    
+    .empty-images {
+        text-align: center;
+        padding: 60px 20px;
+    }
+    
+    .empty-images i {
+        font-size: 64px;
+        color: var(--gray-400);
+        margin-bottom: 16px;
+        display: block;
+    }
+    
+    .guidelines-list {
+        list-style: none;
+        padding: 0;
+        margin: 0;
+    }
+    
+    .guidelines-list li {
+        padding: 8px 0;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+    
+    .drag-over {
+        border: 2px dashed var(--primary);
+        background: rgba(var(--primary-rgb), 0.05);
+    }
+    
+    .form-group input[type="file"] {
+        padding: 10px;
+        border: 1px solid var(--gray-300);
+        border-radius: 8px;
+        width: 100%;
+    }
+    
+    .bulk-actions {
+        display: flex;
+        gap: 10px;
+        flex-wrap: wrap;
+    }
+    
+    .header-actions {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+    }
+    
+    .checkbox-group-sm {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        font-size: 13px;
+        cursor: pointer;
+    }
+    
+    .preview-area {
+        margin-top: 16px;
+        border-top: 1px solid var(--gray-200);
+        padding-top: 16px;
+    }
+</style>

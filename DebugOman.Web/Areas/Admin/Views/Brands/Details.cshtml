@@ -1,0 +1,164 @@
+﻿@model DebugOman.Domain.Entities.Brand
+@{
+    ViewData["Title"] = "Brand Details - " + Model.Name;
+}
+
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Brand Details</h1>
+        <p class="page-description">View complete brand information</p>
+    </div>
+    <div class="page-actions">
+        <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-primary">
+            <i class="bi bi-pencil"></i> Edit
+        </a>
+        <a asp-action="Index" class="btn btn-outline">
+            <i class="bi bi-arrow-left"></i> Back to List
+        </a>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-md-4">
+        <div class="card">
+            <div class="card-header">
+                <span>Brand Logo</span>
+            </div>
+            <div class="card-body text-center">
+                @if (!string.IsNullOrEmpty(Model.Logo))
+                {
+                    <img src="@Model.Logo" alt="@Model.Name" class="brand-logo-preview" />
+                }
+                else
+                {
+                    <div class="brand-logo-placeholder-large">
+                        <i class="bi bi-building"></i>
+                        <span>No Logo</span>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-header">
+                <span>Basic Information</span>
+            </div>
+            <div class="card-body">
+                <div class="details-list">
+                    <div class="detail-row">
+                        <div class="detail-label">ID</div>
+                        <div class="detail-value">#@Model.Id</div>
+                    </div>
+                    <div class="detail-row">
+                        <div class="detail-label">Name</div>
+                        <div class="detail-value">
+                            <div class="brand-name-detail">
+                                <i class="bi bi-tag-fill"></i>
+                                @Model.Name
+                            </div>
+                        </div>
+                    </div>
+                    <div class="detail-row">
+                        <div class="detail-label">Slug</div>
+                        <div class="detail-value">
+                            <code>@Model.Slug</code>
+                            <button class="copy-btn" onclick="copyToClipboard('@Model.Slug')" title="Copy Slug">
+                                <i class="bi bi-files"></i>
+                            </button>
+                        </div>
+                    </div>
+                    <div class="detail-row">
+                        <div class="detail-label">Status</div>
+                        <div class="detail-value">
+                            @if (Model.IsActive)
+                            {
+                                <span class="badge badge-success">Active</span>
+                            }
+                            else
+                            {
+                                <span class="badge badge-danger">Inactive</span>
+                            }
+                        </div>
+                    </div>
+                    @if (!string.IsNullOrEmpty(Model.Description))
+                    {
+                        <div class="detail-row">
+                            <div class="detail-label">Description</div>
+                            <div class="detail-value">
+                                <p class="description-text">@Model.Description</p>
+                            </div>
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@if (Model.Products.Any())
+{
+    <div class="card mt-3">
+        <div class="card-header">
+            <span>Products by @Model.Name (@Model.Products.Count)</span>
+        </div>
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table mb-0">
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Product Name</th>
+                            <th>SKU</th>
+                            <th>Price</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var product in Model.Products.Take(10))
+                        {
+                            <tr>
+                                <td>@product.Id</td>
+                                <td>
+                                    <div class="product-name">
+                                        <i class="bi bi-box"></i>
+                                        @product.Name
+                                    </div>
+                                </td>
+                                <td>@product.Sku</td>
+                                <td>$@product.Price.ToString("N2")</td>
+                                <td>
+                                    @if (product.IsPublished)
+                                    {
+                                        <span class="badge badge-success">Published</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge badge-warning">Draft</span>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+                @if (Model.Products.Count > 10)
+                {
+                    <div class="text-center p-3">
+                        <small class="text-muted">Showing 10 of @Model.Products.Count products</small>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+}
+
+@section Scripts {
+    <script>
+        function copyToClipboard(text) {
+            navigator.clipboard.writeText(text).then(function() {
+                showToast('Slug copied to clipboard!', 'success');
+            });
+        }
+    </script>
+}
