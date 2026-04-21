@@ -1,0 +1,152 @@
+﻿@model DebugOman.Domain.Entities.GoodsReceiveNote
+@{
+    Layout = null;
+}
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Receive Note RN-@Model.Id</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 40px;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+            border-bottom: 2px solid #333;
+            padding-bottom: 20px;
+        }
+
+        .company-name {
+            font-size: 24px;
+            font-weight: bold;
+        }
+
+        .document-title {
+            font-size: 18px;
+            margin-top: 10px;
+        }
+
+        .info-table {
+            width: 100%;
+            margin-bottom: 30px;
+            border-collapse: collapse;
+        }
+
+            .info-table td {
+                padding: 8px;
+                border: 1px solid #ddd;
+            }
+
+                .info-table td:first-child {
+                    font-weight: bold;
+                    width: 150px;
+                    background-color: #f5f5f5;
+                }
+
+        .items-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+        }
+
+            .items-table th, .items-table td {
+                border: 1px solid #ddd;
+                padding: 8px;
+                text-align: left;
+            }
+
+            .items-table th {
+                background-color: #f5f5f5;
+            }
+
+        .total-row {
+            font-weight: bold;
+            background-color: #f5f5f5;
+        }
+
+        .footer {
+            margin-top: 50px;
+            text-align: center;
+            font-size: 12px;
+            color: #666;
+            border-top: 1px solid #ddd;
+            padding-top: 20px;
+        }
+
+        .signature {
+            margin-top: 50px;
+            display: flex;
+            justify-content: space-between;
+        }
+
+        .signature-line {
+            width: 200px;
+            text-align: center;
+            border-top: 1px solid #333;
+            padding-top: 10px;
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <div class="company-name">DebugOman</div>
+        <div class="document-title">GOODS RECEIVE NOTE</div>
+    </div>
+
+    <table class="info-table">
+        <tr><td>Receive Note #</td><td><strong>RN-@Model.Id</strong></td></tr>
+        <tr><td>Purchase Order</td><td>@Model.PurchaseOrder?.PONumber</td></tr>
+        <tr><td>Supplier</td><td>@Model.PurchaseOrder?.Supplier?.Name</td></tr>
+        <tr><td>Receipt Date</td><td>@Model.ReceiveDate.ToString("yyyy-MM-dd HH:mm")</td></tr>
+        <tr><td>Received By</td><td>@Model.ReceivedBy</td></tr>
+    </table>
+
+    <table class="items-table">
+        <thead>
+            <tr>
+                <th>#</th>
+                <th>Product</th>
+                <th>SKU</th>
+                <th>Quantity</th>
+                <th>Unit Cost</th>
+                <th>Total</th>
+        </thead>
+        <tbody>
+            @{
+                var index = 1;
+                var grandTotal = 0m;
+            }
+            @foreach (var line in Model.GoodsReceiveLines)
+            {
+                grandTotal += line.TotalCost;
+                <tr>
+                    <td>@index</td>
+                    <td>@line.Product?.Name</td>
+                    <td>@line.Product?.Sku</td>
+                    <td>@line.Quantity</td>
+                    <td>@line.UnitCost.ToString("C")</td>
+                    <td>@line.TotalCost.ToString("C")</td>
+                </tr>
+                index++;
+            }
+            <tr class="total-row">
+                <td colspan="5" style="text-align: right"><strong>TOTAL:</strong></td>
+                <td><strong>@grandTotal.ToString("C")</strong></td>
+            </tr>
+        </tbody>
+    </table>
+
+    <div class="signature">
+        <div class="signature-line">Received by: @Model.ReceivedBy</div>
+        <div class="signature-line">Warehouse Signature</div>
+        <div class="signature-line">Supplier Representative</div>
+    </div>
+
+    <div class="footer">
+        This is a computer generated document - No signature required
+    </div>
+</body>
+</html>

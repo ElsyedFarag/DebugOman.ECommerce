@@ -1,0 +1,59 @@
+﻿@model IEnumerable<DebugOman.Domain.Entities.CustomerAddress>
+@{
+    ViewData["Title"] = "Customer Addresses";
+    var customerName = ViewBag.CustomerName;
+    var customerId = ViewBag.CustomerId;
+}
+
+<div class="page-header">
+    <div><h1 class="page-title">Customer Addresses</h1><p class="page-description">Manage addresses for @customerName</p></div>
+    <div><a asp-action="AddAddress" asp-route-customerId="@customerId" class="btn btn-primary"><i class="bi bi-plus-lg"></i> Add Address</a><a asp-action="Details" asp-route-id="@customerId" class="btn btn-outline-secondary ms-2"><i class="bi bi-arrow-left"></i> Back to Customer</a></div>
+</div>
+
+<div class="row">
+    @foreach (var address in Model)
+    {
+        <div class="col-md-6 mb-3">
+            <div class="card @(address.IsDefault ? "border-primary" : "")">
+                <div class="card-header d-flex justify-content-between">
+                    <span><i class="bi bi-geo-alt"></i> @address.Type Address</span>
+                    @if (address.IsDefault)
+                    {
+                        <span class="badge bg-primary">Default</span>
+                    }
+                </div>
+                <div class="card-body">
+                    <div>@address.AddressLine1</div>
+                    @if (!string.IsNullOrEmpty(address.AddressLine2))
+                    {
+                        <div>@address.AddressLine2</div>
+                    }
+                    <div>@address.City, @address.State @address.ZipCode</div>
+                    <div>@address.Country</div>
+                    <div class="mt-2"><small class="text-muted">Added: @address.CreatedAt.ToString("yyyy-MM-dd")</small></div>
+                </div>
+                <div class="card-footer">
+                    <a asp-action="EditAddress" asp-route-id="@address.Id" asp-route-customerId="@address.CustomerId" class="btn btn-sm btn-outline-primary">Edit</a>
+                    <button type="button" class="btn btn-sm btn-outline-danger" onclick="deleteAddress(@address.Id)">Delete</button>
+                    @if (!address.IsDefault)
+                    {
+                        <button type="button" class="btn btn-sm btn-outline-success float-end" onclick="setDefault(@customerId, @address.Id, '@address.Type')">Set as Default</button>
+                    }
+                </div>
+            </div>
+        </div>
+    }
+</div>
+
+@section Scripts {
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script>
+        function deleteAddress(id){
+            Swal.fire({ title: 'Delete Address', text: 'Are you sure?', icon: 'warning', showCancelButton: true, confirmButtonColor: '#d33', confirmButtonText: 'Yes, delete it!' })
+                .then((result) => { if(result.isConfirmed){ $.post('@Url.Action("DeleteAddress", "Customers")', { id: id }, function(){ location.reload(); }); } });
+        }
+        function setDefault(customerId, addressId, type){
+            $.post('@Url.Action("SetDefaultAddress", "Customers")', { customerId: customerId, addressId: addressId, type: type }, function(){ location.reload(); });
+        }
+    </script>
+}

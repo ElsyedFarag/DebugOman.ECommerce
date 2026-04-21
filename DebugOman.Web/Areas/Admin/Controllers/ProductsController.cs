@@ -106,6 +106,7 @@ namespace DebugOman.Web.Areas.Admin.Controllers
 
             ViewBag.AverageRating = averageRating;
             ViewBag.Inventory = inventory;
+            ViewBag.Suppliers = suppliers;
             ViewBag.PriceHistory = priceHistory.Take(5);
             ViewBag.Tags = tags;
 

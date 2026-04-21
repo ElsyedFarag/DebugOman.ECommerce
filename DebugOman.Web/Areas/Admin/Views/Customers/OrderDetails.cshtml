@@ -1,0 +1,189 @@
+﻿@using DebugOman.Domain.Enums
+@model Order
+@{
+    ViewData["Title"] = "Order Details - " + Model.OrderNumber;
+}
+
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Order Details</h1>
+        <p class="page-description">Order #@Model.OrderNumber</p>
+    </div>
+    <div>
+        <a asp-action="Orders" asp-route-id="@Model.CustomerId" class="btn btn-outline-secondary">
+            <i class="bi bi-arrow-left"></i> Back to Orders
+        </a>
+        <button class="btn btn-info" onclick="window.print()">
+            <i class="bi bi-printer"></i> Print
+        </button>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-list-ul"></i> Order Items
+            </div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-hover mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Product</th>
+                                <th>SKU</th>
+                                <th>Quantity</th>
+                                <th>Unit Price</th>
+                                <th>Total</th>
+                            </thead>
+                            <tbody>
+                                @foreach(var line in Model.OrderLines)
+                                {
+                                    <tr>
+                                        <td>
+                                            <a asp-controller="Products" asp-action="Details" asp-route-id="@line.ProductId">
+                                                @line.Product?.Name
+                                            </a>
+                                        </td
+                                        <td><code>@line.Product?.Sku</code></td
+                                        <td>@line.Quantity</td
+                                        <td>@line.UnitPrice.ToString("C")</td
+                                        <td>@line.TotalPrice.ToString("C")</td
+                                    </tr>
+                                }
+                            </tbody>
+                            <tfoot>
+                                <tr>
+                                    <td colspan="4" class="text-end fw-bold">Sub Total:</td>
+                                    <td class="fw-bold">@Model.SubTotal.ToString("C")</td>
+                                </tr>
+                                <tr>
+                                    <td colspan="4" class="text-end">Tax (5%):</td>
+                                    <td>@Model.Tax.ToString("C")</td>
+                                </tr>
+                                <tr>
+                                    <td colspan="4" class="text-end">Shipping Cost:</td>
+                                    <td>@Model.ShippingCost.ToString("C")</td>
+                                </tr>
+                                <tr>
+                                    <td colspan="4" class="text-end fw-bold fs-5">Total Amount:</td>
+                                    <td class="fw-bold fs-5 text-primary">@Model.TotalAmount.ToString("C")</td>
+                                </tr>
+                            </tfoot>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    <div class="col-md-4">
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-info-circle"></i> Order Information
+            </div>
+            <div class="card-body">
+                <div class="mb-3">
+                    <label class="text-muted small">Order Number</label>
+                    <div><code>@Model.OrderNumber</code></div>
+                </div>
+                <div class="mb-3">
+                    <label class="text-muted small">Order Date</label>
+                    <div>@Model.OrderDate.ToString("yyyy-MM-dd HH:mm")</div>
+                </div>
+                <div class="mb-3">
+                    <label class="text-muted small">Status</label>
+                    <div>
+                        <select id="orderStatus" class="form-select" data-order-id="@Model.Id">
+                            <option value="Pending" selected="@(Model.Status == OrderStatus.Pending)">Pending</option>
+                            <option value="Processing" selected="@(Model.Status == OrderStatus.Processing)">Processing</option>
+                            <option value="Shipped" selected="@(Model.Status == OrderStatus.Shipped)">Shipped</option>
+                            <option value="Delivered" selected="@(Model.Status == OrderStatus.Delivered)">Delivered</option>
+                            <option value="Cancelled" selected="@(Model.Status == OrderStatus.Cancelled)">Cancelled</option>
+                            <option value="Refunded" selected="@(Model.Status == OrderStatus.Refunded)">Refunded</option>
+                        </select>
+                    </div>
+                </div>
+                @if(!string.IsNullOrEmpty(Model.Notes))
+                {
+                    <div class="mb-3">
+                        <label class="text-muted small">Notes</label>
+                        <div class="small">@Model.Notes</div>
+                    </div>
+                }
+            </div>
+        </div>
+
+        <div class="card mt-3">
+            <div class="card-header">
+                <i class="bi bi-truck"></i> Shipping Information
+            </div>
+            <div class="card-body">
+                <div class="mb-3">
+                    <label class="text-muted small">Shipping Method</label>
+                    <div>@(!string.IsNullOrEmpty(Model.ShippingMethod) ? Model.ShippingMethod : "—")</div>
+                </div>
+                <div class="mb-3">
+                    <label class="text-muted small">Payment Method</label>
+                    <div>@(!string.IsNullOrEmpty(Model.PaymentMethod) ? Model.PaymentMethod : "—")</div>
+                </div>
+                @if(Model.ShippedDate.HasValue)
+                {
+                    <div class="mb-3">
+                        <label class="text-muted small">Shipped Date</label>
+                        <div>@Model.ShippedDate.Value.ToString("yyyy-MM-dd")</div>
+                    </div>
+                }
+                @if(Model.DeliveredDate.HasValue)
+                {
+                    <div class="mb-3">
+                        <label class="text-muted small">Delivered Date</label>
+                        <div>@Model.DeliveredDate.Value.ToString("yyyy-MM-dd")</div>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script>
+        $('#orderStatus').on('change', function() {
+            var orderId = $(this).data('order-id');
+            var status = $(this).val();
+            
+            $.ajax({
+                url: '@Url.Action("UpdateOrderStatus", "Customers")',
+                type: 'POST',
+                data: { orderId: orderId, status: status },
+                headers: { 'RequestVerificationToken': $('input[name="__RequestVerificationToken"]').val() },
+                success: function(response) {
+                    if (response.success) {
+                        Swal.fire('Success', 'Order status updated successfully', 'success');
+                    } else {
+                        Swal.fire('Error', response.error || 'Failed to update status', 'error');
+                        location.reload();
+                    }
+                },
+                error: function() {
+                    Swal.fire('Error', 'An error occurred', 'error');
+                    location.reload();
+                }
+            });
+        });
+    </script>
+}
+
+<style>
+    .page-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 1.5rem;
+        flex-wrap: wrap;
+        gap: 1rem;
+    }
+    .page-title { margin: 0; font-size: 1.75rem; font-weight: 600; }
+    .page-description { margin: 0; color: #6c757d; }
+    @@media print { .btn, .page-header .btn, select, .btn-group { display: none !important; } }
+</style>

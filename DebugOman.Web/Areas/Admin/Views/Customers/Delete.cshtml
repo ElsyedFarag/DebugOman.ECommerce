@@ -1,0 +1,108 @@
+﻿@model DebugOman.Domain.Entities.Customer
+@{
+    ViewData["Title"] = "Delete Customer - " + Model.FullName;
+}
+
+<div class="page-header">
+    <div>
+        <h1 class="page-title text-danger">Delete Customer</h1>
+        <p class="page-description">This action cannot be undone</p>
+    </div>
+    <div>
+        <a asp-action="Index" class="btn btn-outline-secondary">
+            <i class="bi bi-arrow-left"></i> Back to List
+        </a>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-md-6">
+        <div class="card border-danger">
+            <div class="card-header bg-danger text-white">
+                <i class="bi bi-exclamation-triangle"></i> Confirm Deletion
+            </div>
+            <div class="card-body">
+                <h5>Are you sure you want to delete this customer?</h5>
+
+                <div class="details-list mt-3">
+                    <div class="detail-row">
+                        <div class="detail-label">Name</div>
+                        <div class="detail-value">@Model.FullName</div>
+                    </div>
+                    <div class="detail-row">
+                        <div class="detail-label">Email</div>
+                        <div class="detail-value">@(!string.IsNullOrEmpty(Model.Email) ? Model.Email : "—")</div>
+                    </div>
+                    <div class="detail-row">
+                        <div class="detail-label">Phone</div>
+                        <div class="detail-value">@(!string.IsNullOrEmpty(Model.PhoneNumber) ? Model.PhoneNumber : "—")</div>
+                    </div>
+                    <div class="detail-row">
+                        <div class="detail-label">Total Orders</div>
+                        <div class="detail-value">@Model.TotalOrders</div>
+                    </div>
+                    <div class="detail-row">
+                        <div class="detail-label">Total Spent</div>
+                        <div class="detail-value">@Model.TotalSpent.ToString("C")</div>
+                    </div>
+                    <div class="detail-row">
+                        <div class="detail-label">Join Date</div>
+                        <div class="detail-value">@Model.JoinDate.ToString("yyyy-MM-dd")</div>
+                    </div>
+                </div>
+
+                <form asp-action="Delete" method="post" class="mt-4">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="id" value="@Model.Id" />
+                    <button type="submit" class="btn btn-danger">
+                        <i class="bi bi-trash"></i> Yes, Delete Customer
+                    </button>
+                    <a asp-action="Details" asp-route-id="@Model.Id" class="btn btn-secondary ms-2">Cancel</a>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-info-circle"></i> Important Information
+            </div>
+            <div class="card-body">
+                <div class="alert alert-info">
+                    <i class="bi bi-lightbulb"></i>
+                    <strong>Note:</strong> Deleting a customer will:
+                    <ul class="mt-2 mb-0">
+                        <li>Remove customer from active lists</li>
+                        <li>Keep order history for records</li>
+                        <li>Can be restored if needed (soft delete)</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .details-list {
+        display: flex;
+        flex-direction: column;
+        gap: 0.75rem;
+    }
+
+    .detail-row {
+        display: flex;
+        border-bottom: 1px solid #e9ecef;
+        padding-bottom: 0.5rem;
+    }
+
+    .detail-label {
+        width: 120px;
+        font-weight: 600;
+        color: #6c757d;
+    }
+
+    .detail-value {
+        flex: 1;
+    }
+</style>

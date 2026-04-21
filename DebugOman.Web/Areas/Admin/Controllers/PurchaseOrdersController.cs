@@ -341,6 +341,30 @@ namespace DebugOman.Web.Areas.Admin.Controllers
             return RedirectToAction(nameof(Details), new { id });
         }
 
+        // GET: Admin/PurchaseOrders/ReceiveNoteDetails
+        public async Task<IActionResult> ReceiveNoteDetails(int id, bool print = false)
+        {
+            var receiveNote = await _purchaseOrderService.GetReceiveNoteByIdAsync(id);
+            if (receiveNote == null || receiveNote.Id == 0)
+                return NotFound();
+
+            if (print)
+            {
+                return View("PrintReceiveNote", receiveNote);
+            }
+
+            return View(receiveNote);
+        }
+
+        // GET: Admin/PurchaseOrders/PrintReceiveNote
+        public async Task<IActionResult> PrintReceiveNote(int id)
+        {
+            var receiveNote = await _purchaseOrderService.GetReceiveNoteByIdAsync(id);
+            if (receiveNote == null || receiveNote.Id == 0)
+                return NotFound();
+
+            return View(receiveNote);
+        }
         // ========================
         // Return Goods
         // ========================

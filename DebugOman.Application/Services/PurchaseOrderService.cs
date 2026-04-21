@@ -3,44 +3,19 @@ using DebugOman.Application.Interfaces;
 using DebugOman.Domain.Entities;
 using DebugOman.Domain.Enums;
 using Microsoft.EntityFrameworkCore;
-using System.Linq.Expressions;
 
 namespace DebugOman.Application.Services
 {
     public class PurchaseOrderService : IPurchaseOrderService
     {
-        private readonly IRepository<PurchaseOrder> _purchaseOrderRepository;
-        private readonly IRepository<PurchaseOrderLine> _purchaseOrderLineRepository;
-        private readonly IRepository<GoodsReceiveNote> _goodsReceiveNoteRepository;
-        private readonly IRepository<GoodsReceiveLine> _goodsReceiveLineRepository;
-        private readonly IRepository<PurchaseReturn> _purchaseReturnRepository;
-        private readonly IRepository<PurchaseReturnLine> _purchaseReturnLineRepository;
-        private readonly IRepository<Product> _productRepository;
-        private readonly IRepository<Inventory> _inventoryRepository;
-        private readonly IRepository<Supplier> _supplierRepository;
+        private readonly ISupplierProductService _supplierProductService; // إضافة الخدمة
         private readonly IUnitOfWork _unitOfWork;
 
         public PurchaseOrderService(
-            IRepository<PurchaseOrder> purchaseOrderRepository,
-            IRepository<PurchaseOrderLine> purchaseOrderLineRepository,
-            IRepository<GoodsReceiveNote> goodsReceiveNoteRepository,
-            IRepository<GoodsReceiveLine> goodsReceiveLineRepository,
-            IRepository<PurchaseReturn> purchaseReturnRepository,
-            IRepository<PurchaseReturnLine> purchaseReturnLineRepository,
-            IRepository<Product> productRepository,
-            IRepository<Inventory> inventoryRepository,
-            IRepository<Supplier> supplierRepository,
+            ISupplierProductService supplierProductService, // إضافة المعامل
             IUnitOfWork unitOfWork)
         {
-            _purchaseOrderRepository = purchaseOrderRepository;
-            _purchaseOrderLineRepository = purchaseOrderLineRepository;
-            _goodsReceiveNoteRepository = goodsReceiveNoteRepository;
-            _goodsReceiveLineRepository = goodsReceiveLineRepository;
-            _purchaseReturnRepository = purchaseReturnRepository;
-            _purchaseReturnLineRepository = purchaseReturnLineRepository;
-            _productRepository = productRepository;
-            _inventoryRepository = inventoryRepository;
-            _supplierRepository = supplierRepository;
+            _supplierProductService = supplierProductService; // تعيين الخدمة
             _unitOfWork = unitOfWork;
         }
 
@@ -50,18 +25,18 @@ namespace DebugOman.Application.Services
 
         public async Task<PurchaseOrder> GetByIdAsync(int id)
         {
-            return await _purchaseOrderRepository.FirstOrDefaultAsync(
+            return await _unitOfWork.Repository<PurchaseOrder>().FirstOrDefaultAsync(
                 predicate: po => po.Id == id,
                 include: q => q
                     .Include(po => po.Supplier)
                     .Include(po => po.PurchaseOrderLines)
                         .ThenInclude(line => line.Product),
-                asNoTracking: true);
+                asNoTracking: true) ?? new();
         }
 
         public async Task<IEnumerable<PurchaseOrder>> GetAllAsync()
         {
-            return await _purchaseOrderRepository.GetAllAsync(
+            return await _unitOfWork.Repository<PurchaseOrder>().GetAllAsync(
                 include: q => q
                     .Include(po => po.Supplier)
                     .Include(po => po.PurchaseOrderLines),
@@ -72,7 +47,7 @@ namespace DebugOman.Application.Services
         public async Task<PurchaseOrder> CreateAsync(PurchaseOrder order)
         {
             // Validate supplier exists
-            var supplier = await _supplierRepository.GetByIdAsync(order.SupplierId);
+            var supplier = await _unitOfWork.Repository<Supplier>().GetByIdAsync(order.SupplierId);
             if (supplier == null)
                 throw new Exception("Supplier not found");
 
@@ -94,7 +69,7 @@ namespace DebugOman.Application.Services
             order.CreatedAt = DateTime.UtcNow;
             order.Status = PurchaseOrderStatus.Draft;
 
-            await _purchaseOrderRepository.AddAsync(order);
+            await _unitOfWork.Repository<PurchaseOrder>().AddAsync(order);
             await _unitOfWork.SaveChangesAsync();
 
             return order;
@@ -102,7 +77,7 @@ namespace DebugOman.Application.Services
 
         public async Task UpdateAsync(PurchaseOrder order)
         {
-            var existing = await _purchaseOrderRepository.GetByIdAsync(order.Id);
+            var existing = await _unitOfWork.Repository<PurchaseOrder>().GetByIdAsync(order.Id);
             if (existing == null)
                 throw new Exception("Purchase Order not found");
 
@@ -112,20 +87,20 @@ namespace DebugOman.Application.Services
             existing.ExpectedDeliveryDate = order.ExpectedDeliveryDate;
             existing.Notes = order.Notes;
 
-            _purchaseOrderRepository.Update(existing);
+            _unitOfWork.Repository<PurchaseOrder>().Update(existing);
             await _unitOfWork.SaveChangesAsync();
         }
 
         public async Task DeleteAsync(int id)
         {
-            var order = await _purchaseOrderRepository.GetByIdAsync(id);
+            var order = await _unitOfWork.Repository<PurchaseOrder>().GetByIdAsync(id);
             if (order == null)
                 throw new Exception("Purchase Order not found");
 
             if (order.Status != PurchaseOrderStatus.Draft)
                 throw new Exception("Only draft orders can be deleted");
 
-            _purchaseOrderRepository.Delete(order);
+            _unitOfWork.Repository<PurchaseOrder>().Delete(order);
             await _unitOfWork.SaveChangesAsync();
         }
 
@@ -135,7 +110,7 @@ namespace DebugOman.Application.Services
 
         public async Task<IEnumerable<PurchaseOrder>> GetOrdersBySupplierAsync(int supplierId)
         {
-            return await _purchaseOrderRepository.GetAllAsync(
+            return await _unitOfWork.Repository<PurchaseOrder>().GetAllAsync(
                 predicate: po => po.SupplierId == supplierId,
                 include: q => q.Include(po => po.PurchaseOrderLines),
                 orderBy: q => q.OrderByDescending(po => po.OrderDate),
@@ -144,7 +119,7 @@ namespace DebugOman.Application.Services
 
         public async Task<IEnumerable<PurchaseOrder>> GetOrdersByStatusAsync(PurchaseOrderStatus status)
         {
-            return await _purchaseOrderRepository.GetAllAsync(
+            return await _unitOfWork.Repository<PurchaseOrder>().GetAllAsync(
                 predicate: po => po.Status == status,
                 include: q => q.Include(po => po.Supplier),
                 orderBy: q => q.OrderByDescending(po => po.OrderDate),
@@ -153,7 +128,7 @@ namespace DebugOman.Application.Services
 
         public async Task<IEnumerable<PurchaseOrder>> GetPendingOrdersAsync()
         {
-            return await _purchaseOrderRepository.GetAllAsync(
+            return await _unitOfWork.Repository<PurchaseOrder>().GetAllAsync(
                 predicate: po => po.Status == PurchaseOrderStatus.Ordered ||
                                 po.Status == PurchaseOrderStatus.PartiallyReceived,
                 include: q => q
@@ -165,7 +140,7 @@ namespace DebugOman.Application.Services
 
         public async Task<PurchaseOrder?> GetOrderWithDetailsAsync(int id)
         {
-            return await _purchaseOrderRepository.FirstOrDefaultAsync(
+            return await _unitOfWork.Repository<PurchaseOrder>().FirstOrDefaultAsync(
                 predicate: po => po.Id == id,
                 include: q => q
                     .Include(po => po.Supplier)
@@ -196,7 +171,7 @@ namespace DebugOman.Application.Services
                 predicate = predicate.And(po => po.OrderDate <= toDate.Value);
             }
 
-            return await _purchaseOrderRepository.GetAllAsync(
+            return await _unitOfWork.Repository<PurchaseOrder>().GetAllAsync(
                 predicate: predicate,
                 include: q => q.Include(po => po.Supplier),
                 orderBy: q => q.OrderByDescending(po => po.OrderDate),
@@ -220,7 +195,7 @@ namespace DebugOman.Application.Services
                 throw new Exception("Cannot submit order with no items");
 
             order.Status = PurchaseOrderStatus.Ordered;
-            _purchaseOrderRepository.Update(order);
+            _unitOfWork.Repository<PurchaseOrder>().Update(order);
             await _unitOfWork.SaveChangesAsync();
 
             return order;
@@ -238,7 +213,7 @@ namespace DebugOman.Application.Services
             order.Status = PurchaseOrderStatus.Cancelled;
             order.Notes = $"{order.Notes}\nCancelled: {reason}";
 
-            _purchaseOrderRepository.Update(order);
+            _unitOfWork.Repository<PurchaseOrder>().Update(order);
             await _unitOfWork.SaveChangesAsync();
 
             return order;
@@ -246,19 +221,19 @@ namespace DebugOman.Application.Services
 
         public async Task<PurchaseOrder> UpdateOrderStatusAsync(int orderId, PurchaseOrderStatus status)
         {
-            var order = await _purchaseOrderRepository.GetByIdAsync(orderId);
+            var order = await _unitOfWork.Repository<PurchaseOrder>().GetByIdAsync(orderId);
             if (order == null)
                 throw new Exception("Purchase Order not found");
 
             order.Status = status;
-            _purchaseOrderRepository.Update(order);
+            _unitOfWork.Repository<PurchaseOrder>().Update(order);
             await _unitOfWork.SaveChangesAsync();
 
             return order;
         }
 
         // ========================
-        // Receiving Goods
+        // Receiving Goods (Modified to use SupplierProductService)
         // ========================
 
         public async Task<GoodsReceiveNote> ReceiveGoodsAsync(int orderId, List<ReceiveItemDto> items, string receivedBy)
@@ -270,6 +245,10 @@ namespace DebugOman.Application.Services
             if (order.Status != PurchaseOrderStatus.Ordered && order.Status != PurchaseOrderStatus.PartiallyReceived)
                 throw new Exception("Only ordered or partially received orders can receive goods");
 
+            // Get supplier product prices for verification
+            var supplierProducts = await _supplierProductService.GetSupplierProductsAsync(order.SupplierId);
+            var supplierPriceMap = supplierProducts.ToDictionary(sp => sp.ProductId, sp => sp.PurchasePrice);
+
             // Create Goods Receive Note
             var receiveNote = new GoodsReceiveNote
             {
@@ -279,7 +258,7 @@ namespace DebugOman.Application.Services
                 Status = GoodsReceiveStatus.Completed
             };
 
-            await _goodsReceiveNoteRepository.AddAsync(receiveNote);
+            await _unitOfWork.Repository<GoodsReceiveNote>().AddAsync(receiveNote);
             await _unitOfWork.SaveChangesAsync();
 
             decimal totalReceived = 0;
@@ -295,9 +274,21 @@ namespace DebugOman.Application.Services
                 if (newReceived > orderLine.Quantity)
                     throw new Exception($"Cannot receive more than ordered quantity for product {orderLine.Product?.Name}");
 
+                // Verify unit cost against supplier's purchase price
+                if (supplierPriceMap.TryGetValue(item.ProductId, out var supplierPrice))
+                {
+                    // Allow small price variance (e.g., 5%)
+                    var priceVariance = Math.Abs(item.UnitCost - supplierPrice) / supplierPrice;
+                    if (priceVariance > 0.05m)
+                    {
+                        // Log warning but don't block - you can add logic here
+                        Console.WriteLine($"Price variance detected for product {orderLine.Product?.Name}: Expected {supplierPrice:C}, Received {item.UnitCost:C}");
+                    }
+                }
+
                 // Update received quantity
                 orderLine.ReceivedQuantity = newReceived;
-                _purchaseOrderLineRepository.Update(orderLine);
+                _unitOfWork.Repository<PurchaseOrderLine>().Update(orderLine);
 
                 // Create receive line
                 var receiveLine = new GoodsReceiveLine
@@ -308,12 +299,12 @@ namespace DebugOman.Application.Services
                     UnitCost = item.UnitCost,
                     TotalCost = item.Quantity * item.UnitCost
                 };
-                await _goodsReceiveLineRepository.AddAsync(receiveLine);
+                await _unitOfWork.Repository<GoodsReceiveLine>().AddAsync(receiveLine);
 
                 totalReceived += receiveLine.TotalCost;
 
-                // Update Inventory
-                await UpdateInventoryAsync(item.ProductId, item.Quantity);
+                // Update Inventory with the purchase price (use the actual received price)
+                await UpdateInventoryWithCostAsync(item.ProductId, item.Quantity, item.UnitCost);
             }
 
             // Update order status
@@ -327,7 +318,7 @@ namespace DebugOman.Application.Services
                 order.Status = PurchaseOrderStatus.PartiallyReceived;
             }
 
-            _purchaseOrderRepository.Update(order);
+            _unitOfWork.Repository<PurchaseOrder>().Update(order);
             await _unitOfWork.SaveChangesAsync();
 
             return receiveNote;
@@ -335,18 +326,18 @@ namespace DebugOman.Application.Services
 
         public async Task<GoodsReceiveNote> GetReceiveNoteByIdAsync(int receiveNoteId)
         {
-            return await _goodsReceiveNoteRepository.FirstOrDefaultAsync(
+            return await _unitOfWork.Repository<GoodsReceiveNote>().FirstOrDefaultAsync(
                 predicate: grn => grn.Id == receiveNoteId,
                 include: q => q
                     .Include(grn => grn.PurchaseOrder)
                     .Include(grn => grn.GoodsReceiveLines)
                         .ThenInclude(line => line.Product),
-                asNoTracking: true);
+                asNoTracking: true) ?? new GoodsReceiveNote();
         }
 
         public async Task<IEnumerable<GoodsReceiveNote>> GetReceiveNotesByOrderAsync(int orderId)
         {
-            return await _goodsReceiveNoteRepository.GetAllAsync(
+            return await _unitOfWork.Repository<GoodsReceiveNote>().GetAllAsync(
                 predicate: grn => grn.PurchaseOrderId == orderId,
                 include: q => q.Include(grn => grn.GoodsReceiveLines),
                 orderBy: q => q.OrderByDescending(grn => grn.ReceiveDate),
@@ -372,7 +363,7 @@ namespace DebugOman.Application.Services
                 TotalAmount = 0
             };
 
-            await _purchaseReturnRepository.AddAsync(purchaseReturn);
+            await _unitOfWork.Repository<PurchaseReturn>().AddAsync(purchaseReturn);
             await _unitOfWork.SaveChangesAsync();
 
             decimal totalAmount = 0;
@@ -391,15 +382,15 @@ namespace DebugOman.Application.Services
                     UnitCost = item.UnitCost,
                     TotalCost = item.Quantity * item.UnitCost
                 };
-                await _purchaseReturnLineRepository.AddAsync(returnLine);
+                await _unitOfWork.Repository<PurchaseReturnLine>().AddAsync(returnLine);
                 totalAmount += returnLine.TotalCost;
 
-                // Update Inventory (decrease stock)
+                // Update Inventory (decrease stock) - use the original cost
                 await UpdateInventoryAsync(item.ProductId, -item.Quantity);
             }
 
             purchaseReturn.TotalAmount = totalAmount;
-            _purchaseReturnRepository.Update(purchaseReturn);
+            _unitOfWork.Repository<PurchaseReturn>().Update(purchaseReturn);
             await _unitOfWork.SaveChangesAsync();
 
             return purchaseReturn;
@@ -407,18 +398,18 @@ namespace DebugOman.Application.Services
 
         public async Task<PurchaseReturn> GetReturnByIdAsync(int returnId)
         {
-            return await _purchaseReturnRepository.FirstOrDefaultAsync(
+            return await _unitOfWork.Repository<PurchaseReturn>().FirstOrDefaultAsync(
                 predicate: pr => pr.Id == returnId,
                 include: q => q
                     .Include(pr => pr.PurchaseOrder)
                     .Include(pr => pr.PurchaseReturnLines)
                         .ThenInclude(line => line.Product),
-                asNoTracking: true);
+                asNoTracking: true) ?? new();
         }
 
         public async Task<IEnumerable<PurchaseReturn>> GetReturnsByOrderAsync(int orderId)
         {
-            return await _purchaseReturnRepository.GetAllAsync(
+            return await _unitOfWork.Repository<PurchaseReturn>().GetAllAsync(
                 predicate: pr => pr.PurchaseOrderId == orderId,
                 include: q => q.Include(pr => pr.PurchaseReturnLines),
                 orderBy: q => q.OrderByDescending(pr => pr.ReturnDate),
@@ -433,9 +424,9 @@ namespace DebugOman.Application.Services
         {
             if (excludeId.HasValue)
             {
-                return !await _purchaseOrderRepository.ExistsAsync(po => po.PONumber == poNumber && po.Id != excludeId.Value);
+                return !await _unitOfWork.Repository<PurchaseOrder>().ExistsAsync(po => po.PONumber == poNumber && po.Id != excludeId.Value);
             }
-            return !await _purchaseOrderRepository.ExistsAsync(po => po.PONumber == poNumber);
+            return !await _unitOfWork.Repository<PurchaseOrder>().ExistsAsync(po => po.PONumber == poNumber);
         }
 
         public async Task<bool> CanReceiveGoodsAsync(int orderId)
@@ -484,7 +475,7 @@ namespace DebugOman.Application.Services
 
             predicate = predicate.And(po => po.Status == PurchaseOrderStatus.Completed);
 
-            var orders = await _purchaseOrderRepository.GetAllAsync(
+            var orders = await _unitOfWork.Repository<PurchaseOrder>().GetAllAsync(
                 predicate: predicate,
                 asNoTracking: true);
 
@@ -493,7 +484,7 @@ namespace DebugOman.Application.Services
 
         public async Task<Dictionary<string, int>> GetOrderStatusStatisticsAsync()
         {
-            var orders = await _purchaseOrderRepository.GetAllAsync(asNoTracking: true);
+            var orders = await _unitOfWork.Repository<PurchaseOrder>().GetAllAsync(asNoTracking: true);
 
             return orders
                 .GroupBy(po => po.Status.ToString())
@@ -502,7 +493,7 @@ namespace DebugOman.Application.Services
 
         public async Task<Dictionary<int, int>> GetMonthlyOrderCountAsync(int year)
         {
-            var orders = await _purchaseOrderRepository.GetAllAsync(
+            var orders = await _unitOfWork.Repository<PurchaseOrder>().GetAllAsync(
                 predicate: po => po.OrderDate.Year == year,
                 asNoTracking: true);
 
@@ -522,28 +513,40 @@ namespace DebugOman.Application.Services
 
         private async Task<string> GeneratePONumberAsync()
         {
-            var lastOrder = await _purchaseOrderRepository.GetAllAsync(
-                orderBy: q => q.OrderByDescending(po => po.Id),
+            var today = DateTime.UtcNow.Date;
+            var datePart = today.ToString("yyyyMMdd");
+
+            var todayOrders = await _unitOfWork.Repository<PurchaseOrder>().GetAllAsync(
+                x => x.PONumber.StartsWith($"PO-{datePart}"),
+                q => q.OrderByDescending(po => po.Id),
                 asNoTracking: true);
 
-            var lastNumber = 0;
-            if (lastOrder.Any())
+            int lastNumber = 0;
+
+            if (todayOrders.Any())
             {
-                var lastPONumber = lastOrder.First().PONumber;
-                if (lastPONumber.Length >= 6)
-                {
-                    var numberPart = lastPONumber.Substring(3);
-                    int.TryParse(numberPart, out lastNumber);
-                }
+                var lastPONumber = todayOrders.First().PONumber;
+                var numberPart = lastPONumber.Split('-').Last();
+                int.TryParse(numberPart, out lastNumber);
             }
 
-            var newNumber = lastNumber + 1;
-            return $"PO-{DateTime.Now:yyyyMMdd}-{newNumber:D4}";
+            int newNumber = lastNumber + 1;
+
+            string newPONumber;
+
+            do
+            {
+                newPONumber = $"PO-{datePart}-{newNumber:D4}";
+                newNumber++;
+            }
+            while (await _unitOfWork.Repository<PurchaseOrder>().ExistsAsync(x => x.PONumber == newPONumber));
+
+            return newPONumber;
         }
 
         private async Task UpdateInventoryAsync(int productId, int quantityChange)
         {
-            var inventory = await _inventoryRepository.FirstOrDefaultAsync(i => i.ProductId == productId);
+            var inventory = await _unitOfWork.Repository<Inventory>().FirstOrDefaultAsync(i => i.ProductId == productId);
 
             if (inventory == null)
             {
@@ -557,7 +560,7 @@ namespace DebugOman.Application.Services
                     StockStatus = quantityChange > 0 ? StockStatus.InStock : StockStatus.OutOfStock,
                     UpdatedAt = DateTime.UtcNow
                 };
-                await _inventoryRepository.AddAsync(inventory);
+                await _unitOfWork.Repository<Inventory>().AddAsync(inventory);
             }
             else
             {
@@ -568,11 +571,54 @@ namespace DebugOman.Application.Services
                                        inventory.IsLowStock ? StockStatus.LowStock : StockStatus.InStock;
                 inventory.UpdatedAt = DateTime.UtcNow;
 
-                _inventoryRepository.Update(inventory);
+                _unitOfWork.Repository<Inventory>().Update(inventory);
+            }
+
+            await _unitOfWork.SaveChangesAsync();
+        }
+
+        // New method: Update inventory with cost tracking
+        private async Task UpdateInventoryWithCostAsync(int productId, int quantityChange, decimal unitCost)
+        {
+            var inventory = await _unitOfWork.Repository<Inventory>().FirstOrDefaultAsync(i => i.ProductId == productId);
+
+            if (inventory == null)
+            {
+                inventory = new Inventory
+                {
+                    ProductId = productId,
+                    Quantity = quantityChange > 0 ? quantityChange : 0,
+                    ReservedQuantity = 0,
+                    SoldQuantity = 0,
+                    MinimumStockThreshold = 0,
+                    StockStatus = quantityChange > 0 ? StockStatus.InStock : StockStatus.OutOfStock,
+                    UpdatedAt = DateTime.UtcNow
+                };
+                await _unitOfWork.Repository<Inventory>().AddAsync(inventory);
+            }
+            else
+            {
+                inventory.Quantity += quantityChange;
+                if (inventory.Quantity < 0) inventory.Quantity = 0;
+
+                inventory.StockStatus = inventory.Quantity <= 0 ? StockStatus.OutOfStock :
+                                       inventory.IsLowStock ? StockStatus.LowStock : StockStatus.InStock;
+                inventory.UpdatedAt = DateTime.UtcNow;
+
+                _unitOfWork.Repository<Inventory>().Update(inventory);
+            }
+
+            // Optional: Track average cost in a separate table or field
+            // You might want to add LastPurchaseCost field to Product or Inventory
+            var product = await _unitOfWork.Repository<Product>().GetByIdAsync(productId);
+            if (product != null && quantityChange > 0)
+            {
+                // You can add a LastPurchaseCost property to Product entity
+                // product.LastPurchaseCost = unitCost;
+                _unitOfWork.Repository<Product>().Update(product);
             }
 
             await _unitOfWork.SaveChangesAsync();
         }
     }
-
 }

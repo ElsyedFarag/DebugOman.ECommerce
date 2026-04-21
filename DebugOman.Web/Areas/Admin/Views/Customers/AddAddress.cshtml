@@ -1,0 +1,271 @@
+﻿@model DebugOman.Domain.Entities.CustomerAddress
+@{
+    ViewData["Title"] = "Add Customer Address";
+    var customerName = ViewBag.CustomerName;
+    var customerId = ViewBag.CustomerId;
+}
+
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Add Customer Address</h1>
+        <p class="page-description">Add a new address for @customerName</p>
+    </div>
+    <div>
+        <a asp-action="Addresses" asp-route-id="@customerId" class="btn btn-outline-secondary">
+            <i class="bi bi-arrow-left"></i> Back to Addresses
+        </a>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-geo-alt"></i> Address Information
+            </div>
+            <div class="card-body">
+                <form asp-action="AddAddress" method="post">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" asp-for="CustomerId" value="@customerId" />
+
+                    <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+
+                    <!-- Address Line 1 -->
+                    <div class="mb-3">
+                        <label asp-for="AddressLine1" class="form-label fw-bold">
+                            <i class="bi bi-building"></i> Address Line 1 <span class="text-danger">*</span>
+                        </label>
+                        <input asp-for="AddressLine1" class="form-control" placeholder="Street address, P.O. Box, company name" />
+                        <span asp-validation-for="AddressLine1" class="text-danger"></span>
+                    </div>
+
+                    <!-- Address Line 2 -->
+                    <div class="mb-3">
+                        <label asp-for="AddressLine2" class="form-label fw-bold">
+                            <i class="bi bi-building"></i> Address Line 2
+                        </label>
+                        <input asp-for="AddressLine2" class="form-control" placeholder="Apartment, suite, unit, building, floor" />
+                        <span asp-validation-for="AddressLine2" class="text-danger"></span>
+                    </div>
+
+                    <!-- City -->
+                    <div class="mb-3">
+                        <label asp-for="City" class="form-label fw-bold">
+                            <i class="bi bi-geo"></i> City <span class="text-danger">*</span>
+                        </label>
+                        <input asp-for="City" class="form-control" placeholder="City name" />
+                        <span asp-validation-for="City" class="text-danger"></span>
+                    </div>
+
+                    <div class="row">
+                        <!-- State -->
+                        <div class="col-md-6 mb-3">
+                            <label asp-for="State" class="form-label fw-bold">
+                                <i class="bi bi-map"></i> State / Province
+                            </label>
+                            <input asp-for="State" class="form-control" placeholder="State or province" />
+                            <span asp-validation-for="State" class="text-danger"></span>
+                        </div>
+
+                        <!-- Zip Code -->
+                        <div class="col-md-6 mb-3">
+                            <label asp-for="ZipCode" class="form-label fw-bold">
+                                <i class="bi bi-mailbox"></i> ZIP / Postal Code <span class="text-danger">*</span>
+                            </label>
+                            <input asp-for="ZipCode" class="form-control" placeholder="Postal code" />
+                            <span asp-validation-for="ZipCode" class="text-danger"></span>
+                        </div>
+                    </div>
+
+                    <!-- Country -->
+                    <div class="mb-3">
+                        <label asp-for="Country" class="form-label fw-bold">
+                            <i class="bi bi-globe"></i> Country <span class="text-danger">*</span>
+                        </label>
+                        <select asp-for="Country" class="form-select">
+                            <option value="">Select Country</option>
+                            <option value="Oman">Oman</option>
+                            <option value="United Arab Emirates">United Arab Emirates</option>
+                            <option value="Saudi Arabia">Saudi Arabia</option>
+                            <option value="Qatar">Qatar</option>
+                            <option value="Kuwait">Kuwait</option>
+                            <option value="Bahrain">Bahrain</option>
+                            <option value="United States">United States</option>
+                            <option value="United Kingdom">United Kingdom</option>
+                            <option value="Canada">Canada</option>
+                            <option value="Australia">Australia</option>
+                            <option value="Germany">Germany</option>
+                            <option value="France">France</option>
+                            <option value="Italy">Italy</option>
+                            <option value="Spain">Spain</option>
+                            <option value="Japan">Japan</option>
+                            <option value="China">China</option>
+                            <option value="India">India</option>
+                            <option value="Egypt">Egypt</option>
+                            <option value="Jordan">Jordan</option>
+                            <option value="Lebanon">Lebanon</option>
+                        </select>
+                        <span asp-validation-for="Country" class="text-danger"></span>
+                    </div>
+
+                    <!-- Address Type -->
+                    <div class="mb-3">
+                        <label asp-for="Type" class="form-label fw-bold">
+                            <i class="bi bi-tag"></i> Address Type
+                        </label>
+                        <select asp-for="Type" class="form-select" asp-items="ViewBag.AddressTypes">
+                            <option value="">Select Type</option>
+                        </select>
+                        <span asp-validation-for="Type" class="text-danger"></span>
+                        <div class="form-text">
+                            <i class="bi bi-info-circle"></i>
+                            Billing: For invoices and receipts | Shipping: For product delivery | Both: For both purposes
+                        </div>
+                    </div>
+
+                    <!-- Default Address -->
+                    <div class="mb-3 form-check">
+                        <input asp-for="IsDefault" class="form-check-input" />
+                        <label asp-for="IsDefault" class="form-check-label fw-bold">
+                            <i class="bi bi-star-fill text-warning"></i> Set as Default Address
+                        </label>
+                        <div class="form-text">This address will be used as the primary address for this customer</div>
+                    </div>
+
+                    <!-- Action Buttons -->
+                    <div class="mt-4">
+                        <button type="submit" class="btn btn-primary">
+                            <i class="bi bi-save"></i> Add Address
+                        </button>
+                        <a asp-action="Addresses" asp-route-id="@customerId" class="btn btn-secondary ms-2">
+                            <i class="bi bi-x-circle"></i> Cancel
+                        </a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-4">
+        <!-- Tips Card -->
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-lightbulb"></i> Tips
+            </div>
+            <div class="card-body">
+                <h6><i class="bi bi-info-circle"></i> Address Guidelines:</h6>
+                <ul class="small">
+                    <li>Include complete street address</li>
+                    <li>Add apartment/unit number if applicable</li>
+                    <li>Use correct postal code for accurate delivery</li>
+                    <li>Set default address for faster checkout</li>
+                </ul>
+
+                <div class="alert alert-info mt-3">
+                    <i class="bi bi-question-circle"></i>
+                    <strong>Why add multiple addresses?</strong>
+                    <p class="small mt-1 mb-0">Customers can have separate billing and shipping addresses for different orders.</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Preview Card -->
+        <div class="card mt-3">
+            <div class="card-header">
+                <i class="bi bi-eye"></i> Address Preview
+            </div>
+            <div class="card-body">
+                <div id="preview" class="border rounded p-3 bg-light">
+                    <div class="text-muted text-center">Fill the form to see preview</div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    @{
+        await Html.RenderPartialAsync("_ValidationScriptsPartial");
+    }
+
+    <script>
+        // Real-time preview
+        $(document).ready(function() {
+            $('#AddressLine1, #AddressLine2, #City, #State, #ZipCode, #Country').on('input', updatePreview);
+            $('#Type').on('change', updatePreview);
+        });
+
+        function updatePreview() {
+            var addressLine1 = $('#AddressLine1').val();
+            var addressLine2 = $('#AddressLine2').val();
+            var city = $('#City').val();
+            var state = $('#State').val();
+            var zipCode = $('#ZipCode').val();
+            var country = $('#Country').val();
+            var type = $('#Type option:selected').text();
+
+            var previewHtml = '';
+
+            if (type && type !== 'Select Type') {
+                previewHtml += '<div class="fw-bold text-primary mb-2">' + type + ' Address</div>';
+            }
+
+            if (addressLine1) {
+                previewHtml += '<div>' + addressLine1 + '</div>';
+            }
+
+            if (addressLine2) {
+                previewHtml += '<div>' + addressLine2 + '</div>';
+            }
+
+            if (city || state || zipCode) {
+                var cityStateZip = '';
+                if (city) cityStateZip += city;
+                if (state) cityStateZip += (cityStateZip ? ', ' : '') + state;
+                if (zipCode) cityStateZip += (cityStateZip ? ' ' : '') + zipCode;
+                if (cityStateZip) previewHtml += '<div>' + cityStateZip + '</div>';
+            }
+
+            if (country) {
+                previewHtml += '<div>' + country + '</div>';
+            }
+
+            if (!addressLine1 && !city && !country) {
+                previewHtml = '<div class="text-muted text-center">Fill the form to see preview</div>';
+            }
+
+            $('#preview').html(previewHtml);
+        }
+    </script>
+}
+
+<style>
+    .page-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 1.5rem;
+        flex-wrap: wrap;
+        gap: 1rem;
+    }
+
+    .page-title {
+        margin: 0;
+        font-size: 1.75rem;
+        font-weight: 600;
+    }
+
+    .page-description {
+        margin: 0;
+        color: #6c757d;
+    }
+
+    #preview {
+        min-height: 150px;
+        transition: all 0.3s ease;
+    }
+
+    .form-label i {
+        margin-right: 5px;
+    }
+</style>

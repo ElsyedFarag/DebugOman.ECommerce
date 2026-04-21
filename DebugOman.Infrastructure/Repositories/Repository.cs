@@ -69,8 +69,11 @@ namespace DebugOman.Infrastructure.Repositories
             return await _dbSet.FindAsync(id);
         }
 
-        public async Task<bool> ExistsAsync(Expression<Func<T, bool>> predicate)
+        public async Task<bool> ExistsAsync(Expression<Func<T, bool>>? predicate = null)
         {
+            if (predicate == null)
+                return await _dbSet.AnyAsync();
+
             return await _dbSet.AnyAsync(predicate);
         }
 

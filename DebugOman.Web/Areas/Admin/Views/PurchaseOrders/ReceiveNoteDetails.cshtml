@@ -1,0 +1,214 @@
+﻿@model DebugOman.Domain.Entities.GoodsReceiveNote
+@{
+    ViewData["Title"] = "Receive Note Details - RN-" + Model.Id;
+}
+
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Goods Receive Note</h1>
+        <p class="page-description">Receipt details for PO #@Model.PurchaseOrder?.PONumber</p>
+    </div>
+    <div>
+        <a asp-action="Details" asp-route-id="@Model.PurchaseOrderId" class="btn btn-outline-secondary">
+            <i class="bi bi-arrow-left"></i> Back to Order
+        </a>
+        <button class="btn btn-primary" onclick="window.print()">
+            <i class="bi bi-printer"></i> Print
+        </button>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-md-8">
+        <!-- Receipt Items Card -->
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-list-ul"></i> Received Items
+            </div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-hover mb-0">
+
+                        <thead class="table-light">
+                            <tr>
+                                <th>Product</th>
+                                <th>SKU</th>
+                                <th>Quantity</th>
+                                <th>Unit Cost</th>
+                                <th>Total</th>
+                            </tr>
+                        </thead>
+
+                        <tbody>
+                            @if (Model.GoodsReceiveLines != null && Model.GoodsReceiveLines.Any())
+                            {
+                                foreach (var line in Model.GoodsReceiveLines)
+                                {
+                                    <tr>
+                                        <td>
+                                            <a asp-controller="Products"
+                                               asp-action="Details"
+                                               asp-route-id="@line.ProductId">
+                                                @line.Product?.Name
+                                            </a>
+                                        </td>
+
+                                        <td>
+                                            <code>@line.Product?.Sku</code>
+                                        </td>
+
+                                        <td>
+                                            @line.Quantity
+                                        </td>
+
+                                        <td>
+                                            @line.UnitCost.ToString("C")
+                                        </td>
+
+                                        <td class="fw-bold">
+                                            @line.TotalCost.ToString("C")
+                                        </td>
+                                    </tr>
+                                }
+                            }
+                            else
+                            {
+                                <tr>
+                                    <td colspan="5" class="text-center text-muted py-4">
+                                        No received items found
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+
+                        <tfoot class="table-light">
+                            <tr>
+                                <td colspan="4" class="text-end fw-bold">
+                                    Total Value:
+                                </td>
+                                <td class="fw-bold text-success">
+                                    @((Model.GoodsReceiveLines?.Sum(l => l.TotalCost) ?? 0).ToString("C"))
+                                </td>
+                            </tr>
+                        </tfoot>
+
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-4">
+        <!-- Receipt Information Card -->
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-info-circle"></i> Receipt Information
+            </div>
+            <div class="card-body">
+                <div class="info-group">
+                    <label>Receive Note #</label>
+                    <div><code>RN-@Model.Id</code></div>
+                </div>
+                <div class="info-group">
+                    <label>Purchase Order</label>
+                    <div>
+                        <a asp-action="Details" asp-route-id="@Model.PurchaseOrderId">
+                            @Model.PurchaseOrder?.PONumber
+                        </a>
+                    </div>
+                </div>
+                <div class="info-group">
+                    <label>Supplier</label>
+                    <div>@Model.PurchaseOrder?.Supplier?.Name</div>
+                </div>
+                <div class="info-group">
+                    <label>Receipt Date</label>
+                    <div>@Model.ReceiveDate.ToString("yyyy-MM-dd HH:mm")</div>
+                </div>
+                <div class="info-group">
+                    <label>Received By</label>
+                    <div>@Model.ReceivedBy</div>
+                </div>
+                <div class="info-group">
+                    <label>Status</label>
+                    <div>
+                        <span class="badge bg-success">@Model.Status</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Summary Card -->
+        <div class="card mt-3">
+            <div class="card-header">
+                <i class="bi bi-calculator"></i> Summary
+            </div>
+            <div class="card-body">
+                <div class="info-group">
+                    <label>Total Items</label>
+                    <div>@Model.GoodsReceiveLines?.Count() products</div>
+                </div>
+                <div class="info-group">
+                    <label>Total Units</label>
+                    <div>@Model.GoodsReceiveLines?.Sum(l => l.Quantity) units</div>
+                </div>
+                <div class="info-group">
+                    <label>Total Value</label>
+                    <div class="text-success h4">@Model.GoodsReceiveLines?.Sum(l => l.TotalCost).ToString("C")</div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .info-group {
+        margin-bottom: 1rem;
+        padding-bottom: 0.5rem;
+        border-bottom: 1px solid #e9ecef;
+    }
+
+        .info-group label {
+            font-weight: 600;
+            color: #6c757d;
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            display: block;
+            margin-bottom: 0.25rem;
+        }
+
+    .page-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 1.5rem;
+        flex-wrap: wrap;
+    }
+
+    .page-title {
+        margin: 0;
+        font-size: 1.75rem;
+        font-weight: 600;
+    }
+
+    .page-description {
+        margin: 0;
+        color: #6c757d;
+    }
+
+    @@media print {
+        .btn, .page-header .btn {
+            display: none !important;
+        }
+    }
+</style>
+
+<script>
+    function showReceiveNoteDetails(noteId) {
+        window.location.href = '@Url.Action("ReceiveNoteDetails", "PurchaseOrders")?id=' + noteId;
+    }
+
+    function printReceiveNote(noteId) {
+        window.open('@Url.Action("ReceiveNoteDetails", "PurchaseOrders")?id=' + noteId + '&print=true', '_blank');
+    }
+</script>

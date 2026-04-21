@@ -1,0 +1,121 @@
+﻿@model IEnumerable<DebugOman.Domain.Entities.SystemSettingGroup>
+@{
+    ViewData["Title"] = "Setting Groups";
+}
+
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Setting Groups</h1>
+        <p class="page-description">Manage setting categories</p>
+    </div>
+    <div>
+        <a asp-action="CreateGroup" class="btn btn-primary">
+            <i class="bi bi-plus-lg"></i> Add Group
+        </a>
+        <a asp-action="Index" class="btn btn-outline-secondary">
+            <i class="bi bi-arrow-left"></i> Back to Settings
+        </a>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>Icon</th>
+                        <th>Name</th>
+                        <th>Description</th>
+                        <th>Settings Count</th>
+                        <th>Display Order</th>
+                        <th>Status</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    @foreach (var group in Model)
+                    {
+                        <tr>
+                            <td>
+                                <i class="bi @group.Icon fs-4"></i>
+                            </td>
+
+                            <td>
+                                <strong>@group.Name</strong>
+                            </td>
+
+                            <td>
+                                @group.Description
+                            </td>
+
+                            <td>
+                                <span class="badge bg-info">
+                                    @group.Settings.Count
+                                </span>
+                            </td>
+
+                            <td>
+                                @group.DisplayOrder
+                            </td>
+
+                            <td>
+                                @if (group.IsActive)
+                                {
+                                    <span class="badge bg-success">Active</span>
+                                }
+                                else
+                                {
+                                    <span class="badge bg-danger">Inactive</span>
+                                }
+                            </td>
+
+                            <td>
+                                <div class="btn-group btn-group-sm">
+                                    <a asp-action="EditGroup"
+                                       asp-route-id="@group.Id"
+                                       class="btn btn-outline-primary">
+                                        <i class="bi bi-pencil"></i>
+                                    </a>
+
+                                    <button type="button"
+                                            class="btn btn-outline-danger"
+                                            onclick="deleteGroup(@group.Id)">
+                                        <i class="bi bi-trash"></i>
+                                    </button>
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script>
+        function deleteGroup(id) {
+            Swal.fire({
+                title: 'Delete Group',
+                text: 'This will also delete all settings in this group. Are you sure?',
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonColor: '#d33',
+                confirmButtonText: 'Yes, delete it!'
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    $.post('@Url.Action("DeleteGroup", "SystemSettings")', { id: id }, function(response) {
+                        if (response.success) {
+                            location.reload();
+                        } else {
+                            Swal.fire('Error', response.error, 'error');
+                        }
+                    });
+                }
+            });
+        }
+    </script>
+}

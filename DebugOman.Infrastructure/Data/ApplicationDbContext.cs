@@ -28,6 +28,14 @@ public class ApplicationDbContext : IdentityDbContext
     public DbSet<PurchaseOrderLine> PurchaseOrderLines { get; set; }
     public DbSet<GoodsReceiveNote> GoodsReceiveNotes { get; set; }
     public DbSet<PurchaseReturn> PurchaseReturns { get; set; }
+
+    public DbSet<Customer> Customers { get; set; }
+    public DbSet<CustomerAddress> CustomerAddresses { get; set; }
+    public DbSet<Order> Orders { get; set; }
+    public DbSet<OrderLine> OrderLines { get; set; }
+
+    public DbSet<SystemSetting> SystemSettings { get; set; }
+    public DbSet<SystemSettingGroup> SystemSettingGroups { get; set; }
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);

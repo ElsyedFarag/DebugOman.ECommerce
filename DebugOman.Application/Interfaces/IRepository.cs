@@ -23,7 +23,7 @@ namespace DebugOman.Application.Interfaces
 
         Task<T?> GetByIdAsync(object id);
 
-        Task<bool> ExistsAsync(Expression<Func<T, bool>> predicate);
+        Task<bool> ExistsAsync(Expression<Func<T, bool>>? predicate = null);
 
         Task<int> CountAsync(Expression<Func<T, bool>>? predicate = null);
 
@@ -45,7 +45,6 @@ namespace DebugOman.Application.Interfaces
 
         Task AddAsync(T entity);
         Task AddRangeAsync(IEnumerable<T> entities);
-
         void Update(T entity);
 
         void Delete(T entity);

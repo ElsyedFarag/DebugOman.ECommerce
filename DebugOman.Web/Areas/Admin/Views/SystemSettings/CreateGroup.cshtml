@@ -1,0 +1,156 @@
+﻿@model DebugOman.Domain.Entities.SystemSettingGroup
+@{
+    ViewData["Title"] = "Create Setting Group";
+}
+
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Create Setting Group</h1>
+        <p class="page-description">Create a new category for settings</p>
+    </div>
+    <div>
+        <a asp-action="Groups" class="btn btn-outline-secondary">
+            <i class="bi bi-arrow-left"></i> Back to Groups
+        </a>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-folder-plus"></i> Group Information
+            </div>
+            <div class="card-body">
+                <form asp-action="CreateGroup" method="post">
+                    @Html.AntiForgeryToken()
+                    <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+
+                    <div class="mb-3">
+                        <label asp-for="Name" class="form-label fw-bold">
+                            <i class="bi bi-tag"></i> Group Name <span class="text-danger">*</span>
+                        </label>
+                        <input asp-for="Name" class="form-control" placeholder="e.g., General, Email, Payment" />
+                        <span asp-validation-for="Name" class="text-danger"></span>
+                        <div class="form-text">Unique name for this group</div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="Description" class="form-label fw-bold">
+                            <i class="bi bi-info-circle"></i> Description
+                        </label>
+                        <textarea asp-for="Description" class="form-control" rows="3" placeholder="What are settings in this group for?"></textarea>
+                        <span asp-validation-for="Description" class="text-danger"></span>
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="Icon" class="form-label fw-bold">
+                            <i class="bi bi-emoji-sunglasses"></i> Icon (Bootstrap Icon)
+                        </label>
+                        <div class="input-group">
+                            <span class="input-group-text" id="iconPreview"><i class="bi bi-gear"></i></span>
+                            <input asp-for="Icon" class="form-control" placeholder="bi-gear" />
+                        </div>
+                        <span asp-validation-for="Icon" class="text-danger"></span>
+                        <div class="form-text">Bootstrap icon class (e.g., bi-gear, bi-envelope, bi-credit-card)</div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label asp-for="DisplayOrder" class="form-label fw-bold">
+                                <i class="bi bi-sort-numeric-down"></i> Display Order
+                            </label>
+                            <input asp-for="DisplayOrder" class="form-control" type="number" value="0" />
+                            <span asp-validation-for="DisplayOrder" class="text-danger"></span>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <div class="form-check mt-4">
+                                <input asp-for="IsActive" class="form-check-input" />
+                                <label asp-for="IsActive" class="form-check-label">Active</label>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="mt-4">
+                        <button type="submit" class="btn btn-primary">
+                            <i class="bi bi-save"></i> Create Group
+                        </button>
+                        <a asp-action="Groups" class="btn btn-secondary ms-2">Cancel</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-palette"></i> Icon Preview
+            </div>
+            <div class="card-body text-center">
+                <div id="iconDisplay" class="border rounded p-5 bg-light">
+                    <i class="bi bi-gear" style="font-size: 64px;"></i>
+                </div>
+                <div class="mt-3">
+                    <label class="fw-bold">Bootstrap Icons Examples:</label>
+                    <div class="row mt-2">
+                        <div class="col-3 text-center"><i class="bi bi-gear fs-4"></i><br><small>bi-gear</small></div>
+                        <div class="col-3 text-center"><i class="bi bi-envelope fs-4"></i><br><small>bi-envelope</small></div>
+                        <div class="col-3 text-center"><i class="bi bi-credit-card fs-4"></i><br><small>bi-credit-card</small></div>
+                        <div class="col-3 text-center"><i class="bi bi-truck fs-4"></i><br><small>bi-truck</small></div>
+                        <div class="col-3 text-center"><i class="bi bi-percent fs-4"></i><br><small>bi-percent</small></div>
+                        <div class="col-3 text-center"><i class="bi bi-shield-lock fs-4"></i><br><small>bi-shield-lock</small></div>
+                        <div class="col-3 text-center"><i class="bi bi-translate fs-4"></i><br><small>bi-translate</small></div>
+                        <div class="col-3 text-center"><i class="bi bi-database fs-4"></i><br><small>bi-database</small></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    @{
+        await Html.RenderPartialAsync("_ValidationScriptsPartial");
+    }
+    <script>
+        $(document).ready(function() {
+            $('#Icon').on('input', function() {
+                var iconClass = $(this).val();
+                if (iconClass) {
+                    $('#iconDisplay').html('<i class="' + iconClass + '" style="font-size: 64px;"></i>');
+                    $('#iconPreview').html('<i class="' + iconClass + '"></i>');
+                } else {
+                    $('#iconDisplay').html('<i class="bi bi-gear" style="font-size: 64px;"></i>');
+                    $('#iconPreview').html('<i class="bi bi-gear"></i>');
+                }
+            });
+        });
+    </script>
+}
+
+<style>
+    .page-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 1.5rem;
+        flex-wrap: wrap;
+        gap: 1rem;
+    }
+
+    .page-title {
+        margin: 0;
+        font-size: 1.75rem;
+        font-weight: 600;
+    }
+
+    .page-description {
+        margin: 0;
+        color: #6c757d;
+    }
+
+    #iconDisplay {
+        transition: all 0.3s ease;
+    }
+</style>
