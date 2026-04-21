@@ -1,0 +1,139 @@
+﻿@{
+    ViewData["Title"] = "Salary Slip";
+    var employeeName = ViewBag.EmployeeName;
+    var salary = ViewBag.Salary as DebugOman.Domain.Entities.Salary;
+}
+
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Salary Slip</h1>
+        <p class="page-description">@employeeName - @salary?.MonthName @salary?.Year</p>
+    </div>
+    <div>
+        <a asp-action="Index" asp-route-employeeId="@ViewBag.EmployeeId" class="btn btn-outline-secondary">
+            <i class="bi bi-arrow-left"></i> Back
+        </a>
+        <button onclick="window.print()" class="btn btn-secondary">
+            <i class="bi bi-printer"></i> Print
+        </button>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-md-8 mx-auto">
+        <div class="card">
+            <div class="card-header text-center bg-primary text-white">
+                <h3 class="mb-0">SALARY SLIP</h3>
+                <small>@DateTime.Now.Year</small>
+            </div>
+            <div class="card-body">
+                <div class="row mb-4">
+                    <div class="col-md-6">
+                        <h5>Employee Information</h5>
+                        <hr />
+                        <p><strong>Name:</strong> @employeeName</p>
+                        <p><strong>Employee Code:</strong> @ViewBag.EmployeeCode</p>
+                        <p><strong>Department:</strong> @ViewBag.Department</p>
+                        <p><strong>Position:</strong> @ViewBag.Position</p>
+                    </div>
+                    <div class="col-md-6">
+                        <h5>Payment Information</h5>
+                        <hr />
+                        <p><strong>Period:</strong> @salary?.MonthName @salary?.Year</p>
+                        <p><strong>Payment Date:</strong> @salary?.PaymentDate?.ToString("yyyy-MM-dd")</p>
+                        <p><strong>Payment Method:</strong> @salary?.PaymentMethod</p>
+                        <p><strong>Reference:</strong> @salary?.PaymentReference</p>
+                    </div>
+                </div>
+
+                <div class="row">
+                    <div class="col-md-6">
+                        <h5 class="text-success">Earnings</h5>
+                        <table class="table table-sm">
+                            <tr>
+                                <td>Base Salary</td>
+                                <td class="text-end">@salary?.BaseSalary.ToString("C")</td>
+                            </tr>
+                            <tr>
+                                <td>Commissions</td>
+                                <td class="text-end">+@salary?.TotalCommissions.ToString("C")</td>
+                            </tr>
+                            <tr>
+                                <td>Bonuses</td>
+                                <td class="text-end">+@salary?.TotalBonuses.ToString("C")</td>
+                            </tr>
+                            <tr>
+                                <td>Overtime</td>
+                                <td class="text-end">+@salary?.OvertimeAmount.ToString("C")</td>
+                            </tr>
+
+                            <tr class="table-info">
+                                <th>Total Earnings</th>
+                                <th class="text-end">@salary?.TotalEarnings.ToString("C")</th>
+                            </tr>
+                        </table>
+                    </div>
+
+                    <div class="col-md-6">
+                        <h5 class="text-danger">Deductions</h5>
+                        <table class="table table-sm">
+                            <tr>
+                                <td>Tax</td>
+                                <td class="text-end">-@salary?.TaxAmount.ToString("C")</td>
+                            </tr>
+                            <tr>
+                                <td>Social Security</td>
+                                <td class="text-end">-@salary?.SocialSecurity.ToString("C")</td>
+                            </tr>
+                            <tr>
+                                <td>Health Insurance</td>
+                                <td class="text-end">-@salary?.HealthInsurance.ToString("C")</td>
+                            </tr>
+                            <tr>
+                                <td>Absence</td>
+                                <td class="text-end">-@salary?.AbsenceDeduction.ToString("C")</td>
+                            </tr>
+                            <tr>
+                                <td>Late</td>
+                                <td class="text-end">-@salary?.LateDeduction.ToString("C")</td>
+                            </tr>
+
+                            <tr class="table-info">
+                                <th>Total Deductions</th>
+                                <th class="text-end">-@salary?.TotalDeductions.ToString("C")</th>
+                            </tr>
+                        </table>
+                    </div>
+                </div>
+                <div class="row mt-4">
+                    <div class="col-md-12">
+                        <div class="alert alert-success text-center">
+                            <h4>NET SALARY: @salary?.NetSalary.ToString("C")</h4>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="row mt-4">
+                    <div class="col-md-12 text-center">
+                        <hr />
+                        <p class="text-muted">This is a computer-generated document. No signature required.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    @@media print {
+        .page-header, .btn, .sidebar, .navbar {
+            display: none !important;
+        }
+        .card {
+            border: none !important;
+        }
+        .col-md-8 {
+            width: 100% !important;
+        }
+    }
+</style>

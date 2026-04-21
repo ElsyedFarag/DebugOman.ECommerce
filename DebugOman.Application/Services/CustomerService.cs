@@ -323,7 +323,7 @@ namespace DebugOman.Application.Services
             await _unitOfWork.SaveChangesAsync();
 
             // Update customer totals
-            var customer = await GetByIdAsync(order.CustomerId);
+            var customer = await GetByIdAsync(order.CustomerId ?? 0);
             if (customer != null && customer.Id != 0)
             {
                 customer.TotalOrders++;

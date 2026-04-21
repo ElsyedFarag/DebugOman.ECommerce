@@ -1,0 +1,97 @@
+﻿@model Dictionary<string, decimal>
+@{
+    ViewData["Title"] = "Top Deductions";
+}
+
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Top Deductions</h1>
+        <p class="page-description">Employees with highest deductions</p>
+    </div>
+    <div>
+        <a asp-action="EmployeeList" class="btn btn-outline-secondary">
+            <i class="bi bi-arrow-left"></i> Back
+        </a>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-header">
+        <i class="bi bi-bar-chart"></i> Top 10 Employees by Deductions
+    </div>
+    <div class="card-body">
+        <div class="table-responsive">
+            <table class="table table-hover">
+                <thead class="table-light">
+                    <tr>
+                        <th>Rank</th>
+                        <th>Employee Name</th>
+                        <th>Total Deductions</th>
+                        <th>Monthly Average</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @{
+                        int rank = 1;
+                        foreach (var deduction in Model)
+                        {
+                            <tr>
+                                <td>
+                                    @if (rank == 1)
+                                    {
+                                        <i class="bi bi-exclamation-triangle-fill text-danger fs-3"></i>
+                                    }
+                                    else if (rank == 2)
+                                    {
+                                        <i class="bi bi-exclamation-triangle-fill text-warning fs-3"></i>
+                                    }
+                                    else
+                                    {
+                                        <span class="fs-4 fw-bold">#@rank</span>
+                                    }
+                                </td>
+
+                                <td class="fw-bold">@deduction.Key</td>
+
+                                <td class="text-danger fw-bold">
+                                    -@deduction.Value.ToString("C")
+                                </td>
+
+                                <td class="text-warning">
+                                    -@((deduction.Value / 12).ToString("C"))
+                                </td>
+                            </tr>
+
+                            rank++;
+                        }
+                    }
+                </tbody>
+            </table>
+        </div>
+        
+        @if (!Model.Any())
+        {
+            <div class="text-center py-5">
+                <i class="bi bi-check-circle fs-1 text-success"></i>
+                <h5 class="mt-3">No deduction records found</h5>
+                <p class="text-muted">No deductions have been recorded for any employee</p>
+            </div>
+        }
+    </div>
+</div>
+
+<div class="row mt-4">
+    <div class="col-md-12">
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-info-circle"></i> Deduction Insights
+            </div>
+            <div class="card-body">
+                <div class="alert alert-info">
+                    <i class="bi bi-lightbulb"></i>
+                    <strong>Tip:</strong> High deduction amounts may indicate attendance issues or loan repayments. Consider reviewing employee attendance records.
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

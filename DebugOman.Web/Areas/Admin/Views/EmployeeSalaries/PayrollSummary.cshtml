@@ -1,0 +1,215 @@
+﻿@{
+    ViewData["Title"] = "Payroll Summary";
+    var year = ViewBag.Year;
+    var month = ViewBag.Month;
+    var monthName = ViewBag.MonthName;
+    var totalPayroll = ViewBag.TotalPayroll;
+    var payrollSummary = ViewBag.PayrollSummary as Dictionary<string, decimal>;
+}
+
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Payroll Summary</h1>
+        <p class="page-description">Monthly payroll overview - @monthName @year</p>
+    </div>
+    <div>
+        <a asp-action="GenerateMonthly" asp-route-year="@year" asp-route-month="@month" class="btn btn-primary" onclick="return confirm('Generate salaries for all employees?')">
+            <i class="bi bi-plus-lg"></i> Generate Monthly Salaries
+        </a>
+        <button onclick="exportPayroll()" class="btn btn-success">
+            <i class="bi bi-download"></i> Export Report
+        </button>
+        <a asp-action="Report" asp-route-year="@year" asp-route-month="@month" class="btn btn-info">
+            <i class="bi bi-file-text"></i> Detailed Report
+        </a>
+        <a asp-action="Statistics" class="btn btn-outline-secondary">
+            <i class="bi bi-graph-up"></i> Statistics
+        </a>
+    </div>
+</div>
+
+<!-- Payroll Stats -->
+<div class="row mb-4">
+    <div class="col-md-3">
+        <div class="card bg-primary text-white">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="mb-0">Total Payroll</h6>
+                        <h2 class="mb-0">@totalPayroll.ToString("C")</h2>
+                    </div>
+                    <i class="bi bi-cash-stack fs-1"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card bg-success text-white">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="mb-0">Total Commissions</h6>
+                        <h2 class="mb-0">@(payrollSummary?.GetValueOrDefault("Total Commissions").ToString("C") ?? "$0")</h2>
+                    </div>
+                    <i class="bi bi-percent fs-1"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card bg-warning text-white">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="mb-0">Total Bonuses</h6>
+                        <h2 class="mb-0">@(payrollSummary?.GetValueOrDefault("Total Bonuses").ToString("C") ?? "$0")</h2>
+                    </div>
+                    <i class="bi bi-gift fs-1"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card bg-danger text-white">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="mb-0">Total Deductions</h6>
+                        <h2 class="mb-0">@(payrollSummary?.GetValueOrDefault("Total Deductions").ToString("C") ?? "$0")</h2>
+                    </div>
+                    <i class="bi bi-dash-circle fs-1"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-pie-chart"></i> Payroll Breakdown
+            </div>
+            <div class="card-body">
+                <canvas id="payrollChart" height="300"></canvas>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-table"></i> Summary Details
+            </div>
+            <div class="card-body">
+                <table class="table table-bordered">
+                    <tr>
+                        <th>Total Payroll</th>
+                        <td class="fw-bold text-primary fs-4">@totalPayroll.ToString("C")</td>
+                    </tr>
+                    <tr>
+                        <th>Total Commissions</th>
+                        <td class="text-success">@(payrollSummary?.GetValueOrDefault("Total Commissions").ToString("C") ?? "$0")</td>
+                    </tr>
+                    <tr>
+                        <th>Total Bonuses</th>
+                        <td class="text-success">@(payrollSummary?.GetValueOrDefault("Total Bonuses").ToString("C") ?? "$0")</td>
+                    </tr>
+                    <tr>
+                        <th>Total Deductions</th>
+                        <td class="text-danger">@(payrollSummary?.GetValueOrDefault("Total Deductions").ToString("C") ?? "$0")</td>
+                    </tr>
+                    <tr>
+                        <th>Total Tax</th>
+                        <td class="text-danger">@(payrollSummary?.GetValueOrDefault("Total Tax").ToString("C") ?? "$0")</td>
+                    </tr>
+                    <tr class="table-info">
+                        <th>Average Salary</th>
+                        <td class="fw-bold">@((totalPayroll / (ViewBag.EmployeeCount ?? 1)).ToString("C"))</td>
+                    </tr>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row mt-4">
+    <div class="col-md-12">
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-info-circle"></i> Quick Actions
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-3">
+                        <a asp-action="Report" asp-route-year="@year" asp-route-month="@month" class="btn btn-outline-info w-100">
+                            <i class="bi bi-file-text"></i> View Detailed Report
+                        </a>
+                    </div>
+                    <div class="col-md-3">
+                        <button onclick="exportPayroll()" class="btn btn-outline-success w-100">
+                            <i class="bi bi-download"></i> Export CSV
+                        </button>
+                    </div>
+                    <div class="col-md-3">
+                        <button onclick="window.print()" class="btn btn-outline-secondary w-100">
+                            <i class="bi bi-printer"></i> Print Summary
+                        </button>
+                    </div>
+                    <div class="col-md-3">
+                        <a asp-action="Statistics" class="btn btn-outline-primary w-100">
+                            <i class="bi bi-graph-up"></i> View Statistics
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script>
+        const ctx = document.getElementById('payrollChart').getContext('2d');
+
+        // Calculate total base salaries
+        var totalCommissions = @(payrollSummary?.GetValueOrDefault("Total Commissions") ?? 0);
+        var totalBonuses = @(payrollSummary?.GetValueOrDefault("Total Bonuses") ?? 0);
+        var totalBaseSalaries = @totalPayroll - totalCommissions - totalBonuses;
+
+        new Chart(ctx, {
+            type: 'doughnut',
+            data: {
+                labels: ['Base Salaries', 'Commissions', 'Bonuses'],
+                datasets: [{
+                    data: [totalBaseSalaries, totalCommissions, totalBonuses],
+                    backgroundColor: ['#007bff', '#28a745', '#ffc107'],
+                    borderWidth: 2,
+                    borderColor: '#fff'
+                }]
+            },
+            options: {
+                responsive: true,
+                plugins: {
+                    legend: {
+                        position: 'bottom'
+                    },
+                    tooltip: {
+                        callbacks: {
+                            label: function(context) {
+                                var label = context.label || '';
+                                var value = context.parsed || 0;
+                                var total = context.dataset.data.reduce((a, b) => a + b, 0);
+                                var percentage = ((value / total) * 100).toFixed(1);
+                                return `${label}: ${value.toLocaleString('en-US', { style: 'currency', currency: 'USD' })} (${percentage}%)`;
+                            }
+                        }
+                    }
+                }
+            }
+        });
+
+        function exportPayroll() {
+            window.location.href = '@Url.Action("Export", "EmployeeSalaries", new { year = year, month = month })';
+        }
+    </script>
+}

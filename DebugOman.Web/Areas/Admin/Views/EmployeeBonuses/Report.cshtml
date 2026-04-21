@@ -1,0 +1,162 @@
+﻿@model IEnumerable<DebugOman.Domain.Entities.Bonus>
+@{
+    ViewData["Title"] = "Bonus Report";
+    var employeeName = ViewBag.EmployeeName;
+    var fromDate = ViewBag.FromDate;
+    var toDate = ViewBag.ToDate;
+    var totalAmount = ViewBag.TotalAmount;
+    var paidAmount = ViewBag.PaidAmount;
+    var pendingAmount = ViewBag.PendingAmount;
+}
+
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Bonus Report</h1>
+        <p class="page-description">@employeeName - @fromDate to @toDate</p>
+    </div>
+    <div>
+        <a asp-action="Index"
+           asp-route-employeeId="@Model.FirstOrDefault()?.EmployeeId"
+           class="btn btn-outline-secondary">
+            <i class="bi bi-arrow-left"></i> Back
+        </a>
+
+        <button onclick="window.print()" class="btn btn-secondary">
+            <i class="bi bi-printer"></i> Print
+        </button>
+
+        <a asp-action="Export"
+           asp-route-employeeId="@Model.FirstOrDefault()?.EmployeeId"
+           asp-route-fromDate="@fromDate"
+           asp-route-toDate="@toDate"
+           class="btn btn-success">
+            <i class="bi bi-download"></i> Export CSV
+        </a>
+    </div>
+</div>
+
+<!-- Stats Cards -->
+<div class="row mb-4">
+
+    <div class="col-md-4">
+        <div class="card bg-primary text-white">
+            <div class="card-body d-flex justify-content-between align-items-center">
+                <div>
+                    <h6 class="mb-0">Total Bonuses</h6>
+                    <h3 class="mb-0">@totalAmount.ToString("C")</h3>
+                </div>
+                <i class="bi bi-gift fs-1"></i>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-4">
+        <div class="card bg-success text-white">
+            <div class="card-body d-flex justify-content-between align-items-center">
+                <div>
+                    <h6 class="mb-0">Paid</h6>
+                    <h3 class="mb-0">@paidAmount.ToString("C")</h3>
+                </div>
+                <i class="bi bi-check-circle fs-1"></i>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-4">
+        <div class="card bg-warning text-white">
+            <div class="card-body d-flex justify-content-between align-items-center">
+                <div>
+                    <h6 class="mb-0">Pending</h6>
+                    <h3 class="mb-0">@pendingAmount.ToString("C")</h3>
+                </div>
+                <i class="bi bi-clock fs-1"></i>
+            </div>
+        </div>
+    </div>
+
+</div>
+
+<!-- Table -->
+<div class="card">
+    <div class="card-header">
+        <i class="bi bi-table"></i> Bonus Details
+    </div>
+
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover table-striped mb-0">
+
+                <thead class="table-light">
+                    <tr>
+                        <th>Date</th>
+                        <th>Type</th>
+                        <th>Title</th>
+                        <th>Amount</th>
+                        <th>Reason</th>
+                        <th>Status</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    @foreach (var bonus in Model)
+                    {
+                        <tr>
+                            <td>@bonus.BonusDate.ToString("yyyy-MM-dd")</td>
+
+                            <td>
+                                @switch (bonus.Type)
+                                {
+                                    case BonusType.Performance:
+                                        <span class="badge bg-success">Performance</span>
+                                        break;
+                                    case BonusType.YearEnd:
+                                        <span class="badge bg-info">Year End</span>
+                                        break;
+                                    case BonusType.Holiday:
+                                        <span class="badge bg-warning">Holiday</span>
+                                        break;
+                                    case BonusType.Achievement:
+                                        <span class="badge bg-primary">Achievement</span>
+                                        break;
+                                    default:
+                                        <span class="badge bg-secondary">@bonus.Type</span>
+                                        break;
+                                }
+                            </td>
+
+                            <td>@bonus.Title</td>
+
+                            <td class="fw-bold text-success">
+                                @bonus.Amount.ToString("C")
+                            </td>
+
+                            <td>@bonus.Reason</td>
+
+                            <td>
+                                @if (bonus.IsPaid)
+                                {
+                                    <span class="badge bg-success">
+                                        Paid on @bonus.PaidDate?.ToString("yyyy-MM-dd")
+                                    </span>
+                                }
+                                else
+                                {
+                                    <span class="badge bg-warning">Pending</span>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+
+                <tfoot class="table-light">
+                    <tr class="fw-bold">
+                        <td colspan="3" class="text-end">Total:</td>
+                        <td class="text-success">@totalAmount.ToString("C")</td>
+                        <td colspan="2"></td>
+                    </tr>
+                </tfoot>
+
+            </table>
+        </div>
+    </div>
+</div>

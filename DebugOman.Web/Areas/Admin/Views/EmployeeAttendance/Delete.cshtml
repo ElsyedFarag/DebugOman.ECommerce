@@ -1,0 +1,109 @@
+﻿@model DebugOman.Domain.Entities.Attendance
+@{
+    ViewData["Title"] = "Delete Attendance Record";
+    var employeeName = ViewBag.EmployeeName;
+}
+
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Delete Attendance Record</h1>
+        <p class="page-description">@employeeName - @Model.Date.ToString("yyyy-MM-dd")</p>
+    </div>
+    <div>
+        <a asp-action="Index" asp-route-employeeId="@Model.EmployeeId" class="btn btn-outline-secondary">
+            <i class="bi bi-arrow-left"></i> Back to List
+        </a>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-md-6 mx-auto">
+        <div class="card border-danger">
+            <div class="card-header bg-danger text-white">
+                <i class="bi bi-exclamation-triangle-fill"></i> Confirm Deletion
+            </div>
+            <div class="card-body">
+                <div class="alert alert-warning">
+                    <i class="bi bi-exclamation-triangle"></i>
+                    <strong>Warning!</strong> Are you sure you want to delete this attendance record? This action cannot be undone.
+                </div>
+
+                <div class="card mb-3">
+                    <div class="card-body">
+
+                        <table class="table table-bordered mb-0">
+
+                            <tr>
+                                <th>Date</th>
+                                <td>@Model.Date.ToString("yyyy-MM-dd")</td>
+                            </tr>
+
+                            <tr>
+                                <th>Day</th>
+                                <td>@Model.Date.ToString("dddd")</td>
+                            </tr>
+
+                            <tr>
+                                <th>Check In</th>
+                                <td>@(Model.CheckInTime?.ToString(@"hh\:mm") ?? "—")</td>
+                            </tr>
+
+                            <tr>
+                                <th>Check Out</th>
+                                <td>@(Model.CheckOutTime?.ToString(@"hh\:mm") ?? "—")</td>
+                            </tr>
+
+                            <tr>
+                                <th>Total Hours</th>
+                                <td>@Model.TotalHours.ToString("F1")</td>
+                            </tr>
+
+                            <tr>
+                                <th>Overtime Hours</th>
+                                <td>@Model.OvertimeHours.ToString("F1")</td>
+                            </tr>
+
+                            <tr>
+                                <th>Late Minutes</th>
+                                <td>@Model.LateMinutes.ToString("F0")</td>
+                            </tr>
+
+                            <tr>
+                                <th>Status</th>
+                                <td>@Model.Status</td>
+                            </tr>
+
+                            <tr>
+                                <th>Notes</th>
+                                <td>@(Model.Notes ?? "—")</td>
+                            </tr>
+
+                        </table>
+
+                    </div>
+                </div>
+                
+                @if (Model.IsApproved)
+                {
+                    <div class="alert alert-danger">
+                        <i class="bi bi-exclamation-octagon"></i>
+                        <strong>Warning:</strong> This attendance record has been approved. Deleting it may affect payroll calculations!
+                    </div>
+                }
+                
+                <form asp-action="Delete" method="post">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" asp-for="Id" />
+                    <div class="d-grid gap-2">
+                        <button type="submit" class="btn btn-danger">
+                            <i class="bi bi-trash"></i> Yes, Delete Record
+                        </button>
+                        <a asp-action="Index" asp-route-employeeId="@Model.EmployeeId" class="btn btn-outline-secondary">
+                            <i class="bi bi-x-circle"></i> No, Cancel
+                        </a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>

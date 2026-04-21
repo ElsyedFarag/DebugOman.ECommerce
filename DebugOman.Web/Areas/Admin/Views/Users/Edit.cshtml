@@ -1,0 +1,200 @@
+﻿@model Microsoft.AspNetCore.Identity.IdentityUser
+@{
+    ViewData["Title"] = "Edit User - " + Model.Email;
+    var roles = ViewBag.Roles as SelectList;
+    var userRoles = ViewBag.UserRoles as List<string> ?? new List<string>();
+}
+
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Edit User</h1>
+        <p class="page-description">Update user information for @Model.Email</p>
+    </div>
+    <div>
+        <a asp-action="Index" class="btn btn-outline-secondary">
+            <i class="bi bi-arrow-left"></i> Back to List
+        </a>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-person"></i> User Information
+            </div>
+            <div class="card-body">
+                <form asp-action="Edit" method="post">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" asp-for="Id" />
+
+                    <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+
+                    <div class="mb-3">
+                        <label asp-for="Email" class="form-label fw-bold">
+                            <i class="bi bi-envelope"></i> Email <span class="text-danger">*</span>
+                        </label>
+                        <input asp-for="Email" class="form-control" type="email" />
+                        <span asp-validation-for="Email" class="text-danger"></span>
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="UserName" class="form-label fw-bold">
+                            <i class="bi bi-person-badge"></i> Username
+                        </label>
+                        <input asp-for="UserName" class="form-control" />
+                        <span asp-validation-for="UserName" class="text-danger"></span>
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="PhoneNumber" class="form-label fw-bold">
+                            <i class="bi bi-telephone"></i> Phone Number
+                        </label>
+                        <input asp-for="PhoneNumber" class="form-control" />
+                        <span asp-validation-for="PhoneNumber" class="text-danger"></span>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="form-check">
+                                <input asp-for="EmailConfirmed" class="form-check-input" />
+                                <label asp-for="EmailConfirmed" class="form-check-label">
+                                    Email Confirmed
+                                </label>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="form-check">
+                                <input asp-for="PhoneNumberConfirmed" class="form-check-input" />
+                                <label asp-for="PhoneNumberConfirmed" class="form-check-label">
+                                    Phone Confirmed
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="mb-3 mt-2">
+                        <div class="form-check">
+                            <input asp-for="LockoutEnabled" class="form-check-input" />
+                            <label asp-for="LockoutEnabled" class="form-check-label">
+                                Enable Lockout
+                            </label>
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label fw-bold">
+                            <i class="bi bi-shield-lock"></i> Roles
+                        </label>
+                        <div class="border rounded p-3">
+                            @foreach (var role in roles)
+                            {
+                                <div class="form-check">
+                                    <input type="checkbox" name="roles" value="@role.Value"
+                                           class="form-check-input"
+                                    @(userRoles.Contains(role.Value) ? "checked" : "") />
+                                    <label class="form-check-label">@role.Text</label>
+                                </div>
+                            }
+                        </div>
+                    </div>
+
+                    <div class="mt-4">
+                        <button type="submit" class="btn btn-primary">
+                            <i class="bi bi-save"></i> Save Changes
+                        </button>
+                        <a asp-action="Index" class="btn btn-secondary ms-2">Cancel</a>
+                        <a asp-action="ResetPassword" asp-route-id="@Model.Id" class="btn btn-warning float-end">
+                            <i class="bi bi-key"></i> Reset Password
+                        </a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-info-circle"></i> User Information
+            </div>
+            <div class="card-body">
+                <div class="mb-2">
+                    <label class="text-muted small">User ID</label>
+                    <div><code>@Model.Id</code></div>
+                </div>
+                <div class="mb-2">
+                    <label class="text-muted small">Lockout End</label>
+                    <div>@(Model.LockoutEnd?.ToString("yyyy-MM-dd HH:mm") ?? "Not locked")</div>
+                </div>
+                <div class="mb-2">
+                    <label class="text-muted small">Access Failed Count</label>
+                    <div>@Model.AccessFailedCount</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="card mt-3">
+            <div class="card-header">
+                <i class="bi bi-exclamation-triangle"></i> Danger Zone
+            </div>
+            <div class="card-body">
+                <div class="alert alert-warning">
+                    <i class="bi bi-exclamation-triangle-fill"></i>
+                    <strong>Warning!</strong> These actions cannot be undone.
+                </div>
+                <div class="d-grid gap-2">
+                    <button type="button" class="btn btn-danger" onclick="deleteUser('@Model.Id', '@Model.Email')">
+                        <i class="bi bi-trash"></i> Delete User Permanently
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    @{
+        await Html.RenderPartialAsync("_ValidationScriptsPartial");
+    }
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script>
+        function deleteUser(id, email) {
+            Swal.fire({
+                title: 'Delete User',
+                html: `Delete <strong>${email}</strong> permanently?`,
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonColor: '#d33',
+                confirmButtonText: 'Yes, delete it!'
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    document.getElementById('deleteUserId').value = id;
+                    document.getElementById('deleteForm').submit();
+                }
+            });
+        }
+    </script>
+}
+
+<style>
+    .page-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 1.5rem;
+        flex-wrap: wrap;
+        gap: 1rem;
+    }
+
+    .page-title {
+        margin: 0;
+        font-size: 1.75rem;
+        font-weight: 600;
+    }
+
+    .page-description {
+        margin: 0;
+        color: #6c757d;
+    }
+</style>

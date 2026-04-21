@@ -1,0 +1,113 @@
+﻿@model DebugOman.Domain.Entities.Deduction
+@{
+    ViewData["Title"] = "Delete Deduction";
+    var employeeName = ViewBag.EmployeeName;
+}
+
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Delete Deduction</h1>
+        <p class="page-description">@employeeName</p>
+    </div>
+    <div>
+        <a asp-action="Index" asp-route-employeeId="@Model.EmployeeId" class="btn btn-outline-secondary">
+            <i class="bi bi-arrow-left"></i> Back to List
+        </a>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-md-6 mx-auto">
+        <div class="card border-danger">
+            <div class="card-header bg-danger text-white">
+                <i class="bi bi-exclamation-triangle-fill"></i> Confirm Deletion
+            </div>
+            <div class="card-body">
+                <div class="alert alert-warning">
+                    <i class="bi bi-exclamation-triangle"></i>
+                    <strong>Warning!</strong> Are you sure you want to delete this deduction record? This action cannot be undone.
+                </div>
+
+                <div class="card mb-3">
+                    <div class="card-body">
+                        <table class="table table-bordered mb-0">
+                            <tr>
+                                <th>Title</th>
+                                <td>@Model.Title</td>
+                            </tr>
+
+                            <tr>
+                                <th>Type</th>
+                                <td>@Model.Type</td>
+                            </tr>
+
+                            <tr>
+                                <th>Amount</th>
+                                <td class="text-danger fw-bold">
+                                    -@Model.Amount.ToString("C")
+                                </td>
+                            </tr>
+
+                            <tr>
+                                <th>Reason</th>
+                                <td>@Model.Reason</td>
+                            </tr>
+
+                            <tr>
+                                <th>Date</th>
+                                <td>@Model.DeductionDate.ToString("yyyy-MM-dd")</td>
+                            </tr>
+
+                            <tr>
+                                <th>Status</th>
+                                <td>
+                                    @if (Model.IsDeducted)
+                                    {
+                                        <span class="badge bg-success">Deducted</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge bg-warning">Pending</span>
+                                    }
+                                </td>
+                            </tr>
+
+                            @if (Model.IsDeducted)
+                            {
+                                <tr>
+                                    <th>Approved By</th>
+                                    <td>@Model.ApprovedBy</td>
+                                </tr>
+
+                                <tr>
+                                    <th>Approved At</th>
+                                    <td>@Model.ApprovedAt?.ToString("yyyy-MM-dd")</td>
+                                </tr>
+                            }
+                        </table>
+                    </div>
+                </div>
+                @if (Model.IsDeducted)
+                {
+                    <div class="alert alert-danger">
+                        <i class="bi bi-exclamation-octagon"></i>
+                        <strong>Warning:</strong> This deduction has already been applied. Deleting it will affect financial records!
+                    </div>
+                }
+                
+                <form asp-action="Delete" method="post">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" asp-for="Id" />
+                    <div class="d-grid gap-2">
+                        <button type="submit" class="btn btn-danger">
+                            <i class="bi bi-trash"></i> Yes, Delete Deduction
+                        </button>
+                        <a asp-action="Index" asp-route-employeeId="@Model.EmployeeId" class="btn btn-outline-secondary">
+                            <i class="bi bi-x-circle"></i> No, Cancel
+                        </a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>

@@ -1,0 +1,278 @@
+﻿@model Microsoft.AspNetCore.Identity.IdentityUser
+@{
+    ViewData["Title"] = "User Details - " + Model.Email;
+    var userRoles = ViewBag.UserRoles as IList<string> ?? new List<string>();
+    var isLockedOut = ViewBag.IsLockedOut as bool? ?? false;
+    var isEmailConfirmed = ViewBag.IsEmailConfirmed as bool? ?? false;
+}
+
+<div class="page-header">
+    <div>
+        <h1 class="page-title">User Details</h1>
+        <p class="page-description">Complete user information</p>
+    </div>
+    <div>
+        <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-primary">
+            <i class="bi bi-pencil"></i> Edit
+        </a>
+        <a asp-action="Index" class="btn btn-outline-secondary">
+            <i class="bi bi-arrow-left"></i> Back to List
+        </a>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-person"></i> Basic Information
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-6">
+                        <div class="mb-3">
+                            <label class="text-muted small">Email</label>
+                            <div class="fw-bold">@Model.Email</div>
+                        </div>
+                        <div class="mb-3">
+                            <label class="text-muted small">Username</label>
+                            <div>@Model.UserName</div>
+                        </div>
+                        <div class="mb-3">
+                            <label class="text-muted small">Phone Number</label>
+                            <div>@(!string.IsNullOrEmpty(Model.PhoneNumber) ? Model.PhoneNumber : "—")</div>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="mb-3">
+                            <label class="text-muted small">User ID</label>
+                            <div><code>@Model.Id</code></div>
+                        </div>
+                        <div class="mb-3">
+                            <label class="text-muted small">Email Confirmed</label>
+                            <div>
+                                @if (isEmailConfirmed)
+                                {
+                                    <span class="badge bg-success">Confirmed</span>
+                                }
+                                else
+                                {
+                                    <span class="badge bg-warning">Pending</span>
+                                    <button type="button" class="btn btn-sm btn-primary ms-2" onclick="confirmEmail('@Model.Id')">
+                                        Confirm Now
+                                    </button>
+                                }
+                            </div>
+                        </div>
+                        <div class="mb-3">
+                            <label class="text-muted small">Phone Confirmed</label>
+                            <div>
+                                @if (Model.PhoneNumberConfirmed)
+                                {
+                                    <span class="badge bg-success">Confirmed</span>
+                                }
+                                else
+                                {
+                                    <span class="badge bg-warning">Pending</span>
+                                }
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="card mt-3">
+            <div class="card-header">
+                <i class="bi bi-shield-lock"></i> Roles & Permissions
+            </div>
+            <div class="card-body">
+                @if (userRoles.Any())
+                {
+                    <div class="d-flex flex-wrap gap-2">
+                        @foreach (var role in userRoles)
+                        {
+                            <span class="badge bg-primary fs-6 p-2">
+                                <i class="bi bi-shield-check"></i> @role
+                            </span>
+                        }
+                    </div>
+                }
+                else
+                {
+                    <div class="text-muted">No roles assigned</div>
+                }
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-4">
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-graph-up"></i> Account Status
+            </div>
+            <div class="card-body">
+                <div class="mb-3 text-center">
+                    @if (isLockedOut)
+                    {
+                        <div class="text-danger">
+                            <i class="bi bi-lock-fill fs-1"></i>
+                            <h5>Account Locked</h5>
+                            <small>Until: @Model.LockoutEnd?.ToString("yyyy-MM-dd HH:mm")</small>
+                        </div>
+                        <button type="button" class="btn btn-success mt-2" onclick="unlockUser('@Model.Id')">
+                            <i class="bi bi-unlock"></i> Unlock Account
+                        </button>
+                    }
+                    else
+                    {
+                        <div class="text-success">
+                            <i class="bi bi-check-circle-fill fs-1"></i>
+                            <h5>Account Active</h5>
+                        </div>
+                        <button type="button" class="btn btn-warning mt-2" onclick="lockUser('@Model.Id')">
+                            <i class="bi bi-lock"></i> Lock Account
+                        </button>
+                    }
+                </div>
+                <hr />
+                <div class="mb-2">
+                    <label class="text-muted small">Access Failed Count</label>
+                    <div>@Model.AccessFailedCount / 5</div>
+                    <div class="progress mt-1" style="height: 5px;">
+                        <div class="progress-bar bg-danger" style="width: @((Model.AccessFailedCount * 20))%"></div>
+                    </div>
+                </div>
+                <div class="mb-2">
+                    <label class="text-muted small">Lockout Enabled</label>
+                    <div>@(Model.LockoutEnabled ? "Yes" : "No")</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="card mt-3">
+            <div class="card-header">
+                <i class="bi bi-key"></i> Quick Actions
+            </div>
+            <div class="card-body">
+                <div class="d-grid gap-2">
+                    <a asp-action="ResetPassword" asp-route-id="@Model.Id" class="btn btn-warning">
+                        <i class="bi bi-arrow-repeat"></i> Reset Password
+                    </a>
+                    <button type="button" class="btn btn-danger" onclick="deleteUser('@Model.Id', '@Model.Email')">
+                        <i class="bi bi-trash"></i> Delete User
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Forms -->
+<form id="lockForm" asp-action="LockUser" method="post" style="display: none;">
+    @Html.AntiForgeryToken()
+    <input type="hidden" name="id" id="lockUserId" />
+    <input type="hidden" name="days" value="30" />
+</form>
+<form id="unlockForm" asp-action="UnlockUser" method="post" style="display: none;">
+    @Html.AntiForgeryToken()
+    <input type="hidden" name="id" id="unlockUserId" />
+</form>
+<form id="confirmEmailForm" asp-action="ConfirmEmail" method="post" style="display: none;">
+    @Html.AntiForgeryToken()
+    <input type="hidden" name="id" id="confirmEmailUserId" />
+</form>
+<form id="deleteForm" asp-action="Delete" method="post" style="display: none;">
+    @Html.AntiForgeryToken()
+    <input type="hidden" name="id" id="deleteUserId" />
+</form>
+
+@section Scripts {
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script>
+        function lockUser(id) {
+            Swal.fire({
+                title: 'Lock User',
+                text: 'Lock this user for 30 days?',
+                icon: 'question',
+                showCancelButton: true,
+                confirmButtonColor: '#d33',
+                confirmButtonText: 'Yes, lock it!'
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    document.getElementById('lockUserId').value = id;
+                    document.getElementById('lockForm').submit();
+                }
+            });
+        }
+
+        function unlockUser(id) {
+            Swal.fire({
+                title: 'Unlock User',
+                text: 'Unlock this user?',
+                icon: 'question',
+                showCancelButton: true,
+                confirmButtonColor: '#28a745',
+                confirmButtonText: 'Yes, unlock it!'
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    document.getElementById('unlockUserId').value = id;
+                    document.getElementById('unlockForm').submit();
+                }
+            });
+        }
+
+        function confirmEmail(id) {
+            Swal.fire({
+                title: 'Confirm Email',
+                text: 'Mark this email as confirmed?',
+                icon: 'question',
+                showCancelButton: true,
+                confirmButtonText: 'Yes, confirm it!'
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    document.getElementById('confirmEmailUserId').value = id;
+                    document.getElementById('confirmEmailForm').submit();
+                }
+            });
+        }
+
+        function deleteUser(id, email) {
+            Swal.fire({
+                title: 'Delete User',
+                html: `Delete <strong>${email}</strong> permanently?`,
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonColor: '#d33',
+                confirmButtonText: 'Yes, delete it!'
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    document.getElementById('deleteUserId').value = id;
+                    document.getElementById('deleteForm').submit();
+                }
+            });
+        }
+    </script>
+}
+
+<style>
+    .page-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 1.5rem;
+        flex-wrap: wrap;
+        gap: 1rem;
+    }
+
+    .page-title {
+        margin: 0;
+        font-size: 1.75rem;
+        font-weight: 600;
+    }
+
+    .page-description {
+        margin: 0;
+        color: #6c757d;
+    }
+</style>

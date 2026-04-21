@@ -36,6 +36,13 @@ public class ApplicationDbContext : IdentityDbContext
 
     public DbSet<SystemSetting> SystemSettings { get; set; }
     public DbSet<SystemSettingGroup> SystemSettingGroups { get; set; }
+    public DbSet<Employee> Employees { get; set; }
+    public DbSet<CommissionTransaction> CommissionTransactions { get; set; }
+    public DbSet<Attendance> Attendances { get; set; }
+    public DbSet<Commission> Commissions { get; set; }
+    public DbSet<Bonus> Bonuses { get; set; }
+    public DbSet<Deduction> Deductions { get; set; }
+    public DbSet<Salary> Salaries { get; set; }
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);

@@ -1,0 +1,154 @@
+﻿@model IEnumerable<DebugOman.Domain.Entities.Deduction>
+@{
+    ViewData["Title"] = "Deduction Report";
+    var employeeName = ViewBag.EmployeeName;
+    var fromDate = ViewBag.FromDate;
+    var toDate = ViewBag.ToDate;
+    var totalAmount = ViewBag.TotalAmount;
+}
+
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Deduction Report</h1>
+        <p class="page-description">@employeeName - @fromDate to @toDate</p>
+    </div>
+    <div>
+        <a asp-action="Index" asp-route-employeeId="@Model.FirstOrDefault()?.EmployeeId" class="btn btn-outline-secondary">
+            <i class="bi bi-arrow-left"></i> Back
+        </a>
+        <button onclick="window.print()" class="btn btn-secondary">
+            <i class="bi bi-printer"></i> Print
+        </button>
+        <a asp-action="Export" asp-route-employeeId="@Model.FirstOrDefault()?.EmployeeId" asp-route-fromDate="@fromDate" asp-route-toDate="@toDate" class="btn btn-success">
+            <i class="bi bi-download"></i> Export CSV
+        </a>
+    </div>
+</div>
+
+<!-- Stats Cards -->
+<div class="row mb-4">
+    <div class="col-md-4">
+        <div class="card bg-danger text-white">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="mb-0">Total Deductions</h6>
+                        <h3 class="mb-0">-@totalAmount.ToString("C")</h3>
+                    </div>
+                    <i class="bi bi-dash-circle fs-1"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card bg-primary text-white">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="mb-0">Deduction Count</h6>
+                        <h3 class="mb-0">@Model.Count()</h3>
+                    </div>
+                    <i class="bi bi-list fs-1"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card bg-info text-white">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="mb-0">Average Deduction</h6>
+                        <h3 class="mb-0">@(Model.Any() ? Model.Average(d => d.Amount).ToString("C") : "$0")</h3>
+                    </div>
+                    <i class="bi bi-graph-up fs-1"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Report Table -->
+<div class="card">
+    <div class="card-header">
+        <i class="bi bi-table"></i> Deduction Details
+    </div>
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover table-striped mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>Date</th>
+                        <th>Type</th>
+                        <th>Title</th>
+                        <th>Amount</th>
+                        <th>Reason</th>
+                        <th>Status</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var deduction in Model)
+                    {
+                        <tr>
+                            <td>@deduction.DeductionDate.ToString("yyyy-MM-dd")</td>
+
+                            <td>
+                                @switch (deduction.Type)
+                                {
+                                    case DeductionType.Absence:
+                                        <span class="badge bg-danger">Absence</span>
+                                        break;
+
+                                    case DeductionType.Late:
+                                        <span class="badge bg-warning">Late</span>
+                                        break;
+
+                                    case DeductionType.Loan:
+                                        <span class="badge bg-info">Loan</span>
+                                        break;
+
+                                    case DeductionType.Advance:
+                                        <span class="badge bg-primary">Advance</span>
+                                        break;
+
+                                    default:
+                                        <span class="badge bg-secondary">@deduction.Type</span>
+                                        break;
+                                }
+                            </td>
+
+                            <td>@deduction.Title</td>
+
+                            <td class="text-danger fw-bold">
+                                -@deduction.Amount.ToString("C")
+                            </td>
+
+                            <td>@deduction.Reason</td>
+
+                            <td>
+                                @if (deduction.IsDeducted)
+                                {
+                                    <span class="badge bg-success">
+                                        Deducted on @deduction.DeductedDate?.ToString("yyyy-MM-dd")
+                                    </span>
+                                }
+                                else
+                                {
+                                    <span class="badge bg-warning">Pending</span>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+
+                <tfoot class="table-light">
+                    <tr class="fw-bold">
+                        <td colspan="3" class="text-end">Total:</td>
+                        <td class="text-danger">-@totalAmount.ToString("C")</td>
+                        <td colspan="2"></td>
+                    </tr>
+                </tfoot>
+            </table>
+        </div>
+    </div>
+</div>

@@ -1,0 +1,162 @@
+﻿@model IEnumerable<DebugOman.Domain.Entities.Commission>
+@{
+    ViewData["Title"] = "Commission Report";
+    var employeeName = ViewBag.EmployeeName;
+    var fromDate = ViewBag.FromDate;
+    var toDate = ViewBag.ToDate;
+    var totalAmount = ViewBag.TotalAmount;
+    var paidAmount = ViewBag.PaidAmount;
+    var pendingAmount = ViewBag.PendingAmount;
+}
+
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Commission Report</h1>
+        <p class="page-description">@employeeName - @fromDate to @toDate</p>
+    </div>
+    <div>
+        <a asp-action="Index" asp-route-employeeId="@Model.FirstOrDefault()?.EmployeeId" class="btn btn-outline-secondary">
+            <i class="bi bi-arrow-left"></i> Back
+        </a>
+        <button onclick="window.print()" class="btn btn-secondary">
+            <i class="bi bi-printer"></i> Print
+        </button>
+        <a asp-action="Export" asp-route-employeeId="@Model.FirstOrDefault()?.EmployeeId" asp-route-fromDate="@fromDate" asp-route-toDate="@toDate" class="btn btn-success">
+            <i class="bi bi-download"></i> Export CSV
+        </a>
+    </div>
+</div>
+
+<!-- Stats Cards -->
+<div class="row mb-4">
+    <div class="col-md-4">
+        <div class="card bg-primary text-white">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="mb-0">Total Commission</h6>
+                        <h3 class="mb-0">@totalAmount.ToString("C")</h3>
+                    </div>
+                    <i class="bi bi-cash-stack fs-1"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card bg-success text-white">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="mb-0">Paid</h6>
+                        <h3 class="mb-0">@paidAmount.ToString("C")</h3>
+                    </div>
+                    <i class="bi bi-check-circle fs-1"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card bg-warning text-white">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="mb-0">Pending</h6>
+                        <h3 class="mb-0">@pendingAmount.ToString("C")</h3>
+                    </div>
+                    <i class="bi bi-clock fs-1"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Report Table -->
+<div class="card">
+    <div class="card-header">
+        <i class="bi bi-table"></i> Commission Details
+    </div>
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover table-striped mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>Date</th>
+                        <th>Type</th>
+                        <th>Title</th>
+                        <th>Base Amount</th>
+                        <th>Rate</th>
+                        <th>Commission</th>
+                        <th>Status</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var commission in Model)
+                    {
+                        <tr>
+                            <td>
+                                @commission.CommissionDate.ToString("yyyy-MM-dd")
+                            </td>
+
+                            <td>
+                                @switch (commission.Type)
+                                {
+                                    case CommissionType.Order:
+                                        <span class="badge bg-info">Order</span>
+                                        break;
+
+                                    case CommissionType.Sales:
+                                        <span class="badge bg-success">Sales</span>
+                                        break;
+
+                                    case CommissionType.Performance:
+                                        <span class="badge bg-primary">Performance</span>
+                                        break;
+
+                                    default:
+                                        <span class="badge bg-secondary">@commission.Type</span>
+                                        break;
+                                }
+                            </td>
+
+                            <td>
+                                @commission.Title
+                            </td>
+
+                            <td>
+                                @commission.BaseAmount.ToString("C")
+                            </td>
+
+                            <td>
+                                @commission.Rate.ToString("0.00")%
+                            </td>
+
+                            <td class="fw-bold text-success">
+                                @commission.Amount.ToString("C")
+                            </td>
+
+                            <td>
+                                @if (commission.IsPaid)
+                                {
+                                    <span class="badge bg-success">
+                                        Paid on @commission.PaidDate?.ToString("yyyy-MM-dd")
+                                    </span>
+                                }
+                                else
+                                {
+                                    <span class="badge bg-warning">Pending</span>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+                <tfoot class="table-light">
+                    <tr class="fw-bold">
+                        <td colspan="5" class="text-end">Total:</td>
+                        <td class="text-success">@totalAmount.ToString("C")</td>
+                        <td></td>
+                    </tr>
+                </tfoot>
+            </table>
+        </div>
+    </div>
+</div>

@@ -1,0 +1,109 @@
+﻿@model DebugOman.Domain.Entities.Commission
+@{
+    ViewData["Title"] = "Edit Commission";
+    var employeeName = ViewBag.EmployeeName;
+}
+
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Edit Commission</h1>
+        <p class="page-description">@employeeName</p>
+    </div>
+    <div>
+        <a asp-action="Index" asp-route-employeeId="@Model.EmployeeId" class="btn btn-outline-secondary">
+            <i class="bi bi-arrow-left"></i> Back to List
+        </a>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-pencil"></i> Edit Commission Details
+            </div>
+            <div class="card-body">
+                <form asp-action="Edit" method="post">
+                    @Html.AntiForgeryToken()
+                    <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+
+                    <input type="hidden" asp-for="Id" />
+                    <input type="hidden" asp-for="EmployeeId" />
+                    <input type="hidden" asp-for="CreatedAt" />
+
+                    <div class="mb-3">
+                        <label asp-for="Type" class="form-label fw-bold">Commission Type</label>
+                        <select asp-for="Type" class="form-select" asp-items="Html.GetEnumSelectList<DebugOman.Domain.Entities.CommissionType>()"></select>
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="Title" class="form-label fw-bold">Title</label>
+                        <input asp-for="Title" class="form-control" />
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="BaseAmount" class="form-label fw-bold">Base Amount</label>
+                        <div class="input-group">
+                            <span class="input-group-text">$</span>
+                            <input asp-for="BaseAmount" class="form-control" type="number" step="0.01" id="baseAmount" />
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="Rate" class="form-label fw-bold">Rate (%)</label>
+                        <div class="input-group">
+                            <input asp-for="Rate" class="form-control" type="number" step="0.01" id="rate" />
+                            <span class="input-group-text">%</span>
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="Amount" class="form-label fw-bold">Commission Amount</label>
+                        <div class="input-group">
+                            <span class="input-group-text">$</span>
+                            <input asp-for="Amount" class="form-control" type="number" step="0.01" id="commissionAmount" readonly />
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="OrderId" class="form-label">Order ID (Optional)</label>
+                        <input asp-for="OrderId" class="form-control" type="number" />
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="CommissionDate" class="form-label fw-bold">Commission Date</label>
+                        <input asp-for="CommissionDate" class="form-control" type="date" />
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="Description" class="form-label">Description</label>
+                        <textarea asp-for="Description" class="form-control" rows="3"></textarea>
+                    </div>
+
+                    <div class="alert alert-info">
+                        <i class="bi bi-info-circle"></i>
+                        <strong>Note:</strong> If this commission is already paid, changing the amount will affect financial records.
+                    </div>
+
+                    <button type="submit" class="btn btn-primary">
+                        <i class="bi bi-save"></i> Save Changes
+                    </button>
+                    <a asp-action="Index" asp-route-employeeId="@Model.EmployeeId" class="btn btn-secondary ms-2">Cancel</a>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        function calculateCommission() {
+            var baseAmount = parseFloat($('#baseAmount').val()) || 0;
+            var rate = parseFloat($('#rate').val()) || 0;
+            var commission = baseAmount * (rate / 100);
+            $('#commissionAmount').val(commission.toFixed(2));
+        }
+
+        $('#baseAmount, #rate').on('input', calculateCommission);
+    </script>
+}

@@ -1,0 +1,161 @@
+﻿@model Dictionary<string, decimal>
+@{
+    ViewData["Title"] = "Monthly Commission Report";
+    var employeeName = ViewBag.EmployeeName;
+    var year = ViewBag.Year;
+    var totalYearly = ViewBag.TotalYearly;
+}
+
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Monthly Commission Report</h1>
+        <p class="page-description">@employeeName - @year</p>
+    </div>
+    <div>
+        <a asp-action="Index" asp-route-employeeId="@ViewBag.EmployeeId" class="btn btn-outline-secondary">
+            <i class="bi bi-arrow-left"></i> Back
+        </a>
+        <button onclick="window.print()" class="btn btn-secondary">
+            <i class="bi bi-printer"></i> Print
+        </button>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-graph-up"></i> Monthly Commission Breakdown
+            </div>
+            <div class="card-body">
+                <canvas id="commissionChart" height="300"></canvas>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-pie-chart"></i> Summary
+            </div>
+            <div class="card-body">
+                <div class="text-center">
+                    <h5>Total Yearly Commission</h5>
+                    <h2 class="text-success">@totalYearly.ToString("C")</h2>
+                    <hr />
+                    <h6>Monthly Average</h6>
+                    <h4 class="text-info">@((totalYearly / 12).ToString("C"))</h4>
+                    <hr />
+                    <h6>Best Month</h6>
+                    @{
+                        var bestMonth = Model.OrderByDescending(x => x.Value).FirstOrDefault();
+                    }
+                    @if (bestMonth.Value > 0)
+                    {
+                        <h4 class="text-warning">@bestMonth.Key: @bestMonth.Value.ToString("C")</h4>
+                    }
+                    else
+                    {
+                        <p class="text-muted">No data available</p>
+                    }
+                </div>
+            </div>
+        </div>
+        
+        <div class="card mt-3">
+            <div class="card-header">
+                <i class="bi bi-table"></i> Monthly Data
+            </div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-sm mb-0">
+
+                        <thead class="table-light">
+                            <tr>
+                                <th>Month</th>
+                                <th class="text-end">Commission</th>
+                            </tr>
+                        </thead>
+
+                        <tbody>
+                            @foreach (var item in Model)
+                            {
+                                <tr>
+                                    <td><strong>@item.Key</strong></td>
+                                    <td class="text-end text-success">
+                                        @item.Value.ToString("C")
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+
+                        <tfoot class="table-light">
+                            <tr class="fw-bold">
+                                <td>Total</td>
+                                <td class="text-end text-success">
+                                    @totalYearly.ToString("C")
+                                </td>
+                            </tr>
+                        </tfoot>
+
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script>
+        const ctx = document.getElementById('commissionChart').getContext('2d');
+        const monthlyData = @Html.Raw(Json.Serialize(Model));
+        
+        new Chart(ctx, {
+            type: 'bar',
+            data: {
+                labels: Object.keys(monthlyData),
+                datasets: [{
+                    label: 'Commission Earned',
+                    data: Object.values(monthlyData),
+                    backgroundColor: 'rgba(40, 167, 69, 0.5)',
+                    borderColor: 'rgba(40, 167, 69, 1)',
+                    borderWidth: 2,
+                    borderRadius: 5
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: true,
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        title: {
+                            display: true,
+                            text: 'Commission Amount ($)'
+                        },
+                        ticks: {
+                            callback: function(value) {
+                                return '$' + value.toLocaleString();
+                            }
+                        }
+                    },
+                    x: {
+                        title: {
+                            display: true,
+                            text: 'Month'
+                        }
+                    }
+                },
+                plugins: {
+                    tooltip: {
+                        callbacks: {
+                            label: function(context) {
+                                return `Commission: ${context.parsed.y.toLocaleString('en-US', { style: 'currency', currency: 'USD' })}`;
+                            }
+                        }
+                    }
+                }
+            }
+        });
+    </script>
+}

@@ -1,0 +1,101 @@
+﻿@model IEnumerable<DebugOman.Domain.Entities.Commission>
+@{
+    ViewData["Title"] = "Commission Details";
+    var employeeName = ViewBag.EmployeeName;
+    var totalCommission = ViewBag.TotalCommission;
+}
+
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Commission Details</h1>
+        <p class="page-description">@employeeName - All Commission Records</p>
+    </div>
+    <div>
+        <a asp-action="Index" asp-route-employeeId="@Model.FirstOrDefault()?.EmployeeId" class="btn btn-outline-secondary">
+            <i class="bi bi-arrow-left"></i> Back to Commissions
+        </a>
+        <button onclick="window.print()" class="btn btn-secondary">
+            <i class="bi bi-printer"></i> Print
+        </button>
+    </div>
+</div>
+
+<!-- Summary Card -->
+<div class="card bg-primary text-white mb-4">
+    <div class="card-body">
+        <div class="d-flex justify-content-between align-items-center">
+            <div>
+                <h5 class="mb-0">Total Lifetime Commission</h5>
+                <h2 class="mb-0">@totalCommission.ToString("C")</h2>
+            </div>
+            <i class="bi bi-cash-stack fs-1"></i>
+        </div>
+    </div>
+</div>
+
+<!-- Commissions Table -->
+<div class="card">
+    <div class="card-header">
+        <i class="bi bi-receipt"></i> All Commission Transactions
+    </div>
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover table-striped mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>Date</th>
+                        <th>Type</th>
+                        <th>Title</th>
+                        <th>Base Amount</th>
+                        <th>Rate</th>
+                        <th>Commission</th>
+                        <th>Order ID</th>
+                        <th>Status</th>
+                        <th>Paid Date</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var commission in Model.OrderByDescending(c => c.CommissionDate))
+                    {
+                        <tr>
+                            <td>@commission.CommissionDate.ToString("yyyy-MM-dd")</td>
+                            <td>
+                                @switch (commission.Type)
+                                {
+                                    case CommissionType.Order:
+                                        <span class="badge bg-info">Order</span>
+                                        break;
+                                    case CommissionType.Sales:
+                                        <span class="badge bg-success">Sales</span>
+                                        break;
+                                    case CommissionType.Performance:
+                                        <span class="badge bg-primary">Performance</span>
+                                        break;
+                                    default:
+                                        <span class="badge bg-secondary">@commission.Type</span>
+                                        break;
+                                }
+                            </td>
+                            <td>@commission.Title</td>
+                            <td>@commission.BaseAmount.ToString("C")</td>
+                            <td>@commission.Rate.ToString("0.00")%</td>
+                            <td class="fw-bold text-success">@commission.Amount.ToString("C")</td>
+                            <td>@(commission.OrderId?.ToString() ?? "—")</td>
+                            <td>
+                                @if (commission.IsPaid)
+                                {
+                                    <span class="badge bg-success">Paid</span>
+                                }
+                                else
+                                {
+                                    <span class="badge bg-warning">Pending</span>
+                                }
+                            </td>
+                            <td>@(commission.PaidDate?.ToString("yyyy-MM-dd") ?? "—")</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>

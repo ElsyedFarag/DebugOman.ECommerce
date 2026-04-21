@@ -1,0 +1,354 @@
+﻿@model IEnumerable<DebugOman.Domain.Entities.Attendance>
+@{
+    ViewData["Title"] = "Attendance Records";
+    var employeeId = ViewBag.EmployeeId;
+    var employeeName = ViewBag.EmployeeName;
+    var monthName = ViewBag.MonthName;
+    var year = ViewBag.Year;
+    var month = ViewBag.Month;
+}
+
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Attendance</h1>
+        <p class="page-description">@employeeName - @monthName @year</p>
+    </div>
+    <div>
+        <a asp-action="EmployeeList" class="btn btn-outline-secondary">
+            <i class="bi bi-people"></i> All Employees
+        </a>
+        <a asp-controller="Employees" asp-action="Details" asp-route-id="@employeeId" class="btn btn-outline-secondary">
+            <i class="bi bi-arrow-left"></i> Back to Employee
+        </a>
+        <button onclick="checkIn()" id="checkInBtn" class="btn btn-success">
+            <i class="bi bi-box-arrow-in-right"></i> Check In
+        </button>
+        <button onclick="checkOut()" id="checkOutBtn" class="btn btn-danger">
+            <i class="bi bi-box-arrow-right"></i> Check Out
+        </button>
+        <a asp-action="Create" asp-route-employeeId="@employeeId" class="btn btn-primary">
+            <i class="bi bi-plus-lg"></i> Manual Entry
+        </a>
+    </div>
+</div>
+
+<!-- Stats Cards -->
+<div class="row mb-4">
+    <div class="col-md-3">
+        <div class="card bg-info text-white">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="mb-0">Total Work Hours</h6>
+                        <h2 class="mb-0">@ViewBag.TotalWorkHours.ToString("F1")</h2>
+                    </div>
+                    <i class="bi bi-clock fs-1"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card bg-success text-white">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="mb-0">Present Days</h6>
+                        <h2 class="mb-0">@(DateTime.DaysInMonth(year, month) - ViewBag.AbsentDays)</h2>
+                    </div>
+                    <i class="bi bi-check-circle fs-1"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card bg-warning text-white">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="mb-0">Late Days</h6>
+                        <h2 class="mb-0">@ViewBag.LateDays</h2>
+                    </div>
+                    <i class="bi bi-exclamation-triangle fs-1"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card bg-danger text-white">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="mb-0">Absent Days</h6>
+                        <h2 class="mb-0">@ViewBag.AbsentDays</h2>
+                    </div>
+                    <i class="bi bi-x-circle fs-1"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Month Navigation -->
+<div class="card mb-4">
+    <div class="card-body">
+        <div class="d-flex justify-content-between align-items-center">
+            <a asp-action="Index" asp-route-employeeId="@employeeId" asp-route-year="@(year)" asp-route-month="@(month - 1)" class="btn btn-outline-secondary">
+                <i class="bi bi-chevron-left"></i> Previous Month
+            </a>
+            <h5 class="mb-0">@monthName @year</h5>
+            <a asp-action="Index" asp-route-employeeId="@employeeId" asp-route-year="@(year)" asp-route-month="@(month + 1)" class="btn btn-outline-secondary">
+                Next Month <i class="bi bi-chevron-right"></i>
+            </a>
+        </div>
+    </div>
+</div>
+
+<!-- Attendance Table -->
+<div class="card">
+    <div class="card-header">
+        <i class="bi bi-calendar"></i> Daily Attendance Records
+        <button class="btn btn-sm btn-outline-secondary float-end" onclick="exportAttendance()">
+            <i class="bi bi-download"></i> Export
+        </button>
+    </div>
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover table-striped mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>Date</th>
+                        <th>Day</th>
+                        <th>Check In</th>
+                        <th>Check Out</th>
+                        <th>Total Hours</th>
+                        <th>Overtime</th>
+                        <th>Status</th>
+                        <th>Notes</th>
+                        <th style="width: 100px;">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var attendance in Model.OrderByDescending(a => a.Date))
+                    {
+                        <tr class="@(attendance.Status == AttendanceStatus.Absent ? "table-danger" : "")">
+                            <td>@attendance.Date.ToString("yyyy-MM-dd")</td>
+                            <td>@attendance.Date.ToString("dddd")</td>
+                            <td>@(attendance.CheckInTime?.ToString(@"hh\:mm") ?? "—")</td>
+                            <td>@(attendance.CheckOutTime?.ToString(@"hh\:mm") ?? "—")</td>
+                            <td class="fw-bold">@attendance.TotalHours.ToString("F1")</td>
+                            <td>@attendance.OvertimeHours.ToString("F1")</td>
+
+                            <td>
+                                @switch (attendance.Status)
+                                {
+                                    case AttendanceStatus.Present:
+                                        <span class="badge bg-success">Present</span>
+                                        break;
+
+                                    case AttendanceStatus.Late:
+                                        <span class="badge bg-warning">
+                                            Late (@attendance.LateMinutes.ToString("F0") min)
+                                        </span>
+                                        break;
+
+                                    case AttendanceStatus.Absent:
+                                        <span class="badge bg-danger">Absent</span>
+                                        break;
+
+                                    case AttendanceStatus.Vacation:
+                                        <span class="badge bg-info">Vacation</span>
+                                        break;
+
+                                    case AttendanceStatus.Sick:
+                                        <span class="badge bg-secondary">Sick</span>
+                                        break;
+
+                                    case AttendanceStatus.HalfDay:
+                                        <span class="badge bg-primary">Half Day</span>
+                                        break;
+
+                                    default:
+                                        <span class="badge bg-secondary">@attendance.Status</span>
+                                        break;
+                                }
+                            </td>
+
+                            <td>@(attendance.Notes ?? "—")</td>
+
+                            <td>
+                                <div class="btn-group btn-group-sm">
+                                    <a asp-action="Edit" asp-route-id="@attendance.Id"
+                                       class="btn btn-outline-primary" title="Edit">
+                                        <i class="bi bi-pencil"></i>
+                                    </a>
+
+                                    <a asp-action="Delete" asp-route-id="@attendance.Id"
+                                       class="btn btn-outline-danger" title="Delete">
+                                        <i class="bi bi-trash"></i>
+                                    </a>
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- Today Status Card -->
+<div class="card mt-3" id="todayStatusCard">
+    <div class="card-header">
+        <i class="bi bi-calendar-today"></i> Today's Status
+    </div>
+    <div class="card-body">
+        <div id="todayStatusContent">
+            <div class="text-center">
+                <div class="spinner-border text-primary" role="status">
+                    <span class="visually-hidden">Loading...</span>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script>
+        // Check today's status on page load
+        $(document).ready(function() {
+            checkTodayStatus();
+        });
+        
+        function checkTodayStatus() {
+            $.ajax({
+                url: '@Url.Action("GetTodayStatus", "EmployeeAttendance")',
+                type: 'GET',
+                data: { employeeId: @employeeId },
+                success: function(data) {
+                    updateButtonState(data);
+                    updateTodayStatusCard(data);
+                },
+                error: function() {
+                    $('#todayStatusContent').html('<div class="alert alert-danger">Failed to load today\'s status</div>');
+                }
+            });
+        }
+        
+        function updateButtonState(data) {
+            if (data.hasCheckedOut) {
+                $('#checkInBtn').prop('disabled', true);
+                $('#checkOutBtn').prop('disabled', true);
+                $('#checkInBtn').addClass('opacity-50');
+                $('#checkOutBtn').addClass('opacity-50');
+            } else if (data.hasCheckedIn) {
+                $('#checkInBtn').prop('disabled', true);
+                $('#checkOutBtn').prop('disabled', false);
+                $('#checkInBtn').addClass('opacity-50');
+                $('#checkOutBtn').removeClass('opacity-50');
+            } else {
+                $('#checkInBtn').prop('disabled', false);
+                $('#checkOutBtn').prop('disabled', true);
+                $('#checkInBtn').removeClass('opacity-50');
+                $('#checkOutBtn').addClass('opacity-50');
+            }
+        }
+        
+        function updateTodayStatusCard(data) {
+            var html = '';
+            if (data.hasCheckedOut) {
+                html = `
+                    <div class="alert alert-success">
+                        <h5><i class="bi bi-check-circle-fill"></i> Completed</h5>
+                        <p>Check In: ${data.checkInTime || '—'}</p>
+                        <p>Check Out: ${data.checkOutTime || '—'}</p>
+                        <p>Total Hours: ${data.totalHours?.toFixed(1) || '0'} hours</p>
+                        <p>Status: <span class="badge bg-success">${data.status}</span></p>
+                    </div>
+                `;
+            } else if (data.hasCheckedIn) {
+                html = `
+                    <div class="alert alert-warning">
+                        <h5><i class="bi bi-clock-history"></i> In Progress</h5>
+                        <p>Check In: ${data.checkInTime || '—'}</p>
+                        <p>Status: <span class="badge bg-warning">${data.status}</span></p>
+                        <button class="btn btn-danger btn-sm mt-2" onclick="checkOut()">
+                            <i class="bi bi-box-arrow-right"></i> Check Out Now
+                        </button>
+                    </div>
+                `;
+            } else {
+                html = `
+                    <div class="alert alert-info">
+                        <h5><i class="bi bi-clock"></i> Not Started</h5>
+                        <p>You haven't checked in today.</p>
+                        <button class="btn btn-success btn-sm mt-2" onclick="checkIn()">
+                            <i class="bi bi-box-arrow-in-right"></i> Check In Now
+                        </button>
+                    </div>
+                `;
+            }
+            $('#todayStatusContent').html(html);
+        }
+        
+        function checkIn() {
+            Swal.fire({
+                title: 'Check In',
+                text: 'Are you sure you want to check in?',
+                icon: 'question',
+                showCancelButton: true,
+                confirmButtonText: 'Yes, check in',
+                showLoaderOnConfirm: true,
+                preConfirm: () => {
+                    return $.ajax({
+                        url: '@Url.Action("CheckIn", "EmployeeAttendance")',
+                        type: 'POST',
+                        data: { employeeId: @employeeId },
+                        headers: { 'RequestVerificationToken': $('input[name="__RequestVerificationToken"]').val() }
+                    });
+                }
+            }).then((result) => {
+                if (result.isConfirmed && result.value.success) {
+                    Swal.fire('Success!', result.value.message, 'success');
+                    location.reload();
+                } else if (result.isConfirmed && !result.value.success) {
+                    Swal.fire('Error!', result.value.message, 'error');
+                }
+            });
+        }
+        
+        function checkOut() {
+            Swal.fire({
+                title: 'Check Out',
+                text: 'Are you sure you want to check out?',
+                icon: 'question',
+                showCancelButton: true,
+                confirmButtonText: 'Yes, check out',
+                showLoaderOnConfirm: true,
+                preConfirm: () => {
+                    return $.ajax({
+                        url: '@Url.Action("CheckOut", "EmployeeAttendance")',
+                        type: 'POST',
+                        data: { employeeId: @employeeId },
+                        headers: { 'RequestVerificationToken': $('input[name="__RequestVerificationToken"]').val() }
+                    });
+                }
+            }).then((result) => {
+                if (result.isConfirmed && result.value.success) {
+                    Swal.fire('Success!', result.value.message, 'success');
+                    location.reload();
+                } else if (result.isConfirmed && !result.value.success) {
+                    Swal.fire('Error!', result.value.message, 'error');
+                }
+            });
+        }
+        
+        function exportAttendance() {
+            var fromDate = new Date(@year, @month - 1, 1);
+            var toDate = new Date(@year, @month, 0);
+            var fromDateStr = fromDate.toISOString().split('T')[0];
+            var toDateStr = toDate.toISOString().split('T')[0];
+            window.location.href = '@Url.Action("Export", "EmployeeAttendance")?employeeId=@employeeId&fromDate=' + fromDateStr + '&toDate=' + toDateStr;
+        }
+    </script>
+}

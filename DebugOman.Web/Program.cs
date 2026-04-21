@@ -2,47 +2,51 @@ using DebugOman.Application.Interfaces;
 using DebugOman.Application.Services;
 using DebugOman.Infrastructure.Data;
 using DebugOman.Infrastructure.Repositories;
+using DebugOman.Infrastructure.Services;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Identity.UI.Services;
 using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// =====================
-// DB
-// =====================
+#region DbContext
 var connectionString = builder.Configuration.GetConnectionString("DefaultConnection")
     ?? throw new InvalidOperationException("Connection string not found");
 
 builder.Services.AddDbContext<ApplicationDbContext>(options =>
     options.UseSqlServer(connectionString));
+#endregion
 
-builder.Services.AddDatabaseDeveloperPageExceptionFilter();
-
-// =====================
-// Identity
-// =====================
+#region Identity
 builder.Services.AddIdentity<IdentityUser, IdentityRole>(options =>
 {
     options.SignIn.RequireConfirmedAccount = true;
 
-    options.Password.RequireDigit = true;
     options.Password.RequiredLength = 6;
+    options.Password.RequireDigit = true;
     options.Password.RequireNonAlphanumeric = false;
     options.Password.RequireUppercase = false;
+    options.Password.RequireLowercase = false;
+
+    options.User.RequireUniqueEmail = true;
 })
 .AddEntityFrameworkStores<ApplicationDbContext>()
 .AddDefaultTokenProviders();
 
-// =====================
-// MVC + Razor Pages
-// =====================
-builder.Services.AddControllersWithViews();
-builder.Services.AddRazorPages(); // ?? „Â„
-builder.Services.AddMemoryCache();
+builder.Services.ConfigureApplicationCookie(options =>
+{
+    options.LoginPath = "/Identity/Account/Login";
+    options.AccessDeniedPath = "/Identity/Account/AccessDenied";
+});
+#endregion
 
-// =====================
-// DI
-// =====================
+#region MVC + Razor Pages
+builder.Services.AddControllersWithViews();
+builder.Services.AddRazorPages();
+builder.Services.AddMemoryCache();
+#endregion
+
+#region DI - Repositories & Services
 builder.Services.AddScoped(typeof(IRepository<>), typeof(Repository<>));
 builder.Services.AddScoped<IUnitOfWork, UnitOfWork>();
 
@@ -61,16 +65,24 @@ builder.Services.AddScoped<ISupplierProductService, SupplierProductService>();
 
 builder.Services.AddScoped<IPurchaseOrderService, PurchaseOrderService>();
 builder.Services.AddScoped<IPurchaseReturnService, PurchaseReturnService>();
+
 builder.Services.AddScoped<ICustomerService, CustomerService>();
 builder.Services.AddScoped<ISystemSettingService, SystemSettingService>();
+builder.Services.AddScoped<IUserService, UserService>();
+builder.Services.AddScoped<IEmployeeService, EmployeeService>();
+builder.Services.AddScoped<IEmployeeAttendanceService, EmployeeAttendanceService>();
+builder.Services.AddScoped<IEmployeeCommissionService, EmployeeCommissionService>();
+builder.Services.AddScoped<IEmployeeBonusService, EmployeeBonusService>();
+builder.Services.AddScoped<IEmployeeDeductionService, EmployeeDeductionService>();
+builder.Services.AddScoped<IEmployeeSalaryService, EmployeeSalaryService>();
 
+builder.Services.AddScoped<IEmailSender, EmailSender>();
 builder.Services.AddScoped<DatabaseInitializer>();
+#endregion
 
 var app = builder.Build();
 
-// =====================
-// Pipeline
-// =====================
+#region Pipeline
 if (app.Environment.IsDevelopment())
 {
     app.UseMigrationsEndPoint();
@@ -82,36 +94,32 @@ else
 }
 
 app.UseHttpsRedirection();
-app.UseStaticFiles(); // ?? «·’Õ
+app.UseStaticFiles();
 
 app.UseRouting();
 
-app.UseAuthentication(); // ?? „Â„
+app.UseAuthentication();
 app.UseAuthorization();
+#endregion
 
-// =====================
-// Seeder
-// =====================
+#region Seeder (Best Practice: ÿ®ÿπÿØ Build ŸÖÿ®ÿßÿ¥ÿ±ÿ©)
 using (var scope = app.Services.CreateScope())
 {
     var initializer = scope.ServiceProvider.GetRequiredService<DatabaseInitializer>();
     await initializer.InitializeAsync();
 }
+#endregion
 
-// =====================
-// Routes
-// =====================
+#region Routes
 app.MapControllerRoute(
     name: "areas",
-    pattern: "{area:exists}/{controller=Home}/{action=Index}/{id?}"
-);
+    pattern: "{area:exists}/{controller=Home}/{action=Index}/{id?}");
 
 app.MapControllerRoute(
     name: "default",
-    pattern: "{controller=Home}/{action=Index}/{id?}"
-);
+    pattern: "{controller=Home}/{action=Index}/{id?}");
 
-// Razor Pages
 app.MapRazorPages();
+#endregion
 
 app.Run();

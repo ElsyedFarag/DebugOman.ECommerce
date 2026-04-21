@@ -1,0 +1,148 @@
+﻿@model DebugOman.Domain.Entities.Attendance
+@{
+    ViewData["Title"] = "Edit Attendance Record";
+    var employeeName = ViewBag.EmployeeName;
+}
+
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Edit Attendance Record</h1>
+        <p class="page-description">@employeeName - @Model.Date.ToString("yyyy-MM-dd")</p>
+    </div>
+    <div>
+        <a asp-action="Index" asp-route-employeeId="@Model.EmployeeId" class="btn btn-outline-secondary">
+            <i class="bi bi-arrow-left"></i> Back to List
+        </a>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-calendar-edit"></i> Edit Attendance
+            </div>
+            <div class="card-body">
+                <form asp-action="Edit" method="post">
+                    @Html.AntiForgeryToken()
+                    <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+
+                    <input type="hidden" asp-for="Id" />
+                    <input type="hidden" asp-for="EmployeeId" />
+                    <input type="hidden" asp-for="CreatedAt" />
+
+                    <div class="mb-3">
+                        <label asp-for="Date" class="form-label fw-bold">Date</label>
+                        <input asp-for="Date" class="form-control" type="date" />
+                        <span asp-validation-for="Date" class="text-danger"></span>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label asp-for="CheckInTime" class="form-label">Check In Time</label>
+                            <input asp-for="CheckInTime" class="form-control" type="time" id="checkInTime" />
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label asp-for="CheckOutTime" class="form-label">Check Out Time</label>
+                            <input asp-for="CheckOutTime" class="form-control" type="time" id="checkOutTime" />
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label asp-for="TotalHours" class="form-label">Total Hours</label>
+                            <input asp-for="TotalHours" class="form-control" type="number" step="0.5" id="totalHours" readonly />
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label asp-for="OvertimeHours" class="form-label">Overtime Hours</label>
+                            <input asp-for="OvertimeHours" class="form-control" type="number" step="0.5" id="overtimeHours" readonly />
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label asp-for="LateMinutes" class="form-label">Late Minutes</label>
+                            <input asp-for="LateMinutes" class="form-control" type="number" step="1" />
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label asp-for="EarlyLeaveMinutes" class="form-label">Early Leave Minutes</label>
+                            <input asp-for="EarlyLeaveMinutes" class="form-control" type="number" step="1" />
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="Status" class="form-label fw-bold">Status</label>
+                        <select asp-for="Status" class="form-select" asp-items="Html.GetEnumSelectList<DebugOman.Domain.Entities.AttendanceStatus>()"></select>
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="Notes" class="form-label">Notes</label>
+                        <textarea asp-for="Notes" class="form-control" rows="3"></textarea>
+                    </div>
+
+                    <div class="alert alert-info">
+                        <i class="bi bi-info-circle"></i>
+                        <strong>Note:</strong> Changes to attendance records will affect salary calculations.
+                    </div>
+
+                    <button type="submit" class="btn btn-primary">
+                        <i class="bi bi-save"></i> Save Changes
+                    </button>
+                    <a asp-action="Index" asp-route-employeeId="@Model.EmployeeId" class="btn btn-secondary ms-2">Cancel</a>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-clock-history"></i> Working Hours Policy
+            </div>
+            <div class="card-body">
+                <ul class="small">
+                    <li>Standard working hours: 9:00 AM - 5:00 PM</li>
+                    <li>Lunch break: 1 hour (not counted)</li>
+                    <li>Overtime: After 5:00 PM (1.5x rate)</li>
+                    <li>Late arrival: After 9:00 AM</li>
+                    <li>Working days: Sunday - Thursday</li>
+                    <li>Weekend: Friday - Saturday</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    @{
+        await Html.RenderPartialAsync("_ValidationScriptsPartial");
+    }
+    <script>
+        function calculateHours() {
+            var checkIn = $('#checkInTime').val();
+            var checkOut = $('#checkOutTime').val();
+
+            if (checkIn && checkOut) {
+                var checkInParts = checkIn.split(':');
+                var checkOutParts = checkOut.split(':');
+
+                var checkInDate = new Date();
+                checkInDate.setHours(parseInt(checkInParts[0]), parseInt(checkInParts[1]));
+
+                var checkOutDate = new Date();
+                checkOutDate.setHours(parseInt(checkOutParts[0]), parseInt(checkOutParts[1]));
+
+                var diffHours = (checkOutDate - checkInDate) / (1000 * 60 * 60);
+                if (diffHours > 0) {
+                    $('#totalHours').val(diffHours.toFixed(1));
+
+                    if (diffHours > 8) {
+                        $('#overtimeHours').val((diffHours - 8).toFixed(1));
+                    }
+                }
+            }
+        }
+
+        $('#checkInTime, #checkOutTime').on('change', calculateHours);
+    </script>
+}

@@ -1,0 +1,108 @@
+﻿@model DebugOman.Domain.Entities.Deduction
+@{
+    ViewData["Title"] = "Add Deduction";
+    var employeeName = ViewBag.EmployeeName;
+}
+
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Add Deduction</h1>
+        <p class="page-description">Add deduction for @employeeName</p>
+    </div>
+    <div>
+        <a asp-action="Index" asp-route-employeeId="@Model.EmployeeId" class="btn btn-outline-secondary">
+            <i class="bi bi-arrow-left"></i> Back to List
+        </a>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-dash-circle"></i> Deduction Details
+            </div>
+            <div class="card-body">
+                <form asp-action="Create" method="post">
+                    @Html.AntiForgeryToken()
+                    <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+
+                    <input type="hidden" asp-for="EmployeeId" />
+
+                    <div class="mb-3">
+                        <label asp-for="Type" class="form-label fw-bold">Deduction Type</label>
+                        <select asp-for="Type" class="form-select" asp-items="Html.GetEnumSelectList<DebugOman.Domain.Entities.DeductionType>()"></select>
+                        <span asp-validation-for="Type" class="text-danger"></span>
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="Title" class="form-label fw-bold">Title</label>
+                        <input asp-for="Title" class="form-control" />
+                        <span asp-validation-for="Title" class="text-danger"></span>
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="Amount" class="form-label fw-bold">Amount</label>
+                        <div class="input-group">
+                            <span class="input-group-text">$</span>
+                            <input asp-for="Amount" class="form-control" type="number" step="0.01" />
+                        </div>
+                        <span asp-validation-for="Amount" class="text-danger"></span>
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="Reason" class="form-label">Reason</label>
+                        <textarea asp-for="Reason" class="form-control" rows="3"></textarea>
+                        <span asp-validation-for="Reason" class="text-danger"></span>
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="DeductionDate" class="form-label fw-bold">Deduction Date</label>
+                        <input asp-for="DeductionDate" class="form-control" type="date" />
+                        <span asp-validation-for="DeductionDate" class="text-danger"></span>
+                    </div>
+
+                    <button type="submit" class="btn btn-primary">
+                        <i class="bi bi-save"></i> Add Deduction
+                    </button>
+                    <a asp-action="Index" asp-route-employeeId="@Model.EmployeeId" class="btn btn-secondary ms-2">Cancel</a>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-info-circle"></i> Information
+            </div>
+            <div class="card-body">
+                <h6><i class="bi bi-question-circle"></i> Deduction Types</h6>
+                <ul class="small">
+                    <li><span class="badge bg-danger">Absence</span> - Deduction for absent days</li>
+                    <li><span class="badge bg-warning">Late</span> - Deduction for late arrival</li>
+                    <li><span class="badge bg-info">Loan</span> - Loan repayment deduction</li>
+                    <li><span class="badge bg-primary">Advance</span> - Salary advance deduction</li>
+                    <li><span class="badge bg-dark">Penalty</span> - Penalty deduction</li>
+                    <li><span class="badge bg-secondary">Tax</span> - Tax deduction</li>
+                </ul>
+
+                <div class="alert alert-info mt-3">
+                    <i class="bi bi-lightbulb"></i>
+                    <strong>Tip:</strong> Use "Auto Calculate" to automatically add absence/late deductions.
+                </div>
+
+                <div class="alert alert-warning">
+                    <i class="bi bi-shield"></i>
+                    <strong>Note:</strong> Deductions will affect the employee's monthly salary calculation.
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    @{
+        await Html.RenderPartialAsync("_ValidationScriptsPartial");
+    }
+}

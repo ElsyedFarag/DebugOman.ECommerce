@@ -1,0 +1,97 @@
+﻿@{
+    ViewData["Title"] = "Create Role";
+}
+
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Create Role</h1>
+        <p class="page-description">Add a new user role</p>
+    </div>
+    <div>
+        <a asp-action="Roles" class="btn btn-outline-secondary">
+            <i class="bi bi-arrow-left"></i> Back to Roles
+        </a>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-shield-plus"></i> Role Information
+            </div>
+            <div class="card-body">
+                <form asp-action="CreateRole" method="post">
+                    @Html.AntiForgeryToken()
+
+                    <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+
+                    <div class="mb-3">
+                        <label class="form-label fw-bold">
+                            <i class="bi bi-tag"></i> Role Name <span class="text-danger">*</span>
+                        </label>
+                        <input type="text" name="roleName" class="form-control" placeholder="e.g., Admin, Manager, Employee" required />
+                        <div class="form-text">Use a unique, descriptive name for the role</div>
+                    </div>
+
+                    <div class="mt-4">
+                        <button type="submit" class="btn btn-primary">
+                            <i class="bi bi-save"></i> Create Role
+                        </button>
+                        <a asp-action="Roles" class="btn btn-secondary ms-2">Cancel</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-lightbulb"></i> Role Guidelines
+            </div>
+            <div class="card-body">
+                <h6>Common role examples:</h6>
+                <ul>
+                    <li><strong>Admin</strong> - Full system access</li>
+                    <li><strong>Manager</strong> - Manage products and orders</li>
+                    <li><strong>Employee</strong> - Basic operations</li>
+                    <li><strong>Customer</strong> - Customer portal access</li>
+                    <li><strong>Supplier</strong> - Supplier portal access</li>
+                </ul>
+                <div class="alert alert-info mt-3">
+                    <i class="bi bi-info-circle"></i>
+                    <strong>Note:</strong> Roles control what users can do in the system.
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    @{
+        await Html.RenderPartialAsync("_ValidationScriptsPartial");
+    }
+}
+
+<style>
+    .page-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 1.5rem;
+        flex-wrap: wrap;
+        gap: 1rem;
+    }
+
+    .page-title {
+        margin: 0;
+        font-size: 1.75rem;
+        font-weight: 600;
+    }
+
+    .page-description {
+        margin: 0;
+        color: #6c757d;
+    }
+</style>

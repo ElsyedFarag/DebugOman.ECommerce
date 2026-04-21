@@ -1,0 +1,446 @@
+﻿@model IEnumerable<DebugOman.Domain.Entities.Bonus>
+@{
+    ViewData["Title"] = "Employee Bonuses";
+    var employeeId = ViewBag.EmployeeId;
+    var employeeName = ViewBag.EmployeeName;
+    var currentFilter = ViewBag.CurrentFilter;
+}
+
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Bonuses</h1>
+        <p class="page-description">@employeeName - Bonus Management</p>
+    </div>
+    <div>
+        <a asp-action="EmployeeList" class="btn btn-outline-secondary">
+            <i class="bi bi-people"></i> All Employees
+        </a>
+        <a asp-controller="Employees" asp-action="Details" asp-route-id="@employeeId" class="btn btn-outline-secondary">
+            <i class="bi bi-arrow-left"></i> Back to Employee
+        </a>
+        <a asp-action="Create" asp-route-employeeId="@employeeId" class="btn btn-primary">
+            <i class="bi bi-plus-lg"></i> Add Bonus
+        </a>
+        <button onclick="exportBonuses()" class="btn btn-success">
+            <i class="bi bi-download"></i> Export
+        </button>
+    </div>
+</div>
+
+<!-- Stats Cards -->
+<div class="row mb-4">
+    <div class="col-md-4">
+        <div class="card bg-primary text-white">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="mb-0">Total Bonuses</h6>
+                        <h2 class="mb-0">@ViewBag.TotalBonuses?.ToString("C")</h2>
+                    </div>
+                    <i class="bi bi-gift fs-1"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card bg-success text-white">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="mb-0">Paid</h6>
+                        <h2 class="mb-0">@ViewBag.PaidBonuses?.ToString("C")</h2>
+                    </div>
+                    <i class="bi bi-check-circle fs-1"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card bg-warning text-white">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="mb-0">Pending</h6>
+                        <h2 class="mb-0">@ViewBag.PendingBonuses?.ToString("C")</h2>
+                    </div>
+                    <i class="bi bi-clock fs-1"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Filter Tabs -->
+<ul class="nav nav-tabs mb-4">
+    <li class="nav-item">
+        <a class="nav-link @(currentFilter == null ? "active" : "")" 
+           asp-action="Index" asp-route-employeeId="@employeeId" asp-route-isPaid="@null">
+            All
+        </a>
+    </li>
+    <li class="nav-item">
+        <a class="nav-link @(currentFilter == false ? "active" : "")" 
+           asp-action="Index" asp-route-employeeId="@employeeId" asp-route-isPaid="false">
+            Pending
+        </a>
+    </li>
+    <li class="nav-item">
+        <a class="nav-link @(currentFilter == true ? "active" : "")" 
+           asp-action="Index" asp-route-employeeId="@employeeId" asp-route-isPaid="true">
+            Paid
+        </a>
+    </li>
+</ul>
+
+<!-- Quick Add Buttons -->
+<div class="row mb-4">
+    <div class="col-md-12">
+        <div class="card">
+            <div class="card-body">
+                <h6><i class="bi bi-lightning"></i> Quick Add</h6>
+                <div class="row">
+                    <div class="col-md-3">
+                        <button class="btn btn-outline-success w-100" onclick="quickAddBonus('Performance')">
+                            <i class="bi bi-trophy"></i> Performance Bonus
+                        </button>
+                    </div>
+                    <div class="col-md-3">
+                        <button class="btn btn-outline-info w-100" onclick="quickAddBonus('YearEnd')">
+                            <i class="bi bi-calendar-event"></i> Year End Bonus
+                        </button>
+                    </div>
+                    <div class="col-md-3">
+                        <button class="btn btn-outline-warning w-100" onclick="quickAddBonus('Holiday')">
+                            <i class="bi bi-gift"></i> Holiday Bonus
+                        </button>
+                    </div>
+                    <div class="col-md-3">
+                        <button class="btn btn-outline-primary w-100" onclick="quickAddBonus('Achievement')">
+                            <i class="bi bi-award"></i> Achievement Bonus
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Bonuses Table -->
+<div class="card">
+    <div class="card-header">
+        <i class="bi bi-gift"></i> Bonus Records
+    </div>
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover table-striped mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th style="width: 40px;"><input type="checkbox" id="selectAll" /></th>
+                        <th>Date</th>
+                        <th>Type</th>
+                        <th>Title</th>
+                        <th>Amount</th>
+                        <th>Reason</th>
+                        <th>Status</th>
+                        <th>Paid Date</th>
+                        <th>Approved By</th>
+                        <th style="width: 120px;">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var bonus in Model.OrderByDescending(b => b.BonusDate))
+                    {
+                        <tr class="@(!bonus.IsPaid ? "table-warning" : "")">
+
+                            <td>
+                                <input type="checkbox"
+                                       class="bonusCheckbox"
+                                       data-bonus-id="@bonus.Id"
+                                       data-status="@bonus.IsPaid" />
+                            </td>
+
+                            <td>@bonus.BonusDate.ToString("yyyy-MM-dd")</td>
+
+                            <td>
+                                @switch (bonus.Type)
+                                {
+                                    case BonusType.Performance:
+                                        <span class="badge bg-success">Performance</span>
+                                        break;
+
+                                    case BonusType.YearEnd:
+                                        <span class="badge bg-info">Year End</span>
+                                        break;
+
+                                    case BonusType.Holiday:
+                                        <span class="badge bg-warning">Holiday</span>
+                                        break;
+
+                                    case BonusType.Achievement:
+                                        <span class="badge bg-primary">Achievement</span>
+                                        break;
+
+                                    case BonusType.Referral:
+                                        <span class="badge bg-secondary">Referral</span>
+                                        break;
+
+                                    default:
+                                        <span class="badge bg-dark">@bonus.Type</span>
+                                        break;
+                                }
+                            </td>
+
+                            <td>@bonus.Title</td>
+
+                            <td class="fw-bold text-success">@bonus.Amount.ToString("C")</td>
+
+                            <td>@bonus.Reason</td>
+
+                            <td>
+                                @if (bonus.IsPaid)
+                                {
+                                    <span class="badge bg-success">Paid</span>
+                                }
+                                else
+                                {
+                                    <span class="badge bg-warning">Pending</span>
+                                }
+                            </td>
+
+                            <td>@(bonus.PaidDate?.ToString("yyyy-MM-dd") ?? "—")</td>
+
+                            <td>@(bonus.ApprovedBy ?? "—")</td>
+
+                            <td>
+                                <div class="btn-group btn-group-sm">
+
+                                    <a asp-action="Edit"
+                                       asp-route-id="@bonus.Id"
+                                       class="btn btn-outline-primary"
+                                       title="Edit">
+                                        <i class="bi bi-pencil"></i>
+                                    </a>
+
+                                    @if (!bonus.IsPaid)
+                                    {
+                                        <button type="button"
+                                                class="btn btn-outline-success"
+                                                title="Pay"
+                                                onclick="markAsPaid(@bonus.Id, @employeeId)">
+                                            <i class="bi bi-cash"></i>
+                                        </button>
+                                    }
+
+                                    <a asp-action="Delete"
+                                       asp-route-id="@bonus.Id"
+                                       class="btn btn-outline-danger"
+                                       title="Delete">
+                                        <i class="bi bi-trash"></i>
+                                    </a>
+
+                                </div>
+                            </td>
+
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- Bulk Actions Bar -->
+<div class="card mt-3" id="bulkActions" style="display: none;">
+    <div class="card-body">
+        <div class="d-flex justify-content-between align-items-center">
+            <div>
+                <i class="bi bi-check2-square"></i>
+                <span id="selectedCount">0</span> bonuses selected
+            </div>
+            <div>
+                <button type="button" class="btn btn-sm btn-success" onclick="bulkPay()">
+                    <i class="bi bi-cash"></i> Pay Selected
+                </button>
+                <button type="button" class="btn btn-sm btn-secondary" onclick="clearSelection()">
+                    <i class="bi bi-x"></i> Clear
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Forms -->
+<form id="bulkPayForm" asp-action="BulkPayBonuses" method="post" style="display: none;">
+    @Html.AntiForgeryToken()
+    <input type="hidden" name="bonusIds" id="bulkPayIds" />
+    <input type="hidden" name="employeeId" value="@employeeId" />
+</form>
+
+<form id="quickAddForm" asp-action="AddPerformanceBonus" method="post" style="display: none;">
+    @Html.AntiForgeryToken()
+    <input type="hidden" name="employeeId" value="@employeeId" />
+    <input type="hidden" name="amount" id="quickAmount" />
+    <input type="hidden" name="reason" id="quickReason" />
+</form>
+
+@section Scripts {
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script>
+        // Select All functionality
+        $('#selectAll').change(function() {
+            $('.bonusCheckbox').prop('checked', $(this).prop('checked'));
+            updateBulkActionsVisibility();
+        });
+        
+        function updateBulkActionsVisibility() {
+            var checkboxes = $('.bonusCheckbox:checked');
+            var bulkActions = $('#bulkActions');
+            var selectedCount = $('#selectedCount');
+            
+            if (checkboxes.length > 0) {
+                bulkActions.show();
+                selectedCount.text(checkboxes.length);
+            } else {
+                bulkActions.hide();
+            }
+        }
+        
+        function getSelectedIds() {
+            return $('.bonusCheckbox:checked').map(function() {
+                return $(this).data('bonus-id');
+            }).get();
+        }
+        
+        function clearSelection() {
+            $('.bonusCheckbox').prop('checked', false);
+            $('#selectAll').prop('checked', false);
+            updateBulkActionsVisibility();
+        }
+        
+        function bulkPay() {
+            var ids = getSelectedIds();
+            if (ids.length === 0) {
+                Swal.fire('No Selection', 'Please select bonuses to pay', 'warning');
+                return;
+            }
+            
+            Swal.fire({
+                title: 'Bulk Payment',
+                html: `Pay <strong>${ids.length}</strong> bonuses?`,
+                icon: 'question',
+                showCancelButton: true,
+                confirmButtonText: 'Yes, pay them!'
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    $('#bulkPayIds').val(ids.join(','));
+                    $('#bulkPayForm').submit();
+                }
+            });
+        }
+        
+        function markAsPaid(bonusId, employeeId) {
+            Swal.fire({
+                title: 'Pay Bonus',
+                text: 'Mark this bonus as paid?',
+                icon: 'question',
+                showCancelButton: true,
+                confirmButtonText: 'Yes, pay now'
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    $.ajax({
+                        url: '@Url.Action("MarkAsPaid", "EmployeeBonuses")',
+                        type: 'POST',
+                        data: { bonusId: bonusId, employeeId: employeeId },
+                        headers: { 'RequestVerificationToken': $('input[name="__RequestVerificationToken"]').val() },
+                        success: function() {
+                            Swal.fire('Success!', 'Bonus marked as paid', 'success').then(() => {
+                                location.reload();
+                            });
+                        },
+                        error: function() {
+                            Swal.fire('Error!', 'Failed to mark bonus as paid', 'error');
+                        }
+                    });
+                }
+            });
+        }
+        
+        function quickAddBonus(type) {
+            var title = '';
+            var placeholder = '';
+            
+            switch(type) {
+                case 'Performance':
+                    title = 'Add Performance Bonus';
+                    placeholder = 'Enter bonus amount for performance';
+                    break;
+                case 'YearEnd':
+                    title = 'Add Year End Bonus';
+                    placeholder = 'Enter year-end bonus amount';
+                    break;
+                case 'Holiday':
+                    title = 'Add Holiday Bonus';
+                    placeholder = 'Enter holiday bonus amount';
+                    break;
+                case 'Achievement':
+                    title = 'Add Achievement Bonus';
+                    placeholder = 'Enter achievement bonus amount';
+                    break;
+            }
+            
+            Swal.fire({
+                title: title,
+                html: `
+                    <input type="number" id="bonusAmount" class="swal2-input" placeholder="${placeholder}" step="0.01">
+                    <textarea id="bonusReason" class="swal2-textarea" placeholder="Reason (Optional)"></textarea>
+                `,
+                showCancelButton: true,
+                confirmButtonText: 'Add Bonus',
+                preConfirm: () => {
+                    const amount = document.getElementById('bonusAmount').value;
+                    if (!amount || amount <= 0) {
+                        Swal.showValidationMessage('Please enter a valid amount');
+                    }
+                    return { amount: amount, reason: document.getElementById('bonusReason').value };
+                }
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    var url = '';
+                    if (type === 'Performance') {
+                        url = '@Url.Action("AddPerformanceBonus", "EmployeeBonuses")';
+                    } else if (type === 'YearEnd') {
+                        url = '@Url.Action("AddYearEndBonus", "EmployeeBonuses")';
+                    } else {
+                        // For other types, use generic add
+                        url = '@Url.Action("AddPerformanceBonus", "EmployeeBonuses")';
+                    }
+                    
+                    $.ajax({
+                        url: url,
+                        type: 'POST',
+                        data: { 
+                            employeeId: @employeeId, 
+                            amount: result.value.amount,
+                            reason: result.value.reason || `${type} bonus`
+                        },
+                        headers: { 'RequestVerificationToken': $('input[name="__RequestVerificationToken"]').val() },
+                        success: function() {
+                            Swal.fire('Success!', 'Bonus added successfully', 'success').then(() => {
+                                location.reload();
+                            });
+                        },
+                        error: function() {
+                            Swal.fire('Error!', 'Failed to add bonus', 'error');
+                        }
+                    });
+                }
+            });
+        }
+        
+        function exportBonuses() {
+            window.location.href = '@Url.Action("Export", "EmployeeBonuses", new { employeeId = employeeId })';
+        }
+        
+        $('.bonusCheckbox').on('change', updateBulkActionsVisibility);
+    </script>
+}

@@ -1,0 +1,41 @@
+﻿
+@using Microsoft.AspNetCore.Identity
+@using System.Security.Claims
+@inject SignInManager<IdentityUser> SignInManager
+@inject UserManager<IdentityUser> UserManager
+
+@if (SignInManager.IsSignedIn(User))
+{
+    var user = await UserManager.GetUserAsync(User);
+    var name = user?.UserName ?? "User";
+    var role = User.Claims.FirstOrDefault(c => c.Type == ClaimTypes.Role)?.Value ?? "User";
+
+    <div class="header-user dropdown">
+        <div class="user-trigger dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false">
+            <img src="https://ui-avatars.com/api/?background=6366f1&color=fff&name=@name&bold=true" alt="User">
+            <div class="user-info">
+                <span class="user-name">@name</span>
+                <span class="user-role">@role</span>
+            </div>
+        </div>
+        <ul class="dropdown-menu dropdown-menu-end user-dropdown">
+            <li class="dropdown-header">
+                <strong>@name</strong>
+                <small class="text-muted d-block">@role</small>
+            </li>
+            <li><hr class="dropdown-divider"></li>
+            <li><a class="dropdown-item" asp-area="Identity" asp-page="/Account/Manage/Index"><i class="bi bi-person"></i> Profile</a></li>
+            <li><a class="dropdown-item" href="#"><i class="bi bi-gear"></i> Settings</a></li>
+            <li><hr class="dropdown-divider"></li>
+            <li>
+                <form asp-area="Identity" asp-page="/Account/Logout" asp-route-returnUrl="@Url.Action("Index", "Home", new { area = "" })" method="post">
+                    <button type="submit" class="dropdown-item text-danger"><i class="bi bi-box-arrow-right"></i> Logout</button>
+                </form>
+            </li>
+        </ul>
+    </div>
+}
+else
+{
+    <a class="btn btn-primary btn-sm" asp-area="Identity" asp-page="/Account/Login">Login</a>
+}

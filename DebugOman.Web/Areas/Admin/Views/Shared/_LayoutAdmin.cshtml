@@ -1,0 +1,266 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - DebugOman Admin</title>
+
+    <!-- Bootstrap 5 CSS -->
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+
+    <!-- Bootstrap Icons -->
+    <link rel="stylesheet" href="~/lib/bootstrap-icons/font/bootstrap-icons.min.css" />
+
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="~/adminpanel/css/admin.css" asp-append-version="true" />
+    @await RenderSectionAsync("Styles", required: false)
+
+</head>
+<body>
+    <div class="app">
+        <!-- Sidebar -->
+        <aside class="app-sidebar">
+            <div class="sidebar-inner">
+                <div class="sidebar-logo">
+                    <div class="logo-mark">
+                        <svg width="28" height="28" viewBox="0 0 32 32" fill="none">
+                            <rect width="32" height="32" rx="8" fill="#6366f1" />
+                            <path d="M16 8L22 12V20L16 24L10 20V12L16 8Z" stroke="white" stroke-width="1.5" fill="none" />
+                            <path d="M16 16L22 20" stroke="white" stroke-width="1.5" />
+                            <path d="M16 16L10 20" stroke="white" stroke-width="1.5" />
+                        </svg>
+                    </div>
+                    <span class="logo-text">Debug<span class="logo-highlight">Oman</span></span>
+                </div>
+                <nav class="sidebar-nav">
+                    <div class="nav-group">
+                        <div class="nav-label">Main</div>
+                        <a asp-area="Admin" asp-controller="Dashboard" asp-action="Index" class="nav-link active">
+                            <i class="bi bi-speedometer2"></i>
+                            <span>Dashboard</span>
+                        </a>
+                    </div>
+
+                    <div class="nav-group">
+                        <div class="nav-label">Store</div>
+                        <a asp-area="Admin" asp-controller="Products" asp-action="Index" class="nav-link">
+                            <i class="bi bi-box-seam"></i><span>Products</span>
+                        </a>
+                        <a asp-area="Admin" asp-controller="Categories" asp-action="Index" class="nav-link">
+                            <i class="bi bi-collection"></i><span>Categories</span>
+                        </a>
+                        <a asp-area="Admin" asp-controller="Brands" asp-action="Index" class="nav-link">
+                            <i class="bi bi-building"></i><span>Brands</span>
+                        </a>
+                        <a asp-area="Admin" asp-controller="Orders" asp-action="Index" class="nav-link">
+                            <i class="bi bi-bag"></i>
+                            <span>Orders</span>
+                            <span class="nav-badge">12</span>
+                        </a>
+                        <a asp-area="Admin" asp-controller="Sales" asp-action="Index" class="nav-link">
+                            <i class="bi bi-cash-coin"></i><span>Sales</span>
+                        </a>
+                    </div>
+
+                    <div class="nav-group">
+                        <div class="nav-label">Inventory</div>
+                        <a asp-area="Admin" asp-controller="Stock" asp-action="Index" class="nav-link">
+                            <i class="bi bi-box"></i><span>Stock</span>
+                        </a>
+                        <a asp-area="Admin" asp-controller="Suppliers" asp-action="Index" class="nav-link">
+                            <i class="bi bi-truck"></i><span>Suppliers</span>
+                        </a>
+                        <a asp-area="Admin" asp-controller="PurchaseOrders" asp-action="Index" class="nav-link">
+                            <i class="bi bi-cart-check"></i><span>Purchases</span>
+                        </a>
+                        <a asp-area="Admin" asp-controller="PurchaseReturns" asp-action="Index" class="nav-link">
+                            <i class="bi bi-arrow-return-left"></i>
+                            <span>Purchase Returns</span>
+                            <span class="nav-badge warning">New</span>
+                        </a>
+                    </div>
+
+                    <div class="nav-group">
+                        <div class="nav-label">Customers</div>
+                        <a asp-area="Admin" asp-controller="Customers" asp-action="Index" class="nav-link">
+                            <i class="bi bi-people"></i><span>Customers</span>
+                        </a>
+                        <a asp-area="Admin" asp-controller="Reviews" asp-action="Index" class="nav-link">
+                            <i class="bi bi-star"></i>
+                            <span>Reviews</span>
+                            <span class="nav-badge">3</span>
+                        </a>
+                    </div>
+
+                    <!-- ======================== -->
+                    <!-- HR / EMPLOYEES MANAGEMENT -->
+                    <!-- ======================== -->
+                    <div class="nav-group">
+                        <div class="nav-label">
+                            <i class="bi bi-building"></i> Human Resources
+                        </div>
+
+                        <!-- Employee Management -->
+                        <a asp-area="Admin" asp-controller="Employees" asp-action="Index" class="nav-link">
+                            <i class="bi bi-person-badge"></i>
+                            <span>Employees</span>
+                            <span class="nav-badge" id="employeeCount">0</span>
+                        </a>
+
+                        <!-- Attendance -->
+                        <a asp-area="Admin" asp-controller="EmployeeAttendance" asp-action="Index" class="nav-link">
+                            <i class="bi bi-calendar-check"></i>
+                            <span>Attendance</span>
+                        </a>
+
+                        <!-- Commissions -->
+                        <a asp-area="Admin" asp-controller="EmployeeCommissions" asp-action="Index" class="nav-link">
+                            <i class="bi bi-percent"></i>
+                            <span>Commissions</span>
+                            <span class="nav-badge warning" id="pendingCommissions">0</span>
+                        </a>
+
+                        <!-- Bonuses -->
+                        <a asp-area="Admin" asp-controller="EmployeeBonuses" asp-action="Index" class="nav-link">
+                            <i class="bi bi-gift"></i>
+                            <span>Bonuses</span>
+                        </a>
+
+                        <!-- Deductions -->
+                        <a asp-area="Admin" asp-controller="EmployeeDeductions" asp-action="Index" class="nav-link">
+                            <i class="bi bi-dash-circle"></i>
+                            <span>Deductions</span>
+                        </a>
+
+                        <!-- Salaries -->
+                        <a asp-area="Admin" asp-controller="EmployeeSalaries" asp-action="Index" class="nav-link">
+                            <i class="bi bi-cash-stack"></i>
+                            <span>Salaries</span>
+                        </a>
+
+                        <!-- Reports -->
+                        <a asp-area="Admin" asp-controller="Employees" asp-action="Reports" class="nav-link">
+                            <i class="bi bi-graph-up"></i>
+                            <span>HR Reports</span>
+                        </a>
+                    </div>
+
+                    <!-- ======================== -->
+                    <!-- SYSTEM MANAGEMENT -->
+                    <!-- ======================== -->
+                    <div class="nav-group">
+                        <div class="nav-label">System</div>
+
+                        <!-- System Settings -->
+                        <a asp-area="Admin" asp-controller="SystemSettings" asp-action="Index" class="nav-link">
+                            <i class="bi bi-sliders2"></i><span>Settings</span>
+                        </a>
+
+                        <!-- User Management -->
+                        <a asp-area="Admin" asp-controller="Users" asp-action="Index" class="nav-link">
+                            <i class="bi bi-person-gear"></i><span>Users</span>
+                        </a>
+
+                        <!-- Role Management -->
+                        <a asp-area="Admin" asp-controller="Roles" asp-action="Index" class="nav-link">
+                            <i class="bi bi-shield-lock"></i><span>Roles</span>
+                        </a>
+
+                        <!-- Audit Logs -->
+                        <a asp-area="Admin" asp-controller="AuditLogs" asp-action="Index" class="nav-link">
+                            <i class="bi bi-journal-bookmark-fill"></i>
+                            <span>Audit Logs</span>
+                        </a>
+
+                        <!-- Divider -->
+                        <div class="nav-divider"></div>
+
+                        <!-- Logout Form -->
+                        <form asp-area="Identity" asp-page="/Account/Logout"
+                              asp-route-returnUrl="@Url.Action("Index", "Home", new { area = "" })"
+                              method="post" class="nav-link logout-form">
+                            <i class="bi bi-box-arrow-right"></i>
+                            <button type="submit" class="logout-btn">Logout</button>
+                        </form>
+                    </div>
+                </nav>
+            </div>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="app-main">
+            <header class="app-header">
+                <div class="header-left">
+                    <button class="header-toggle" id="sidebarToggle">
+                        <i class="bi bi-list"></i>
+                    </button>
+                    <div class="header-breadcrumb">
+                        <a href="#">Home</a>
+                        <i class="bi bi-chevron-right"></i>
+                        <span>@ViewData["Title"]</span>
+                    </div>
+                </div>
+                <div class="header-right">
+                    <div class="header-search">
+                        <i class="bi bi-search"></i>
+                        <input type="text" placeholder="Search...">
+                        <kbd>⌘K</kbd>
+                    </div>
+                    <button class="header-action" id="themeToggle">
+                        <i class="bi bi-moon-stars"></i>
+                    </button>
+                    <div class="header-action dropdown notification position-relative">
+                        <button class="btn-notify dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false">
+                            <i class="bi bi-bell"></i>
+                            <span class="notification-badge">5</span>
+                        </button>
+                        <div class="dropdown-menu dropdown-menu-end notification-dropdown">
+                            <div class="dropdown-header">Notifications</div>
+                            <div class="notification-list">
+                                <a href="#" class="notification-item">
+                                    <i class="bi bi-cart text-primary"></i>
+                                    <div><p>New order received</p><small>2 minutes ago</small></div>
+                                </a>
+                                <a href="#" class="notification-item">
+                                    <i class="bi bi-person-plus text-success"></i>
+                                    <div><p>New user registered</p><small>10 minutes ago</small></div>
+                                </a>
+                                <a href="#" class="notification-item">
+                                    <i class="bi bi-exclamation-triangle text-warning"></i>
+                                    <div><p>Low stock alert</p><small>1 hour ago</small></div>
+                                </a>
+                            </div>
+                            <div class="dropdown-footer"><a href="#">View all notifications</a></div>
+                        </div>
+                    </div>
+                    <!-- User partial injected via _LoginPartial simulation (inline for correctness) -->
+                    @await Html.PartialAsync("_LoginPartial")
+                </div>
+            </header>
+
+            <div class="app-content">
+                <div class="content-wrapper">
+                    @RenderBody()
+                </div>
+            </div>
+
+            <footer class="app-footer">
+                <span>&copy; 2026 DebugOman. All rights reserved.</span>
+                <div class="footer-links">
+                    <a href="#">Documentation</a>
+                    <a href="#">Support</a>
+                    <a href="#">Privacy</a>
+                </div>
+            </footer>
+        </main>
+    </div>
+
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="~/adminpanel/js/admin.js" asp-append-version="true"></script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

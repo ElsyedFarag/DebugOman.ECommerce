@@ -1,0 +1,306 @@
+﻿@model IEnumerable<DebugOman.Domain.Entities.Commission>
+@{
+    ViewData["Title"] = "Employee Commissions";
+    var employeeId = ViewBag.EmployeeId;
+    var employeeName = ViewBag.EmployeeName;
+    var currentFilter = ViewBag.CurrentFilter;
+}
+
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Commissions</h1>
+        <p class="page-description">@employeeName - Commission Management</p>
+    </div>
+    <div>
+        <a asp-action="EmployeeList" class="btn btn-outline-secondary">
+            <i class="bi bi-people"></i> All Employees
+        </a>
+        <a asp-controller="Employees" asp-action="Details" asp-route-id="@employeeId" class="btn btn-outline-secondary">
+            <i class="bi bi-arrow-left"></i> Back to Employee
+        </a>
+        <a asp-action="Create" asp-route-employeeId="@employeeId" class="btn btn-primary">
+            <i class="bi bi-plus-lg"></i> Add Commission
+        </a>
+        <button onclick="exportCommissions()" class="btn btn-success">
+            <i class="bi bi-download"></i> Export
+        </button>
+    </div>
+</div>
+
+<!-- Stats Cards -->
+<div class="row mb-4">
+    <div class="col-md-4">
+        <div class="card bg-primary text-white">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="mb-0">Total Commission</h6>
+                        <h2 class="mb-0">@ViewBag.TotalCommission?.ToString("C")</h2>
+                    </div>
+                    <i class="bi bi-cash-stack fs-1"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card bg-success text-white">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="mb-0">Paid</h6>
+                        <h2 class="mb-0">@ViewBag.PaidCommission?.ToString("C")</h2>
+                    </div>
+                    <i class="bi bi-check-circle fs-1"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card bg-warning text-white">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="mb-0">Pending</h6>
+                        <h2 class="mb-0">@ViewBag.PendingCommission?.ToString("C")</h2>
+                    </div>
+                    <i class="bi bi-clock fs-1"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Filter Tabs -->
+<ul class="nav nav-tabs mb-4">
+    <li class="nav-item">
+        <a class="nav-link @(currentFilter == null ? "active" : "")"
+           asp-action="Index" asp-route-employeeId="@employeeId" asp-route-isPaid="@null">
+            All
+        </a>
+    </li>
+    <li class="nav-item">
+        <a class="nav-link @(currentFilter == false ? "active" : "")"
+           asp-action="Index" asp-route-employeeId="@employeeId" asp-route-isPaid="false">
+            Pending
+        </a>
+    </li>
+    <li class="nav-item">
+        <a class="nav-link @(currentFilter == true ? "active" : "")"
+           asp-action="Index" asp-route-employeeId="@employeeId" asp-route-isPaid="true">
+            Paid
+        </a>
+    </li>
+</ul>
+
+<!-- Commissions Table -->
+<div class="card">
+    <div class="card-header">
+        <i class="bi bi-receipt"></i> Commission Transactions
+    </div>
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover table-striped mb-0" id="commissionsTable">
+                <thead class="table-light">
+                    <tr>
+                        <th style="width: 40px;"><input type="checkbox" id="selectAll" /></th>
+                        <th>Date</th>
+                        <th>Type</th>
+                        <th>Title</th>
+                        <th>Base Amount</th>
+                        <th>Rate</th>
+                        <th>Commission</th>
+                        <th>Order ID</th>
+                        <th>Status</th>
+                        <th>Paid Date</th>
+                        <th style="width: 120px;">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var commission in Model)
+                    {
+                        <tr class="@(!commission.IsPaid ? "table-warning" : "")">
+                            <td><input type="checkbox" class="commissionCheckbox" data-commission-id="@commission.Id" /></td>
+                            <td>@commission.CommissionDate.ToString("yyyy-MM-dd")</td>
+                            <td>
+                                @switch (commission.Type)
+                                {
+                                    case CommissionType.Order:
+                                        <span class="badge bg-info">Order</span>
+                                        break;
+                                    case CommissionType.Sales:
+                                        <span class="badge bg-success">Sales</span>
+                                        break;
+                                    case CommissionType.Performance:
+                                        <span class="badge bg-primary">Performance</span>
+                                        break;
+                                    default:
+                                        <span class="badge bg-secondary">@commission.Type</span>
+                                        break;
+                                }
+                            </td>
+                            <td>@commission.Title</td>
+                            <td>@commission.BaseAmount.ToString("C")</td>
+                            <td>@commission.Rate.ToString("0.00")%</td>
+                            <td class="fw-bold text-success">@commission.Amount.ToString("C")</td>
+                            <td>@(commission.OrderId?.ToString() ?? "—")</td>
+                            <td>
+                                @if (commission.IsPaid)
+                                {
+                                    <span class="badge bg-success">Paid</span>
+                                }
+                                else
+                                {
+                                    <span class="badge bg-warning">Pending</span>
+                                }
+                            </td>
+                            <td>@(commission.PaidDate?.ToString("yyyy-MM-dd") ?? "—")</td>
+                            <td>
+                                <div class="btn-group btn-group-sm">
+                                    <a asp-action="Edit" asp-route-id="@commission.Id" class="btn btn-outline-primary" title="Edit">
+                                        <i class="bi bi-pencil"></i>
+                                    </a>
+                                    @if (!commission.IsPaid)
+                                    {
+                                        <button type="button" class="btn btn-outline-success" title="Pay"
+                                                onclick="markAsPaid(@commission.Id, @employeeId)">
+                                            <i class="bi bi-cash"></i>
+                                        </button>
+                                    }
+                                    <a asp-action="Delete" asp-route-id="@commission.Id" class="btn btn-outline-danger" title="Delete">
+                                        <i class="bi bi-trash"></i>
+                                    </a>
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- Bulk Actions Bar -->
+<div class="card mt-3" id="bulkActions" style="display: none;">
+    <div class="card-body">
+        <div class="d-flex justify-content-between align-items-center">
+            <div>
+                <i class="bi bi-check2-square"></i>
+                <span id="selectedCount">0</span> commissions selected
+            </div>
+            <div>
+                <button type="button" class="btn btn-sm btn-success" onclick="bulkPay()">
+                    <i class="bi bi-cash"></i> Pay Selected
+                </button>
+                <button type="button" class="btn btn-sm btn-secondary" onclick="clearSelection()">
+                    <i class="bi bi-x"></i> Clear
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Forms -->
+<form id="bulkPayForm" asp-action="BulkPayCommissions" method="post" style="display: none;">
+    @Html.AntiForgeryToken()
+    <input type="hidden" name="commissionIds" id="bulkPayIds" />
+    <input type="hidden" name="employeeId" value="@employeeId" />
+    <input type="hidden" name="paymentReference" id="bulkPaymentReference" />
+</form>
+
+@section Scripts {
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script>
+        // Select All functionality
+        $('#selectAll').change(function() {
+            $('.commissionCheckbox').prop('checked', $(this).prop('checked'));
+            updateBulkActionsVisibility();
+        });
+
+        function updateBulkActionsVisibility() {
+            var checkboxes = $('.commissionCheckbox:checked');
+            var bulkActions = $('#bulkActions');
+            var selectedCount = $('#selectedCount');
+
+            if (checkboxes.length > 0) {
+                bulkActions.show();
+                selectedCount.text(checkboxes.length);
+            } else {
+                bulkActions.hide();
+            }
+        }
+
+        function getSelectedIds() {
+            return $('.commissionCheckbox:checked').map(function() {
+                return $(this).data('commission-id');
+            }).get();
+        }
+
+        function clearSelection() {
+            $('.commissionCheckbox').prop('checked', false);
+            $('#selectAll').prop('checked', false);
+            updateBulkActionsVisibility();
+        }
+
+        function bulkPay() {
+            var ids = getSelectedIds();
+            if (ids.length === 0) {
+                Swal.fire('No Selection', 'Please select commissions to pay', 'warning');
+                return;
+            }
+
+            Swal.fire({
+                title: 'Bulk Payment',
+                input: 'text',
+                inputLabel: 'Payment Reference (Optional)',
+                inputPlaceholder: 'Enter reference number',
+                showCancelButton: true,
+                confirmButtonText: 'Pay Selected',
+                preConfirm: (reference) => {
+                    return { reference: reference };
+                }
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    $('#bulkPayIds').val(ids.join(','));
+                    $('#bulkPaymentReference').val(result.value.reference || 'Bulk Payment');
+                    $('#bulkPayForm').submit();
+                }
+            });
+        }
+
+        function markAsPaid(commissionId, employeeId) {
+            Swal.fire({
+                title: 'Pay Commission',
+                input: 'text',
+                inputLabel: 'Payment Reference (Optional)',
+                inputPlaceholder: 'Enter reference number',
+                showCancelButton: true,
+                confirmButtonText: 'Pay Now',
+                showLoaderOnConfirm: true,
+                preConfirm: (paymentReference) => {
+                    return $.ajax({
+                        url: '@Url.Action("MarkAsPaid", "EmployeeCommissions")',
+                        type: 'POST',
+                        data: {
+                            commissionId: commissionId,
+                            employeeId: employeeId,
+                            paymentReference: paymentReference || 'Manual Payment'
+                        },
+                        headers: { 'RequestVerificationToken': $('input[name="__RequestVerificationToken"]').val() }
+                    });
+                }
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    Swal.fire('Success!', 'Commission marked as paid', 'success').then(() => {
+                        location.reload();
+                    });
+                }
+            });
+        }
+
+        function exportCommissions() {
+            window.location.href = '@Url.Action("Export", "EmployeeCommissions", new { employeeId = employeeId })';
+        }
+
+        $('.commissionCheckbox').on('change', updateBulkActionsVisibility);
+    </script>
+}

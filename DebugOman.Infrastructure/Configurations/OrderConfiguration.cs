@@ -11,8 +11,14 @@ namespace DebugOman.Infrastructure.Configurations
         {
             builder.ToTable("Orders");
 
+            // =====================
+            // KEY
+            // =====================
             builder.HasKey(o => o.Id);
 
+            // =====================
+            // ORDER NUMBER
+            // =====================
             builder.Property(o => o.OrderNumber)
                 .IsRequired()
                 .HasMaxLength(50);
@@ -20,89 +26,123 @@ namespace DebugOman.Infrastructure.Configurations
             builder.HasIndex(o => o.OrderNumber)
                 .IsUnique();
 
-            builder.Property(o => o.OrderDate)
+            // =====================
+            // SOURCE
+            // =====================
+            builder.Property(o => o.Source)
                 .IsRequired()
-                .HasDefaultValueSql("GETUTCDATE()");
+                .HasConversion<int>();
 
-            builder.Property(o => o.SubTotal)
-                .IsRequired()
-                .HasColumnType("decimal(18,2)");
-
-            builder.Property(o => o.Tax)
-                .IsRequired()
-                .HasColumnType("decimal(18,2)")
-                .HasDefaultValue(0);
-
-            builder.Property(o => o.ShippingCost)
-                .IsRequired()
-                .HasColumnType("decimal(18,2)")
-                .HasDefaultValue(0);
-
-            builder.Property(o => o.TotalAmount)
-                .IsRequired()
-                .HasColumnType("decimal(18,2)");
-
-            builder.Property(o => o.Notes)
-                .HasMaxLength(500)
-                .IsRequired(false);
-
-            builder.Property(o => o.Status)
-                .IsRequired()
-                .HasConversion<int>()
-                .HasDefaultValue(OrderStatus.Pending);
-
-            builder.Property(o => o.PaymentMethod)
-                .HasMaxLength(50)
-                .IsRequired(false);
-
-            builder.Property(o => o.PaymentStatus)
-                .HasMaxLength(50)
-                .IsRequired(false);
-
-            builder.Property(o => o.ShippingMethod)
-                .HasMaxLength(50)
-                .IsRequired(false);
-
-            builder.Property(o => o.ShippedDate)
-                .IsRequired(false);
-
-            builder.Property(o => o.DeliveredDate)
-                .IsRequired(false);
-
-            builder.Property(o => o.IsDeleted)
-                .IsRequired()
-                .HasDefaultValue(false);
-
-            builder.Property(o => o.CreatedAt)
-                .IsRequired()
-                .HasDefaultValueSql("GETUTCDATE()");
-
-            builder.Property(o => o.UpdatedAt)
-                .IsRequired(false);
-
-            // Indexes
-            builder.HasIndex(o => o.CustomerId)
-                .HasDatabaseName("IX_Orders_CustomerId");
-
-            builder.HasIndex(o => o.Status)
-                .HasDatabaseName("IX_Orders_Status");
-
-            builder.HasIndex(o => o.OrderDate)
-                .HasDatabaseName("IX_Orders_OrderDate");
-
-            // Relationships
+            // =====================
+            // CUSTOMER
+            // =====================
             builder.HasOne(o => o.Customer)
                 .WithMany(c => c.Orders)
                 .HasForeignKey(o => o.CustomerId)
                 .OnDelete(DeleteBehavior.Restrict);
 
+            builder.HasIndex(o => o.CustomerId);
+
+            // =====================
+            // CASHIER (EMPLOYEE)
+            // =====================
+            builder.HasOne(o => o.Cashier)
+                .WithMany()
+                .HasForeignKey(o => o.CashierId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            builder.HasIndex(o => o.CashierId);
+
+            // =====================
+            // COMMISSION FIELDS
+            // =====================
+            builder.Property(o => o.CashierCommission)
+                .HasColumnType("decimal(18,2)")
+                .HasDefaultValue(0);
+
+            builder.Property(o => o.AppliedCommissionRate)
+                .HasColumnType("decimal(5,2)")
+                .HasDefaultValue(0);
+
+            // =====================
+            // STATUS
+            // =====================
+            builder.Property(o => o.Status)
+                .IsRequired()
+                .HasConversion<int>()
+                .HasDefaultValue(OrderStatus.Pending);
+
+            builder.HasIndex(o => o.Status);
+
+            // =====================
+            // PAYMENT STATUS
+            // =====================
+            builder.Property(o => o.PaymentStatus)
+                .IsRequired()
+                .HasConversion<int>()
+                .HasDefaultValue(PaymentStatus.Pending);
+
+            builder.HasIndex(o => o.PaymentStatus);
+
+            // =====================
+            // ORDER DATE
+            // =====================
+            builder.Property(o => o.OrderDate)
+                .IsRequired()
+                .HasDefaultValueSql("GETUTCDATE()");
+
+            builder.HasIndex(o => o.OrderDate);
+
+            // =====================
+            // MONEY FIELDS
+            // =====================
+            builder.Property(o => o.SubTotal).HasColumnType("decimal(18,2)");
+            builder.Property(o => o.Discount).HasColumnType("decimal(18,2)").HasDefaultValue(0);
+            builder.Property(o => o.Tax).HasColumnType("decimal(18,2)").HasDefaultValue(0);
+            builder.Property(o => o.ShippingCost).HasColumnType("decimal(18,2)").HasDefaultValue(0);
+            builder.Property(o => o.TotalAmount).HasColumnType("decimal(18,2)");
+
+            // =====================
+            // OPTIONAL FIELDS
+            // =====================
+            builder.Property(o => o.PaymentMethod).HasMaxLength(50);
+            builder.Property(o => o.ShippingMethod).HasMaxLength(50);
+            builder.Property(o => o.Notes).HasMaxLength(500);
+
+            builder.Property(o => o.ShippedDate);
+            builder.Property(o => o.DeliveredDate);
+
+            // =====================
+            // SOFT DELETE
+            // =====================
+            builder.Property(o => o.IsDeleted)
+                .HasDefaultValue(false);
+
+            builder.HasQueryFilter(o => !o.IsDeleted);
+
+            // =====================
+            // AUDIT
+            // =====================
+            builder.Property(o => o.CreatedAt)
+                .HasDefaultValueSql("GETUTCDATE()");
+
+            builder.Property(o => o.UpdatedAt);
+
+            // =====================
+            // RELATIONSHIPS
+            // =====================
             builder.HasMany(o => o.OrderLines)
                 .WithOne(ol => ol.Order)
                 .HasForeignKey(ol => ol.OrderId)
                 .OnDelete(DeleteBehavior.Cascade);
 
-            // Query filter for soft delete
-            builder.HasQueryFilter(o => !o.IsDeleted);
+            // =====================
+            // COMMISSION TRANSACTIONS
+            // =====================
+            builder.HasMany(o => o.CommissionTransactions)
+                .WithOne(ct => ct.Order)
+                .HasForeignKey(ct => ct.OrderId)
+                .OnDelete(DeleteBehavior.Cascade);
         }
     }
 }

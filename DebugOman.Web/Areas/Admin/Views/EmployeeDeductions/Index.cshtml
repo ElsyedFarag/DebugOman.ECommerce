@@ -1,0 +1,498 @@
+﻿@model IEnumerable<DebugOman.Domain.Entities.Deduction>
+@{
+    ViewData["Title"] = "Employee Deductions";
+    var employeeId = ViewBag.EmployeeId;
+    var employeeName = ViewBag.EmployeeName;
+    var currentFilter = ViewBag.CurrentFilter;
+}
+
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Deductions</h1>
+        <p class="page-description">@employeeName - Deduction Management</p>
+    </div>
+    <div>
+        <a asp-action="EmployeeList" class="btn btn-outline-secondary">
+            <i class="bi bi-people"></i> All Employees
+        </a>
+        <a asp-controller="Employees" asp-action="Details" asp-route-id="@employeeId" class="btn btn-outline-secondary">
+            <i class="bi bi-arrow-left"></i> Back to Employee
+        </a>
+        <a asp-action="Create" asp-route-employeeId="@employeeId" class="btn btn-primary">
+            <i class="bi bi-plus-lg"></i> Add Deduction
+        </a>
+        <button onclick="autoCalculateDeductions()" class="btn btn-info">
+            <i class="bi bi-calculator"></i> Auto Calculate
+        </button>
+        <button onclick="exportDeductions()" class="btn btn-success">
+            <i class="bi bi-download"></i> Export
+        </button>
+    </div>
+</div>
+
+<!-- Stats Cards -->
+<div class="row mb-4">
+    <div class="col-md-4">
+        <div class="card bg-danger text-white">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="mb-0">Total Deductions</h6>
+                        <h2 class="mb-0">@ViewBag.TotalDeductions?.ToString("C")</h2>
+                    </div>
+                    <i class="bi bi-dash-circle fs-1"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card bg-warning text-white">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="mb-0">Pending</h6>
+                        <h2 class="mb-0">@ViewBag.TotalDeductions?.ToString("C")</h2>
+                    </div>
+                    <i class="bi bi-clock fs-1"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card bg-success text-white">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="mb-0">Deducted</h6>
+                        <h2 class="mb-0">$0</h2>
+                    </div>
+                    <i class="bi bi-check-circle fs-1"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Filter Tabs -->
+<ul class="nav nav-tabs mb-4">
+    <li class="nav-item">
+        <a class="nav-link @(currentFilter == null ? "active" : "")" 
+           asp-action="Index" asp-route-employeeId="@employeeId" asp-route-isDeducted="@null">
+            All
+        </a>
+    </li>
+    <li class="nav-item">
+        <a class="nav-link @(currentFilter == false ? "active" : "")" 
+           asp-action="Index" asp-route-employeeId="@employeeId" asp-route-isDeducted="false">
+            Pending
+        </a>
+    </li>
+    <li class="nav-item">
+        <a class="nav-link @(currentFilter == true ? "active" : "")" 
+           asp-action="Index" asp-route-employeeId="@employeeId" asp-route-isDeducted="true">
+            Deducted
+        </a>
+    </li>
+</ul>
+
+<!-- Quick Add Section -->
+<div class="row mb-4">
+    <div class="col-md-12">
+        <div class="card">
+            <div class="card-body">
+                <h6><i class="bi bi-lightning"></i> Quick Actions</h6>
+                <div class="row">
+                    <div class="col-md-3">
+                        <button class="btn btn-outline-danger w-100" onclick="quickAddLoan()">
+                            <i class="bi bi-bank"></i> Add Loan Deduction
+                        </button>
+                    </div>
+                    <div class="col-md-3">
+                        <button class="btn btn-outline-warning w-100" onclick="quickAddPenalty()">
+                            <i class="bi bi-exclamation-triangle"></i> Add Penalty
+                        </button>
+                    </div>
+                    <div class="col-md-3">
+                        <button class="btn btn-outline-info w-100" onclick="quickAddAdvance()">
+                            <i class="bi bi-cash"></i> Add Salary Advance
+                        </button>
+                    </div>
+                    <div class="col-md-3">
+                        <button class="btn btn-outline-secondary w-100" onclick="quickAddOther()">
+                            <i class="bi bi-plus-circle"></i> Other Deduction
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Deductions Table -->
+<div class="card">
+    <div class="card-header">
+        <i class="bi bi-dash-circle"></i> Deduction Records
+    </div>
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover table-striped mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>Date</th>
+                        <th>Type</th>
+                        <th>Title</th>
+                        <th>Amount</th>
+                        <th>Reason</th>
+                        <th>Status</th>
+                        <th>Approved By</th>
+                        <th style="width: 100px;">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var deduction in Model.OrderByDescending(d => d.DeductionDate))
+                    {
+                        <tr>
+                            <td>@deduction.DeductionDate.ToString("yyyy-MM-dd")</td>
+
+                            <td>
+                                @switch (deduction.Type)
+                                {
+                                    case DeductionType.Absence:
+                                        <span class="badge bg-danger">Absence</span>
+                                        break;
+
+                                    case DeductionType.Late:
+                                        <span class="badge bg-warning">Late</span>
+                                        break;
+
+                                    case DeductionType.Loan:
+                                        <span class="badge bg-info">Loan</span>
+                                        break;
+
+                                    case DeductionType.Advance:
+                                        <span class="badge bg-primary">Advance</span>
+                                        break;
+
+                                    case DeductionType.Penalty:
+                                        <span class="badge bg-dark">Penalty</span>
+                                        break;
+
+                                    case DeductionType.Tax:
+                                        <span class="badge bg-secondary">Tax</span>
+                                        break;
+
+                                    default:
+                                        <span class="badge bg-secondary">@deduction.Type</span>
+                                        break;
+                                }
+                            </td>
+
+                            <td>@deduction.Title</td>
+
+                            <td class="fw-bold text-danger">
+                                -@deduction.Amount.ToString("C")
+                            </td>
+
+                            <td>@deduction.Reason</td>
+
+                            <td>
+                                @if (deduction.IsDeducted)
+                                {
+                                    <span class="badge bg-success">Deducted</span>
+                                }
+                                else
+                                {
+                                    <span class="badge bg-warning">Pending</span>
+                                }
+                            </td>
+
+                            <td>@(deduction.ApprovedBy ?? "—")</td>
+
+                            <td>
+                                <div class="btn-group btn-group-sm">
+                                    <a asp-action="Edit"
+                                       asp-route-id="@deduction.Id"
+                                       class="btn btn-outline-primary"
+                                       title="Edit">
+                                        <i class="bi bi-pencil"></i>
+                                    </a>
+
+                                    <a asp-action="Delete"
+                                       asp-route-id="@deduction.Id"
+                                       class="btn btn-outline-danger"
+                                       title="Delete">
+                                        <i class="bi bi-trash"></i>
+                                    </a>
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- Forms -->
+<form id="quickAddForm" asp-action="AddLoanDeduction" method="post" style="display: none;">
+    @Html.AntiForgeryToken()
+    <input type="hidden" name="employeeId" value="@employeeId" />
+    <input type="hidden" name="amount" id="quickAmount" />
+    <input type="hidden" name="reason" id="quickReason" />
+</form>
+
+@section Scripts {
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script>
+        function autoCalculateDeductions() {
+            Swal.fire({
+                title: 'Auto Calculate Deductions',
+                html: `
+                    <p>Calculate deductions for:</p>
+                    <select id="monthSelect" class="swal2-select">
+                        <option value="1">January</option>
+                        <option value="2">February</option>
+                        <option value="3">March</option>
+                        <option value="4">April</option>
+                        <option value="5">May</option>
+                        <option value="6">June</option>
+                        <option value="7">July</option>
+                        <option value="8">August</option>
+                        <option value="9">September</option>
+                        <option value="10">October</option>
+                        <option value="11">November</option>
+                        <option value="12">December</option>
+                    </select>
+                    <input type="number" id="yearInput" class="swal2-input" placeholder="Year" value="@DateTime.Now.Year">
+                `,
+                showCancelButton: true,
+                confirmButtonText: 'Calculate Absence',
+                showDenyButton: true,
+                denyButtonText: 'Calculate Late',
+                preConfirm: () => {
+                    return {
+                        month: document.getElementById('monthSelect').value,
+                        year: document.getElementById('yearInput').value,
+                        type: 'absence'
+                    };
+                },
+                preDeny: () => {
+                    return {
+                        month: document.getElementById('monthSelect').value,
+                        year: document.getElementById('yearInput').value,
+                        type: 'late'
+                    };
+                }
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    // Calculate absence deduction
+                    $.ajax({
+                        url: '@Url.Action("CalculateAbsenceDeduction", "EmployeeDeductions")',
+                        type: 'POST',
+                        data: { 
+                            employeeId: @employeeId, 
+                            year: result.value.year, 
+                            month: result.value.month 
+                        },
+                        headers: { 'RequestVerificationToken': $('input[name="__RequestVerificationToken"]').val() },
+                        success: function(response) {
+                            if (response.success) {
+                                Swal.fire('Success!', response.message, 'success').then(() => {
+                                    location.reload();
+                                });
+                            } else {
+                                Swal.fire('Error!', response.message, 'error');
+                            }
+                        }
+                    });
+                } else if (result.isDenied) {
+                    // Calculate late deduction
+                    $.ajax({
+                        url: '@Url.Action("CalculateLateDeduction", "EmployeeDeductions")',
+                        type: 'POST',
+                        data: { 
+                            employeeId: @employeeId, 
+                            year: result.value.year, 
+                            month: result.value.month 
+                        },
+                        headers: { 'RequestVerificationToken': $('input[name="__RequestVerificationToken"]').val() },
+                        success: function(response) {
+                            if (response.success) {
+                                Swal.fire('Success!', response.message, 'success').then(() => {
+                                    location.reload();
+                                });
+                            } else {
+                                Swal.fire('Error!', response.message, 'error');
+                            }
+                        }
+                    });
+                }
+            });
+        }
+        
+        function quickAddLoan() {
+            Swal.fire({
+                title: 'Add Loan Deduction',
+                html: `
+                    <input type="number" id="loanAmount" class="swal2-input" placeholder="Loan Amount" step="0.01">
+                    <textarea id="loanReason" class="swal2-textarea" placeholder="Reason for loan"></textarea>
+                `,
+                showCancelButton: true,
+                confirmButtonText: 'Add Deduction',
+                preConfirm: () => {
+                    const amount = document.getElementById('loanAmount').value;
+                    const reason = document.getElementById('loanReason').value;
+                    if (!amount || amount <= 0) {
+                        Swal.showValidationMessage('Please enter a valid amount');
+                    }
+                    return { amount: amount, reason: reason };
+                }
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    $.ajax({
+                        url: '@Url.Action("AddLoanDeduction", "EmployeeDeductions")',
+                        type: 'POST',
+                        data: { 
+                            employeeId: @employeeId, 
+                            amount: result.value.amount,
+                            reason: result.value.reason || 'Loan deduction'
+                        },
+                        headers: { 'RequestVerificationToken': $('input[name="__RequestVerificationToken"]').val() },
+                        success: function(response) {
+                            if (response.success) {
+                                Swal.fire('Success!', response.message, 'success').then(() => {
+                                    location.reload();
+                                });
+                            } else {
+                                Swal.fire('Error!', response.message, 'error');
+                            }
+                        }
+                    });
+                }
+            });
+        }
+        
+        function quickAddPenalty() {
+            Swal.fire({
+                title: 'Add Penalty Deduction',
+                html: `
+                    <input type="number" id="penaltyAmount" class="swal2-input" placeholder="Penalty Amount" step="0.01">
+                    <textarea id="penaltyReason" class="swal2-textarea" placeholder="Reason for penalty"></textarea>
+                `,
+                showCancelButton: true,
+                confirmButtonText: 'Add Deduction',
+                preConfirm: () => {
+                    const amount = document.getElementById('penaltyAmount').value;
+                    const reason = document.getElementById('penaltyReason').value;
+                    if (!amount || amount <= 0) {
+                        Swal.showValidationMessage('Please enter a valid amount');
+                    }
+                    return { amount: amount, reason: reason };
+                }
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    // Use generic add for penalty
+                    $.ajax({
+                        url: '@Url.Action("AddLoanDeduction", "EmployeeDeductions")',
+                        type: 'POST',
+                        data: { 
+                            employeeId: @employeeId, 
+                            amount: result.value.amount,
+                            reason: result.value.reason || 'Penalty deduction'
+                        },
+                        headers: { 'RequestVerificationToken': $('input[name="__RequestVerificationToken"]').val() },
+                        success: function(response) {
+                            if (response.success) {
+                                Swal.fire('Success!', 'Penalty deduction added', 'success').then(() => {
+                                    location.reload();
+                                });
+                            } else {
+                                Swal.fire('Error!', response.message, 'error');
+                            }
+                        }
+                    });
+                }
+            });
+        }
+        
+        function quickAddAdvance() {
+            Swal.fire({
+                title: 'Add Salary Advance',
+                html: `
+                    <input type="number" id="advanceAmount" class="swal2-input" placeholder="Advance Amount" step="0.01">
+                    <textarea id="advanceReason" class="swal2-textarea" placeholder="Reason for advance"></textarea>
+                `,
+                showCancelButton: true,
+                confirmButtonText: 'Add Deduction',
+                preConfirm: () => {
+                    const amount = document.getElementById('advanceAmount').value;
+                    const reason = document.getElementById('advanceReason').value;
+                    if (!amount || amount <= 0) {
+                        Swal.showValidationMessage('Please enter a valid amount');
+                    }
+                    return { amount: amount, reason: reason };
+                }
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    $.ajax({
+                        url: '@Url.Action("AddLoanDeduction", "EmployeeDeductions")',
+                        type: 'POST',
+                        data: { 
+                            employeeId: @employeeId, 
+                            amount: result.value.amount,
+                            reason: result.value.reason || 'Salary advance'
+                        },
+                        headers: { 'RequestVerificationToken': $('input[name="__RequestVerificationToken"]').val() },
+                        success: function(response) {
+                            if (response.success) {
+                                Swal.fire('Success!', 'Salary advance added', 'success').then(() => {
+                                    location.reload();
+                                });
+                            } else {
+                                Swal.fire('Error!', response.message, 'error');
+                            }
+                        }
+                    });
+                }
+            });
+        }
+        
+        function quickAddOther() {
+            Swal.fire({
+                title: 'Add Deduction',
+                html: `
+                    <input type="text" id="otherTitle" class="swal2-input" placeholder="Deduction Title">
+                    <input type="number" id="otherAmount" class="swal2-input" placeholder="Amount" step="0.01">
+                    <textarea id="otherReason" class="swal2-textarea" placeholder="Reason"></textarea>
+                `,
+                showCancelButton: true,
+                confirmButtonText: 'Add Deduction',
+                preConfirm: () => {
+                    const title = document.getElementById('otherTitle').value;
+                    const amount = document.getElementById('otherAmount').value;
+                    const reason = document.getElementById('otherReason').value;
+                    if (!title) {
+                        Swal.showValidationMessage('Please enter a title');
+                    }
+                    if (!amount || amount <= 0) {
+                        Swal.showValidationMessage('Please enter a valid amount');
+                    }
+                    return { title: title, amount: amount, reason: reason };
+                }
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    // Create form and submit
+                    var form = $('#quickAddForm');
+                    $('#quickAmount').val(result.value.amount);
+                    $('#quickReason').val(result.value.reason || result.value.title);
+                    form.attr('action', '@Url.Action("AddLoanDeduction", "EmployeeDeductions")');
+                    form.submit();
+                }
+            });
+        }
+        
+        function exportDeductions() {
+            window.location.href = '@Url.Action("Export", "EmployeeDeductions", new { employeeId = employeeId })';
+        }
+    </script>
+}

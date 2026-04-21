@@ -1,0 +1,130 @@
+﻿@model Dictionary<string, decimal>
+@{
+    ViewData["Title"] = "Employee Commissions Summary";
+}
+
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Employee Commissions</h1>
+        <p class="page-description">Summary of all employee commissions</p>
+    </div>
+    <div>
+        <a asp-controller="Employees" asp-action="Index" class="btn btn-outline-secondary">
+            <i class="bi bi-arrow-left"></i> Back to Employees
+        </a>
+        <a asp-action="TopEarners" class="btn btn-info">
+            <i class="bi bi-trophy"></i> Top Earners
+        </a>
+    </div>
+</div>
+
+<!-- Stats Cards -->
+<div class="row mb-4">
+    <div class="col-md-4">
+        <div class="card bg-primary text-white">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="mb-0">Employees with Commissions</h6>
+                        <h2 class="mb-0">@Model.Count</h2>
+                    </div>
+                    <i class="bi bi-people fs-1"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card bg-success text-white">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="mb-0">Total Commissions</h6>
+                        <h2 class="mb-0">@Model.Values.Sum().ToString("C")</h2>
+                    </div>
+                    <i class="bi bi-cash-stack fs-1"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card bg-info text-white">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="mb-0">Average Commission</h6>
+                        <h2 class="mb-0">@(Model.Values.Any() ? Model.Values.Average().ToString("C") : "$0")</h2>
+                    </div>
+                    <i class="bi bi-graph-up fs-1"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Employees Table -->
+<div class="card">
+    <div class="card-header">
+        <i class="bi bi-table"></i> Employees Commission Summary
+    </div>
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover table-striped mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>#</th>
+                        <th>Employee Name</th>
+                        <th>Total Commission</th>
+                        <th>Status</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @{
+                        int index = 1;
+                        foreach (var item in Model)
+                        {
+                            <tr>
+                                <td>@index</td>
+                                <td>
+                                    <div class="fw-bold">@item.Key</div>
+                                </td>
+                                <td class="text-success fw-bold fs-5">@item.Value.ToString("C")</td>
+                                <td>
+                                    @if (item.Value > 0)
+                                    {
+                                        <span class="badge bg-info">Active</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge bg-secondary">No Commission</span>
+                                    }
+                                </td>
+                                <td>
+                                    <div class="btn-group btn-group-sm">
+                                        <a asp-action="Index" asp-route-employeeId="@item.Key.Split('|')[1]"
+                                           class="btn btn-sm btn-primary">
+                                            <i class="bi bi-eye"></i> Details
+                                        </a>
+                                        <a asp-action="MonthlyReport" asp-route-employeeId="@item.Key.Split('|')[1]" asp-route-year="@DateTime.Now.Year"
+                                           class="btn btn-sm btn-info">
+                                            <i class="bi bi-calendar"></i> Monthly
+                                        </a>
+                                    </div>
+                                </td>
+                            </tr>
+                            index++;
+                        }
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+@if (!Model.Any())
+{
+    <div class="alert alert-info text-center">
+        <i class="bi bi-info-circle"></i>
+        No commission records found for any employee.
+    </div>
+}

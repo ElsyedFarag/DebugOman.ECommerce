@@ -1,0 +1,193 @@
+﻿@using DebugOman.Application.Interfaces
+@model Dictionary<int, AttendanceSummary>
+
+@{
+    ViewData["Title"] = "Attendance Summary";
+    var monthName = ViewBag.MonthName;
+    var year = ViewBag.Year;
+    var month = ViewBag.Month;
+}
+
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Attendance Summary</h1>
+        <p class="page-description">@monthName @year</p>
+    </div>
+    <div>
+        <button onclick="exportSummary()" class="btn btn-success">
+            <i class="bi bi-download"></i> Export Summary
+        </button>
+        <a asp-controller="Employees" asp-action="Index" class="btn btn-outline-secondary">
+            <i class="bi bi-arrow-left"></i> Back to Employees
+        </a>
+    </div>
+</div>
+
+<!-- Stats Cards -->
+<div class="row mb-4">
+    <div class="col-md-3">
+        <div class="card bg-primary text-white">
+            <div class="card-body">
+                <h6>Total Employees</h6>
+                <h2>@Model.Count</h2>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-3">
+        <div class="card bg-success text-white">
+            <div class="card-body">
+                <h6>Total Present Days</h6>
+                <h2>@Model.Values.Sum(x => x.PresentDays)</h2>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-3">
+        <div class="card bg-warning text-white">
+            <div class="card-body">
+                <h6>Total Late Days</h6>
+                <h2>@Model.Values.Sum(x => x.LateDays)</h2>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-3">
+        <div class="card bg-danger text-white">
+            <div class="card-body">
+                <h6>Total Absent Days</h6>
+                <h2>@Model.Values.Sum(x => x.AbsentDays)</h2>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Summary Table -->
+<div class="card">
+    <div class="card-header">
+        <i class="bi bi-table"></i> Employees Attendance Summary
+    </div>
+
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover table-striped mb-0">
+
+                <thead class="table-light">
+                    <tr>
+                        <th>#</th>
+                        <th>Employee Name</th>
+                        <th>Present Days</th>
+                        <th>Absent Days</th>
+                        <th>Late Days</th>
+                        <th>Total Hours</th>
+                        <th>Overtime Hours</th>
+                        <th>Attendance Rate</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    @{
+                        int index = 1;
+
+                        foreach (var item in Model)
+                        {
+                            var totalDays = item.Value.PresentDays + item.Value.AbsentDays;
+
+                            var attendanceRate = totalDays > 0
+                            ? (item.Value.PresentDays * 100 / totalDays)
+                            : 0;
+
+                            var rateClass = attendanceRate >= 90
+                            ? "success"
+                            : (attendanceRate >= 75 ? "warning" : "danger");
+
+
+                            <tr>
+                                <td>@index</td>
+
+                                <td class="fw-bold">
+                                    @item.Value.EmployeeName
+                                </td>
+
+                                <td>
+                                    <span class="badge bg-success">
+                                        @item.Value.PresentDays
+                                    </span>
+                                </td>
+
+                                <td>
+                                    <span class="badge bg-danger">
+                                        @item.Value.AbsentDays
+                                    </span>
+                                </td>
+
+                                <td>
+                                    <span class="badge bg-warning">
+                                        @item.Value.LateDays
+                                    </span>
+                                </td>
+
+                                <td>
+                                    @item.Value.TotalHours.ToString("F1")
+                                </td>
+
+                                <td>
+                                    @item.Value.OvertimeHours.ToString("F1")
+                                </td>
+
+                                <td>
+                                    <div class="progress" style="height: 20px;">
+                                        <div class="progress-bar bg-@rateClass"
+                                             style="width:@attendanceRate%">
+                                            @attendanceRate%
+                                        </div>
+                                    </div>
+                                </td>
+
+                                <td>
+                                    <div class="btn-group btn-group-sm">
+                                        <a asp-action="Index"
+                                           asp-route-employeeId="@item.Key"
+                                           asp-route-year="@year"
+                                           asp-route-month="@month"
+                                           class="btn btn-primary">
+                                            <i class="bi bi-eye"></i>
+                                        </a>
+
+                                        <a asp-action="Report"
+                                           asp-route-employeeId="@item.Key"
+                                           class="btn btn-info">
+                                            <i class="bi bi-file-text"></i>
+                                        </a>
+                                    </div>
+                                </td>
+                            </tr>
+
+
+                            index++;
+                        }
+                    }
+                </tbody>
+
+            </table>
+        </div>
+    </div>
+</div>
+
+@if (!Model.Any())
+{
+    <div class="alert alert-info text-center">
+        <i class="bi bi-info-circle"></i>
+        No attendance records found for this month.
+    </div>
+}
+
+@section Scripts {
+    <script>
+        function exportSummary() {
+            window.location.href =
+                '@Url.Action("Export", "EmployeeAttendance")?year=@year&month=@month';
+        }
+    </script>
+}

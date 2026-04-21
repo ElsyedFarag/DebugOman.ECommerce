@@ -1,0 +1,172 @@
+﻿@model IEnumerable<DebugOman.Domain.Entities.Attendance>
+
+@{
+    ViewData["Title"] = "Attendance Report";
+
+    var employeeName = ViewBag.EmployeeName;
+    var fromDate = ViewBag.FromDate;
+    var toDate = ViewBag.ToDate;
+
+    var totalHours = ViewBag.TotalHours ?? 0;
+    var overtimeHours = ViewBag.OvertimeHours ?? 0;
+
+    var presentDays = ViewBag.PresentDays ?? 0;
+    var lateDays = ViewBag.LateDays ?? 0;
+    var absentDays = ViewBag.AbsentDays ?? 0;
+
+    var employeeId = Model.FirstOrDefault()?.EmployeeId;
+    var totalDays = presentDays + lateDays + absentDays;
+    var rate = totalDays > 0 ? (presentDays * 100 / totalDays) : 0;
+}
+
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Attendance Report</h1>
+        <p class="page-description">@employeeName - @fromDate to @toDate</p>
+    </div>
+
+    <div>
+        <a asp-action="Index"
+           asp-route-employeeId="@employeeId"
+           class="btn btn-outline-secondary">
+            <i class="bi bi-arrow-left"></i> Back
+        </a>
+
+        <button onclick="window.print()" class="btn btn-secondary">
+            <i class="bi bi-printer"></i> Print
+        </button>
+
+        <a asp-action="Export"
+           asp-route-employeeId="@employeeId"
+           asp-route-fromDate="@fromDate"
+           asp-route-toDate="@toDate"
+           class="btn btn-success">
+            <i class="bi bi-download"></i> Export CSV
+        </a>
+    </div>
+</div>
+
+<!-- TABLE -->
+<div class="card">
+    <div class="card-header">
+        <i class="bi bi-table"></i> Detailed Attendance Report
+    </div>
+
+    <div class="card-body p-0">
+        <div class="table-responsive">
+
+            <table class="table table-hover table-striped mb-0">
+
+                <thead class="table-light">
+                    <tr>
+                        <th>Date</th>
+                        <th>Day</th>
+                        <th>Check In</th>
+                        <th>Check Out</th>
+                        <th>Total Hours</th>
+                        <th>Overtime</th>
+                        <th>Late Minutes</th>
+                        <th>Status</th>
+                        <th>Notes</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    @foreach (var attendance in Model.OrderBy(a => a.Date))
+                    {
+                        <tr>
+                            <td>@attendance.Date.ToString("yyyy-MM-dd")</td>
+
+                            <td>@attendance.Date.ToString("dddd")</td>
+
+                            <td>@(attendance.CheckInTime?.ToString(@"hh\:mm") ?? "—")</td>
+
+                            <td>@(attendance.CheckOutTime?.ToString(@"hh\:mm") ?? "—")</td>
+
+                            <td class="fw-bold">@attendance.TotalHours.ToString("F1")</td>
+
+                            <td>@attendance.OvertimeHours.ToString("F1")</td>
+
+                            <td>@attendance.LateMinutes.ToString("F0")</td>
+
+                            <td>
+                                @switch (attendance.Status)
+                                {
+                                    case AttendanceStatus.Present:
+                                        <span class="badge bg-success">Present</span>
+                                        break;
+
+                                    case AttendanceStatus.Late:
+                                        <span class="badge bg-warning">Late</span>
+                                        break;
+
+                                    case AttendanceStatus.Absent:
+                                        <span class="badge bg-danger">Absent</span>
+                                        break;
+
+                                    case AttendanceStatus.Vacation:
+                                        <span class="badge bg-info">Vacation</span>
+                                        break;
+
+                                    case AttendanceStatus.Sick:
+                                        <span class="badge bg-secondary">Sick</span>
+                                        break;
+
+                                    default:
+                                        <span class="badge bg-secondary">@attendance.Status</span>
+                                        break;
+                                }
+                            </td>
+
+                            <td>@(attendance.Notes ?? "—")</td>
+                        </tr>
+                    }
+                </tbody>
+
+                <tfoot class="table-light">
+                    <tr class="fw-bold">
+                        <td colspan="4" class="text-end">Totals:</td>
+                        <td>@totalHours.ToString("F1")</td>
+                        <td>@overtimeHours.ToString("F1")</td>
+                        <td colspan="3"></td>
+                    </tr>
+                </tfoot>
+
+            </table>
+
+        </div>
+    </div>
+</div>
+
+<!-- SUMMARY -->
+<div class="card mt-4">
+    <div class="card-header">
+        <i class="bi bi-pie-chart"></i> Attendance Summary
+    </div>
+
+    <div class="card-body">
+        <div class="progress mb-3" style="height: 30px;">
+
+            <div class="progress-bar bg-success"
+                 style="width:@(totalDays > 0 ? (presentDays * 100 / totalDays) : 0)%">
+                Present: @presentDays
+            </div>
+
+            <div class="progress-bar bg-warning"
+                 style="width:@(totalDays > 0 ? (lateDays * 100 / totalDays) : 0)%">
+                Late: @lateDays
+            </div>
+
+            <div class="progress-bar bg-danger"
+                 style="width:@(totalDays > 0 ? (absentDays * 100 / totalDays) : 0)%">
+                Absent: @absentDays
+            </div>
+
+        </div>
+
+        <div class="text-center">
+            <h6>Attendance Rate</h6>
+            <h2 class="text-success">@rate%</h2>
+        </div>
+    </div>
+</div>

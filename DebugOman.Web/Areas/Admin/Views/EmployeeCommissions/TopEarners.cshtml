@@ -1,0 +1,111 @@
+﻿@model Dictionary<string, decimal>
+@{
+    ViewData["Title"] = "Top Commission Earners";
+}
+
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Top Commission Earners</h1>
+        <p class="page-description">Highest performing employees by commission</p>
+    </div>
+    <div>
+        <a asp-action="EmployeeList" class="btn btn-outline-secondary">
+            <i class="bi bi-arrow-left"></i> Back
+        </a>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-header">
+        <i class="bi bi-trophy"></i> Top 10 Commission Earners
+    </div>
+    <div class="card-body">
+        <div class="table-responsive">
+            <table class="table table-hover">
+                <thead class="table-light">
+                    <tr>
+                        <th>Rank</th>
+                        <th>Employee Name</th>
+                        <th>Total Commission</th>
+                        <th>Achievement</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @{
+                        int rank = 1;
+
+                        foreach (var earner in Model)
+                        {
+                            <tr>
+
+                                <td>
+                                    @if (rank == 1)
+                                    {
+                                        <i class="bi bi-trophy-fill text-warning fs-3"></i>
+                                    }
+                                    else if (rank == 2)
+                                    {
+                                        <i class="bi bi-trophy-fill text-secondary fs-3"></i>
+                                    }
+                                    else if (rank == 3)
+                                    {
+                                        <i class="bi bi-trophy-fill text-bronze fs-3"></i>
+                                    }
+                                    else
+                                    {
+                                        <span class="fs-4 fw-bold">#@rank</span>
+                                    }
+                                </td>
+
+                                <td class="fw-bold">
+                                    @earner.Key
+                                </td>
+
+                                <td class="text-success fw-bold fs-5">
+                                    @earner.Value.ToString("C")
+                                </td>
+
+                                <td>
+                                    @if (rank == 1)
+                                    {
+                                        <span class="badge bg-success">🏆 Top Performer</span>
+                                    }
+                                    else if (rank == 2)
+                                    {
+                                        <span class="badge bg-info">🥈 Excellent</span>
+                                    }
+                                    else if (rank == 3)
+                                    {
+                                        <span class="badge bg-primary">🥉 Great</span>
+                                    }
+                                    else if (rank <= 5)
+                                    {
+                                        <span class="badge bg-secondary">Good Performance</span>
+                                    }
+                                </td>
+
+                            </tr>
+
+                            rank++;
+                        }
+                    }
+                </tbody>
+            </table>
+        </div>
+        
+        @if (!Model.Any())
+        {
+            <div class="text-center py-5">
+                <i class="bi bi-emoji-frown fs-1 text-muted"></i>
+                <h5 class="mt-3">No commission data available</h5>
+                <p class="text-muted">Start adding commissions to see top performers</p>
+            </div>
+        }
+    </div>
+</div>
+
+<style>
+    .text-bronze {
+        color: #cd7f32;
+    }
+</style>
