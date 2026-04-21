@@ -1,0 +1,110 @@
+﻿@using DebugOman.Web.Areas.Admin.Controllers
+@model List<ReturnItemViewModel>
+@{
+    ViewData["Title"] = "Create Purchase Return";
+    var purchaseOrder = ViewBag.PurchaseOrder as DebugOman.Domain.Entities.PurchaseOrder;
+}
+
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Create Purchase Return</h1>
+        <p class="page-description">Return goods for PO #@purchaseOrder?.PONumber</p>
+    </div>
+    <div>
+        <a asp-controller="PurchaseOrders" asp-action="Details" asp-route-id="@purchaseOrder?.Id" class="btn btn-outline-secondary">
+            <i class="bi bi-arrow-left"></i> Back to Order
+        </a>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-header bg-warning">
+        <i class="bi bi-exclamation-triangle"></i> Return Goods Form
+    </div>
+    <div class="card-body">
+        <form method="post">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="purchaseOrderId" value="@purchaseOrder?.Id" />
+            
+            <div class="mb-3">
+                <label class="form-label fw-bold">Return Reason *</label>
+                <textarea name="reason" class="form-control" rows="3" required placeholder="Please provide a detailed reason for returning these goods..."></textarea>
+                <div class="form-text">Be specific about the reason for return (damaged, wrong item, quality issues, etc.)</div>
+            </div>
+            
+            <div class="table-responsive">
+                <table class="table table-bordered">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Product</th>
+                            <th>Received Quantity</th>
+                            <th>Unit Cost</th>
+                            <th>Previously Returned</th>
+                            <th>Available to Return</th>
+                            <th>Quantity to Return</th>
+                        </thead>
+                        <tbody>
+                            @for (int i = 0; i < Model.Count; i++)
+                            {
+                                <tr>
+                                    <td>
+                                        @Model[i].ProductName
+                                        <input type="hidden" name="[@i].ProductId" value="@Model[i].ProductId" />
+                                        <input type="hidden" name="[@i].ProductName" value="@Model[i].ProductName" />
+                                    </td
+                                    <td>@Model[i].ReceivedQuantity</td
+                                    <td>@Model[i].UnitCost.ToString("C")
+                                        <input type="hidden" name="[@i].UnitCost" value="@Model[i].UnitCost" />
+                                    </td
+                                    <td>
+                                        @(Model[i].MaxReturnQuantity - Model[i].QuantityToReturn)
+                                    </td
+                                    <td>
+                                        <span class="fw-bold">@Model[i].MaxReturnQuantity</span>
+                                        <input type="hidden" name="[@i].MaxReturnQuantity" value="@Model[i].MaxReturnQuantity" />
+                                    </td
+                                    <td>
+                                        <input type="number" name="[@i].QuantityToReturn" class="form-control quantity-input" 
+                                               data-product-id="@Model[i].ProductId"
+                                               data-max="@Model[i].MaxReturnQuantity"
+                                               min="0" max="@Model[i].MaxReturnQuantity" value="0" />
+                                    </td
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+                
+                <div class="alert alert-info mt-3">
+                    <i class="bi bi-info-circle"></i>
+                    <strong>Note:</strong> Returning goods will decrease your inventory automatically.
+                </div>
+                
+                <div class="mt-3">
+                    <button type="submit" class="btn btn-warning btn-lg">
+                        <i class="bi bi-arrow-return-left"></i> Process Return
+                    </button>
+                    <a asp-controller="PurchaseOrders" asp-action="Details" asp-route-id="@purchaseOrder?.Id" class="btn btn-secondary btn-lg ms-2">
+                        Cancel
+                    </a>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        document.querySelectorAll('.quantity-input').forEach(input => {
+            input.addEventListener('change', function() {
+                const max = parseInt(this.dataset.max);
+                let value = parseInt(this.value);
+                if (value > max) {
+                    this.value = max;
+                    Swal.fire('Warning', `Maximum return quantity is ${max}`, 'warning');
+                }
+                if (value < 0) this.value = 0;
+            });
+        });
+    </script>
+}

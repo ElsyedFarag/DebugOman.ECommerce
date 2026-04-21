@@ -5,6 +5,7 @@
     var inventory = ViewBag.Inventory as DebugOman.Domain.Entities.Inventory;
     var tags = ViewBag.Tags as IEnumerable<string> ?? new List<string>();
     var priceHistory = ViewBag.PriceHistory as IEnumerable<DebugOman.Domain.Entities.ProductPriceHistory> ?? new List<DebugOman.Domain.Entities.ProductPriceHistory>();
+    var suppliers = ViewBag.Suppliers as IEnumerable<DebugOman.Domain.Entities.ProductSupplier> ?? new List<DebugOman.Domain.Entities.ProductSupplier>();
 }
 
 <div class="page-header">
@@ -16,17 +17,34 @@
         <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-primary">
             <i class="bi bi-pencil"></i> Edit
         </a>
-        <a asp-action="Index" class="btn btn-outline">
+        <a asp-action="Index" class="btn btn-outline-secondary">
             <i class="bi bi-arrow-left"></i> Back to List
         </a>
     </div>
 </div>
 
+@if (TempData["Success"] != null)
+{
+    <div class="alert alert-success alert-dismissible fade show" role="alert">
+        <i class="bi bi-check-circle-fill"></i> @TempData["Success"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+}
+
+@if (TempData["Error"] != null)
+{
+    <div class="alert alert-danger alert-dismissible fade show" role="alert">
+        <i class="bi bi-exclamation-triangle-fill"></i> @TempData["Error"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+}
+
 <div class="row">
     <div class="col-md-8">
+        <!-- Basic Information Card -->
         <div class="card">
             <div class="card-header">
-                <span>Basic Information</span>
+                <i class="bi bi-info-circle"></i> Basic Information
             </div>
             <div class="card-body">
                 <div class="details-list">
@@ -47,7 +65,7 @@
                         <div class="detail-label">SKU</div>
                         <div class="detail-value">
                             <code>@Model.Sku</code>
-                            <button class="copy-btn" onclick="copyToClipboard('@Model.Sku')" title="Copy SKU">
+                            <button class="copy-btn btn btn-link btn-sm" onclick="copyToClipboard('@Model.Sku')" title="Copy SKU">
                                 <i class="bi bi-files"></i>
                             </button>
                         </div>
@@ -56,7 +74,7 @@
                         <div class="detail-label">Slug</div>
                         <div class="detail-value">
                             <code>@Model.Slug</code>
-                            <button class="copy-btn" onclick="copyToClipboard('@Model.Slug')" title="Copy Slug">
+                            <button class="copy-btn btn btn-link btn-sm" onclick="copyToClipboard('@Model.Slug')" title="Copy Slug">
                                 <i class="bi bi-files"></i>
                             </button>
                         </div>
@@ -91,6 +109,7 @@
                             }
                         </div>
                     </div>
+
                     @if (tags.Any())
                     {
                         <div class="detail-row">
@@ -98,11 +117,31 @@
                             <div class="detail-value">
                                 @foreach (var tag in tags)
                                 {
-                                    <span class="badge badge-secondary">@tag</span>
+                                    <span class="badge bg-secondary me-1">#@tag</span>
                                 }
                             </div>
                         </div>
                     }
+
+                    @if (suppliers.Any())
+                    {
+                        <div class="detail-row">
+                            <div class="detail-label">Suppliers</div>
+                            <div class="detail-value">
+                                @foreach (var ps in suppliers)
+                                {
+                                    <span class="badge bg-info me-1">
+                                        @ps.Supplier?.Name
+                                        @if (ps.IsPrimary)
+                                        {
+                                            <i class="bi bi-star-fill text-warning"></i>
+                                        }
+                                    </span>
+                                }
+                            </div>
+                        </div>
+                    }
+
                     @if (!string.IsNullOrEmpty(Model.ShortDescription))
                     {
                         <div class="detail-row">
@@ -110,13 +149,15 @@
                             <div class="detail-value">@Model.ShortDescription</div>
                         </div>
                     }
+
                     @if (!string.IsNullOrEmpty(Model.LongDescription))
                     {
                         <div class="detail-row">
                             <div class="detail-label">Long Description</div>
                             <div class="detail-value">
-                                <!-- Fixed: Safe HTML rendering with encoding -->
-                                <p class="description-text">@Html.Raw(Html.Encode(Model.LongDescription).Replace("\n", "<br />"))</p>
+                                <div class="description-text">
+                                    @Html.Raw(Model.LongDescription.Replace("\n", "<br />"))
+                                </div>
                             </div>
                         </div>
                     }
@@ -124,13 +165,14 @@
             </div>
         </div>
 
+        <!-- Product Images Card -->
         @if (Model.Images != null && Model.Images.Any())
         {
             <div class="card mt-3">
-                <div class="card-header">
-                    <span>Product Images (@Model.Images.Count())</span>
-                    <a asp-action="Images" asp-route-id="@Model.Id" class="btn btn-sm btn-outline">
-                        <i class="bi bi-images"></i> Manage Images
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <span><i class="bi bi-images"></i> Product Images (@Model.Images.Count())</span>
+                    <a asp-action="Images" asp-route-id="@Model.Id" class="btn btn-sm btn-outline-primary">
+                        <i class="bi bi-pencil"></i> Manage Images
                     </a>
                 </div>
                 <div class="card-body">
@@ -138,7 +180,8 @@
                         @foreach (var image in Model.Images.OrderBy(i => i.DisplayOrder).Take(4))
                         {
                             <div class="image-item @(image.IsPrimary ? "primary" : "")">
-                                <img src="@image.ImageUrl" alt="@image.AltText" loading="lazy" onerror="this.src='/images/placeholder.png'" onclick="window.open('@image.ImageUrl', '_blank')">
+                                <img src="@image.ImageUrl" alt="@image.AltText" loading="lazy"
+                                     onclick="window.open('@image.ImageUrl', '_blank')" />
                                 @if (image.IsPrimary)
                                 {
                                     <span class="primary-badge">Primary</span>
@@ -157,36 +200,36 @@
         }
         else
         {
-            <!-- Added: Empty state for images -->
             <div class="card mt-3">
                 <div class="card-body text-center text-muted py-4">
                     <i class="bi bi-image" style="font-size: 48px;"></i>
                     <p class="mt-2">No images uploaded yet</p>
                     <a asp-action="Images" asp-route-id="@Model.Id" class="btn btn-sm btn-primary">
-                        Add Images
+                        <i class="bi bi-upload"></i> Add Images
                     </a>
                 </div>
             </div>
         }
 
+        <!-- Product Variants Card -->
         @if (Model.Variants != null && Model.Variants.Any())
         {
             <div class="card mt-3">
-                <div class="card-header">
-                    <span>Product Variants (@Model.Variants.Count())</span>
-                    <a asp-action="Variants" asp-route-id="@Model.Id" class="btn btn-sm btn-outline">
-                        <i class="bi bi-list-ul"></i> Manage Variants
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <span><i class="bi bi-grid-3x3-gap-fill"></i> Product Variants (@Model.Variants.Count())</span>
+                    <a asp-action="Variants" asp-route-id="@Model.Id" class="btn btn-sm btn-outline-primary">
+                        <i class="bi bi-pencil"></i> Manage Variants
                     </a>
                 </div>
                 <div class="card-body p-0">
                     <div class="table-responsive">
-                        <table class="table mb-0">
-                            <thead>
+                        <table class="table table-hover mb-0">
+                            <thead class="table-light">
                                 <tr>
                                     <th>SKU</th>
                                     <th>Name</th>
                                     <th>Attributes</th>
-                                    <th>Price Adjustment</th>
+                                    <th>Price Adj.</th>
                                     <th>Quantity</th>
                                     <th>Image</th>
                                 </tr>
@@ -200,19 +243,26 @@
                                         <td>
                                             @if (!string.IsNullOrEmpty(variant.AttributesJson))
                                             {
-                                                <small class="text-muted">@variant.AttributesJson.Truncate(50)</small>
+                                                <small class="text-muted">@(variant.AttributesJson.Length > 50 ? variant.AttributesJson.Substring(0, 50) + "..." : variant.AttributesJson)</small>
                                             }
                                             else
                                             {
                                                 <span class="text-muted">—</span>
                                             }
                                         </td>
-                                        <td>$@variant.PriceAdjustment.ToString("N2")</td>
-                                        <td>@variant.Quantity</td>
+                                        <td class="@(variant.PriceAdjustment > 0 ? "text-danger" : variant.PriceAdjustment < 0 ? "text-success" : "")">
+                                            @(variant.PriceAdjustment > 0 ? "+" : "")@variant.PriceAdjustment.ToString("C")
+                                        </td>
+                                        <td>
+                                            <span class="badge @(variant.Quantity > 0 ? "bg-success" : "bg-danger")">
+                                                @variant.Quantity
+                                            </span>
+                                        </td>
                                         <td>
                                             @if (!string.IsNullOrEmpty(variant.ImageUrl))
                                             {
-                                                <img src="@variant.ImageUrl" alt="Variant" class="variant-thumbnail" style="width: 30px; height: 30px; object-fit: cover; border-radius: 4px;" loading="lazy">
+                                                <img src="@variant.ImageUrl" alt="Variant" class="variant-thumbnail"
+                                                     style="width: 30px; height: 30px; object-fit: cover; border-radius: 4px;" />
                                             }
                                             else
                                             {
@@ -225,7 +275,7 @@
                                 {
                                     <tr>
                                         <td colspan="6" class="text-center">
-                                            <a asp-action="Variants" asp-route-id="@Model.Id" class="text-muted">
+                                            <a asp-action="Variants" asp-route-id="@Model.Id" class="text-decoration-none">
                                                 +@(Model.Variants.Count() - 5) more variants
                                             </a>
                                         </td>
@@ -238,19 +288,20 @@
             </div>
         }
 
+        <!-- Price History Card -->
         @if (priceHistory.Any())
         {
             <div class="card mt-3">
-                <div class="card-header">
-                    <span>Price History</span>
-                    <a asp-action="PriceHistory" asp-route-id="@Model.Id" class="btn btn-sm btn-outline">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <span><i class="bi bi-clock-history"></i> Price History</span>
+                    <a asp-action="PriceHistory" asp-route-id="@Model.Id" class="btn btn-sm btn-outline-primary">
                         <i class="bi bi-graph-up"></i> View Full History
                     </a>
                 </div>
                 <div class="card-body p-0">
                     <div class="table-responsive">
-                        <table class="table mb-0">
-                            <thead>
+                        <table class="table table-hover mb-0">
+                            <thead class="table-light">
                                 <tr>
                                     <th>Date</th>
                                     <th>Old Price</th>
@@ -262,15 +313,14 @@
                                 @foreach (var history in priceHistory.Take(5))
                                 {
                                     var change = history.NewPrice - history.OldPrice;
-                                    // Fixed: Handle division by zero
                                     var changePercent = history.OldPrice != 0 ? (change / history.OldPrice) * 100 : 0;
                                     <tr>
                                         <td>@history.ChangedAt.ToString("yyyy-MM-dd HH:mm")</td>
-                                        <td>$@history.OldPrice.ToString("N2")</td>
-                                        <td>$@history.NewPrice.ToString("N2")</td>
+                                        <td class="text-muted text-decoration-line-through">@history.OldPrice.ToString("C")</td>
+                                        <td class="fw-bold">@history.NewPrice.ToString("C")</td>
                                         <td>
-                                            <span class="badge @(change > 0 ? "badge-success" : change < 0 ? "badge-danger" : "badge-secondary")">
-                                                @(change > 0 ? "+" : "")$@change.ToString("N2") (@changePercent.ToString("F1")%)
+                                            <span class="badge @(change > 0 ? "bg-danger" : change < 0 ? "bg-success" : "bg-secondary")">
+                                                @(change > 0 ? "+" : "")@change.ToString("C") (@changePercent.ToString("F1")%)
                                             </span>
                                         </td>
                                     </tr>
@@ -284,40 +334,29 @@
     </div>
 
     <div class="col-md-4">
+        <!-- Pricing & Stock Card -->
         <div class="card">
             <div class="card-header">
-                <span>Pricing & Stock</span>
+                <i class="bi bi-cash-stack"></i> Pricing & Stock
             </div>
             <div class="card-body">
                 <div class="info-group">
                     <label>Price</label>
-                    <div class="price-value">$@Model.Price.ToString("N2")</div>
+                    <div class="price-value fs-3 fw-bold text-primary">@Model.Price.ToString("C")</div>
                 </div>
 
                 @if (Model.CompareAtPrice > 0)
                 {
                     <div class="info-group">
                         <label>Compare at Price</label>
-                        <div class="compare-price">$@Model.CompareAtPrice.ToString("N2")</div>
+                        <div class="text-muted text-decoration-line-through">@Model.CompareAtPrice.ToString("C")</div>
                         @if (Model.CompareAtPrice > Model.Price)
                         {
                             var savings = Model.CompareAtPrice - Model.Price;
                             var savingsPercent = (savings / Model.CompareAtPrice) * 100;
-                            <div class="savings-badge">Save $@savings.ToString("N2") (@savingsPercent.ToString("F0")%)</div>
-                        }
-                    </div>
-                }
-
-                @if (Model.CostPerUnit > 0)
-                {
-                    <div class="info-group">
-                        <label>Cost per Unit</label>
-                        <div>$@Model.CostPerUnit.ToString("N2")</div>
-                        @if (Model.Price > Model.CostPerUnit)
-                        {
-                            var profit = Model.Price - Model.CostPerUnit;
-                            var profitPercent = (profit / Model.CostPerUnit) * 100;
-                            <div class="profit-badge">Profit: $@profit.ToString("N2") (@profitPercent.ToString("F0")% margin)</div>
+                            <div class="alert alert-success mt-2 py-1">
+                                <i class="bi bi-gift"></i> Save @savings.ToString("C") (@savingsPercent.ToString("F0")%)
+                            </div>
                         }
                     </div>
                 }
@@ -326,29 +365,31 @@
                 {
                     <div class="info-group discount">
                         <label>Active Discount</label>
-                        <div class="discount-value">@Model.DiscountPercentage% OFF</div>
-                        <div class="discounted-price">
-                            Discounted Price: <strong>$@Model.GetDiscountedPrice().ToString("N2")</strong>
+                        <div class="discount-value">
+                            <span class="badge bg-danger fs-6">@Model.DiscountPercentage% OFF</span>
+                        </div>
+                        <div class="discounted-price mt-2">
+                            <strong>Discounted Price: @Model.GetDiscountedPrice().ToString("C")</strong>
                         </div>
                         @if (Model.DiscountEndDate.HasValue)
                         {
-                            <div class="discount-timer">
+                            <div class="text-muted small mt-1">
                                 <i class="bi bi-clock"></i> Ends: @Model.DiscountEndDate.Value.ToString("yyyy-MM-dd HH:mm")
                             </div>
                         }
                     </div>
                 }
 
-                <div class="info-group">
+                <div class="info-group mt-3">
                     <label>Stock Status</label>
                     @if (inventory != null)
                     {
-                        if (inventory.AvailableQuantity > 0)
+                        @if (inventory.AvailableQuantity > 0)
                         {
-                            <div class="stock-status in-stock">
+                            <div class="stock-status in-stock text-success">
                                 <i class="bi bi-check-circle-fill"></i> In Stock
                             </div>
-                            <div class="stock-details">
+                            <div class="stock-details mt-2">
                                 <div>Quantity: <strong>@inventory.Quantity</strong></div>
                                 <div>Available: <strong>@inventory.AvailableQuantity</strong></div>
                                 @if (inventory.ReservedQuantity > 0)
@@ -362,59 +403,60 @@
                             </div>
                             @if (inventory.IsLowStock)
                             {
-                                <div class="stock-status low-stock mt-2">
-                                    <i class="bi bi-exclamation-triangle-fill"></i> Low Stock Alert! (Min: @inventory.MinimumStockThreshold)
+                                <div class="alert alert-warning mt-2 py-1">
+                                    <i class="bi bi-exclamation-triangle"></i> Low Stock Alert! (Min: @inventory.MinimumStockThreshold)
                                 </div>
                             }
                         }
                         else
                         {
-                            <div class="stock-status out-of-stock">
+                            <div class="stock-status out-of-stock text-danger">
                                 <i class="bi bi-x-circle-fill"></i> Out of Stock
                             </div>
                         }
                     }
                     else
                     {
-                        <div class="stock-status unknown">
+                        <div class="stock-status unknown text-muted">
                             <i class="bi bi-question-circle-fill"></i> No stock information
                         </div>
                     }
-                    <a asp-action="Stock" asp-route-id="@Model.Id" class="btn btn-sm btn-outline mt-2">
+                    <a asp-action="Stock" asp-route-id="@Model.Id" class="btn btn-sm btn-outline-primary mt-2 w-100">
                         <i class="bi bi-pencil"></i> Update Stock
                     </a>
                 </div>
 
-                <div class="info-group">
+                <div class="info-group mt-3">
                     <label>Rating</label>
                     <div class="rating-display">
                         @for (int i = 1; i <= 5; i++)
                         {
                             if (i <= averageRating)
                             {
-                                <i class="bi bi-star-fill"></i>
+                                <i class="bi bi-star-fill text-warning"></i>
                             }
                             else if (i - 0.5 <= averageRating)
                             {
-                                <i class="bi bi-star-half"></i>
+                                <i class="bi bi-star-half text-warning"></i>
                             }
                             else
                             {
-                                <i class="bi bi-star"></i>
+                                <i class="bi bi-star text-muted"></i>
                             }
                         }
-                        <span class="rating-value">(@averageRating.ToString("0.0") / 5)</span>
+                        <span class="rating-value ms-2">(@averageRating.ToString("0.0") / 5)</span>
                     </div>
-                    <a asp-action="Ratings" asp-route-id="@Model.Id" class="btn btn-sm btn-outline mt-2">
+                    <a asp-action="Ratings" asp-route-id="@Model.Id" class="btn btn-sm btn-outline-primary mt-2 w-100">
                         <i class="bi bi-chat-dots"></i> View All Reviews
                     </a>
                 </div>
             </div>
         </div>
 
+        <!-- Status & Settings Card -->
         <div class="card mt-3">
             <div class="card-header">
-                <span>Status & Settings</span>
+                <i class="bi bi-gear"></i> Status & Settings
             </div>
             <div class="card-body">
                 <div class="info-group">
@@ -422,62 +464,61 @@
                     <div>
                         @if (Model.IsActive)
                         {
-                            <span class="badge badge-success">Active</span>
+                            <span class="badge bg-success">Active</span>
                         }
                         else
                         {
-                            <span class="badge badge-danger">Inactive</span>
+                            <span class="badge bg-danger">Inactive</span>
                         }
                     </div>
                 </div>
 
-                <div class="info-group">
+                <div class="info-group mt-2">
                     <label>Published</label>
                     <div>
                         @if (Model.IsPublished)
                         {
-                            <span class="badge badge-success">Published</span>
+                            <span class="badge bg-success">Published</span>
                         }
                         else
                         {
-                            <span class="badge badge-warning">Draft</span>
+                            <span class="badge bg-warning">Draft</span>
                         }
                     </div>
                 </div>
 
-                <div class="info-group">
+                <div class="info-group mt-2">
                     <label>Featured</label>
                     <div>
                         @if (Model.IsFeatured)
                         {
-                            <span class="badge badge-success">Yes</span>
+                            <span class="badge bg-success">Yes</span>
                         }
                         else
                         {
-                            <span class="badge badge-secondary">No</span>
+                            <span class="badge bg-secondary">No</span>
                         }
                     </div>
                 </div>
 
-                <div class="info-group">
+                <div class="info-group mt-2">
                     <label>Product Type</label>
                     <div>
                         @if (Model.IsDigital)
                         {
-                            <span class="badge badge-info">Digital</span>
+                            <span class="badge bg-info">Digital</span>
                         }
                         else
                         {
-                            <span class="badge badge-secondary">Physical</span>
+                            <span class="badge bg-secondary">Physical</span>
                         }
                     </div>
                 </div>
 
-                <div class="info-group">
+                <div class="info-group mt-2">
                     <label>Condition</label>
                     <div>
                         @{
-                            // Fixed: Added null check for Condition
                             var conditionIcon = Model.Condition.ToString() switch
                             {
                                 "New" => "bi-star-fill",
@@ -490,89 +531,267 @@
                     </div>
                 </div>
 
-                <div class="info-group">
+                <div class="info-group mt-2">
                     <label>Created</label>
                     <div><i class="bi bi-calendar"></i> @Model.CreatedAt.ToString("yyyy-MM-dd HH:mm")</div>
-                    <small><i class="bi bi-person"></i> by @Model.CreatedBy</small>
+                    <small class="text-muted"><i class="bi bi-person"></i> by @Model.CreatedBy</small>
                 </div>
 
                 @if (Model.UpdatedAt.HasValue)
                 {
-                    <div class="info-group">
+                    <div class="info-group mt-2">
                         <label>Last Updated</label>
                         <div><i class="bi bi-calendar-check"></i> @Model.UpdatedAt.Value.ToString("yyyy-MM-dd HH:mm")</div>
-                        <small><i class="bi bi-person"></i> by @Model.UpdatedBy</small>
+                        <small class="text-muted"><i class="bi bi-person"></i> by @Model.UpdatedBy</small>
                     </div>
                 }
 
                 @if (!string.IsNullOrEmpty(Model.MetaTitle) || !string.IsNullOrEmpty(Model.MetaDescription))
                 {
-                    <div class="info-group">
+                    <div class="info-group mt-2">
                         <label>SEO Information</label>
                         @if (!string.IsNullOrEmpty(Model.MetaTitle))
                         {
-                            <div><small>Title: @Model.MetaTitle</small></div>
+                            <div class="small">Title: @Model.MetaTitle</div>
                         }
                         @if (!string.IsNullOrEmpty(Model.MetaDescription))
                         {
-                            <div><small>Description: @Model.MetaDescription.Truncate(100)</small></div>
+                            <div class="small">Description: @(Model.MetaDescription.Length > 100 ? Model.MetaDescription.Substring(0, 100) + "..." : Model.MetaDescription)</div>
                         }
                     </div>
                 }
             </div>
         </div>
 
+        <!-- Quick Actions Card -->
         <div class="card mt-3">
             <div class="card-header">
-                <span>Quick Actions</span>
+                <i class="bi bi-lightning"></i> Quick Actions
             </div>
             <div class="card-body">
-                <div class="quick-actions">
-                    <a asp-action="Images" asp-route-id="@Model.Id" class="quick-action">
+                <div class="d-grid gap-2">
+                    <a asp-action="Images" asp-route-id="@Model.Id" class="btn btn-outline-primary">
                         <i class="bi bi-images"></i> Manage Images
                     </a>
-                    <a asp-action="Variants" asp-route-id="@Model.Id" class="quick-action">
-                        <i class="bi bi-list-ul"></i> Manage Variants
+                    <a asp-action="Variants" asp-route-id="@Model.Id" class="btn btn-outline-primary">
+                        <i class="bi bi-grid-3x3-gap-fill"></i> Manage Variants
                     </a>
-                    <a asp-action="Tags" asp-route-id="@Model.Id" class="quick-action">
+                    <a asp-action="Tags" asp-route-id="@Model.Id" class="btn btn-outline-primary">
                         <i class="bi bi-tags"></i> Manage Tags
                     </a>
-                    <a asp-action="Stock" asp-route-id="@Model.Id" class="quick-action">
+                    <a asp-action="Suppliers" asp-route-id="@Model.Id" class="btn btn-outline-primary">
+                        <i class="bi bi-truck"></i> Manage Suppliers
+                    </a>
+                    <a asp-action="Stock" asp-route-id="@Model.Id" class="btn btn-outline-primary">
                         <i class="bi bi-box"></i> Update Stock
                     </a>
-                    <a asp-action="PriceHistory" asp-route-id="@Model.Id" class="quick-action">
+                    <a asp-action="PriceHistory" asp-route-id="@Model.Id" class="btn btn-outline-primary">
                         <i class="bi bi-graph-up"></i> Price History
                     </a>
-                    <a asp-action="Ratings" asp-route-id="@Model.Id" class="quick-action">
+                    <a asp-action="Ratings" asp-route-id="@Model.Id" class="btn btn-outline-primary">
                         <i class="bi bi-star"></i> View Reviews
                     </a>
+                    <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-primary">
+                        <i class="bi bi-pencil"></i> Edit Product
+                    </a>
+                    <button type="button" class="btn btn-danger" onclick="confirmDelete(@Model.Id, '@Model.Name')">
+                        <i class="bi bi-trash"></i> Delete Product
+                    </button>
                 </div>
             </div>
         </div>
     </div>
 </div>
 
+<!-- Delete Form -->
+<form id="deleteForm" asp-action="Delete" method="post" style="display: none;">
+    @Html.AntiForgeryToken()
+    <input type="hidden" name="id" id="deleteProductId" />
+</form>
+
 @section Scripts {
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
     <script>
         function copyToClipboard(text) {
-                    navigator.clipboard.writeText(text).then(function() {
-                        showToast('Slug copied to clipboard!', 'success');
-                    });
-        }
-
-        function copyToClipboard(text) {
             navigator.clipboard.writeText(text).then(function() {
-                showToast('Copied to clipboard!', 'success');
+                Swal.fire({
+                    title: 'Copied!',
+                    text: 'Text copied to clipboard',
+                    icon: 'success',
+                    timer: 1500,
+                    showConfirmButton: false
+                });
             }).catch(function() {
-                // Fallback for older browsers
                 var textarea = document.createElement('textarea');
                 textarea.value = text;
                 document.body.appendChild(textarea);
                 textarea.select();
                 document.execCommand('copy');
                 document.body.removeChild(textarea);
-                showToast('Copied to clipboard!', 'success');
+                Swal.fire({
+                    title: 'Copied!',
+                    text: 'Text copied to clipboard',
+                    icon: 'success',
+                    timer: 1500,
+                    showConfirmButton: false
+                });
+            });
+        }
+
+        function confirmDelete(productId, productName) {
+            Swal.fire({
+                title: 'Delete Product',
+                html: `Are you sure you want to delete <strong>${productName}</strong>?<br><br>This action cannot be undone.`,
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonColor: '#d33',
+                cancelButtonColor: '#6c757d',
+                confirmButtonText: 'Yes, delete it!',
+                cancelButtonText: 'Cancel'
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    document.getElementById('deleteProductId').value = productId;
+                    document.getElementById('deleteForm').submit();
+                }
             });
         }
     </script>
 }
+
+<style>
+    .page-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 1.5rem;
+        flex-wrap: wrap;
+        gap: 1rem;
+    }
+
+    .page-title {
+        margin: 0;
+        font-size: 1.75rem;
+        font-weight: 600;
+    }
+
+    .page-description {
+        margin: 0;
+        color: #6c757d;
+    }
+
+    .details-list {
+        display: flex;
+        flex-direction: column;
+        gap: 1rem;
+    }
+
+    .detail-row {
+        display: flex;
+        border-bottom: 1px solid #e9ecef;
+        padding-bottom: 0.75rem;
+    }
+
+    .detail-label {
+        width: 140px;
+        font-weight: 600;
+        color: #6c757d;
+    }
+
+    .detail-value {
+        flex: 1;
+    }
+
+    .product-images {
+        display: flex;
+        gap: 1rem;
+        flex-wrap: wrap;
+    }
+
+    .image-item {
+        position: relative;
+        width: 120px;
+        height: 120px;
+        border-radius: 8px;
+        overflow: hidden;
+        cursor: pointer;
+        border: 2px solid #dee2e6;
+    }
+
+        .image-item img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .image-item.primary {
+            border-color: #0d6efd;
+        }
+
+    .primary-badge {
+        position: absolute;
+        bottom: 5px;
+        left: 5px;
+        background: #0d6efd;
+        color: white;
+        font-size: 10px;
+        padding: 2px 6px;
+        border-radius: 4px;
+    }
+
+    .more-images {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: #f8f9fa;
+        font-weight: 600;
+        color: #6c757d;
+    }
+
+    .info-group {
+        margin-bottom: 1rem;
+    }
+
+        .info-group label {
+            font-weight: 600;
+            color: #6c757d;
+            margin-bottom: 0.25rem;
+            display: block;
+            font-size: 0.875rem;
+        }
+
+    .price-value {
+        font-size: 1.5rem;
+        font-weight: 700;
+        color: #0d6efd;
+    }
+
+    .copy-btn {
+        margin-left: 0.5rem;
+        color: #6c757d;
+        text-decoration: none;
+    }
+
+        .copy-btn:hover {
+            color: #0d6efd;
+        }
+
+    @@media (max-width: 768px) {
+        .page-header {
+            flex-direction: column;
+            align-items: flex-start;
+        }
+
+        .detail-row {
+            flex-direction: column;
+        }
+
+        .detail-label {
+            width: 100%;
+            margin-bottom: 0.25rem;
+        }
+
+        .product-images {
+            justify-content: center;
+        }
+    }
+</style>

@@ -1,0 +1,319 @@
+﻿@model IEnumerable<DebugOman.Domain.Entities.Supplier>
+@{
+    ViewData["Title"] = "Suppliers Management";
+    var currentSort = ViewBag.CurrentSort as string ?? "name";
+    var searchTerm = ViewBag.SearchTerm as string ?? "";
+}
+
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Suppliers</h1>
+        <p class="page-description">Manage your product suppliers</p>
+    </div>
+    <div>
+        <a asp-action="Create" class="btn btn-primary">
+            <i class="bi bi-plus-lg"></i> Add Supplier
+        </a>
+    </div>
+</div>
+
+@if (TempData["Success"] != null)
+{
+    <div class="alert alert-success alert-dismissible fade show" role="alert">
+        <i class="bi bi-check-circle-fill"></i> @TempData["Success"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+}
+
+@if (TempData["Error"] != null)
+{
+    <div class="alert alert-danger alert-dismissible fade show" role="alert">
+        <i class="bi bi-exclamation-triangle-fill"></i> @TempData["Error"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+}
+
+<!-- Search and Filter Card -->
+<div class="card mb-4">
+    <div class="card-body">
+        <form method="get" asp-action="Index" class="row g-3">
+            <div class="col-md-5">
+                <div class="input-group">
+                    <span class="input-group-text"><i class="bi bi-search"></i></span>
+                    <input type="text" name="search" class="form-control" placeholder="Search by name, email, or phone..." 
+                           value="@searchTerm" />
+                </div>
+            </div>
+            <div class="col-md-3">
+                <select name="sort" class="form-select">
+                    <option value="name" selected="@(currentSort == "name")">Name (A-Z)</option>
+                    <option value="name_desc" selected="@(currentSort == "name_desc")">Name (Z-A)</option>
+                    <option value="rating" selected="@(currentSort == "rating")">Rating (High to Low)</option>
+                    <option value="delay" selected="@(currentSort == "delay")">Delay Count (High to Low)</option>
+                    <option value="active" selected="@(currentSort == "active")">Active First</option>
+                </select>
+            </div>
+            <div class="col-md-2">
+                <button type="submit" class="btn btn-primary w-100">
+                    <i class="bi bi-search"></i> Search
+                </button>
+            </div>
+            <div class="col-md-2">
+                <a asp-action="Index" class="btn btn-outline-secondary w-100">
+                    <i class="bi bi-arrow-clockwise"></i> Reset
+                </a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Suppliers Table -->
+<div class="card">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <span>
+            <i class="bi bi-truck"></i> All Suppliers
+            <span class="badge bg-secondary ms-2">@Model.Count()</span>
+        </span>
+        <div class="btn-group btn-group-sm">
+            <a asp-action="Active" class="btn btn-outline-success">Active Only</a>
+            <a asp-action="TopRated" class="btn btn-outline-warning">Top Rated</a>
+        </div>
+    </div>
+    <div class="card-body p-0">
+        @if (Model != null && Model.Any())
+        {
+            <div class="table-responsive">
+                <table class="table table-hover table-striped mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Name</th>
+                            <th>Contact</th>
+                            <th>Rating</th>
+                            <th>Delay Count</th>
+                            <th>Products</th>
+                            <th>Status</th>
+                            <th style="width: 100px;">Actions</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+                        @foreach (var supplier in Model)
+                        {
+                            <tr>
+                                <td>
+                                    <strong>@supplier.Name</strong>
+                                </td>
+
+                                <td>
+                                    @if (!string.IsNullOrEmpty(supplier.Email))
+                                    {
+                                        <div><i class="bi bi-envelope"></i> @supplier.Email</div>
+                                    }
+
+                                    @if (!string.IsNullOrEmpty(supplier.Phone))
+                                    {
+                                        <div><i class="bi bi-telephone"></i> @supplier.Phone</div>
+                                    }
+                                </td>
+
+                                <td>
+                                    <div class="rating-display">
+                                        @{
+                                            var ratingValue = supplier.Rating;
+                                            var fullStars = (int)Math.Floor(ratingValue);
+                                            var hasHalfStar = (ratingValue - fullStars) >= 0.5m;
+                                        }
+
+                                        @for (int i = 1; i <= 5; i++)
+                                        {
+                                            if (i <= fullStars)
+                                            {
+                                                <i class="bi bi-star-fill text-warning"></i>
+                                            }
+                                            else if (hasHalfStar && i == fullStars + 1)
+                                            {
+                                                <i class="bi bi-star-half text-warning"></i>
+                                            }
+                                            else
+                                            {
+                                                <i class="bi bi-star text-muted"></i>
+                                            }
+                                        }
+
+                                        <span class="ms-1">(@supplier.Rating.ToString("0.0"))</span>
+                                    </div>
+                                </td>
+
+                                <td>
+                                    @if (supplier.DelayCount > 0)
+                                    {
+                                        <span class="badge bg-danger">@supplier.DelayCount delays</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge bg-success">No delays</span>
+                                    }
+                                </td>
+
+                                <td>
+                                    <span class="badge bg-info">
+                                        @(supplier.ProductSuppliers?.Count ?? 0) products
+                                    </span>
+                                </td>
+
+                                <td>
+                                    <div class="form-check form-switch">
+                                        <input class="form-check-input"
+                                               type="checkbox"
+                                               onchange="toggleStatus(@supplier.Id, this)"
+                                        @(supplier.IsActive ? "checked" : "") />
+                                    </div>
+                                </td>
+
+                                <td>
+                                    <div class="btn-group btn-group-sm" role="group">
+                                        <a asp-action="Details"
+                                           asp-route-id="@supplier.Id"
+                                           class="btn btn-outline-info"
+                                           title="Details">
+                                            <i class="bi bi-eye"></i>
+                                        </a>
+
+                                        <a asp-action="Edit"
+                                           asp-route-id="@supplier.Id"
+                                           class="btn btn-outline-primary"
+                                           title="Edit">
+                                            <i class="bi bi-pencil"></i>
+                                        </a>
+
+                                        <a asp-action="Products"
+                                           asp-route-id="@supplier.Id"
+                                           class="btn btn-outline-secondary"
+                                           title="Products">
+                                            <i class="bi bi-box"></i>
+                                        </a>
+
+                                        <button type="button"
+                                                class="btn btn-outline-danger"
+                                                title="Delete"
+                                                onclick="confirmDelete(@supplier.Id, '@supplier.Name')">
+                                            <i class="bi bi-trash"></i>
+                                        </button>
+                                    </div>
+                                </td>
+
+                            </tr>
+                        }
+                    </tbody>
+
+                </table>
+            </div>
+        }
+        else
+        {
+            <div class="text-center py-5">
+                <i class="bi bi-truck" style="font-size: 48px; color: #dee2e6;"></i>
+                <h5 class="mt-3">No suppliers found</h5>
+                <p class="text-muted">Get started by adding your first supplier</p>
+                <a asp-action="Create" class="btn btn-primary mt-2">
+                    <i class="bi bi-plus-lg"></i> Add Supplier
+                </a>
+            </div>
+        }
+    </div>
+</div>
+
+<!-- Delete Form -->
+<form id="deleteForm" asp-action="Delete" method="post" style="display: none;">
+    @Html.AntiForgeryToken()
+    <input type="hidden" name="id" id="deleteSupplierId" />
+</form>
+
+@section Scripts {
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script>
+        function toggleStatus(supplierId, element) {
+            $.ajax({
+                url: '@Url.Action("ToggleStatus", "Suppliers")',
+                type: 'POST',
+                data: { id: supplierId },
+                headers: {
+                    'RequestVerificationToken': $('input[name="__RequestVerificationToken"]').val()
+                },
+                success: function(response) {
+                    if (!response.success) {
+                        element.checked = !element.checked;
+                        Swal.fire('Error', 'Failed to update status', 'error');
+                    }
+                },
+                error: function() {
+                    element.checked = !element.checked;
+                    Swal.fire('Error', 'An error occurred', 'error');
+                }
+            });
+        }
+        
+        function confirmDelete(supplierId, supplierName) {
+            Swal.fire({
+                title: 'Delete Supplier',
+                html: `Are you sure you want to delete <strong>${supplierName}</strong>?<br><br>This action cannot be undone.`,
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonColor: '#d33',
+                cancelButtonColor: '#6c757d',
+                confirmButtonText: 'Yes, delete it!',
+                cancelButtonText: 'Cancel'
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    document.getElementById('deleteSupplierId').value = supplierId;
+                    document.getElementById('deleteForm').submit();
+                }
+            });
+        }
+    </script>
+}
+
+<style>
+    .page-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 1.5rem;
+        flex-wrap: wrap;
+        gap: 1rem;
+    }
+    
+    .page-title {
+        margin: 0;
+        font-size: 1.75rem;
+        font-weight: 600;
+    }
+    
+    .page-description {
+        margin: 0;
+        color: #6c757d;
+    }
+    
+    .rating-display {
+        white-space: nowrap;
+    }
+    
+    .rating-display i {
+        font-size: 12px;
+    }
+    
+    .table td {
+        vertical-align: middle;
+    }
+    
+    @@media (max-width: 768px) {
+        .page-header {
+            flex-direction: column;
+            align-items: flex-start;
+        }
+        
+        .btn-group {
+            flex-wrap: wrap;
+        }
+    }
+</style>

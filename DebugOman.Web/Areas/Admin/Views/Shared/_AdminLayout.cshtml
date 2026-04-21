@@ -24,6 +24,7 @@
         <!-- Sidebar -->
         <aside class="app-sidebar">
             <div class="sidebar-inner">
+
                 <div class="sidebar-logo">
                     <div class="logo-mark">
                         <svg width="28" height="28" viewBox="0 0 32 32" fill="none">
@@ -37,28 +38,36 @@
                 </div>
 
                 <nav class="sidebar-nav">
+
+                    <!-- Main -->
                     <div class="nav-group">
                         <div class="nav-label">Main</div>
+
                         <a asp-area="Admin" asp-controller="Dashboard" asp-action="Index" class="nav-link">
                             <i class="bi bi-speedometer2"></i>
                             <span>Dashboard</span>
                         </a>
                     </div>
 
+                    <!-- Store -->
                     <div class="nav-group">
                         <div class="nav-label">Store</div>
+
                         <a asp-area="Admin" asp-controller="Products" asp-action="Index" class="nav-link">
                             <i class="bi bi-cube"></i>
                             <span>Products</span>
                         </a>
+
                         <a asp-area="Admin" asp-controller="Categories" asp-action="Index" class="nav-link">
                             <i class="bi bi-collection"></i>
                             <span>Categories</span>
                         </a>
+
                         <a asp-area="Admin" asp-controller="Brands" asp-action="Index" class="nav-link">
                             <i class="bi bi-building"></i>
                             <span>Brands</span>
                         </a>
+
                         <a asp-area="Admin" asp-controller="Orders" asp-action="Index" class="nav-link">
                             <i class="bi bi-bag"></i>
                             <span>Orders</span>
@@ -66,24 +75,43 @@
                         </a>
                     </div>
 
+                    <!-- Inventory -->
                     <div class="nav-group">
                         <div class="nav-label">Inventory</div>
+
                         <a asp-area="Admin" asp-controller="Stock" asp-action="Index" class="nav-link">
                             <i class="bi bi-box-seam"></i>
                             <span>Stock</span>
                         </a>
+
                         <a asp-area="Admin" asp-controller="Suppliers" asp-action="Index" class="nav-link">
                             <i class="bi bi-truck"></i>
                             <span>Suppliers</span>
                         </a>
+
+                        <!-- 🔥 Purchases -->
+                        <a asp-area="Admin" asp-controller="PurchaseOrders" asp-action="Index" class="nav-link">
+                            <i class="bi bi-cart-check"></i>
+                            <span>Purchases</span>
+                        </a>
+
+                        <!-- 🔥 NEW: Purchase Returns -->
+                        <a asp-area="Admin" asp-controller="PurchaseReturns" asp-action="Index" class="nav-link">
+                            <i class="bi bi-arrow-return-left"></i>
+                            <span>Purchase Returns</span>
+                            <span class="nav-badge">New</span>
+                        </a>
                     </div>
 
+                    <!-- Customers -->
                     <div class="nav-group">
                         <div class="nav-label">Customers</div>
+
                         <a asp-area="Admin" asp-controller="Customers" asp-action="Index" class="nav-link">
                             <i class="bi bi-people"></i>
                             <span>All Customers</span>
                         </a>
+
                         <a asp-area="Admin" asp-controller="Reviews" asp-action="Index" class="nav-link">
                             <i class="bi bi-star"></i>
                             <span>Reviews</span>
@@ -91,21 +119,24 @@
                         </a>
                     </div>
 
+                    <!-- System -->
                     <div class="nav-group">
                         <div class="nav-label">System</div>
+
                         <a asp-area="Admin" asp-controller="Settings" asp-action="Index" class="nav-link">
                             <i class="bi bi-sliders2"></i>
                             <span>Settings</span>
                         </a>
+
                         <a asp-area="" asp-controller="Account" asp-action="Logout" class="nav-link">
                             <i class="bi bi-box-arrow-right"></i>
                             <span>Logout</span>
                         </a>
                     </div>
+
                 </nav>
             </div>
         </aside>
-
         <!-- Main Content -->
         <main class="app-main">
             <!-- Header -->

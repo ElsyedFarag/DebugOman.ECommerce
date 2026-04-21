@@ -1,0 +1,74 @@
+﻿@using DebugOman.Web.Areas.Admin.Controllers
+@model List<ReceiveItemViewModel>
+@{
+    ViewData["Title"] = "Receive Goods";
+    var order = ViewBag.Order as DebugOman.Domain.Entities.PurchaseOrder;
+}
+
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Receive Goods</h1>
+        <p class="page-description">Receive goods for PO #@order?.PONumber</p>
+    </div>
+    <div>
+        <a asp-action="Details" asp-route-id="@order?.Id" class="btn btn-outline-secondary">
+            <i class="bi bi-arrow-left"></i> Back to Order
+        </a>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-header">Goods Receipt</div>
+    <div class="card-body">
+        <form method="post">
+            @Html.AntiForgeryToken()
+
+            <div class="table-responsive">
+                <table class="table table-bordered">
+                    <thead>
+                        <tr>
+                            <th>Product</th>
+                            <th>Ordered</th>
+                            <th>Received So Far</th>
+                            <th>Remaining</th>
+                            <th>Unit Cost</th>
+                            <th>Quantity to Receive</th>
+                    </thead>
+                    <tbody>
+                        @for (int i = 0; i < Model.Count; i++)
+                        {
+                            <tr>
+                                <td>
+                                    @Model[i].ProductName
+                                    <input type="hidden" name="[@i].ProductId" value="@Model[i].ProductId" />
+                                    <input type="hidden" name="[@i].ProductName" value="@Model[i].ProductName" />
+                                    <input type="hidden" name="[@i].OrderedQuantity" value="@Model[i].OrderedQuantity" />
+                                    <input type="hidden" name="[@i].ReceivedSoFar" value="@Model[i].ReceivedSoFar" />
+                                    <input type="hidden" name="[@i].RemainingQuantity" value="@Model[i].RemainingQuantity" />
+                                </td>
+                                <td>@Model[i].OrderedQuantity</td>
+                                <td>@Model[i].ReceivedSoFar</td>
+                                <td>@Model[i].RemainingQuantity</td>
+                                <td>
+                                    @Model[i].UnitCost.ToString("C")
+                                    <input type="hidden" name="[@i].UnitCost" value="@Model[i].UnitCost" />
+                                </td>
+                                <td>
+                                    <input type="number" name="[@i].QuantityToReceive" class="form-control"
+                                           min="0" max="@Model[i].RemainingQuantity" value="@Model[i].QuantityToReceive" />
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="mt-3">
+                <button type="submit" class="btn btn-success">
+                    <i class="bi bi-check-circle"></i> Confirm Receipt
+                </button>
+                <a asp-action="Details" asp-route-id="@order?.Id" class="btn btn-secondary">Cancel</a>
+            </div>
+        </form>
+    </div>
+</div>

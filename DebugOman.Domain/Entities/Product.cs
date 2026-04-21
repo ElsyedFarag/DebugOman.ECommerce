@@ -79,7 +79,7 @@ namespace DebugOman.Domain.Entities
         public virtual ICollection<ProductVariant> Variants { get; set; } = new List<ProductVariant>();
         public virtual ICollection<ProductTag> Tags { get; set; } = new List<ProductTag>();
         public virtual ICollection<Inventory> Inventories { get; set; } = new List<Inventory>();
-
+        public ICollection<ProductSupplier> ProductSuppliers { get; set; } = new List<ProductSupplier>();
         // SEO
         [MaxLength(100)]
         public string MetaTitle { get; set; }

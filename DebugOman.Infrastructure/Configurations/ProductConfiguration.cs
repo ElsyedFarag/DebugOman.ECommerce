@@ -4,11 +4,12 @@ using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
 namespace DebugOman.Infrastructure.Configurations
 {
-
     public class ProductConfiguration : IEntityTypeConfiguration<Product>
     {
         public void Configure(EntityTypeBuilder<Product> builder)
         {
+            builder.ToTable("Products");
+
             builder.HasKey(p => p.Id);
 
             builder.Property(p => p.Sku)
@@ -32,23 +33,78 @@ namespace DebugOman.Infrastructure.Configurations
             builder.Property(p => p.ShortDescription)
                 .HasMaxLength(500);
 
+            builder.Property(p => p.LongDescription)
+                .HasColumnType("nvarchar(max)");
+
             builder.Property(p => p.Price)
-                .HasPrecision(18, 2);
+                .HasPrecision(18, 2)
+                .HasDefaultValue(0);
 
             builder.Property(p => p.CompareAtPrice)
-                .HasPrecision(18, 2);
+                .HasPrecision(18, 2)
+                .HasDefaultValue(0);
 
             builder.Property(p => p.CostPerUnit)
-                .HasPrecision(18, 2);
+                .HasPrecision(18, 2)
+                .HasDefaultValue(0);
 
             builder.Property(p => p.DiscountPercentage)
-                .HasPrecision(18, 2);
+                .HasPrecision(5, 2)
+                .HasDefaultValue(0);
+
+            builder.Property(p => p.DiscountStartDate)
+                .HasColumnType("datetime2");
+
+            builder.Property(p => p.DiscountEndDate)
+                .HasColumnType("datetime2");
+
+            builder.Property(p => p.IsActive)
+                .HasDefaultValue(true);
+
+            builder.Property(p => p.IsPublished)
+                .HasDefaultValue(false);
+
+            builder.Property(p => p.IsFeatured)
+                .HasDefaultValue(false);
+
+            builder.Property(p => p.IsDigital)
+                .HasDefaultValue(false);
+
+            builder.Property(p => p.IsDeleted)
+                .HasDefaultValue(false);
+
+            builder.Property(p => p.MetaTitle)
+                .HasMaxLength(100);
+
+            builder.Property(p => p.MetaDescription)
+                .HasMaxLength(300);
+
+            builder.Property(p => p.MetaKeywords)
+                .HasMaxLength(200);
 
             builder.Property(p => p.CreatedAt)
                 .IsRequired()
                 .HasDefaultValueSql("GETUTCDATE()");
 
-            // Relationships
+            builder.Property(p => p.UpdatedAt);
+
+            builder.Property(p => p.CreatedBy)
+                .HasMaxLength(100);
+
+            builder.Property(p => p.UpdatedBy)
+                .HasMaxLength(100);
+
+            builder.Property(p => p.DeletedAt);
+
+            builder.HasIndex(p => p.Name);
+
+            builder.HasIndex(p => p.Price);
+
+            builder.HasIndex(p => new { p.IsPublished, p.IsActive });
+
+            builder.HasIndex(p => p.CreatedAt);
+
+            
             builder.HasOne(p => p.Brand)
                 .WithMany(b => b.Products)
                 .HasForeignKey(p => p.BrandId)
@@ -72,6 +128,16 @@ namespace DebugOman.Infrastructure.Configurations
             builder.HasMany(p => p.Tags)
                 .WithOne(t => t.Product)
                 .HasForeignKey(t => t.ProductId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            builder.HasMany(p => p.Inventories)
+                .WithOne(i => i.Product)
+                .HasForeignKey(i => i.ProductId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            builder.HasMany(p => p.ProductSuppliers)
+                .WithOne(ps => ps.Product)
+                .HasForeignKey(ps => ps.ProductId)
                 .OnDelete(DeleteBehavior.Cascade);
         }
     }

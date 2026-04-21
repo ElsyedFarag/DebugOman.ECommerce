@@ -21,7 +21,13 @@ public class ApplicationDbContext : IdentityDbContext
     public DbSet<Inventory> Inventories { get; set; }
     public DbSet<ProductRating> ProductRatings { get; set; }
     public DbSet<ProductPriceHistory> ProductPriceHistories { get; set; }
+    public DbSet<Supplier> Suppliers { get; set; }
+    public DbSet<ProductSupplier> ProductSuppliers { get; set; }
 
+    public DbSet<PurchaseOrder> PurchaseOrders { get; set; }
+    public DbSet<PurchaseOrderLine> PurchaseOrderLines { get; set; }
+    public DbSet<GoodsReceiveNote> GoodsReceiveNotes { get; set; }
+    public DbSet<PurchaseReturn> PurchaseReturns { get; set; }
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);

@@ -1,4 +1,5 @@
 ﻿using DebugOman.Application.Interfaces;
+using DebugOman.Application.Services;
 using DebugOman.Domain.Entities;
 using DebugOman.Domain.Enums;
 using Microsoft.AspNetCore.Mvc;
@@ -18,7 +19,8 @@ namespace DebugOman.Web.Areas.Admin.Controllers
         private readonly IProductVariantService _variantService;
         private readonly IProductTagService _tagService;
         private readonly IProductPricingService _pricingService;
-
+        private readonly ISupplierService _supplierService;
+        private readonly ISupplierProductService _supplierProductService;
         private readonly ICategoryService _categoryService;
         private readonly IBrandService _brandService;
         private readonly IWebHostEnvironment _webHostEnvironment;
@@ -33,7 +35,9 @@ namespace DebugOman.Web.Areas.Admin.Controllers
             IProductPricingService pricingService,
             ICategoryService categoryService,
             IBrandService brandService,
-            IWebHostEnvironment webHostEnvironment)
+            IWebHostEnvironment webHostEnvironment,
+            ISupplierProductService supplierProductService,
+            ISupplierService supplierService)
         {
             _productCoreService = productCoreService;
             _inventoryService = inventoryService;
@@ -45,6 +49,8 @@ namespace DebugOman.Web.Areas.Admin.Controllers
             _categoryService = categoryService;
             _brandService = brandService;
             _webHostEnvironment = webHostEnvironment;
+            _supplierProductService = supplierProductService;
+            _supplierService = supplierService;
         }
 
         // ========================
@@ -95,6 +101,7 @@ namespace DebugOman.Web.Areas.Admin.Controllers
             var averageRating = await _ratingService.GetAverageRatingAsync(id);
             var inventory = await _inventoryService.GetByProductIdAsync(id);
             var priceHistory = await _pricingService.GetPriceHistoryAsync(id);
+            var suppliers = await _supplierProductService.GetProductSuppliersAsync(id);
             var tags = await _tagService.GetByProductIdAsync(id);
 
             ViewBag.AverageRating = averageRating;
@@ -103,6 +110,74 @@ namespace DebugOman.Web.Areas.Admin.Controllers
             ViewBag.Tags = tags;
 
             return View(product);
+        }
+
+        // ========================
+        // Supplier Actions للمنتج
+        // ========================
+        public async Task<IActionResult> Suppliers(int id)
+        {
+            var product = await _productCoreService.GetByIdAsync(id);
+            if (product == null)
+                return NotFound();
+
+            var productSuppliers = await _supplierProductService.GetProductSuppliersAsync(id);
+            var allSuppliers = await _supplierService.GetActiveSuppliersAsync();
+
+            ViewBag.ProductName = product.Name;
+            ViewBag.ProductId = product.Id;
+            ViewBag.ProductSuppliers = productSuppliers;
+            ViewBag.AllSuppliers = allSuppliers;
+
+            return View();
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> AssignSupplier(int productId, int supplierId, decimal purchasePrice, int minimumOrderQuantity, int leadTimeDays, bool isPrimary)
+        {
+            try
+            {
+                await _supplierProductService.AssignProductAsync(supplierId, productId, purchasePrice, minimumOrderQuantity, leadTimeDays, isPrimary);
+                TempData["Success"] = "Supplier assigned successfully!";
+            }
+            catch (Exception ex)
+            {
+                TempData["Error"] = ex.Message;
+            }
+
+            return RedirectToAction(nameof(Suppliers), new { id = productId });
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> RemoveSupplier(int productId, int supplierId)
+        {
+            try
+            {
+                await _supplierProductService.RemoveProductAsync(supplierId, productId);
+                TempData["Success"] = "Supplier removed successfully!";
+            }
+            catch (Exception ex)
+            {
+                TempData["Error"] = ex.Message;
+            }
+
+            return RedirectToAction(nameof(Suppliers), new { id = productId });
+        }
+
+        [HttpPost]
+        public async Task<IActionResult> SetPrimarySupplier(int productId, int supplierId)
+        {
+            try
+            {
+                await _supplierProductService.SetPrimarySupplierAsync(productId, supplierId);
+                return Json(new { success = true });
+            }
+            catch (Exception ex)
+            {
+                return Json(new { success = false, error = ex.Message });
+            }
         }
 
         public async Task<IActionResult> Create()

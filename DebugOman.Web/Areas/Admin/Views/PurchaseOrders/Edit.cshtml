@@ -1,0 +1,60 @@
+﻿@model DebugOman.Domain.Entities.PurchaseOrder
+@{
+    ViewData["Title"] = "Edit Purchase Order - " + Model.PONumber;
+}
+
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Edit Purchase Order</h1>
+        <p class="page-description">PO Number: <code>@Model.PONumber</code></p>
+    </div>
+    <div>
+        <a asp-action="Details" asp-route-id="@Model.Id" class="btn btn-outline-secondary">
+            <i class="bi bi-arrow-left"></i> Back to Details
+        </a>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-body">
+        <form asp-action="Edit" method="post">
+            @Html.AntiForgeryToken()
+            <input type="hidden" asp-for="Id" />
+            <input type="hidden" asp-for="PONumber" />
+            <input type="hidden" asp-for="OrderDate" />
+            <input type="hidden" asp-for="Status" />
+
+            <div class="row">
+                <div class="col-md-6">
+                    <div class="mb-3">
+                        <label asp-for="ExpectedDeliveryDate" class="form-label">Expected Delivery Date</label>
+                        <input asp-for="ExpectedDeliveryDate" class="form-control" type="date" />
+                        <span asp-validation-for="ExpectedDeliveryDate" class="text-danger"></span>
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="mb-3">
+                        <label asp-for="SupplierId" class="form-label">Supplier</label>
+                        <select asp-for="SupplierId" class="form-select" asp-items="ViewBag.SupplierId" disabled>
+                            <option value="">-- Select Supplier --</option>
+                        </select>
+                        <div class="form-text text-muted">Supplier cannot be changed after creation</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="Notes" class="form-label">Notes</label>
+                <textarea asp-for="Notes" class="form-control" rows="3"></textarea>
+                <span asp-validation-for="Notes" class="text-danger"></span>
+            </div>
+
+            <div class="mt-3">
+                <button type="submit" class="btn btn-primary">
+                    <i class="bi bi-save"></i> Save Changes
+                </button>
+                <a asp-action="Details" asp-route-id="@Model.Id" class="btn btn-secondary">Cancel</a>
+            </div>
+        </form>
+    </div>
+</div>

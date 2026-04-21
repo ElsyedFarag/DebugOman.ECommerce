@@ -1,0 +1,135 @@
+﻿@model DebugOman.Domain.Entities.Supplier
+@{
+    ViewData["Title"] = "Add Supplier";
+}
+
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Add Supplier</h1>
+        <p class="page-description">Create a new supplier</p>
+    </div>
+    <div>
+        <a asp-action="Index" class="btn btn-outline-secondary">
+            <i class="bi bi-arrow-left"></i> Back to List
+        </a>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-building"></i> Supplier Information
+            </div>
+            <div class="card-body">
+                <form asp-action="Create" method="post">
+                    @Html.AntiForgeryToken()
+
+                    <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+
+                    <div class="mb-3">
+                        <label asp-for="Name" class="form-label fw-bold">
+                            <i class="bi bi-building"></i> Supplier Name <span class="text-danger">*</span>
+                        </label>
+                        <input asp-for="Name" class="form-control" placeholder="Enter supplier name" />
+                        <span asp-validation-for="Name" class="text-danger"></span>
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="Email" class="form-label fw-bold">
+                            <i class="bi bi-envelope"></i> Email
+                        </label>
+                        <input asp-for="Email" class="form-control" type="email" placeholder="supplier@example.com" />
+                        <span asp-validation-for="Email" class="text-danger"></span>
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="Phone" class="form-label fw-bold">
+                            <i class="bi bi-telephone"></i> Phone
+                        </label>
+                        <input asp-for="Phone" class="form-control" placeholder="+1234567890" />
+                        <span asp-validation-for="Phone" class="text-danger"></span>
+                    </div>
+
+                    <div class="mb-3">
+                        <div class="form-check">
+                            <input asp-for="IsActive" class="form-check-input" />
+                            <label asp-for="IsActive" class="form-check-label">
+                                <i class="bi bi-check-circle"></i> Active Supplier
+                            </label>
+                        </div>
+                        <div class="form-text">Inactive suppliers will not appear in product supplier selections</div>
+                    </div>
+
+                    <div class="mt-4">
+                        <button type="submit" class="btn btn-primary">
+                            <i class="bi bi-save"></i> Create Supplier
+                        </button>
+                        <a asp-action="Index" class="btn btn-secondary ms-2">
+                            <i class="bi bi-x-circle"></i> Cancel
+                        </a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-info-circle"></i> Information
+            </div>
+            <div class="card-body">
+                <h6><i class="bi bi-question-circle"></i> About Suppliers</h6>
+                <p class="small text-muted">
+                    Suppliers are companies or individuals who provide products for your inventory.
+                    Each supplier can have multiple products, and you can set primary suppliers for each product.
+                </p>
+
+                <h6 class="mt-3"><i class="bi bi-star"></i> Supplier Rating</h6>
+                <p class="small text-muted">
+                    Ratings are automatically calculated based on:
+                    <ul class="small">
+                        <li>Delivery timeliness</li>
+                        <li>Product quality</li>
+                        <li>Customer feedback</li>
+                        <li>Delay count tracking</li>
+                    </ul>
+                </p>
+
+                <div class="alert alert-info mt-3">
+                    <i class="bi bi-lightbulb"></i>
+                    <strong>Tip:</strong> Fill in complete contact information for easier communication with suppliers.
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    @{
+        await Html.RenderPartialAsync("_ValidationScriptsPartial");
+    }
+}
+
+<style>
+    .page-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 1.5rem;
+        flex-wrap: wrap;
+        gap: 1rem;
+    }
+
+    .page-title {
+        margin: 0;
+        font-size: 1.75rem;
+        font-weight: 600;
+    }
+
+    .page-description {
+        margin: 0;
+        color: #6c757d;
+    }
+</style>

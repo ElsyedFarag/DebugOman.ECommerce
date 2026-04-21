@@ -1,0 +1,187 @@
+﻿@{
+    ViewData["Title"] = "Returns Reports";
+    var totalValue = ViewBag.TotalValue as decimal? ?? 0;
+    var bySupplier = ViewBag.BySupplier as Dictionary<string, decimal>;
+    var byReason = ViewBag.ByReason as Dictionary<string, int>;
+    var monthlyStats = ViewBag.MonthlyStats as Dictionary<int, int>;
+}
+
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Returns Reports</h1>
+        <p class="page-description">Analyze purchase returns data</p>
+    </div>
+    <div>
+        <a asp-action="Index" class="btn btn-outline-secondary">
+            <i class="bi bi-arrow-left"></i> Back to Returns
+        </a>
+        <button class="btn btn-primary" onclick="window.print()">
+            <i class="bi bi-printer"></i> Print Report
+        </button>
+    </div>
+</div>
+
+<!-- Filter Card -->
+<div class="card mb-4">
+    <div class="card-body">
+        <form method="get" asp-action="Reports" class="row g-3">
+            <div class="col-md-4">
+                <label class="form-label">From Date</label>
+                <input type="date" name="fromDate" class="form-control" value="@ViewBag.FromDate" />
+            </div>
+            <div class="col-md-4">
+                <label class="form-label">To Date</label>
+                <input type="date" name="toDate" class="form-control" value="@ViewBag.ToDate" />
+            </div>
+            <div class="col-md-4">
+                <label class="form-label">&nbsp;</label>
+                <button type="submit" class="btn btn-primary w-100">Apply Filter</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Summary Cards -->
+<div class="row mb-4">
+    <div class="col-md-4">
+        <div class="card bg-danger text-white">
+            <div class="card-body">
+                <h6>Total Returns Value</h6>
+                <h2>@totalValue.ToString("C")</h2>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card bg-warning text-dark">
+            <div class="card-body">
+                <h6>Total Return Reasons</h6>
+                <h2>@byReason?.Count ?? 0</h2>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card bg-info text-white">
+            <div class="card-body">
+                <h6>Suppliers with Returns</h6>
+                <h2>@bySupplier?.Count ?? 0</h2>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header">Returns by Supplier</div>
+            <div class="card-body">
+                <canvas id="supplierChart" style="height: 300px;"></canvas>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header">Monthly Returns</div>
+            <div class="card-body">
+                <canvas id="monthlyChart" style="height: 300px;"></canvas>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row mt-4">
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header">Top Return Reasons</div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-hover mb-0">
+                        <thead>
+                            <tr><th>Reason</th><th>Count</th></tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var reason in byReason?.OrderByDescending(x => x.Value).Take(10) ?? new Dictionary<string, int>())
+                            {
+                                <tr><td>@reason.Key</td><td>@reason.Value</td></tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header">Return Value by Supplier</div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-hover mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Supplier</th>
+                                <th>Return Value</th>
+                            </tr>
+                        </thead>
+
+                        <tbody>
+                            @if (bySupplier != null && bySupplier.Any())
+                            {
+                                foreach (var supplier in bySupplier.OrderByDescending(x => x.Value))
+                                {
+                                    <tr>
+                                        <td>
+                                            @supplier.Key
+                                        </td>
+
+                                        <td class="text-danger fw-bold">
+                                            @supplier.Value.ToString("C")
+                                        </td>
+                                    </tr>
+                                }
+                            }
+                            else
+                            {
+                                <tr>
+                                    <td colspan="2" class="text-center text-muted py-4">
+                                        No supplier returns found
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script>
+        // Supplier Chart
+        var supplierData = @Html.Raw(Json.Serialize(bySupplier));
+        new Chart(document.getElementById('supplierChart'), {
+            type: 'pie',
+            data: {
+                labels: Object.keys(supplierData),
+                datasets: [{
+                    data: Object.values(supplierData),
+                    backgroundColor: ['#dc3545', '#fd7e14', '#ffc107', '#198754', '#0dcaf0', '#6f42c1', '#d63384', '#20c997']
+                }]
+            }
+        });
+        
+        // Monthly Chart
+        var monthlyData = @Html.Raw(Json.Serialize(monthlyStats));
+        new Chart(document.getElementById('monthlyChart'), {
+            type: 'bar',
+            data: {
+                labels: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],
+                datasets: [{
+                    label: 'Number of Returns',
+                    data: Object.values(monthlyData),
+                    backgroundColor: '#ffc107'
+                }]
+            }
+        });
+    </script>
+}

@@ -1,0 +1,183 @@
+﻿@model DebugOman.Domain.Entities.PurchaseReturn
+@{
+    ViewData["Title"] = "Return Details - RET-" + Model.Id;
+}
+
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Return Details</h1>
+        <p class="page-description">Return #RET-@Model.Id</p>
+    </div>
+    <div>
+        <a asp-action="Index" class="btn btn-outline-secondary">
+            <i class="bi bi-arrow-left"></i> Back to List
+        </a>
+        <button class="btn btn-info" onclick="window.print()">
+            <i class="bi bi-printer"></i> Print
+        </button>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-list-ul"></i> Returned Items
+            </div>
+
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-hover mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Product</th>
+                                <th>SKU</th>
+                                <th>Quantity</th>
+                                <th>Unit Cost</th>
+                                <th>Total</th>
+                            </tr>
+                        </thead>
+
+                        <tbody>
+                            @foreach (var line in Model.PurchaseReturnLines)
+                            {
+                                <tr>
+                                    <td>
+                                        <a asp-controller="Products"
+                                           asp-action="Details"
+                                           asp-route-id="@line.ProductId">
+                                            @line.Product?.Name
+                                        </a>
+                                    </td>
+
+                                    <td>
+                                        <code>@line.Product?.Sku</code>
+                                    </td>
+
+                                    <td>
+                                        @line.Quantity
+                                    </td>
+
+                                    <td>
+                                        @line.UnitCost.ToString("C")
+                                    </td>
+
+                                    <td class="fw-bold">
+                                        @line.TotalCost.ToString("C")
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+
+                        <tfoot class="table-light">
+                            <tr>
+                                <td colspan="4" class="text-end fw-bold fs-5">
+                                    Total Return Amount:
+                                </td>
+                                <td class="fw-bold fs-5 text-danger">
+                                    @Model.TotalAmount.ToString("C")
+                                </td>
+                            </tr>
+                        </tfoot>
+
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-info-circle"></i> Return Information
+            </div>
+            <div class="card-body">
+                <div class="info-group">
+                    <label>Return #</label>
+                    <div><code>RET-@Model.Id</code></div>
+                </div>
+                
+                <div class="info-group">
+                    <label>Purchase Order</label>
+                    <div>
+                        <a asp-controller="PurchaseOrders" asp-action="Details" asp-route-id="@Model.PurchaseOrderId">
+                            @Model.PurchaseOrder?.PONumber
+                        </a>
+                    </div>
+                </div>
+                
+                <div class="info-group">
+                    <label>Supplier</label>
+                    <div>@Model.PurchaseOrder?.Supplier?.Name</div>
+                </div>
+                
+                <div class="info-group">
+                    <label>Return Date</label>
+                    <div>@Model.ReturnDate.ToString("yyyy-MM-dd HH:mm")</div>
+                </div>
+                
+                <div class="info-group">
+                    <label>Reason for Return</label>
+                    <div class="small">@Model.Reason</div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="card mt-3">
+            <div class="card-header">
+                <i class="bi bi-box"></i> Impact Summary
+            </div>
+            <div class="card-body">
+                <div class="info-group">
+                    <label>Items Returned</label>
+                    <div>@Model.PurchaseReturnLines?.Count() products</div>
+                </div>
+                <div class="info-group">
+                    <label>Total Units</label>
+                    <div>@Model.PurchaseReturnLines?.Sum(l => l.Quantity) units</div>
+                </div>
+                <div class="info-group">
+                    <label>Financial Impact</label>
+                    <div class="text-danger">-@Model.TotalAmount.ToString("C")</div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .info-group {
+        margin-bottom: 1rem;
+        padding-bottom: 0.5rem;
+        border-bottom: 1px solid #e9ecef;
+    }
+    .info-group label {
+        font-weight: 600;
+        color: #6c757d;
+        margin-bottom: 0.25rem;
+        display: block;
+        font-size: 0.75rem;
+        text-transform: uppercase;
+    }
+    .page-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 1.5rem;
+        flex-wrap: wrap;
+        gap: 1rem;
+    }
+    .page-title {
+        margin: 0;
+        font-size: 1.75rem;
+        font-weight: 600;
+    }
+    .page-description {
+        margin: 0;
+        color: #6c757d;
+    }
+    @@media print {
+        .btn, .page-header .btn {
+            display: none !important;
+        }
+    }
+</style>

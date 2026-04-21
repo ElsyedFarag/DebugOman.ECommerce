@@ -1,10 +1,11 @@
-﻿namespace DebugOman.Domain.Enums;
-
-public enum StockStatus
+﻿namespace DebugOman.Domain.Enums
 {
-    InStock,
-    OutOfStock,
-    LowStock,
-    PreOrder,
-    BackOrder
+    public enum StockStatus
+    {
+        InStock,
+        OutOfStock,
+        LowStock,
+        PreOrder,
+        BackOrder
+    }
 }
