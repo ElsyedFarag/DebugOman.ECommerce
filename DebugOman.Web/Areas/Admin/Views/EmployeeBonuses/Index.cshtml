@@ -12,7 +12,8 @@
         <p class="page-description">@employeeName - Bonus Management</p>
     </div>
     <div>
-        <a asp-action="EmployeeList" class="btn btn-outline-secondary">
+        <!-- تم إصلاح هذا الرابط -->
+        <a asp-action="Index" class="btn btn-outline-secondary">
             <i class="bi bi-people"></i> All Employees
         </a>
         <a asp-controller="Employees" asp-action="Details" asp-route-id="@employeeId" class="btn btn-outline-secondary">
@@ -20,6 +21,9 @@
         </a>
         <a asp-action="Create" asp-route-employeeId="@employeeId" class="btn btn-primary">
             <i class="bi bi-plus-lg"></i> Add Bonus
+        </a>
+        <a asp-action="Report" asp-route-employeeId="@employeeId" class="btn btn-info">
+            <i class="bi bi-file-text"></i> Report
         </a>
         <button onclick="exportBonuses()" class="btn btn-success">
             <i class="bi bi-download"></i> Export
@@ -73,19 +77,19 @@
 <!-- Filter Tabs -->
 <ul class="nav nav-tabs mb-4">
     <li class="nav-item">
-        <a class="nav-link @(currentFilter == null ? "active" : "")" 
+        <a class="nav-link @(currentFilter == null ? "active" : "")"
            asp-action="Index" asp-route-employeeId="@employeeId" asp-route-isPaid="@null">
             All
         </a>
     </li>
     <li class="nav-item">
-        <a class="nav-link @(currentFilter == false ? "active" : "")" 
+        <a class="nav-link @(currentFilter == false ? "active" : "")"
            asp-action="Index" asp-route-employeeId="@employeeId" asp-route-isPaid="false">
             Pending
         </a>
     </li>
     <li class="nav-item">
-        <a class="nav-link @(currentFilter == true ? "active" : "")" 
+        <a class="nav-link @(currentFilter == true ? "active" : "")"
            asp-action="Index" asp-route-employeeId="@employeeId" asp-route-isPaid="true">
             Paid
         </a>
@@ -151,51 +155,39 @@
                     @foreach (var bonus in Model.OrderByDescending(b => b.BonusDate))
                     {
                         <tr class="@(!bonus.IsPaid ? "table-warning" : "")">
-
                             <td>
                                 <input type="checkbox"
                                        class="bonusCheckbox"
                                        data-bonus-id="@bonus.Id"
                                        data-status="@bonus.IsPaid" />
                             </td>
-
                             <td>@bonus.BonusDate.ToString("yyyy-MM-dd")</td>
-
                             <td>
                                 @switch (bonus.Type)
                                 {
                                     case BonusType.Performance:
                                         <span class="badge bg-success">Performance</span>
                                         break;
-
                                     case BonusType.YearEnd:
                                         <span class="badge bg-info">Year End</span>
                                         break;
-
                                     case BonusType.Holiday:
                                         <span class="badge bg-warning">Holiday</span>
                                         break;
-
                                     case BonusType.Achievement:
                                         <span class="badge bg-primary">Achievement</span>
                                         break;
-
                                     case BonusType.Referral:
                                         <span class="badge bg-secondary">Referral</span>
                                         break;
-
                                     default:
                                         <span class="badge bg-dark">@bonus.Type</span>
                                         break;
                                 }
                             </td>
-
                             <td>@bonus.Title</td>
-
                             <td class="fw-bold text-success">@bonus.Amount.ToString("C")</td>
-
                             <td>@bonus.Reason</td>
-
                             <td>
                                 @if (bonus.IsPaid)
                                 {
@@ -206,41 +198,25 @@
                                     <span class="badge bg-warning">Pending</span>
                                 }
                             </td>
-
                             <td>@(bonus.PaidDate?.ToString("yyyy-MM-dd") ?? "—")</td>
-
                             <td>@(bonus.ApprovedBy ?? "—")</td>
-
                             <td>
                                 <div class="btn-group btn-group-sm">
-
-                                    <a asp-action="Edit"
-                                       asp-route-id="@bonus.Id"
-                                       class="btn btn-outline-primary"
-                                       title="Edit">
+                                    <a asp-action="Edit" asp-route-id="@bonus.Id" asp-route-empId="@bonus.EmployeeId" class="btn btn-outline-primary" title="Edit">
                                         <i class="bi bi-pencil"></i>
                                     </a>
-
                                     @if (!bonus.IsPaid)
                                     {
-                                        <button type="button"
-                                                class="btn btn-outline-success"
-                                                title="Pay"
+                                        <button type="button" class="btn btn-outline-success" title="Pay"
                                                 onclick="markAsPaid(@bonus.Id, @employeeId)">
                                             <i class="bi bi-cash"></i>
                                         </button>
                                     }
-
-                                    <a asp-action="Delete"
-                                       asp-route-id="@bonus.Id"
-                                       class="btn btn-outline-danger"
-                                       title="Delete">
+                                    <a asp-action="Delete" asp-route-id="@bonus.Id" class="btn btn-outline-danger" title="Delete">
                                         <i class="bi bi-trash"></i>
                                     </a>
-
                                 </div>
                             </td>
-
                         </tr>
                     }
                 </tbody>
@@ -291,12 +267,12 @@
             $('.bonusCheckbox').prop('checked', $(this).prop('checked'));
             updateBulkActionsVisibility();
         });
-        
+
         function updateBulkActionsVisibility() {
             var checkboxes = $('.bonusCheckbox:checked');
             var bulkActions = $('#bulkActions');
             var selectedCount = $('#selectedCount');
-            
+
             if (checkboxes.length > 0) {
                 bulkActions.show();
                 selectedCount.text(checkboxes.length);
@@ -304,26 +280,26 @@
                 bulkActions.hide();
             }
         }
-        
+
         function getSelectedIds() {
             return $('.bonusCheckbox:checked').map(function() {
                 return $(this).data('bonus-id');
             }).get();
         }
-        
+
         function clearSelection() {
             $('.bonusCheckbox').prop('checked', false);
             $('#selectAll').prop('checked', false);
             updateBulkActionsVisibility();
         }
-        
+
         function bulkPay() {
             var ids = getSelectedIds();
             if (ids.length === 0) {
                 Swal.fire('No Selection', 'Please select bonuses to pay', 'warning');
                 return;
             }
-            
+
             Swal.fire({
                 title: 'Bulk Payment',
                 html: `Pay <strong>${ids.length}</strong> bonuses?`,
@@ -337,7 +313,7 @@
                 }
             });
         }
-        
+
         function markAsPaid(bonusId, employeeId) {
             Swal.fire({
                 title: 'Pay Bonus',
@@ -364,30 +340,30 @@
                 }
             });
         }
-        
+
         function quickAddBonus(type) {
             var title = '';
             var placeholder = '';
-            
+            var actionUrl = '';
+
             switch(type) {
                 case 'Performance':
                     title = 'Add Performance Bonus';
                     placeholder = 'Enter bonus amount for performance';
+                    actionUrl = '@Url.Action("AddPerformanceBonus", "EmployeeBonuses")';
                     break;
                 case 'YearEnd':
                     title = 'Add Year End Bonus';
                     placeholder = 'Enter year-end bonus amount';
+                    actionUrl = '@Url.Action("AddYearEndBonus", "EmployeeBonuses")';
                     break;
-                case 'Holiday':
-                    title = 'Add Holiday Bonus';
-                    placeholder = 'Enter holiday bonus amount';
-                    break;
-                case 'Achievement':
-                    title = 'Add Achievement Bonus';
-                    placeholder = 'Enter achievement bonus amount';
+                default:
+                    title = 'Add Bonus';
+                    placeholder = 'Enter bonus amount';
+                    actionUrl = '@Url.Action("AddPerformanceBonus", "EmployeeBonuses")';
                     break;
             }
-            
+
             Swal.fire({
                 title: title,
                 html: `
@@ -405,21 +381,11 @@
                 }
             }).then((result) => {
                 if (result.isConfirmed) {
-                    var url = '';
-                    if (type === 'Performance') {
-                        url = '@Url.Action("AddPerformanceBonus", "EmployeeBonuses")';
-                    } else if (type === 'YearEnd') {
-                        url = '@Url.Action("AddYearEndBonus", "EmployeeBonuses")';
-                    } else {
-                        // For other types, use generic add
-                        url = '@Url.Action("AddPerformanceBonus", "EmployeeBonuses")';
-                    }
-                    
                     $.ajax({
-                        url: url,
+                        url: actionUrl,
                         type: 'POST',
-                        data: { 
-                            employeeId: @employeeId, 
+                        data: {
+                            employeeId: @employeeId,
                             amount: result.value.amount,
                             reason: result.value.reason || `${type} bonus`
                         },
@@ -436,11 +402,11 @@
                 }
             });
         }
-        
+
         function exportBonuses() {
             window.location.href = '@Url.Action("Export", "EmployeeBonuses", new { employeeId = employeeId })';
         }
-        
+
         $('.bonusCheckbox').on('change', updateBulkActionsVisibility);
     </script>
 }

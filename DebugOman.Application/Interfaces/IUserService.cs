@@ -14,12 +14,6 @@ namespace DebugOman.Application.Interfaces
         Task<IdentityResult> ChangePasswordAsync(string userId, string currentPassword, string newPassword);
         Task<IdentityResult> ResetPasswordAsync(string userId, string newPassword);
 
-        // Role Management
-        Task<IEnumerable<IdentityRole>> GetAllRolesAsync();
-        Task<IdentityResult> CreateRoleAsync(string roleName);
-        Task<IdentityResult> UpdateRoleAsync(string roleId, string newRoleName);
-        Task<IdentityResult> DeleteRoleAsync(string roleId);
-        Task<bool> RoleExistsAsync(string roleName);
 
         // User Roles
         Task<IList<string>> GetUserRolesAsync(string userId);

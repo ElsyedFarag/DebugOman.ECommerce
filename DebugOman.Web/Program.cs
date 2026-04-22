@@ -59,12 +59,14 @@ builder.Services.AddScoped<IProductRatingService, ProductRatingService>();
 builder.Services.AddScoped<IProductVariantService, ProductVariantService>();
 builder.Services.AddScoped<IProductTagService, ProductTagService>();
 builder.Services.AddScoped<IProductPricingService, ProductPricingService>();
+builder.Services.AddScoped<IRoleService, RoleService>();
 
 builder.Services.AddScoped<ISupplierService, SupplierService>();
 builder.Services.AddScoped<ISupplierProductService, SupplierProductService>();
 
 builder.Services.AddScoped<IPurchaseOrderService, PurchaseOrderService>();
 builder.Services.AddScoped<IPurchaseReturnService, PurchaseReturnService>();
+builder.Services.AddScoped<IOrderService, OrderService>();
 
 builder.Services.AddScoped<ICustomerService, CustomerService>();
 builder.Services.AddScoped<ISystemSettingService, SystemSettingService>();
@@ -75,9 +77,11 @@ builder.Services.AddScoped<IEmployeeCommissionService, EmployeeCommissionService
 builder.Services.AddScoped<IEmployeeBonusService, EmployeeBonusService>();
 builder.Services.AddScoped<IEmployeeDeductionService, EmployeeDeductionService>();
 builder.Services.AddScoped<IEmployeeSalaryService, EmployeeSalaryService>();
-
+builder.Services.AddScoped<IAuditLogService, AuditLogService>();
 builder.Services.AddScoped<IEmailSender, EmailSender>();
 builder.Services.AddScoped<DatabaseInitializer>();
+builder.Services.AddHttpContextAccessor();
+
 #endregion
 
 var app = builder.Build();

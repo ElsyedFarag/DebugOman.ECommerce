@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <title>@ViewData["Title"] - DebugOman Admin</title>
 
     <!-- Bootstrap 5 CSS -->
@@ -21,8 +21,11 @@
 </head>
 <body>
     <div class="app">
+        <!-- Sidebar Overlay -->
+        <div class="sidebar-overlay" id="sidebarOverlay"></div>
+
         <!-- Sidebar -->
-        <aside class="app-sidebar">
+        <aside class="app-sidebar" id="appSidebar">
             <div class="sidebar-inner">
                 <div class="sidebar-logo">
                     <div class="logo-mark">
@@ -38,7 +41,7 @@
                 <nav class="sidebar-nav">
                     <div class="nav-group">
                         <div class="nav-label">Main</div>
-                        <a asp-area="Admin" asp-controller="Dashboard" asp-action="Index" class="nav-link active">
+                        <a asp-area="Admin" asp-controller="Dashboard" asp-action="Index" class="nav-link">
                             <i class="bi bi-speedometer2"></i>
                             <span>Dashboard</span>
                         </a>
@@ -95,19 +98,15 @@
                         </a>
                     </div>
 
-                    <!-- ======================== -->
-                    <!-- HR / EMPLOYEES MANAGEMENT -->
-                    <!-- ======================== -->
+                    <!-- Human Resources Section -->
                     <div class="nav-group">
-                        <div class="nav-label">
-                            <i class="bi bi-building"></i> Human Resources
-                        </div>
+                        <div class="nav-label">Human Resources</div>
 
-                        <!-- Employee Management -->
+                        <!-- Employees -->
                         <a asp-area="Admin" asp-controller="Employees" asp-action="Index" class="nav-link">
                             <i class="bi bi-person-badge"></i>
                             <span>Employees</span>
-                            <span class="nav-badge" id="employeeCount">0</span>
+                            <span class="nav-badge info">HR</span>
                         </a>
 
                         <!-- Attendance -->
@@ -116,11 +115,16 @@
                             <span>Attendance</span>
                         </a>
 
+                        <!-- Salaries -->
+                        <a asp-area="Admin" asp-controller="EmployeeSalaries" asp-action="Index" class="nav-link">
+                            <i class="bi bi-cash-stack"></i>
+                            <span>Salaries</span>
+                        </a>
+
                         <!-- Commissions -->
                         <a asp-area="Admin" asp-controller="EmployeeCommissions" asp-action="Index" class="nav-link">
                             <i class="bi bi-percent"></i>
                             <span>Commissions</span>
-                            <span class="nav-badge warning" id="pendingCommissions">0</span>
                         </a>
 
                         <!-- Bonuses -->
@@ -135,50 +139,35 @@
                             <span>Deductions</span>
                         </a>
 
-                        <!-- Salaries -->
-                        <a asp-area="Admin" asp-controller="EmployeeSalaries" asp-action="Index" class="nav-link">
-                            <i class="bi bi-cash-stack"></i>
-                            <span>Salaries</span>
+                        <!-- Payroll Report -->
+                        <a asp-area="Admin" asp-controller="EmployeeSalaries" asp-action="Report" class="nav-link">
+                            <i class="bi bi-file-text"></i>
+                            <span>Payroll Report</span>
                         </a>
 
-                        <!-- Reports -->
-                        <a asp-area="Admin" asp-controller="Employees" asp-action="Reports" class="nav-link">
+                        <!-- Statistics -->
+                        <a asp-area="Admin" asp-controller="EmployeeSalaries" asp-action="Statistics" class="nav-link">
                             <i class="bi bi-graph-up"></i>
-                            <span>HR Reports</span>
+                            <span>Statistics</span>
                         </a>
                     </div>
 
-                    <!-- ======================== -->
-                    <!-- SYSTEM MANAGEMENT -->
-                    <!-- ======================== -->
                     <div class="nav-group">
                         <div class="nav-label">System</div>
-
-                        <!-- System Settings -->
                         <a asp-area="Admin" asp-controller="SystemSettings" asp-action="Index" class="nav-link">
                             <i class="bi bi-sliders2"></i><span>Settings</span>
                         </a>
-
-                        <!-- User Management -->
                         <a asp-area="Admin" asp-controller="Users" asp-action="Index" class="nav-link">
                             <i class="bi bi-person-gear"></i><span>Users</span>
                         </a>
-
-                        <!-- Role Management -->
                         <a asp-area="Admin" asp-controller="Roles" asp-action="Index" class="nav-link">
                             <i class="bi bi-shield-lock"></i><span>Roles</span>
                         </a>
-
-                        <!-- Audit Logs -->
                         <a asp-area="Admin" asp-controller="AuditLogs" asp-action="Index" class="nav-link">
                             <i class="bi bi-journal-bookmark-fill"></i>
                             <span>Audit Logs</span>
                         </a>
-
-                        <!-- Divider -->
                         <div class="nav-divider"></div>
-
-                        <!-- Logout Form -->
                         <form asp-area="Identity" asp-page="/Account/Logout"
                               asp-route-returnUrl="@Url.Action("Index", "Home", new { area = "" })"
                               method="post" class="nav-link logout-form">
@@ -236,7 +225,6 @@
                             <div class="dropdown-footer"><a href="#">View all notifications</a></div>
                         </div>
                     </div>
-                    <!-- User partial injected via _LoginPartial simulation (inline for correctness) -->
                     @await Html.PartialAsync("_LoginPartial")
                 </div>
             </header>
@@ -261,6 +249,8 @@
     <script src="~/lib/jquery/dist/jquery.min.js"></script>
     <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
     <script src="~/adminpanel/js/admin.js" asp-append-version="true"></script>
+
+
     @await RenderSectionAsync("Scripts", required: false)
 </body>
 </html>

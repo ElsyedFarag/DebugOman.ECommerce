@@ -3,6 +3,7 @@
     ViewData["Title"] = "Commission Details";
     var employeeName = ViewBag.EmployeeName;
     var totalCommission = ViewBag.TotalCommission;
+    var employeeId = ViewBag.EmployeeId;
 }
 
 <div class="page-header">
@@ -11,8 +12,11 @@
         <p class="page-description">@employeeName - All Commission Records</p>
     </div>
     <div>
-        <a asp-action="Index" asp-route-employeeId="@Model.FirstOrDefault()?.EmployeeId" class="btn btn-outline-secondary">
+        <a asp-action="Index" asp-route-employeeId="@employeeId" class="btn btn-outline-secondary">
             <i class="bi bi-arrow-left"></i> Back to Commissions
+        </a>
+        <a asp-action="Report" asp-route-employeeId="@employeeId" class="btn btn-info">
+            <i class="bi bi-file-text"></i> Full Report
         </a>
         <button onclick="window.print()" class="btn btn-secondary">
             <i class="bi bi-printer"></i> Print
@@ -95,6 +99,13 @@
                         </tr>
                     }
                 </tbody>
+                <tfoot class="table-light">
+                    <tr class="fw-bold">
+                        <td colspan="5" class="text-end">Total:</td>
+                        <td class="text-success">@totalCommission.ToString("C")</td>
+                        <td colspan="3"></td>
+                    </tr>
+                </tfoot>
             </table>
         </div>
     </div>

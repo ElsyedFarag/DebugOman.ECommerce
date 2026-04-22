@@ -28,14 +28,19 @@ namespace DebugOman.Web.Areas.Admin.Controllers
             {
                 // Show list of employees with commission summary
                 var employees = await _employeeService.GetAllAsync();
-                var summary = new Dictionary<string, decimal>();
+                var summary = new List<EmployeeCommissionSummary>();
 
                 foreach (var emp in employees)
                 {
                     var total = await _commissionService.GetEmployeeTotalCommissionAsync(emp.Id);
                     if (total > 0)
                     {
-                        summary[emp.FullName] = total;
+                        summary.Add(new EmployeeCommissionSummary
+                        {
+                            EmployeeId = emp.Id,
+                            EmployeeName = emp.FullName,
+                            TotalCommission = total
+                        });
                     }
                 }
 
@@ -68,6 +73,7 @@ namespace DebugOman.Web.Areas.Admin.Controllers
 
             ViewBag.EmployeeName = employee.FullName;
             ViewBag.TotalCommission = commissions.Sum(c => c.Amount);
+            ViewBag.EmployeeId = id;
 
             return View(commissions);
         }
@@ -83,7 +89,7 @@ namespace DebugOman.Web.Areas.Admin.Controllers
                 return NotFound();
 
             ViewBag.EmployeeName = employee.FullName;
-            ViewBag.CommissionTypes = Enum.GetValues(typeof(CommissionType));
+            ViewBag.EmployeeRate = employee.CommissionRate;
 
             return View(new Commission
             {
@@ -122,7 +128,7 @@ namespace DebugOman.Web.Areas.Admin.Controllers
 
             var employee = await _employeeService.GetByIdAsync(commission.EmployeeId);
             ViewBag.EmployeeName = employee?.FullName;
-            ViewBag.CommissionTypes = Enum.GetValues(typeof(CommissionType));
+            ViewBag.EmployeeRate = employee?.CommissionRate ?? 0;
 
             return View(commission);
         }
@@ -137,7 +143,6 @@ namespace DebugOman.Web.Areas.Admin.Controllers
 
             var employee = await _employeeService.GetByIdAsync(commission.EmployeeId);
             ViewBag.EmployeeName = employee?.FullName;
-            ViewBag.CommissionTypes = Enum.GetValues(typeof(CommissionType));
 
             return View(commission);
         }
@@ -153,6 +158,15 @@ namespace DebugOman.Web.Areas.Admin.Controllers
             {
                 try
                 {
+                    // Recalculate amount if base amount or rate changed
+                    if (commission.BaseAmount > 0 && commission.Rate > 0)
+                    {
+                        commission.Amount = await _commissionService.CalculateCommissionAsync(
+                            commission.BaseAmount,
+                            commission.Rate
+                        );
+                    }
+
                     await _commissionService.UpdateCommissionAsync(commission);
                     TempData["Success"] = "Commission updated successfully";
                     return RedirectToAction(nameof(Index), new { employeeId = commission.EmployeeId });
@@ -165,7 +179,6 @@ namespace DebugOman.Web.Areas.Admin.Controllers
 
             var employee = await _employeeService.GetByIdAsync(commission.EmployeeId);
             ViewBag.EmployeeName = employee?.FullName;
-            ViewBag.CommissionTypes = Enum.GetValues(typeof(CommissionType));
 
             return View(commission);
         }
@@ -207,6 +220,7 @@ namespace DebugOman.Web.Areas.Admin.Controllers
         // ========================
 
         [HttpPost]
+        [ValidateAntiForgeryToken]
         public async Task<IActionResult> MarkAsPaid(int commissionId, int employeeId, string? paymentReference = null)
         {
             try
@@ -223,6 +237,7 @@ namespace DebugOman.Web.Areas.Admin.Controllers
         }
 
         [HttpPost]
+        [ValidateAntiForgeryToken]
         public async Task<IActionResult> BulkPayCommissions(int[] commissionIds, int employeeId, string? paymentReference = null)
         {
             if (commissionIds != null && commissionIds.Any())
@@ -246,6 +261,7 @@ namespace DebugOman.Web.Areas.Admin.Controllers
             var commissions = await _commissionService.GetEmployeeCommissionsAsync(employeeId, null, fromDate, toDate);
 
             ViewBag.EmployeeName = employee.FullName;
+            ViewBag.EmployeeId = employeeId;
             ViewBag.FromDate = fromDate?.ToString("yyyy-MM-dd");
             ViewBag.ToDate = toDate?.ToString("yyyy-MM-dd");
             ViewBag.TotalAmount = commissions.Sum(c => c.Amount);
@@ -256,6 +272,7 @@ namespace DebugOman.Web.Areas.Admin.Controllers
         }
 
         [HttpPost]
+        [ValidateAntiForgeryToken]
         public async Task<IActionResult> Export(int employeeId, DateTime? fromDate, DateTime? toDate)
         {
             var report = await _commissionService.ExportCommissionReportAsync(employeeId, fromDate, toDate);
@@ -277,6 +294,7 @@ namespace DebugOman.Web.Areas.Admin.Controllers
             var monthlyData = await _commissionService.GetMonthlyCommissionReportAsync(employeeId, year);
 
             ViewBag.EmployeeName = employee.FullName;
+            ViewBag.EmployeeId = employeeId;
             ViewBag.Year = year;
             ViewBag.TotalYearly = monthlyData.Sum(x => x.Value);
 
@@ -309,5 +327,13 @@ namespace DebugOman.Web.Areas.Admin.Controllers
             var commission = await _commissionService.CalculateCommissionAsync(amount, rate);
             return Json(new { commission = commission });
         }
+    }
+
+    // Helper class for employee summary
+    public class EmployeeCommissionSummary
+    {
+        public int EmployeeId { get; set; }
+        public string EmployeeName { get; set; } = string.Empty;
+        public decimal TotalCommission { get; set; }
     }
 }

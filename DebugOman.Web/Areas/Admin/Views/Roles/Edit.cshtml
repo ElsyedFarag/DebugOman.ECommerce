@@ -1,0 +1,92 @@
+﻿@model Microsoft.AspNetCore.Identity.IdentityRole
+@{
+    ViewData["Title"] = "Edit Role";
+}
+
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Edit Role</h1>
+        <p class="page-description">Modify role information</p>
+    </div>
+    <div>
+        <a asp-action="Index" class="btn btn-outline-secondary">
+            <i class="bi bi-arrow-left"></i> Back to List
+        </a>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-shield-lock"></i> Edit Role
+            </div>
+            <div class="card-body">
+                <form asp-action="Edit" method="post">
+                    @Html.AntiForgeryToken()
+
+                    <input type="hidden" name="id" value="@Model?.Id" />
+
+                    <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+
+                    <div class="mb-3">
+                        <label class="form-label fw-bold">Role Name</label>
+                        <input type="text" name="roleName" class="form-control" value="@Model?.Name" required />
+                        <small class="text-muted">Role name must be unique</small>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label fw-bold">Description (Optional)</label>
+                        <textarea name="description" class="form-control" rows="3" placeholder="Enter a description for this role"></textarea>
+                    </div>
+
+                    @if (Model?.Name == "Admin" || Model?.Name == "SuperAdmin")
+                    {
+                        <div class="alert alert-danger">
+                            <i class="bi bi-exclamation-triangle"></i>
+                            <strong>Warning:</strong> This is a system role. Modifying it may affect system functionality.
+                        </div>
+                    }
+
+                    <div class="alert alert-info">
+                        <i class="bi bi-info-circle"></i>
+                        <strong>Note:</strong> To manage permissions for this role, go to the
+                        <a asp-action="Permissions" asp-route-id="@Model?.Id">Permissions</a> page.
+                    </div>
+
+                    <div class="d-grid gap-2 d-md-flex justify-content-md-end">
+                        <button type="submit" class="btn btn-primary">
+                            <i class="bi bi-save"></i> Save Changes
+                        </button>
+                        <a asp-action="Index" class="btn btn-secondary">
+                            Cancel
+                        </a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-people"></i> Users in this Role
+            </div>
+            <div class="card-body">
+                <p class="text-muted">Click "Manage User Roles" to assign users to this role.</p>
+                <a asp-action="Users" asp-route-roleId="@Model?.Id" class="btn btn-outline-primary">
+                    <i class="bi bi-person-plus"></i> Manage Users
+                </a>
+                <a asp-action="Permissions" asp-route-id="@Model?.Id" class="btn btn-outline-info">
+                    <i class="bi bi-key"></i> Manage Permissions
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    @{
+        await Html.RenderPartialAsync("_ValidationScriptsPartial");
+    }
+}

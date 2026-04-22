@@ -1,5 +1,6 @@
 ﻿using DebugOman.Application.Interfaces;
 using DebugOman.Domain.Entities;
+using DebugOman.Domain.Enums;
 using Microsoft.AspNetCore.Mvc;
 
 namespace DebugOman.Web.Areas.Admin.Controllers

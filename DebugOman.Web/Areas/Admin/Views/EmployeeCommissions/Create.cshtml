@@ -31,13 +31,15 @@
 
                     <div class="mb-3">
                         <label asp-for="Type" class="form-label fw-bold">Commission Type</label>
-                        <select asp-for="Type" class="form-select" asp-items="Html.GetEnumSelectList<DebugOman.Domain.Entities.CommissionType>()"></select>
+                        <select asp-for="Type" class="form-select" asp-items="Html.GetEnumSelectList<CommissionType>()">
+                            <option value="">Select Type</option>
+                        </select>
                         <span asp-validation-for="Type" class="text-danger"></span>
                     </div>
 
                     <div class="mb-3">
                         <label asp-for="Title" class="form-label fw-bold">Title</label>
-                        <input asp-for="Title" class="form-control" />
+                        <input asp-for="Title" class="form-control" placeholder="e.g., Sales Commission - January" />
                         <span asp-validation-for="Title" class="text-danger"></span>
                     </div>
 
@@ -64,27 +66,27 @@
                         <label asp-for="Amount" class="form-label fw-bold">Commission Amount</label>
                         <div class="input-group">
                             <span class="input-group-text">$</span>
-                            <input asp-for="Amount" class="form-control" type="number" step="0.01" id="commissionAmount" readonly />
+                            <input asp-for="Amount" class="form-control" type="number" step="0.01" id="commissionAmount" readonly style="background-color: #e9ecef;" />
                         </div>
                         <span asp-validation-for="Amount" class="text-danger"></span>
                     </div>
 
                     <div class="mb-3">
                         <label asp-for="OrderId" class="form-label">Order ID (Optional)</label>
-                        <input asp-for="OrderId" class="form-control" type="number" />
+                        <input asp-for="OrderId" class="form-control" type="number" placeholder="Associated order number" />
                         <span asp-validation-for="OrderId" class="text-danger"></span>
-                    </div>
-
-                    <div class="mb-3">
-                        <label asp-for="Description" class="form-label">Description</label>
-                        <textarea asp-for="Description" class="form-control" rows="3"></textarea>
-                        <span asp-validation-for="Description" class="text-danger"></span>
                     </div>
 
                     <div class="mb-3">
                         <label asp-for="CommissionDate" class="form-label fw-bold">Commission Date</label>
                         <input asp-for="CommissionDate" class="form-control" type="date" />
                         <span asp-validation-for="CommissionDate" class="text-danger"></span>
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="Description" class="form-label">Description</label>
+                        <textarea asp-for="Description" class="form-control" rows="3" placeholder="Additional details about this commission"></textarea>
+                        <span asp-validation-for="Description" class="text-danger"></span>
                     </div>
 
                     <button type="submit" class="btn btn-primary">
@@ -113,11 +115,21 @@
                 <div class="alert alert-info mt-3">
                     <i class="bi bi-lightbulb"></i>
                     <strong>Tip:</strong> Commission amount is automatically calculated based on base amount and rate.
+                    <br />
+                    <strong>Formula:</strong> Base Amount × (Rate ÷ 100)
                 </div>
 
                 <div class="alert alert-warning">
                     <i class="bi bi-shield"></i>
                     <strong>Note:</strong> Commissions will affect the employee's monthly salary calculation.
+                </div>
+
+                <div class="alert alert-secondary">
+                    <i class="bi bi-calculator"></i>
+                    <strong>Live Preview:</strong><br />
+                    Base: <span id="previewBase">$0.00</span><br />
+                    Rate: <span id="previewRate">0%</span><br />
+                    <strong>Commission: <span id="previewCommission" class="text-success">$0.00</span></strong>
                 </div>
             </div>
         </div>
@@ -133,7 +145,11 @@
             var baseAmount = parseFloat($('#baseAmount').val()) || 0;
             var rate = parseFloat($('#rate').val()) || 0;
             var commission = baseAmount * (rate / 100);
+
             $('#commissionAmount').val(commission.toFixed(2));
+            $('#previewBase').text('$' + baseAmount.toFixed(2));
+            $('#previewRate').text(rate + '%');
+            $('#previewCommission').text('$' + commission.toFixed(2));
         }
 
         $('#baseAmount, #rate').on('input', calculateCommission);

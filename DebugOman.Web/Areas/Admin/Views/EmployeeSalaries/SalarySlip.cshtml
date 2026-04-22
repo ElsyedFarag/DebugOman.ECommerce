@@ -2,6 +2,9 @@
     ViewData["Title"] = "Salary Slip";
     var employeeName = ViewBag.EmployeeName;
     var salary = ViewBag.Salary as DebugOman.Domain.Entities.Salary;
+    var employeeCode = ViewBag.EmployeeCode;
+    var department = ViewBag.Department;
+    var position = ViewBag.Position;
 }
 
 <div class="page-header">
@@ -26,16 +29,19 @@
                 <h3 class="mb-0">SALARY SLIP</h3>
                 <small>@DateTime.Now.Year</small>
             </div>
+
             <div class="card-body">
+
                 <div class="row mb-4">
                     <div class="col-md-6">
                         <h5>Employee Information</h5>
                         <hr />
                         <p><strong>Name:</strong> @employeeName</p>
-                        <p><strong>Employee Code:</strong> @ViewBag.EmployeeCode</p>
-                        <p><strong>Department:</strong> @ViewBag.Department</p>
-                        <p><strong>Position:</strong> @ViewBag.Position</p>
+                        <p><strong>Employee Code:</strong> @employeeCode</p>
+                        <p><strong>Department:</strong> @department</p>
+                        <p><strong>Position:</strong> @position</p>
                     </div>
+
                     <div class="col-md-6">
                         <h5>Payment Information</h5>
                         <hr />
@@ -47,26 +53,27 @@
                 </div>
 
                 <div class="row">
+
+                    <!-- Earnings -->
                     <div class="col-md-6">
                         <h5 class="text-success">Earnings</h5>
                         <table class="table table-sm">
                             <tr>
-                                <td>Base Salary</td>
+                                <th>Base Salary</th>
                                 <td class="text-end">@salary?.BaseSalary.ToString("C")</td>
                             </tr>
                             <tr>
-                                <td>Commissions</td>
+                                <th>Commissions</th>
                                 <td class="text-end">+@salary?.TotalCommissions.ToString("C")</td>
                             </tr>
                             <tr>
-                                <td>Bonuses</td>
+                                <th>Bonuses</th>
                                 <td class="text-end">+@salary?.TotalBonuses.ToString("C")</td>
                             </tr>
                             <tr>
-                                <td>Overtime</td>
+                                <th>Overtime</th>
                                 <td class="text-end">+@salary?.OvertimeAmount.ToString("C")</td>
                             </tr>
-
                             <tr class="table-info">
                                 <th>Total Earnings</th>
                                 <th class="text-end">@salary?.TotalEarnings.ToString("C")</th>
@@ -74,37 +81,40 @@
                         </table>
                     </div>
 
+                    <!-- Deductions -->
                     <div class="col-md-6">
                         <h5 class="text-danger">Deductions</h5>
                         <table class="table table-sm">
                             <tr>
-                                <td>Tax</td>
+                                <th>Tax</th>
                                 <td class="text-end">-@salary?.TaxAmount.ToString("C")</td>
                             </tr>
                             <tr>
-                                <td>Social Security</td>
+                                <th>Social Security</th>
                                 <td class="text-end">-@salary?.SocialSecurity.ToString("C")</td>
                             </tr>
                             <tr>
-                                <td>Health Insurance</td>
+                                <th>Health Insurance</th>
                                 <td class="text-end">-@salary?.HealthInsurance.ToString("C")</td>
                             </tr>
                             <tr>
-                                <td>Absence</td>
+                                <th>Absence</th>
                                 <td class="text-end">-@salary?.AbsenceDeduction.ToString("C")</td>
                             </tr>
                             <tr>
-                                <td>Late</td>
+                                <th>Late</th>
                                 <td class="text-end">-@salary?.LateDeduction.ToString("C")</td>
                             </tr>
-
                             <tr class="table-info">
                                 <th>Total Deductions</th>
                                 <th class="text-end">-@salary?.TotalDeductions.ToString("C")</th>
                             </tr>
                         </table>
                     </div>
+
                 </div>
+
+                <!-- Net Salary -->
                 <div class="row mt-4">
                     <div class="col-md-12">
                         <div class="alert alert-success text-center">
@@ -112,18 +122,21 @@
                         </div>
                     </div>
                 </div>
-                
+
+                <!-- Footer -->
                 <div class="row mt-4">
                     <div class="col-md-12 text-center">
                         <hr />
-                        <p class="text-muted">This is a computer-generated document. No signature required.</p>
+                        <p class="text-muted">
+                            This is a computer-generated document. No signature required.
+                        </p>
                     </div>
                 </div>
+
             </div>
         </div>
     </div>
 </div>
-
 <style>
     @@media print {
         .page-header, .btn, .sidebar, .navbar {

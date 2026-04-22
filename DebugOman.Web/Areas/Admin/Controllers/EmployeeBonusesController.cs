@@ -1,5 +1,6 @@
 ﻿using DebugOman.Application.Interfaces;
 using DebugOman.Domain.Entities;
+using DebugOman.Domain.Enums;
 using Microsoft.AspNetCore.Mvc;
 
 namespace DebugOman.Web.Areas.Admin.Controllers
@@ -28,14 +29,19 @@ namespace DebugOman.Web.Areas.Admin.Controllers
             {
                 // Show list of employees with bonus summary
                 var employees = await _employeeService.GetAllAsync();
-                var summary = new Dictionary<string, decimal>();
+                var summary = new List<EmployeeBonusSummary>();
 
                 foreach (var emp in employees)
                 {
                     var total = await _bonusService.GetEmployeeTotalBonusesAsync(emp.Id);
                     if (total > 0)
                     {
-                        summary[emp.FullName] = total;
+                        summary.Add(new EmployeeBonusSummary
+                        {
+                            EmployeeId = emp.Id,
+                            EmployeeName = emp.FullName,
+                            TotalBonuses = total
+                        });
                     }
                 }
 
@@ -68,6 +74,7 @@ namespace DebugOman.Web.Areas.Admin.Controllers
 
             ViewBag.EmployeeName = employee.FullName;
             ViewBag.TotalBonuses = bonuses.Sum(b => b.Amount);
+            ViewBag.EmployeeId = id;
 
             return View(bonuses);
         }
@@ -117,9 +124,9 @@ namespace DebugOman.Web.Areas.Admin.Controllers
             return View(bonus);
         }
 
-        public async Task<IActionResult> Edit(int id)
+        public async Task<IActionResult> Edit(int id,int empId)
         {
-            var bonuses = await _bonusService.GetEmployeeBonusesAsync(0);
+            var bonuses = await _bonusService.GetEmployeeBonusesAsync(empId);
             var bonus = bonuses.FirstOrDefault(b => b.Id == id);
 
             if (bonus == null)
@@ -197,6 +204,7 @@ namespace DebugOman.Web.Areas.Admin.Controllers
         // ========================
 
         [HttpPost]
+        [ValidateAntiForgeryToken]
         public async Task<IActionResult> MarkAsPaid(int bonusId, int employeeId)
         {
             try
@@ -213,6 +221,7 @@ namespace DebugOman.Web.Areas.Admin.Controllers
         }
 
         [HttpPost]
+        [ValidateAntiForgeryToken]
         public async Task<IActionResult> BulkPayBonuses(int[] bonusIds, int employeeId)
         {
             if (bonusIds != null && bonusIds.Any())
@@ -228,6 +237,7 @@ namespace DebugOman.Web.Areas.Admin.Controllers
         // ========================
 
         [HttpPost]
+        [ValidateAntiForgeryToken]
         public async Task<IActionResult> AddPerformanceBonus(int employeeId, decimal amount, string reason)
         {
             try
@@ -244,6 +254,7 @@ namespace DebugOman.Web.Areas.Admin.Controllers
         }
 
         [HttpPost]
+        [ValidateAntiForgeryToken]
         public async Task<IActionResult> AddYearEndBonus(int employeeId, decimal amount)
         {
             try
@@ -272,6 +283,7 @@ namespace DebugOman.Web.Areas.Admin.Controllers
             var bonuses = await _bonusService.GetEmployeeBonusesAsync(employeeId, null, fromDate, toDate);
 
             ViewBag.EmployeeName = employee.FullName;
+            ViewBag.EmployeeId = employeeId;
             ViewBag.FromDate = fromDate?.ToString("yyyy-MM-dd");
             ViewBag.ToDate = toDate?.ToString("yyyy-MM-dd");
             ViewBag.TotalAmount = bonuses.Sum(b => b.Amount);
@@ -282,6 +294,7 @@ namespace DebugOman.Web.Areas.Admin.Controllers
         }
 
         [HttpPost]
+        [ValidateAntiForgeryToken]
         public async Task<IActionResult> Export(int employeeId, DateTime? fromDate, DateTime? toDate)
         {
             var report = await _bonusService.ExportBonusReportAsync(employeeId, fromDate, toDate);
@@ -312,5 +325,13 @@ namespace DebugOman.Web.Areas.Admin.Controllers
                 paid = paid
             });
         }
+    }
+
+    // Helper class for employee summary
+    public class EmployeeBonusSummary
+    {
+        public int EmployeeId { get; set; }
+        public string EmployeeName { get; set; } = string.Empty;
+        public decimal TotalBonuses { get; set; }
     }
 }

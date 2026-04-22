@@ -1,0 +1,305 @@
+﻿@model IEnumerable<DebugOman.Domain.Entities.AuditLog>
+@{
+    ViewData["Title"] = "Audit Logs";
+    var fromDate = ViewBag.FromDate;
+    var toDate = ViewBag.ToDate;
+    var selectedAction = ViewBag.SelectedAction;
+    var selectedEntity = ViewBag.SelectedEntity;
+    var totalCount = ViewBag.TotalCount;
+    var successCount = ViewBag.SuccessCount;
+    var failedCount = ViewBag.FailedCount;
+    var debugInfo = ViewBag.DebugInfo;
+}
+
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Audit Logs</h1>
+        <p class="page-description">System activity monitoring and tracking</p>
+    </div>
+    <div>
+        <button onclick="exportLogs()" class="btn btn-success">
+            <i class="bi bi-download"></i> Export CSV
+        </button>
+        <a asp-action="Statistics" class="btn btn-info">
+            <i class="bi bi-graph-up"></i> Statistics
+        </a>
+        <button onclick="showCleanupDialog()" class="btn btn-danger">
+            <i class="bi bi-trash"></i> Cleanup Old Logs
+        </button>
+        <a asp-action="TestLogging" class="btn btn-outline-info" onclick="return confirm('Create test log entry?')">
+            <i class="bi bi-bug"></i> Test Logging
+        </a>
+        <button onclick="refreshLogs()" class="btn btn-secondary">
+            <i class="bi bi-arrow-repeat"></i> Refresh
+        </button>
+    </div>
+</div>
+
+<!-- Debug Info -->
+@if (!string.IsNullOrEmpty(debugInfo))
+{
+    <div class="alert alert-info alert-dismissible fade show" role="alert">
+        <i class="bi bi-info-circle"></i>
+        <strong>Debug Info:</strong> @debugInfo
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+}
+
+<!-- Stats Cards -->
+<div class="row mb-4">
+    <div class="col-md-4">
+        <div class="card bg-primary text-white">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="mb-0">Total Activities</h6>
+                        <h2 class="mb-0">@totalCount.ToString("N0")</h2>
+                    </div>
+                    <i class="bi bi-list-check fs-1"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card bg-success text-white">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="mb-0">Successful</h6>
+                        <h2 class="mb-0">@successCount.ToString("N0")</h2>
+                    </div>
+                    <i class="bi bi-check-circle fs-1"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card bg-danger text-white">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="mb-0">Failed</h6>
+                        <h2 class="mb-0">@failedCount.ToString("N0")</h2>
+                    </div>
+                    <i class="bi bi-exclamation-circle fs-1"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Filter Form - Changed 'action' to 'actionType' -->
+<div class="card mb-4">
+    <div class="card-header">
+        <i class="bi bi-funnel"></i> Filter Logs
+    </div>
+    <div class="card-body">
+        <form method="get" class="row g-3" id="filterForm">
+            <div class="col-md-3">
+                <label class="form-label">From Date</label>
+                <input type="date" name="fromDate" class="form-control" value="@fromDate" />
+            </div>
+            <div class="col-md-3">
+                <label class="form-label">To Date</label>
+                <input type="date" name="toDate" class="form-control" value="@toDate" />
+            </div>
+            <div class="col-md-2">
+                <label class="form-label">Action</label>
+                <select name="actionType" class="form-select">  <!-- Changed from 'action' to 'actionType' -->
+                    <option value="">All</option>
+                    @if (ViewBag.Actions != null)
+                    {
+                        foreach (var act in ViewBag.Actions)
+                        {
+                            <option value="@act" selected="@(act == selectedAction)">@act</option>
+                        }
+                    }
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label">Entity</label>
+                <select name="entity" class="form-select">
+                    <option value="">All</option>
+                    @if (ViewBag.Entities != null)
+                    {
+                        foreach (var ent in ViewBag.Entities)
+                        {
+                            <option value="@ent" selected="@(ent == selectedEntity)">@ent</option>
+                        }
+                    }
+                </select>
+            </div>
+            <div class="col-md-2 d-flex align-items-end">
+                <button type="submit" class="btn btn-primary w-100">
+                    <i class="bi bi-search"></i> Apply Filter
+                </button>
+                <a asp-action="Index" class="btn btn-outline-secondary w-100 ms-2">
+                    <i class="bi bi-x-circle"></i> Clear
+                </a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Logs Table -->
+<div class="card">
+    <div class="card-header">
+        <i class="bi bi-table"></i> System Activities
+        <span class="badge bg-secondary ms-2">@totalCount records</span>
+    </div>
+
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover table-striped mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>Date & Time</th>
+                        <th>User</th>
+                        <th>Action</th>
+                        <th>Entity</th>
+                        <th>Entity ID</th>
+                        <th>Description</th>
+                        <th>IP Address</th>
+                        <th>Status</th>
+                        <th style="width: 60px;">Details</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    @if (Model != null && Model.Any())
+                    {
+                        foreach (var log in Model)
+                        {
+                            <tr class="@(!log.IsSuccess ? "table-danger" : "")">
+
+                                <td>@log.CreatedAt.ToString("yyyy-MM-dd HH:mm:ss")</td>
+
+                                <td>
+                                    @(string.IsNullOrEmpty(log.UserName) ? "System" : log.UserName)
+                                </td>
+
+                                <td>
+                                    <span class="badge @(log.Action switch {
+                                        "Create" => "bg-success",
+                                        "Update" => "bg-info",
+                                        "Delete" => "bg-danger",
+                                        "View" => "bg-secondary",
+                                        "Login" => "bg-primary",
+                                        "Logout" => "bg-warning",
+                                        "Export" => "bg-dark",
+                                        "Test" => "bg-secondary",
+                                        _ => "bg-secondary"
+                                    })">
+                                        @log.Action
+                                    </span>
+                                </td>
+
+                                <td>@log.Entity</td>
+
+                                <td>
+                                    @(string.IsNullOrEmpty(log.EntityId) ? "—" : log.EntityId)
+                                </td>
+
+                                <td>
+                                    @(string.IsNullOrEmpty(log.Description) ? "—" : log.Description)
+                                </td>
+
+                                <td>@log.IpAddress</td>
+
+                                <td>
+                                    @if (log.IsSuccess)
+                                    {
+                                        <span class="badge bg-success">Success</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge bg-danger">Failed</span>
+                                    }
+                                </td>
+
+                                <td>
+                                    <a asp-action="Details"
+                                       asp-route-id="@log.Id"
+                                       class="btn btn-sm btn-outline-primary">
+                                        <i class="bi bi-eye"></i>
+                                    </a>
+                                </td>
+
+                            </tr>
+                        }
+                    }
+                    else
+                    {
+                        <tr>
+                            <td colspan="9" class="text-center py-5">
+                                <i class="bi bi-inbox fs-1 text-muted"></i>
+                                <p class="mt-2 mb-0">No audit logs found</p>
+                                <small class="text-muted">
+                                    Try changing your filters or click "Test Logging" to create a test log
+                                </small>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+
+            </table>
+        </div>
+    </div>
+</div>
+<!-- Forms -->
+<form id="exportForm" asp-action="Export" method="post" style="display: none;">
+    @Html.AntiForgeryToken()
+    <input type="hidden" name="fromDate" id="exportFromDate" />
+    <input type="hidden" name="toDate" id="exportToDate" />
+</form>
+
+<form id="cleanupForm" asp-action="Cleanup" method="post" style="display: none;">
+    @Html.AntiForgeryToken()
+    <input type="hidden" name="daysToKeep" id="cleanupDays" />
+</form>
+
+@section Scripts {
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script>
+        function exportLogs() {
+            var fromDate = document.querySelector('input[name="fromDate"]')?.value || '';
+            var toDate = document.querySelector('input[name="toDate"]')?.value || '';
+            
+            document.getElementById('exportFromDate').value = fromDate;
+            document.getElementById('exportToDate').value = toDate;
+            document.getElementById('exportForm').submit();
+        }
+        
+        function refreshLogs() {
+            window.location.reload();
+        }
+        
+        function showCleanupDialog() {
+            Swal.fire({
+                title: 'Cleanup Old Logs',
+                html: `
+                    <p>Delete audit logs older than:</p>
+                    <select id="daysSelect" class="swal2-select">
+                        <option value="30">30 days</option>
+                        <option value="60">60 days</option>
+                        <option value="90" selected>90 days</option>
+                        <option value="180">180 days</option>
+                        <option value="365">365 days</option>
+                    </select>
+                `,
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonText: 'Delete',
+                confirmButtonColor: '#d33',
+                preConfirm: () => {
+                    return { days: document.getElementById('daysSelect').value };
+                }
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    document.getElementById('cleanupDays').value = result.value.days;
+                    document.getElementById('cleanupForm').submit();
+                }
+            });
+        }
+    </script>
+}

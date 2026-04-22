@@ -1,0 +1,238 @@
+﻿@model IEnumerable<DebugOman.Domain.Entities.Order>
+@{
+    ViewData["Title"] = "Orders Management";
+    var fromDate = ViewBag.FromDate;
+    var toDate = ViewBag.ToDate;
+    var selectedStatus = ViewBag.SelectedStatus;
+    var totalSales = ViewBag.TotalSales;
+    var ordersCount = ViewBag.OrdersCount;
+}
+
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Orders Management</h1>
+        <p class="page-description">Manage customer orders and invoices</p>
+    </div>
+    <div>
+        <a asp-action="Create" class="btn btn-primary">
+            <i class="bi bi-plus-lg"></i> New Order
+        </a>
+        <button onclick="exportOrders()" class="btn btn-success">
+            <i class="bi bi-download"></i> Export
+        </button>
+        <a asp-action="Statistics" class="btn btn-info">
+            <i class="bi bi-graph-up"></i> Statistics
+        </a>
+    </div>
+</div>
+
+<!-- Stats Cards -->
+<div class="row mb-4">
+    <div class="col-md-4">
+        <div class="card bg-primary text-white">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="mb-0">Total Orders</h6>
+                        <h2 class="mb-0">@ordersCount</h2>
+                    </div>
+                    <i class="bi bi-receipt fs-1"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card bg-success text-white">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="mb-0">Total Sales</h6>
+                        <h2 class="mb-0">@totalSales.ToString("C")</h2>
+                    </div>
+                    <i class="bi bi-cash-stack fs-1"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card bg-info text-white">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="mb-0">Average Order</h6>
+                        <h2 class="mb-0">@(ordersCount > 0 ? (totalSales / ordersCount).ToString("C") : "$0")</h2>
+                    </div>
+                    <i class="bi bi-graph-up fs-1"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Filter Form -->
+<div class="card mb-4">
+    <div class="card-header">
+        <i class="bi bi-funnel"></i> Filter Orders
+    </div>
+    <div class="card-body">
+        <form method="get" class="row g-3">
+            <div class="col-md-3">
+                <label class="form-label">From Date</label>
+                <input type="date" name="fromDate" class="form-control" value="@fromDate" />
+            </div>
+            <div class="col-md-3">
+                <label class="form-label">To Date</label>
+                <input type="date" name="toDate" class="form-control" value="@toDate" />
+            </div>
+            <div class="col-md-3">
+                <label class="form-label">Status</label>
+                <select name="status" class="form-select">
+                    <option value="">All</option>
+                    @foreach (OrderStatus status in ViewBag.StatusList)
+                    {
+                        <option value="@status" selected="@(selectedStatus == status)">@status</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-3 d-flex align-items-end">
+                <button type="submit" class="btn btn-primary w-100">
+                    <i class="bi bi-search"></i> Apply Filter
+                </button>
+                <a asp-action="Index" class="btn btn-outline-secondary w-100 ms-2">
+                    <i class="bi bi-x-circle"></i> Clear
+                </a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Orders Table -->
+<div class="card">
+    <div class="card-header">
+        <i class="bi bi-table"></i> Orders List
+    </div>
+
+    <div class="card-body p-0">
+        <div class="table-responsive">
+
+            <table class="table table-hover table-striped mb-0">
+
+                <thead class="table-light">
+                    <tr>
+                        <th>Order #</th>
+                        <th>Date</th>
+                        <th>Customer</th>
+                        <th>Cashier</th>
+                        <th>Total</th>
+                        <th>Status</th>
+                        <th>Payment</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    @foreach (var order in Model)
+                    {
+                        <tr>
+
+                            <td>
+                                <a asp-action="Details"
+                                   asp-route-id="@order.Id"
+                                   class="fw-bold">
+                                    @order.OrderNumber
+                                </a>
+                            </td>
+
+                            <td>@order.OrderDate.ToString("yyyy-MM-dd HH:mm")</td>
+
+                            <td>@(order.Customer?.FullName ?? "Walk-in")</td>
+
+                            <td>@(order.Cashier?.FullName ?? "—")</td>
+
+                            <td class="fw-bold text-success">
+                                @order.TotalAmount.ToString("C")
+                            </td>
+
+                            <td>
+                                <span class="badge @(order.Status switch
+                                {
+                                    OrderStatus.Pending => "bg-warning",
+                                    OrderStatus.Processing => "bg-info",
+                                    OrderStatus.Completed => "bg-success",
+                                    OrderStatus.Cancelled => "bg-danger",
+                                    OrderStatus.Shipped => "bg-primary",
+                                    OrderStatus.Delivered => "bg-dark",
+                                    _ => "bg-secondary"
+                                })">
+                                    @order.Status
+                                </span>
+                            </td>
+
+                            <td>
+                                <span class="badge @(order.PaymentStatus == PaymentStatus.Paid ? "bg-success" : "bg-warning")">
+                                    @order.PaymentStatus
+                                </span>
+                            </td>
+
+                            <td>
+                                <div class="btn-group btn-group-sm">
+
+                                    <a asp-action="Details"
+                                       asp-route-id="@order.Id"
+                                       class="btn btn-outline-primary"
+                                       title="Details">
+                                        <i class="bi bi-eye"></i>
+                                    </a>
+
+                                    <a asp-action="Invoice"
+                                       asp-route-id="@order.Id"
+                                       class="btn btn-outline-secondary"
+                                       title="Invoice">
+                                        <i class="bi bi-receipt"></i>
+                                    </a>
+
+                                    <a asp-action="Edit"
+                                       asp-route-id="@order.Id"
+                                       class="btn btn-outline-info"
+                                       title="Edit">
+                                        <i class="bi bi-pencil"></i>
+                                    </a>
+
+                                </div>
+                            </td>
+
+                        </tr>
+                    }
+                </tbody>
+
+            </table>
+
+        </div>
+    </div>
+</div>
+@if (!Model.Any())
+{
+    <div class="alert alert-info text-center mt-3">
+        <i class="bi bi-info-circle"></i>
+        No orders found. Click "New Order" to create your first order.
+    </div>
+}
+
+<form id="exportForm" asp-action="Export" method="post" style="display: none;">
+    @Html.AntiForgeryToken()
+    <input type="hidden" name="fromDate" id="exportFromDate" />
+    <input type="hidden" name="toDate" id="exportToDate" />
+</form>
+
+@section Scripts {
+    <script>
+        function exportOrders() {
+            var fromDate = document.querySelector('input[name="fromDate"]')?.value || '';
+            var toDate = document.querySelector('input[name="toDate"]')?.value || '';
+            
+            document.getElementById('exportFromDate').value = fromDate;
+            document.getElementById('exportToDate').value = toDate;
+            document.getElementById('exportForm').submit();
+        }
+    </script>
+}

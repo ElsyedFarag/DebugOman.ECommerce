@@ -11,16 +11,19 @@ namespace DebugOman.Application.Services
     {
         private readonly UserManager<IdentityUser> _userManager;
         private readonly RoleManager<IdentityRole> _roleManager;
+        private readonly IRoleService _roleService;
         private readonly ILogger<UserService> _logger;
 
         public UserService(
             UserManager<IdentityUser> userManager,
             RoleManager<IdentityRole> roleManager,
-            ILogger<UserService> logger)
+            ILogger<UserService> logger,
+            IRoleService roleService)
         {
             _userManager = userManager;
             _roleManager = roleManager;
             _logger = logger;
+            _roleService = roleService;
         }
 
         // ========================
@@ -119,69 +122,6 @@ namespace DebugOman.Application.Services
             return await _userManager.ResetPasswordAsync(user, token, newPassword);
         }
 
-        // ========================
-        // Role Management
-        // ========================
-
-        public async Task<IEnumerable<IdentityRole>> GetAllRolesAsync()
-        {
-            return await _roleManager.Roles.OrderBy(r => r.Name).ToListAsync();
-        }
-
-        public async Task<IdentityResult> CreateRoleAsync(string roleName)
-        {
-            if (await _roleManager.RoleExistsAsync(roleName))
-                return IdentityResult.Failed(new IdentityError { Description = "Role already exists" });
-
-            var role = new IdentityRole(roleName);
-            var result = await _roleManager.CreateAsync(role);
-
-            if (result.Succeeded)
-            {
-                _logger.LogInformation("Role created: {RoleName}", roleName);
-            }
-            return result;
-        }
-
-        public async Task<IdentityResult> UpdateRoleAsync(string roleId, string newRoleName)
-        {
-            var role = await _roleManager.FindByIdAsync(roleId);
-            if (role == null)
-                return IdentityResult.Failed(new IdentityError { Description = "Role not found" });
-
-            role.Name = newRoleName;
-            var result = await _roleManager.UpdateAsync(role);
-
-            if (result.Succeeded)
-            {
-                _logger.LogInformation("Role updated: {NewRoleName}", newRoleName);
-            }
-            return result;
-        }
-
-        public async Task<IdentityResult> DeleteRoleAsync(string roleId)
-        {
-            var role = await _roleManager.FindByIdAsync(roleId);
-            if (role == null)
-                return IdentityResult.Failed(new IdentityError { Description = "Role not found" });
-
-            // Check if role has users
-            var usersInRole = await _userManager.GetUsersInRoleAsync(role.Name);
-            if (usersInRole.Any())
-                return IdentityResult.Failed(new IdentityError { Description = "Cannot delete role with assigned users" });
-
-            var result = await _roleManager.DeleteAsync(role);
-            if (result.Succeeded)
-            {
-                _logger.LogInformation("Role deleted: {RoleName}", role.Name);
-            }
-            return result;
-        }
-
-        public async Task<bool> RoleExistsAsync(string roleName)
-        {
-            return await _roleManager.RoleExistsAsync(roleName);
-        }
 
         // ========================
         // User Roles
@@ -339,7 +279,7 @@ namespace DebugOman.Application.Services
 
         public async Task<Dictionary<string, int>> GetUsersByRoleStatisticsAsync()
         {
-            var roles = await GetAllRolesAsync();
+            var roles = await _roleService.GetAllRolesAsync();
             var statistics = new Dictionary<string, int>();
 
             foreach (var role in roles)

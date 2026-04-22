@@ -1,0 +1,92 @@
+﻿@{
+    ViewData["Title"] = "Create Role";
+}
+
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Create Role</h1>
+        <p class="page-description">Add a new role to the system</p>
+    </div>
+    <div>
+        <a asp-action="Index" class="btn btn-outline-secondary">
+            <i class="bi bi-arrow-left"></i> Back to List
+        </a>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-shield-lock"></i> Role Information
+            </div>
+            <div class="card-body">
+                <form asp-action="Create" method="post">
+                    @Html.AntiForgeryToken()
+
+                    <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+
+                    <div class="mb-3">
+                        <label class="form-label fw-bold">Role Name</label>
+                        <input type="text" name="roleName" class="form-control" placeholder="e.g., Manager, Supervisor, Employee" required />
+                        <small class="text-muted">Role name must be unique and cannot contain spaces</small>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label fw-bold">Description (Optional)</label>
+                        <textarea name="description" class="form-control" rows="3" placeholder="Enter a description for this role"></textarea>
+                    </div>
+
+                    <div class="alert alert-info">
+                        <i class="bi bi-info-circle"></i>
+                        <strong>Note:</strong> After creating the role, you can:
+                        <ul class="mb-0 mt-2">
+                            <li>Assign users to this role</li>
+                            <li>Configure permissions for this role</li>
+                            <li>Set role-specific access levels</li>
+                        </ul>
+                    </div>
+
+                    <div class="d-grid gap-2 d-md-flex justify-content-md-end">
+                        <button type="submit" class="btn btn-primary">
+                            <i class="bi bi-save"></i> Create Role
+                        </button>
+                        <a asp-action="Index" class="btn btn-secondary">
+                            Cancel
+                        </a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-tips"></i> Tips
+            </div>
+            <div class="card-body">
+                <h6><i class="bi bi-question-circle"></i> Common Role Examples:</h6>
+                <ul>
+                    <li><strong>Admin</strong> - Full system access</li>
+                    <li><strong>Manager</strong> - Can manage employees and view reports</li>
+                    <li><strong>Supervisor</strong> - Can manage team attendance and performance</li>
+                    <li><strong>Employee</strong> - Basic access to personal information</li>
+                    <li><strong>HR</strong> - Can manage employee records and payroll</li>
+                    <li><strong>Finance</strong> - Can manage salaries and commissions</li>
+                </ul>
+                <hr />
+                <div class="alert alert-warning">
+                    <i class="bi bi-exclamation-triangle"></i>
+                    <strong>Important:</strong> Role names cannot be changed after creation. Choose carefully!
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    @{
+        await Html.RenderPartialAsync("_ValidationScriptsPartial");
+    }
+}

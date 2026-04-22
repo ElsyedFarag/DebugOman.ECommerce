@@ -1,0 +1,196 @@
+﻿@model DebugOman.Domain.Entities.Order
+@{
+    ViewData["Title"] = "Invoice";
+    Layout = null;
+    var orderLines = ViewBag.OrderLines as IEnumerable<DebugOman.Domain.Entities.OrderLine>;
+}
+
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8" />
+    <title>Invoice - @Model.OrderNumber</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 20px;
+            padding: 0;
+        }
+        .invoice-container {
+            max-width: 800px;
+            margin: 0 auto;
+            background: white;
+            padding: 20px;
+            border: 1px solid #ddd;
+        }
+        .invoice-header {
+            text-align: center;
+            margin-bottom: 30px;
+            padding-bottom: 20px;
+            border-bottom: 2px solid #333;
+        }
+        .invoice-title {
+            font-size: 28px;
+            font-weight: bold;
+            color: #333;
+        }
+        .company-info {
+            margin-bottom: 20px;
+            text-align: center;
+        }
+        .invoice-details {
+            margin-bottom: 30px;
+        }
+        .invoice-details table {
+            width: 100%;
+        }
+        .invoice-details td {
+            padding: 5px;
+        }
+        .items-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 20px;
+        }
+        .items-table th, .items-table td {
+            border: 1px solid #ddd;
+            padding: 10px;
+            text-align: left;
+        }
+        .items-table th {
+            background-color: #f2f2f2;
+        }
+        .totals {
+            text-align: right;
+            margin-top: 20px;
+        }
+        .footer {
+            text-align: center;
+            margin-top: 50px;
+            font-size: 12px;
+            color: #666;
+            border-top: 1px solid #ddd;
+            padding-top: 20px;
+        }
+        @@media print {
+            body { margin: 0; }
+            .no-print { display: none; }
+        }
+    </style>
+</head>
+<body>
+    <div class="invoice-container">
+
+        <div class="invoice-header">
+            <div class="invoice-title">INVOICE</div>
+        </div>
+
+        <div class="company-info">
+            <h3>DebugOman</h3>
+            <p>
+                Muscat, Oman<br>
+                Phone: +968 1234 5678<br>
+                Email: info@debugoman.com
+            </p>
+        </div>
+
+        <div class="invoice-details">
+            <table>
+                <tr>
+                    <td width="50%">
+                        <strong>Invoice Number:</strong> @Model.OrderNumber
+                    </td>
+                    <td>
+                        <strong>Date:</strong> @Model.OrderDate.ToString("yyyy-MM-dd HH:mm")
+                    </td>
+                </tr>
+
+                <tr>
+                    <td>
+                        <strong>Status:</strong> @Model.Status
+                    </td>
+                    <td>
+                        <strong>Payment Status:</strong> @Model.PaymentStatus
+                    </td>
+                </tr>
+
+                @if (Model.Customer != null)
+                {
+                    <tr>
+                        <td>
+                            <strong>Customer:</strong> @Model.Customer.FullName
+                        </td>
+                        <td>
+                            <strong>Cashier:</strong> @(Model.Cashier?.FullName ?? "N/A")
+                        </td>
+                    </tr>
+                }
+            </table>
+        </div>
+
+        <table class="items-table">
+            <thead>
+                <tr>
+                    <th>#</th>
+                    <th>Product</th>
+                    <th>Quantity</th>
+                    <th>Unit Price</th>
+                    <th>Total</th>
+                </tr>
+            </thead>
+
+            <tbody>
+                @{
+                    int index = 1;
+
+                    foreach (var line in orderLines ?? new List<OrderLine>())
+                    {
+                        <tr>
+                            <td>@index</td>
+                            <td>@line.Product?.Name</td>
+                            <td>@line.Quantity</td>
+                            <td>@line.UnitPrice.ToString("C")</td>
+                            <td>@line.TotalPrice.ToString("C")</td>
+                        </tr>
+
+                        index++;
+                    }
+                }
+            </tbody>
+        </table>
+
+        <div class="totals">
+            <p><strong>Subtotal:</strong> @Model.SubTotal.ToString("C")</p>
+
+            @if (Model.Discount > 0)
+            {
+                <p><strong>Discount:</strong> -@Model.Discount.ToString("C")</p>
+            }
+
+            @if (Model.Tax > 0)
+            {
+                <p><strong>Tax:</strong> @Model.Tax.ToString("C")</p>
+            }
+
+            @if (Model.ShippingCost > 0)
+            {
+                <p><strong>Shipping:</strong> @Model.ShippingCost.ToString("C")</p>
+            }
+
+            <h3>
+                <strong>Total Amount:</strong> @Model.TotalAmount.ToString("C")
+            </h3>
+        </div>
+
+        <div class="footer">
+            <p>Thank you for your business!</p>
+            <p>This is a computer-generated invoice. No signature required.</p>
+        </div>
+
+    </div>
+    <div class="no-print" style="text-align: center; margin-top: 20px;">
+        <button onclick="window.print()" class="btn btn-primary">Print Invoice</button>
+        <button onclick="window.close()" class="btn btn-secondary">Close</button>
+    </div>
+</body>
+</html>

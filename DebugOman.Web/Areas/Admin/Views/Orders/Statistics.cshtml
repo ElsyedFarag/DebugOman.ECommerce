@@ -1,0 +1,315 @@
+﻿@{
+    ViewData["Title"] = "Orders Statistics";
+    var totalSales = ViewBag.TotalSales ?? 0;
+    var ordersCount = ViewBag.OrdersCount ?? 0;
+    var averageOrderValue = ViewBag.AverageOrderValue ?? 0;
+    var ordersByStatus = ViewBag.OrdersByStatus as Dictionary<string, int> ?? new Dictionary<string, int>();
+    var dailySales = ViewBag.DailySales as Dictionary<string, decimal> ?? new Dictionary<string, decimal>();
+}
+
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Orders Statistics</h1>
+        <p class="page-description">Sales analytics and insights</p>
+    </div>
+    <div>
+        <a asp-action="Index" class="btn btn-outline-secondary">
+            <i class="bi bi-arrow-left"></i> Back to Orders
+        </a>
+    </div>
+</div>
+
+<!-- Stats Cards -->
+<div class="row mb-4">
+    <div class="col-md-4">
+        <div class="card bg-primary text-white">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="mb-0">Total Sales</h6>
+                        <h2 class="mb-0">@totalSales.ToString("C")</h2>
+                    </div>
+                    <i class="bi bi-cash-stack fs-1"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card bg-success text-white">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="mb-0">Total Orders</h6>
+                        <h2 class="mb-0">@ordersCount.ToString("N0")</h2>
+                    </div>
+                    <i class="bi bi-receipt fs-1"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card bg-info text-white">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="mb-0">Average Order Value</h6>
+                        <h2 class="mb-0">@averageOrderValue.ToString("C")</h2>
+                    </div>
+                    <i class="bi bi-graph-up fs-1"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <!-- Orders by Status Chart -->
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-pie-chart"></i> Orders by Status
+            </div>
+            <div class="card-body">
+                <canvas id="statusChart" height="300"></canvas>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Daily Sales Chart -->
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-bar-chart"></i> Daily Sales (Last 30 Days)
+            </div>
+            <div class="card-body">
+                <canvas id="salesChart" height="300"></canvas>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Status Distribution Table -->
+<div class="row mt-4">
+    <div class="col-md-12">
+
+        <div class="card">
+
+            <div class="card-header">
+                <i class="bi bi-table"></i> Orders Status Distribution
+            </div>
+
+            <div class="card-body">
+
+                <div class="table-responsive">
+
+                    <table class="table table-bordered">
+
+                        <thead class="table-light">
+                            <tr>
+                                <th>Status</th>
+                                <th>Count</th>
+                                <th>Percentage</th>
+                            </tr>
+                        </thead>
+
+                        <tbody>
+                            @if (ordersByStatus.Any())
+                            {
+                                var total = ordersByStatus.Values.Sum();
+
+                                foreach (var item in ordersByStatus)
+                                {
+                                    var percentage = total > 0
+                                    ? ((decimal)item.Value / total * 100).ToString("F1")
+                                    : "0";
+
+                                    <tr>
+
+                                        <td>
+                                            <span class="badge @(item.Key switch
+                                            {
+                                                "Pending" => "bg-warning",
+                                                "Processing" => "bg-info",
+                                                "Completed" => "bg-success",
+                                                "Cancelled" => "bg-danger",
+                                                "Shipped" => "bg-primary",
+                                                "Delivered" => "bg-dark",
+                                                _ => "bg-secondary"
+                                            })">
+                                                @item.Key
+                                            </span>
+                                        </td>
+
+                                        <td>
+                                            @item.Value
+                                        </td>
+
+                                        <td>
+                                            <div class="progress" style="height: 25px;">
+                                                <div class="progress-bar bg-success"
+                                                     style="width: @percentage%">
+                                                    @percentage%
+                                                </div>
+                                            </div>
+                                        </td>
+
+                                    </tr>
+                                }
+                            }
+                            else
+                            {
+                                <tr>
+                                    <td colspan="3" class="text-center text-muted py-4">
+                                        <i class="bi bi-inbox fs-1"></i>
+                                        <p>No data available</p>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+
+                    </table>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+</div>
+@section Scripts {
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script>
+        // Status Chart
+        const statusCtx = document.getElementById('statusChart').getContext('2d');
+        
+        // Get status labels and data safely
+        var statusLabels = @Html.Raw(Json.Serialize(ordersByStatus.Keys));
+        var statusData = @Html.Raw(Json.Serialize(ordersByStatus.Values));
+        
+        // Define colors based on status
+        var statusColors = {
+            'Pending': '#ffc107',
+            'Processing': '#17a2b8',
+            'Completed': '#28a745',
+            'Cancelled': '#dc3545',
+            'Shipped': '#007bff',
+            'Delivered': '#6c757d'
+        };
+        
+        var backgroundColor = statusLabels.map(label => statusColors[label] || '#6c757d');
+        
+        if (statusLabels.length > 0) {
+            new Chart(statusCtx, {
+                type: 'doughnut',
+                data: {
+                    labels: statusLabels,
+                    datasets: [{
+                        data: statusData,
+                        backgroundColor: backgroundColor,
+                        borderWidth: 2,
+                        borderColor: '#fff'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: true,
+                    plugins: {
+                        legend: {
+                            position: 'bottom'
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    var label = context.label || '';
+                                    var value = context.parsed || 0;
+                                    var total = statusData.reduce((a, b) => a + b, 0);
+                                    var percentage = total > 0 ? ((value / total) * 100).toFixed(1) : 0;
+                                    return `${label}: ${value} (${percentage}%)`;
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+        
+        // Sales Chart
+        const salesCtx = document.getElementById('salesChart').getContext('2d');
+        
+        // Get sales labels and data safely
+        var salesLabels = @Html.Raw(Json.Serialize(dailySales.Keys));
+        var salesData = @Html.Raw(Json.Serialize(dailySales.Values));
+        
+        if (salesLabels.length > 0) {
+            new Chart(salesCtx, {
+                type: 'line',
+                data: {
+                    labels: salesLabels,
+                    datasets: [{
+                        label: 'Daily Sales',
+                        data: salesData,
+                        borderColor: '#28a745',
+                        backgroundColor: 'rgba(40, 167, 69, 0.1)',
+                        borderWidth: 2,
+                        fill: true,
+                        tension: 0.4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: true,
+                    plugins: {
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    return `Sales: ${context.parsed.y.toLocaleString('en-US', { style: 'currency', currency: 'USD' })}`;
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            title: {
+                                display: true,
+                                text: 'Sales Amount ($)',
+                                font: {
+                                    size: 12,
+                                    weight: 'bold'
+                                }
+                            },
+                            ticks: {
+                                callback: function(value) {
+                                    return '$' + value.toLocaleString();
+                                }
+                            }
+                        },
+                        x: {
+                            title: {
+                                display: true,
+                                text: 'Date',
+                                font: {
+                                    size: 12,
+                                    weight: 'bold'
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+    </script>
+}
+
+@if (!ordersByStatus.Any() && !dailySales.Any())
+{
+    <div class="alert alert-info text-center mt-4">
+        <i class="bi bi-info-circle fs-1"></i>
+        <h5>No Data Available</h5>
+        <p>There are no orders or sales data to display. Start creating orders to see statistics.</p>
+        <a asp-action="Create" class="btn btn-primary mt-2">
+            <i class="bi bi-plus-lg"></i> Create First Order
+        </a>
+    </div>
+}

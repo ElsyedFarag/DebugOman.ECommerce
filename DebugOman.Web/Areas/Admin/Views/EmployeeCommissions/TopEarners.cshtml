@@ -9,98 +9,139 @@
         <p class="page-description">Highest performing employees by commission</p>
     </div>
     <div>
-        <a asp-action="EmployeeList" class="btn btn-outline-secondary">
+        <a asp-action="Index" class="btn btn-outline-secondary">
             <i class="bi bi-arrow-left"></i> Back
         </a>
+        <button onclick="window.print()" class="btn btn-secondary ms-2">
+            <i class="bi bi-printer"></i> Print
+        </button>
     </div>
 </div>
 
-<div class="card">
-    <div class="card-header">
-        <i class="bi bi-trophy"></i> Top 10 Commission Earners
-    </div>
-    <div class="card-body">
-        <div class="table-responsive">
-            <table class="table table-hover">
-                <thead class="table-light">
-                    <tr>
-                        <th>Rank</th>
-                        <th>Employee Name</th>
-                        <th>Total Commission</th>
-                        <th>Achievement</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @{
-                        int rank = 1;
-
-                        foreach (var earner in Model)
-                        {
-                            <tr>
-
-                                <td>
-                                    @if (rank == 1)
-                                    {
-                                        <i class="bi bi-trophy-fill text-warning fs-3"></i>
-                                    }
-                                    else if (rank == 2)
-                                    {
-                                        <i class="bi bi-trophy-fill text-secondary fs-3"></i>
-                                    }
-                                    else if (rank == 3)
-                                    {
-                                        <i class="bi bi-trophy-fill text-bronze fs-3"></i>
-                                    }
-                                    else
-                                    {
-                                        <span class="fs-4 fw-bold">#@rank</span>
-                                    }
-                                </td>
-
-                                <td class="fw-bold">
-                                    @earner.Key
-                                </td>
-
-                                <td class="text-success fw-bold fs-5">
-                                    @earner.Value.ToString("C")
-                                </td>
-
-                                <td>
-                                    @if (rank == 1)
-                                    {
-                                        <span class="badge bg-success">🏆 Top Performer</span>
-                                    }
-                                    else if (rank == 2)
-                                    {
-                                        <span class="badge bg-info">🥈 Excellent</span>
-                                    }
-                                    else if (rank == 3)
-                                    {
-                                        <span class="badge bg-primary">🥉 Great</span>
-                                    }
-                                    else if (rank <= 5)
-                                    {
-                                        <span class="badge bg-secondary">Good Performance</span>
-                                    }
-                                </td>
-
-                            </tr>
-
-                            rank++;
-                        }
-                    }
-                </tbody>
-            </table>
-        </div>
-        
-        @if (!Model.Any())
-        {
-            <div class="text-center py-5">
-                <i class="bi bi-emoji-frown fs-1 text-muted"></i>
-                <h5 class="mt-3">No commission data available</h5>
-                <p class="text-muted">Start adding commissions to see top performers</p>
+<div class="row">
+    <div class="col-md-12">
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-trophy"></i> Top Commission Earners
             </div>
-        }
+            <div class="card-body">
+                @if (Model.Any())
+                {
+                    <div class="table-responsive">
+                        <table class="table table-hover">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Rank</th>
+                                    <th>Employee Name</th>
+                                    <th>Total Commission</th>
+                                    <th>Achievement</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @{
+                                    int rank = 1;
+                                    foreach (var earner in Model)
+                                    {
+                                        <tr>
+                                            <td style="width: 80px;">
+                                                @if (rank == 1)
+                                                {
+                                                    <i class="bi bi-trophy-fill text-warning fs-2"></i>
+                                                }
+                                                else if (rank == 2)
+                                                {
+                                                    <i class="bi bi-trophy-fill text-secondary fs-2"></i>
+                                                }
+                                                else if (rank == 3)
+                                                {
+                                                    <i class="bi bi-trophy-fill" style="color: #cd7f32; font-size: 2rem;"></i>
+                                                }
+                                                else
+                                                {
+                                                    <span class="fs-3 fw-bold text-muted">#@rank</span>
+                                                }
+                                            </td>
+                                            <td class="fw-bold fs-5">
+                                                @earner.Key
+                                            </td>
+                                            <td class="text-success fw-bold fs-5">
+                                                @earner.Value.ToString("C")
+                                            </td>
+                                            <td>
+                                                @if (rank == 1)
+                                                {
+                                                    <span class="badge bg-success fs-6">🏆 Top Performer</span>
+                                                }
+                                                else if (rank == 2)
+                                                {
+                                                    <span class="badge bg-info fs-6">🥈 Excellent</span>
+                                                }
+                                                else if (rank == 3)
+                                                {
+                                                    <span class="badge bg-primary fs-6">🥉 Great</span>
+                                                }
+                                                else if (rank <= 5)
+                                                {
+                                                    <span class="badge bg-secondary fs-6">Good Performance</span>
+                                                }
+                                            </td>
+                                        </tr>
+                                        rank++;
+                                    }
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <!-- Statistics Summary -->
+                    <div class="row mt-4">
+                        <div class="col-md-3">
+                            <div class="card bg-light">
+                                <div class="card-body text-center">
+                                    <h6>Total Commission Paid</h6>
+                                    <h3 class="text-success">@Model.Sum(x => x.Value).ToString("C")</h3>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="card bg-light">
+                                <div class="card-body text-center">
+                                    <h6>Average per Employee</h6>
+                                    <h3 class="text-info">@Model.Average(x => x.Value).ToString("C")</h3>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="card bg-light">
+                                <div class="card-body text-center">
+                                    <h6>Highest Earner</h6>
+                                    <h3 class="text-warning">@Model.Max(x => x.Value).ToString("C")</h3>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="card bg-light">
+                                <div class="card-body text-center">
+                                    <h6>Number of Earners</h6>
+                                    <h3>@Model.Count</h3>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                }
+                else
+                {
+                    <div class="text-center py-5">
+                        <i class="bi bi-emoji-frown fs-1 text-muted"></i>
+                        <h5 class="mt-3">No commission data available</h5>
+                        <p class="text-muted">Start adding commissions to see top performers</p>
+                        <a asp-controller="Employees" asp-action="Index" class="btn btn-primary">
+                            <i class="bi bi-plus"></i> View Employees
+                        </a>
+                    </div>
+                }
+            </div>
+        </div>
     </div>
 </div>
 

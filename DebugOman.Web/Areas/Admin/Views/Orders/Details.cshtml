@@ -1,0 +1,292 @@
+﻿@model DebugOman.Domain.Entities.Order
+@{
+    ViewData["Title"] = "Order Details";
+    var orderLines = ViewBag.OrderLines as IEnumerable<DebugOman.Domain.Entities.OrderLine>;
+}
+
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Order Details</h1>
+        <p class="page-description">Order #@Model.OrderNumber</p>
+    </div>
+    <div>
+        <a asp-action="Index" class="btn btn-outline-secondary">
+            <i class="bi bi-arrow-left"></i> Back to Orders
+        </a>
+        <a asp-action="Invoice" asp-route-id="@Model.Id" class="btn btn-info">
+            <i class="bi bi-receipt"></i> View Invoice
+        </a>
+        <button onclick="downloadInvoice()" class="btn btn-success">
+            <i class="bi bi-download"></i> Download PDF
+        </button>
+    </div>
+</div>
+<div class="row">
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header bg-primary text-white">
+                <i class="bi bi-info-circle"></i> Order Information
+            </div>
+
+            <div class="card-body">
+                <table class="table table-bordered">
+
+                    <tr>
+                        <th>Order Number</th>
+                        <td>@Model.OrderNumber</td>
+                    </tr>
+
+                    <tr>
+                        <th>Order Date</th>
+                        <td>@Model.OrderDate.ToString("yyyy-MM-dd HH:mm:ss")</td>
+                    </tr>
+
+                    <tr>
+                        <th>Status</th>
+                        <td>
+                            <select id="orderStatus" class="form-select" onchange="updateStatus(@Model.Id)">
+                                @foreach (OrderStatus status in Enum.GetValues(typeof(OrderStatus)))
+                                {
+                                    <option value="@status" selected="@(Model.Status == status)">
+                                        @status
+                                    </option>
+                                }
+                            </select>
+                        </td>
+                    </tr>
+
+                    <tr>
+                        <th>Payment Status</th>
+                        <td>
+                            <select id="paymentStatus" class="form-select" onchange="updatePayment(@Model.Id)">
+                                @foreach (PaymentStatus status in Enum.GetValues(typeof(PaymentStatus)))
+                                {
+                                    <option value="@status" selected="@(Model.PaymentStatus == status)">
+                                        @status
+                                    </option>
+                                }
+                            </select>
+                        </td>
+                    </tr>
+
+                    <tr>
+                        <th>Source</th>
+                        <td>@Model.Source</td>
+                    </tr>
+
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header bg-info text-white">
+                <i class="bi bi-people"></i> Customer Information
+            </div>
+
+            <div class="card-body">
+                <table class="table table-bordered">
+
+                    <tr>
+                        <th>Customer Name</th>
+                        <td>@(Model.Customer?.FullName ?? "Walk-in Customer")</td>
+                    </tr>
+
+                    <tr>
+                        <th>Cashier</th>
+                        <td>@(Model.Cashier?.FullName ?? "N/A")</td>
+                    </tr>
+
+                    <tr>
+                        <th>Commission Rate</th>
+                        <td>@Model.AppliedCommissionRate%</td>
+                    </tr>
+
+                    <tr>
+                        <th>Cashier Commission</th>
+                        <td class="text-success">
+                            @Model.CashierCommission.ToString("C")
+                        </td>
+                    </tr>
+
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Items -->
+<div class="row mt-4">
+    <div class="col-md-12">
+        <div class="card">
+
+            <div class="card-header bg-success text-white">
+                <i class="bi bi-cart"></i> Order Items
+            </div>
+
+            <div class="card-body p-0">
+                <div class="table-responsive">
+
+                    <table class="table table-bordered mb-0">
+
+                        <thead class="table-light">
+                            <tr>
+                                <th>#</th>
+                                <th>Product</th>
+                                <th>Quantity</th>
+                                <th>Unit Price</th>
+                                <th>Total</th>
+                            </tr>
+                        </thead>
+
+                        <tbody>
+                            @{
+                                int index = 1;
+
+                                foreach (var line in orderLines ?? new List<OrderLine>())
+                                {
+                                    <tr>
+                                        <td>@index</td>
+                                        <td>@line.Product?.Name</td>
+                                        <td>@line.Quantity</td>
+                                        <td>@line.UnitPrice.ToString("C")</td>
+                                        <td>@line.TotalPrice.ToString("C")</td>
+                                    </tr>
+
+                                    index++;
+                                }
+                            }
+                        </tbody>
+
+                        <tfoot class="table-light">
+
+                            <tr class="fw-bold">
+                                <td colspan="4" class="text-end">Subtotal:</td>
+                                <td>@Model.SubTotal.ToString("C")</td>
+                            </tr>
+
+                            @if (Model.Discount > 0)
+                            {
+                                <tr>
+                                    <td colspan="4" class="text-end">Discount:</td>
+                                    <td class="text-danger">-@Model.Discount.ToString("C")</td>
+                                </tr>
+                            }
+
+                            @if (Model.Tax > 0)
+                            {
+                                <tr>
+                                    <td colspan="4" class="text-end">Tax:</td>
+                                    <td>@Model.Tax.ToString("C")</td>
+                                </tr>
+                            }
+
+                            @if (Model.ShippingCost > 0)
+                            {
+                                <tr>
+                                    <td colspan="4" class="text-end">Shipping:</td>
+                                    <td>@Model.ShippingCost.ToString("C")</td>
+                                </tr>
+                            }
+
+                            <tr class="table-primary">
+                                <td colspan="4" class="text-end fw-bold fs-5">Total:</td>
+                                <td class="fw-bold fs-5 text-success">
+                                    @Model.TotalAmount.ToString("C")
+                                </td>
+                            </tr>
+
+                        </tfoot>
+
+                    </table>
+
+                </div>
+            </div>
+
+        </div>
+    </div>
+</div>
+@if (!string.IsNullOrEmpty(Model.Notes))
+{
+    <div class="row mt-4">
+        <div class="col-md-12">
+            <div class="card">
+                <div class="card-header">
+                    <i class="bi bi-chat"></i> Notes
+                </div>
+                <div class="card-body">
+                    @Model.Notes
+                </div>
+            </div>
+        </div>
+    </div>
+}
+
+<form id="updateStatusForm" asp-action="UpdateStatus" method="post" style="display: none;">
+    @Html.AntiForgeryToken()
+    <input type="hidden" name="id" id="statusOrderId" />
+    <input type="hidden" name="status" id="statusValue" />
+</form>
+
+<form id="updatePaymentForm" asp-action="UpdatePayment" method="post" style="display: none;">
+    @Html.AntiForgeryToken()
+    <input type="hidden" name="id" id="paymentOrderId" />
+    <input type="hidden" name="paymentStatus" id="paymentValue" />
+</form>
+
+<form id="downloadInvoiceForm" asp-action="DownloadInvoice" method="post" style="display: none;">
+    @Html.AntiForgeryToken()
+    <input type="hidden" name="id" id="invoiceOrderId" />
+</form>
+
+@section Scripts {
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script>
+        function updateStatus(orderId) {
+            var status = document.getElementById('orderStatus').value;
+            
+            Swal.fire({
+                title: 'Update Order Status',
+                text: `Change status to ${status}?`,
+                icon: 'question',
+                showCancelButton: true,
+                confirmButtonText: 'Yes, update'
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    document.getElementById('statusOrderId').value = orderId;
+                    document.getElementById('statusValue').value = status;
+                    document.getElementById('updateStatusForm').submit();
+                } else {
+                    // Reset select to original value
+                    location.reload();
+                }
+            });
+        }
+        
+        function updatePayment(orderId) {
+            var paymentStatus = document.getElementById('paymentStatus').value;
+            
+            Swal.fire({
+                title: 'Update Payment Status',
+                text: `Change payment status to ${paymentStatus}?`,
+                icon: 'question',
+                showCancelButton: true,
+                confirmButtonText: 'Yes, update'
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    document.getElementById('paymentOrderId').value = orderId;
+                    document.getElementById('paymentValue').value = paymentStatus;
+                    document.getElementById('updatePaymentForm').submit();
+                } else {
+                    location.reload();
+                }
+            });
+        }
+        
+        function downloadInvoice() {
+            document.getElementById('invoiceOrderId').value = @Model.Id;
+            document.getElementById('downloadInvoiceForm').submit();
+        }
+    </script>
+}

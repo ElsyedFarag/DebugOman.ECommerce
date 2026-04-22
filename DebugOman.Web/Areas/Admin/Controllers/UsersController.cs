@@ -9,12 +9,16 @@ namespace DebugOman.Web.Areas.Admin.Controllers
     public class UsersController : Controller
     {
         private readonly IUserService _userService;
+        private readonly IRoleService _roleService;
         private readonly RoleManager<IdentityRole> _roleManager;
 
-        public UsersController(IUserService userService, RoleManager<IdentityRole> roleManager)
+        public UsersController(IUserService userService,
+            RoleManager<IdentityRole> roleManager, 
+            IRoleService roleService)
         {
             _userService = userService;
             _roleManager = roleManager;
+            _roleService = roleService;
         }
 
         // ========================
@@ -40,7 +44,7 @@ namespace DebugOman.Web.Areas.Admin.Controllers
 
             var totalCount = users.Count();
             var pagedUsers = users.Skip((page - 1) * pageSize).Take(pageSize);
-            var roles = await _userService.GetAllRolesAsync();
+            var roles = await _roleService.GetAllRolesAsync();
 
             ViewBag.CurrentPage = page;
             ViewBag.TotalPages = (int)Math.Ceiling(totalCount / (double)pageSize);
@@ -66,7 +70,7 @@ namespace DebugOman.Web.Areas.Admin.Controllers
                 return NotFound();
 
             var userRoles = await _userService.GetUserRolesAsync(id);
-            var allRoles = await _userService.GetAllRolesAsync();
+            var allRoles =await _roleService.GetAllRolesAsync();
             var userClaims = await _userService.GetUserClaimsAsync(id);
 
             ViewBag.UserRoles = userRoles;
@@ -83,7 +87,7 @@ namespace DebugOman.Web.Areas.Admin.Controllers
         // ========================
         public async Task<IActionResult> Create()
         {
-            var roles = await _userService.GetAllRolesAsync();
+            var roles =await _roleService.GetAllRolesAsync();
             ViewBag.Roles = new SelectList(roles, "Name", "Name");
             return View();
         }
@@ -109,7 +113,7 @@ namespace DebugOman.Web.Areas.Admin.Controllers
                 }
             }
 
-            var roles = await _userService.GetAllRolesAsync();
+            var roles =await _roleService.GetAllRolesAsync();
             ViewBag.Roles = new SelectList(roles, "Name", "Name", role);
             return View(user);
         }
@@ -126,7 +130,7 @@ namespace DebugOman.Web.Areas.Admin.Controllers
             if (user == null)
                 return NotFound();
 
-            var roles = await _userService.GetAllRolesAsync();
+            var roles =await _roleService.GetAllRolesAsync();
             var userRoles = await _userService.GetUserRolesAsync(id);
 
             ViewBag.Roles = new SelectList(roles, "Name", "Name");
@@ -171,7 +175,7 @@ namespace DebugOman.Web.Areas.Admin.Controllers
                 }
             }
 
-            var allRoles = await _userService.GetAllRolesAsync();
+            var allRoles =await _roleService.GetAllRolesAsync();
             ViewBag.Roles = new SelectList(allRoles, "Name", "Name");
             ViewBag.UserRoles = roles;
 
@@ -208,92 +212,6 @@ namespace DebugOman.Web.Areas.Admin.Controllers
                 TempData["Error"] = string.Join(", ", result.Errors.Select(e => e.Description));
 
             return RedirectToAction(nameof(Index));
-        }
-
-        // ========================
-        // Roles Management
-        // ========================
-        public async Task<IActionResult> Roles()
-        {
-            var roles = await _userService.GetAllRolesAsync();
-            var statistics = await _userService.GetUsersByRoleStatisticsAsync();
-
-            ViewBag.Statistics = statistics;
-            return View(roles);
-        }
-
-        [HttpGet]
-        public IActionResult CreateRole()
-        {
-            return View();
-        }
-
-        [HttpPost]
-        [ValidateAntiForgeryToken]
-        public async Task<IActionResult> CreateRole(string roleName)
-        {
-            if (string.IsNullOrWhiteSpace(roleName))
-            {
-                ModelState.AddModelError("", "Role name is required");
-                return View();
-            }
-
-            var result = await _userService.CreateRoleAsync(roleName);
-
-            if (result.Succeeded)
-                TempData["Success"] = $"Role '{roleName}' created successfully!";
-            else
-                TempData["Error"] = string.Join(", ", result.Errors.Select(e => e.Description));
-
-            return RedirectToAction(nameof(Roles));
-        }
-
-        [HttpGet]
-        public async Task<IActionResult> EditRole(string id)
-        {
-            if (string.IsNullOrEmpty(id))
-                return NotFound();
-
-            var roles = await _userService.GetAllRolesAsync();
-            var role = roles.FirstOrDefault(r => r.Id == id);
-
-            if (role == null)
-                return NotFound();
-
-            return View(role);
-        }
-
-        [HttpPost]
-        [ValidateAntiForgeryToken]
-        public async Task<IActionResult> EditRole(string id, string roleName)
-        {
-            if (string.IsNullOrEmpty(id) || string.IsNullOrWhiteSpace(roleName))
-            {
-                TempData["Error"] = "Invalid role data";
-                return RedirectToAction(nameof(Roles));
-            }
-
-            var result = await _userService.UpdateRoleAsync(id, roleName);
-
-            if (result.Succeeded)
-                TempData["Success"] = $"Role updated successfully!";
-            else
-                TempData["Error"] = string.Join(", ", result.Errors.Select(e => e.Description));
-
-            return RedirectToAction(nameof(Roles));
-        }
-
-        [HttpPost]
-        public async Task<IActionResult> DeleteRole(string id)
-        {
-            var result = await _userService.DeleteRoleAsync(id);
-
-            if (result.Succeeded)
-                TempData["Success"] = "Role deleted successfully!";
-            else
-                TempData["Error"] = string.Join(", ", result.Errors.Select(e => e.Description));
-
-            return RedirectToAction(nameof(Roles));
         }
 
         // ========================

@@ -30,32 +30,46 @@
 
                 <div class="card mb-3">
                     <div class="card-body">
-                        <table class="table table-bordered mb-0">
-                            <tr><th>Title</th><td>@Model.Title</td></tr>
-                            <tr><th>Type</th><td>@Model.Type</td></tr>
-                            <tr><th>Base Amount</th><td>@Model.BaseAmount.ToString("C")</td></tr>
-                            <tr><th>Rate</th><td>@Model.Rate.ToString("0.00")%</td></tr>
-                            <tr><th>Commission Amount</th><td class="text-success fw-bold">@Model.Amount.ToString("C")</td></tr>
-                            <tr><th>Date</th><td>@Model.CommissionDate.ToString("yyyy-MM-dd")</td></tr>
-                            <tr>
-                                <th>Status</th>
-                                <td>
-                                    @if (Model.IsPaid)
-                                    {
-                                        <span class="badge bg-success">Paid</span>
-                                    }
-                                    else
-                                    {
-                                        <span class="badge bg-warning">Pending</span>
-                                    }
-                                </td>
-                            </tr>
+                        <dl class="row mb-0">
+                            <dt class="col-sm-4">Title</dt>
+                            <dd class="col-sm-8">@Model.Title</dd>
+
+                            <dt class="col-sm-4">Type</dt>
+                            <dd class="col-sm-8">@Model.Type</dd>
+
+                            <dt class="col-sm-4">Base Amount</dt>
+                            <dd class="col-sm-8">@Model.BaseAmount.ToString("C")</dd>
+
+                            <dt class="col-sm-4">Rate</dt>
+                            <dd class="col-sm-8">@Model.Rate.ToString("0.00")%</dd>
+
+                            <dt class="col-sm-4">Commission Amount</dt>
+                            <dd class="col-sm-8 text-success fw-bold">@Model.Amount.ToString("C")</dd>
+
+                            <dt class="col-sm-4">Date</dt>
+                            <dd class="col-sm-8">@Model.CommissionDate.ToString("yyyy-MM-dd")</dd>
+
+                            <dt class="col-sm-4">Status</dt>
+                            <dd class="col-sm-8">
+                                @if (Model.IsPaid)
+                                {
+                                    <span class="badge bg-success">Paid</span>
+                                }
+                                else
+                                {
+                                    <span class="badge bg-warning">Pending</span>
+                                }
+                            </dd>
+
                             @if (Model.IsPaid)
                             {
-                                <tr><th>Paid Date</th><td>@Model.PaidDate?.ToString("yyyy-MM-dd")</td></tr>
-                                <tr><th>Payment Reference</th><td>@Model.PaymentReference</td></tr>
+                                <dt class="col-sm-4">Paid Date</dt>
+                                <dd class="col-sm-8">@Model.PaidDate?.ToString("yyyy-MM-dd")</dd>
+
+                                <dt class="col-sm-4">Payment Reference</dt>
+                                <dd class="col-sm-8">@Model.PaymentReference</dd>
                             }
-                        </table>
+                        </dl>
                     </div>
                 </div>
 
@@ -71,7 +85,7 @@
                     @Html.AntiForgeryToken()
                     <input type="hidden" asp-for="Id" />
                     <div class="d-grid gap-2">
-                        <button type="submit" class="btn btn-danger">
+                        <button type="submit" class="btn btn-danger" @(Model.IsPaid ? "disabled" : "")>
                             <i class="bi bi-trash"></i> Yes, Delete Commission
                         </button>
                         <a asp-action="Index" asp-route-employeeId="@Model.EmployeeId" class="btn btn-outline-secondary">

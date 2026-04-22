@@ -7,6 +7,7 @@
         Shipped = 2,
         Delivered = 3,
         Cancelled = 4,
-        Refunded = 5
+        Refunded = 5,
+        Completed
     }
 }

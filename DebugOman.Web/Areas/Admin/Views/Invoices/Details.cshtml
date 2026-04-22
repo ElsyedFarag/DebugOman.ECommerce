@@ -1,0 +1,219 @@
+﻿@model DebugOman.Domain.Entities.Invoice
+@{
+    ViewData["Title"] = "Invoice Details";
+    var payments = ViewBag.Payments as List<DebugOman.Domain.Entities.Payment>;
+    var remainingAmount = ViewBag.RemainingAmount;
+    var paymentMethods = ViewBag.PaymentMethods as SelectList;
+}
+
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Invoice Details</h1>
+        <p class="page-description">Invoice #@Model.InvoiceNumber</p>
+    </div>
+    <div>
+        <a asp-action="Index" class="btn btn-outline-secondary">
+            <i class="bi bi-arrow-left"></i> Back
+        </a>
+        <button onclick="window.print()" class="btn btn-secondary">
+            <i class="bi bi-printer"></i> Print
+        </button>
+    </div>
+</div>
+<div class="row">
+
+    <!-- Invoice Info -->
+    <div class="col-md-6">
+
+        <div class="card">
+
+            <div class="card-header bg-primary text-white">
+                <i class="bi bi-info-circle"></i> Invoice Information
+            </div>
+
+            <div class="card-body">
+
+                <table class="table table-bordered">
+
+                    <tr>
+                        <th>Invoice Number</th>
+                        <td>@Model.InvoiceNumber</td>
+                    </tr>
+
+                    <tr>
+                        <th>Date</th>
+                        <td>@Model.InvoiceDate.ToString("yyyy-MM-dd HH:mm")</td>
+                    </tr>
+
+                    <tr>
+                        <th>Status</th>
+                        <td>
+                            <span class="badge @(Model.Status switch
+                            {
+                                InvoiceStatus.Paid => "bg-success",
+                                InvoiceStatus.Issued => "bg-info",
+                                InvoiceStatus.Draft => "bg-secondary",
+                                InvoiceStatus.Cancelled => "bg-danger",
+                                _ => "bg-secondary"
+                            }) fs-6">
+                                @Model.Status
+                            </span>
+                        </td>
+                    </tr>
+
+                    <tr>
+                        <th>Payment Status</th>
+                        <td>
+                            <span class="badge @(Model.PaymentStatus == PaymentStatus.Paid ? "bg-success" : "bg-warning")">
+                                @Model.PaymentStatus
+                            </span>
+                        </td>
+                    </tr>
+
+                    <tr>
+                        <th>Customer</th>
+                        <td>@(Model.Customer?.FullName ?? "Walk-in Customer")</td>
+                    </tr>
+
+                    <tr>
+                        <th>Cashier</th>
+                        <td>@(Model.Cashier?.FullName ?? "N/A")</td>
+                    </tr>
+
+                </table>
+
+            </div>
+
+        </div>
+
+    </div>
+
+    <!-- Payment Summary -->
+    <div class="col-md-6">
+
+        <div class="card">
+
+            <div class="card-header bg-success text-white">
+                <i class="bi bi-cash-stack"></i> Payment Summary
+            </div>
+
+            <div class="card-body">
+
+                <table class="table table-bordered">
+
+                    <tr>
+                        <th>Total Amount</th>
+                        <td class="fw-bold">@Model.TotalAmount.ToString("C")</td>
+                    </tr>
+
+                    <tr>
+                        <th>Paid Amount</th>
+                        <td class="text-success">@Model.PaidAmount.ToString("C")</td>
+                    </tr>
+
+                    <tr class="table-warning">
+                        <th>Remaining Amount</th>
+                        <td class="fw-bold">@remainingAmount.ToString("C")</td>
+                    </tr>
+
+                </table>
+
+                @if (remainingAmount > 0 &&
+                Model.Status != InvoiceStatus.Cancelled &&
+                Model.Status != InvoiceStatus.Refunded)
+                {
+                    <button type="button"
+                            class="btn btn-primary w-100"
+                            data-bs-toggle="modal"
+                            data-bs-target="#paymentModal">
+                        <i class="bi bi-cash"></i> Add Payment
+                    </button>
+                }
+
+            </div>
+
+        </div>
+
+    </div>
+
+</div>
+
+<!-- Invoice Items -->
+<div class="card mt-3">
+
+    <div class="card-header bg-info text-white">
+        <i class="bi bi-cart"></i> Invoice Items
+    </div>
+
+    <div class="card-body p-0">
+
+        <div class="table-responsive">
+
+            <table class="table table-bordered mb-0">
+
+                <thead class="table-light">
+                    <tr>
+                        <th>Product</th>
+                        <th>Quantity</th>
+                        <th>Unit Price</th>
+                        <th>Total</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    @foreach (var item in Model.InvoiceItems)
+                    {
+                        <tr>
+                            <td>@item.ProductNameSnapshot</td>
+                            <td>@item.Quantity</td>
+                            <td>@item.UnitPrice.ToString("C")</td>
+                            <td>@item.TotalPrice.ToString("C")</td>
+                        </tr>
+                    }
+                </tbody>
+
+                <tfoot class="table-light">
+
+                    <tr>
+                        <td colspan="3" class="text-end">Subtotal:</td>
+                        <td>@Model.SubTotal.ToString("C")</td>
+                    </tr>
+
+                    @if (Model.Discount > 0)
+                    {
+                        <tr>
+                            <td colspan="3" class="text-end">Discount:</td>
+                            <td class="text-danger">-@Model.Discount.ToString("C")</td>
+                        </tr>
+                    }
+
+                    @if (Model.Tax > 0)
+                    {
+                        <tr>
+                            <td colspan="3" class="text-end">Tax:</td>
+                            <td>@Model.Tax.ToString("C")</td>
+                        </tr>
+                    }
+
+                    @if (Model.ShippingCost > 0)
+                    {
+                        <tr>
+                            <td colspan="3" class="text-end">Shipping:</td>
+                            <td>@Model.ShippingCost.ToString("C")</td>
+                        </tr>
+                    }
+
+                    <tr class="table-primary">
+                        <td colspan="3" class="text-end fw-bold">Total:</td>
+                        <td class="fw-bold">@Model.TotalAmount.ToString("C")</td>
+                    </tr>
+
+                </tfoot>
+
+            </table>
+
+        </div>
+
+    </div>
+
+</div>

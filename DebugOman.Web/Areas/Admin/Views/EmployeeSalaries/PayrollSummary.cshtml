@@ -5,6 +5,7 @@
     var monthName = ViewBag.MonthName;
     var totalPayroll = ViewBag.TotalPayroll;
     var payrollSummary = ViewBag.PayrollSummary as Dictionary<string, decimal>;
+    var employeeCount = ViewBag.EmployeeCount ?? 1;
 }
 
 <div class="page-header">
@@ -13,9 +14,14 @@
         <p class="page-description">Monthly payroll overview - @monthName @year</p>
     </div>
     <div>
-        <a asp-action="GenerateMonthly" asp-route-year="@year" asp-route-month="@month" class="btn btn-primary" onclick="return confirm('Generate salaries for all employees?')">
-            <i class="bi bi-plus-lg"></i> Generate Monthly Salaries
-        </a>
+        <form asp-action="GenerateMonthly" method="post" style="display: inline-block;">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="year" value="@year" />
+            <input type="hidden" name="month" value="@month" />
+            <button type="submit" class="btn btn-primary" onclick="return confirm('Generate salaries for all employees?')">
+                <i class="bi bi-plus-lg"></i> Generate Monthly Salaries
+            </button>
+        </form>
         <button onclick="exportPayroll()" class="btn btn-success">
             <i class="bi bi-download"></i> Export Report
         </button>
@@ -104,27 +110,44 @@
                 <table class="table table-bordered">
                     <tr>
                         <th>Total Payroll</th>
-                        <td class="fw-bold text-primary fs-4">@totalPayroll.ToString("C")</td>
+                        <td class="fw-bold text-primary fs-4">
+                            @totalPayroll.ToString("C")
+                        </td>
                     </tr>
+
                     <tr>
                         <th>Total Commissions</th>
-                        <td class="text-success">@(payrollSummary?.GetValueOrDefault("Total Commissions").ToString("C") ?? "$0")</td>
+                        <td class="text-success">
+                            @(payrollSummary?.GetValueOrDefault("Total Commissions").ToString("C") ?? "$0")
+                        </td>
                     </tr>
+
                     <tr>
                         <th>Total Bonuses</th>
-                        <td class="text-success">@(payrollSummary?.GetValueOrDefault("Total Bonuses").ToString("C") ?? "$0")</td>
+                        <td class="text-success">
+                            @(payrollSummary?.GetValueOrDefault("Total Bonuses").ToString("C") ?? "$0")
+                        </td>
                     </tr>
+
                     <tr>
                         <th>Total Deductions</th>
-                        <td class="text-danger">@(payrollSummary?.GetValueOrDefault("Total Deductions").ToString("C") ?? "$0")</td>
+                        <td class="text-danger">
+                            @(payrollSummary?.GetValueOrDefault("Total Deductions").ToString("C") ?? "$0")
+                        </td>
                     </tr>
+
                     <tr>
                         <th>Total Tax</th>
-                        <td class="text-danger">@(payrollSummary?.GetValueOrDefault("Total Tax").ToString("C") ?? "$0")</td>
+                        <td class="text-danger">
+                            @(payrollSummary?.GetValueOrDefault("Total Tax").ToString("C") ?? "$0")
+                        </td>
                     </tr>
+
                     <tr class="table-info">
                         <th>Average Salary</th>
-                        <td class="fw-bold">@((totalPayroll / (ViewBag.EmployeeCount ?? 1)).ToString("C"))</td>
+                        <td class="fw-bold">
+                            @((employeeCount > 0 ? totalPayroll / employeeCount : 0).ToString("C"))
+                        </td>
                     </tr>
                 </table>
             </div>

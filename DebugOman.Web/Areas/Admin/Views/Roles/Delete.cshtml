@@ -1,0 +1,104 @@
+﻿@model Microsoft.AspNetCore.Identity.IdentityRole
+@{
+    ViewData["Title"] = "Delete Role";
+    var usersCount = ViewBag.UsersCount ?? 0;
+}
+
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Delete Role</h1>
+        <p class="page-description">Remove role from the system</p>
+    </div>
+    <div>
+        <a asp-action="Index" class="btn btn-outline-secondary">
+            <i class="bi bi-arrow-left"></i> Back to List
+        </a>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-md-6 mx-auto">
+        <div class="card border-danger">
+            <div class="card-header bg-danger text-white">
+                <i class="bi bi-exclamation-triangle-fill"></i> Confirm Deletion
+            </div>
+            <div class="card-body">
+                <div class="alert alert-warning">
+                    <i class="bi bi-exclamation-triangle"></i>
+                    <strong>Warning!</strong> Are you sure you want to delete this role? This action cannot be undone.
+                </div>
+                
+                <div class="card mb-3">
+                    <div class="card-body">
+                        <table class="table table-bordered mb-0">
+                            <tr>
+                                <th style="width: 150px;">Role Name</th>
+                                <td>@Model?.Name</td
+                             </tr
+                            <tr>
+                                <th>Role ID</th>
+                                <td>@Model?.Id</td
+                             </tr
+                            <tr>
+                                <th>Users Assigned</th>
+                                <td>
+                                    @if (usersCount > 0)
+                                    {
+                                        <span class="badge bg-danger">@usersCount users</span>
+                                        <br />
+                                        <small class="text-danger">This role has users assigned!</small>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge bg-success">No users assigned</span>
+                                    }
+                                </td
+                             </tr
+                         </table
+                    </div>
+                </div>
+                
+                @if (Model?.Name == "Admin" || Model?.Name == "SuperAdmin")
+                {
+                    <div class="alert alert-danger">
+                        <i class="bi bi-exclamation-octagon"></i>
+                        <strong>Cannot Delete System Role!</strong>
+                        <p>This is a system role and cannot be deleted for security reasons.</p>
+                    </div>
+                }
+                
+                @if (usersCount > 0)
+                {
+                    <div class="alert alert-warning">
+                        <i class="bi bi-people"></i>
+                        <strong>Warning:</strong> This role has @usersCount user(s) assigned. 
+                        Deleting it will remove this role from all users. Consider reassigning users first.
+                    </div>
+                }
+                
+                <form asp-action="Delete" method="post">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="id" value="@Model?.Id" />
+                    
+                    <div class="d-grid gap-2">
+                        @if (Model?.Name != "Admin" && Model?.Name != "SuperAdmin")
+                        {
+                            <button type="submit" class="btn btn-danger" @(usersCount > 0 ? "disabled" : "")>
+                                <i class="bi bi-trash"></i> Yes, Delete Role
+                            </button>
+                        }
+                        else
+                        {
+                            <button type="button" class="btn btn-secondary" disabled>
+                                <i class="bi bi-shield-lock"></i> System Role Cannot Be Deleted
+                            </button>
+                        }
+                        <a asp-action="Index" class="btn btn-outline-secondary">
+                            <i class="bi bi-x-circle"></i> No, Cancel
+                        </a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>

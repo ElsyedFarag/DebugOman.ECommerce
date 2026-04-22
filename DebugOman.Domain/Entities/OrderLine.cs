@@ -20,6 +20,8 @@ namespace DebugOman.Domain.Entities
         [ForeignKey(nameof(ProductId))]
         public virtual Product Product { get; set; }
 
+        public string? ProductNameSnapshot { get; set; }
+
         [Required]
         [Range(1, int.MaxValue)]
         public int Quantity { get; set; }

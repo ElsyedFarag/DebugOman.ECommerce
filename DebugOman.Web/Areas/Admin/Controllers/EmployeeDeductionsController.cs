@@ -1,5 +1,6 @@
 ﻿using DebugOman.Application.Interfaces;
 using DebugOman.Domain.Entities;
+using DebugOman.Domain.Enums;
 using Microsoft.AspNetCore.Mvc;
 
 namespace DebugOman.Web.Areas.Admin.Controllers
@@ -31,14 +32,19 @@ namespace DebugOman.Web.Areas.Admin.Controllers
             {
                 // Show list of employees with deduction summary
                 var employees = await _employeeService.GetAllAsync();
-                var summary = new Dictionary<string, decimal>();
+                var summary = new List<EmployeeDeductionSummary>();
 
                 foreach (var emp in employees)
                 {
                     var total = await _deductionService.GetEmployeeTotalDeductionsAsync(emp.Id);
                     if (total > 0)
                     {
-                        summary[emp.FullName] = total;
+                        summary.Add(new EmployeeDeductionSummary
+                        {
+                            EmployeeId = emp.Id,
+                            EmployeeName = emp.FullName,
+                            TotalDeductions = total
+                        });
                     }
                 }
 
@@ -54,6 +60,8 @@ namespace DebugOman.Web.Areas.Admin.Controllers
             ViewBag.EmployeeName = employee.FullName;
             ViewBag.EmployeeId = employee.Id;
             ViewBag.TotalDeductions = await _deductionService.GetEmployeeTotalDeductionsAsync(employeeId.Value);
+            ViewBag.PendingDeductions = await _deductionService.GetEmployeeTotalDeductionsAsync(employeeId.Value, false);
+            ViewBag.DeductedAmount = await _deductionService.GetEmployeeTotalDeductionsAsync(employeeId.Value, true);
             ViewBag.CurrentFilter = isDeducted;
 
             return View("Index", deductions);
@@ -69,6 +77,7 @@ namespace DebugOman.Web.Areas.Admin.Controllers
 
             ViewBag.EmployeeName = employee.FullName;
             ViewBag.TotalDeductions = deductions.Sum(d => d.Amount);
+            ViewBag.EmployeeId = id;
 
             return View(deductions);
         }
@@ -118,9 +127,9 @@ namespace DebugOman.Web.Areas.Admin.Controllers
             return View(deduction);
         }
 
-        public async Task<IActionResult> Edit(int id)
+        public async Task<IActionResult> Edit(int id,int empId)
         {
-            var deductions = await _deductionService.GetEmployeeDeductionsAsync(0);
+            var deductions = await _deductionService.GetEmployeeDeductionsAsync(empId);
             var deduction = deductions.FirstOrDefault(d => d.Id == id);
 
             if (deduction == null)
@@ -198,6 +207,7 @@ namespace DebugOman.Web.Areas.Admin.Controllers
         // ========================
 
         [HttpPost]
+        [ValidateAntiForgeryToken]
         public async Task<IActionResult> CalculateAbsenceDeduction(int employeeId, int year, int month)
         {
             try
@@ -210,15 +220,21 @@ namespace DebugOman.Web.Areas.Admin.Controllers
                 var dailyRate = employee.BaseSalary / DateTime.DaysInMonth(year, month);
                 var deductionAmount = absentDays * dailyRate;
 
-                var deduction = await _deductionService.AddAbsenceDeductionAsync(employeeId, absentDays, dailyRate);
-
-                return Json(new
+                if (absentDays > 0)
                 {
-                    success = true,
-                    absentDays = absentDays,
-                    deductionAmount = deductionAmount,
-                    message = $"Absence deduction of {deductionAmount:C} added for {absentDays} absent days"
-                });
+                    var deduction = await _deductionService.AddAbsenceDeductionAsync(employeeId, absentDays, dailyRate);
+                    return Json(new
+                    {
+                        success = true,
+                        absentDays = absentDays,
+                        deductionAmount = deductionAmount,
+                        message = $"Absence deduction of {deductionAmount:C} added for {absentDays} absent days"
+                    });
+                }
+                else
+                {
+                    return Json(new { success = false, message = "No absent days found for this period" });
+                }
             }
             catch (Exception ex)
             {
@@ -227,6 +243,7 @@ namespace DebugOman.Web.Areas.Admin.Controllers
         }
 
         [HttpPost]
+        [ValidateAntiForgeryToken]
         public async Task<IActionResult> CalculateLateDeduction(int employeeId, int year, int month)
         {
             try
@@ -239,15 +256,21 @@ namespace DebugOman.Web.Areas.Admin.Controllers
                 var hourlyRate = employee.BaseSalary / (20 * 8); // 20 working days * 8 hours
                 var deductionAmount = lateDays * hourlyRate * 2; // 2 hours deduction per late day
 
-                var deduction = await _deductionService.AddLateDeductionAsync(employeeId, lateDays * 60, hourlyRate);
-
-                return Json(new
+                if (lateDays > 0)
                 {
-                    success = true,
-                    lateDays = lateDays,
-                    deductionAmount = deductionAmount,
-                    message = $"Late deduction of {deductionAmount:C} added for {lateDays} late days"
-                });
+                    var deduction = await _deductionService.AddLateDeductionAsync(employeeId, lateDays * 60, hourlyRate);
+                    return Json(new
+                    {
+                        success = true,
+                        lateDays = lateDays,
+                        deductionAmount = deductionAmount,
+                        message = $"Late deduction of {deductionAmount:C} added for {lateDays} late days"
+                    });
+                }
+                else
+                {
+                    return Json(new { success = false, message = "No late days found for this period" });
+                }
             }
             catch (Exception ex)
             {
@@ -256,6 +279,7 @@ namespace DebugOman.Web.Areas.Admin.Controllers
         }
 
         [HttpPost]
+        [ValidateAntiForgeryToken]
         public async Task<IActionResult> AddLoanDeduction(int employeeId, decimal amount, string reason)
         {
             try
@@ -282,6 +306,7 @@ namespace DebugOman.Web.Areas.Admin.Controllers
             var deductions = await _deductionService.GetEmployeeDeductionsAsync(employeeId, null, fromDate, toDate);
 
             ViewBag.EmployeeName = employee.FullName;
+            ViewBag.EmployeeId = employeeId;
             ViewBag.FromDate = fromDate?.ToString("yyyy-MM-dd");
             ViewBag.ToDate = toDate?.ToString("yyyy-MM-dd");
             ViewBag.TotalAmount = deductions.Sum(d => d.Amount);
@@ -290,6 +315,7 @@ namespace DebugOman.Web.Areas.Admin.Controllers
         }
 
         [HttpPost]
+        [ValidateAntiForgeryToken]
         public async Task<IActionResult> Export(int employeeId, DateTime? fromDate, DateTime? toDate)
         {
             var report = await _deductionService.ExportDeductionReportAsync(employeeId, fromDate, toDate);
@@ -310,16 +336,23 @@ namespace DebugOman.Web.Areas.Admin.Controllers
         public async Task<IActionResult> GetEmployeeDeductionSummary(int employeeId)
         {
             var total = await _deductionService.GetEmployeeTotalDeductionsAsync(employeeId);
+            var pending = await _deductionService.GetEmployeeTotalDeductionsAsync(employeeId, false);
+            var deducted = total - pending;
 
             return Json(new
             {
                 total = total,
-                byType = new
-                {
-                    absence = await _deductionService.GetEmployeeTotalDeductionsAsync(employeeId)
-                    // Note: You might want to implement more specific queries
-                }
+                pending = pending,
+                deducted = deducted
             });
         }
+    }
+
+    // Helper class for employee summary
+    public class EmployeeDeductionSummary
+    {
+        public int EmployeeId { get; set; }
+        public string EmployeeName { get; set; } = string.Empty;
+        public decimal TotalDeductions { get; set; }
     }
 }

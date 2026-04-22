@@ -1,0 +1,215 @@
+﻿@{
+    ViewData["Title"] = "Audit Log Statistics";
+    var actionStats = ViewBag.ActionStats as Dictionary<string, int> ?? new Dictionary<string, int>();
+    var entityStats = ViewBag.EntityStats as Dictionary<string, int> ?? new Dictionary<string, int>();
+    var userStats = ViewBag.UserStats as Dictionary<string, int> ?? new Dictionary<string, int>();
+    var totalCount = ViewBag.TotalCount ?? 0;
+    var days = ViewBag.Days ?? 30;
+}
+
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Audit Log Statistics</h1>
+        <p class="page-description">Activity analytics for the last @days days</p>
+    </div>
+    <div>
+        <a asp-action="Index" class="btn btn-outline-secondary">
+            <i class="bi bi-arrow-left"></i> Back to Logs
+        </a>
+        <button onclick="window.print()" class="btn btn-secondary">
+            <i class="bi bi-printer"></i> Print
+        </button>
+    </div>
+</div>
+
+<!-- Stats Card -->
+<div class="card bg-primary text-white mb-4">
+    <div class="card-body">
+        <div class="d-flex justify-content-between align-items-center">
+            <div>
+                <h3 class="mb-0">@totalCount.ToString("N0")</h3>
+                <p class="mb-0">Total Activities</p>
+            </div>
+            <i class="bi bi-bar-chart fs-1"></i>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <!-- Actions Chart -->
+    <div class="col-md-6 mb-4">
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-pie-chart"></i> Actions Distribution
+            </div>
+            <div class="card-body">
+                <canvas id="actionsChart" height="300"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <!-- Entities Chart -->
+    <div class="col-md-6 mb-4">
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-pie-chart"></i> Entities Distribution
+            </div>
+            <div class="card-body">
+                <canvas id="entitiesChart" height="300"></canvas>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <!-- Top Users -->
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-people"></i> Most Active Users
+            </div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-hover mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th>User</th>
+                                <th>Activity Count</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var user in userStats.Take(10))
+                            {
+                                <tr>
+                                    <td>@user.Key</td>
+                                    <td>
+                                        <span class="badge bg-primary">@user.Value</span>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Summary Table -->
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-table"></i> Summary by Action
+            </div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-hover mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Action</th>
+                                <th>Count</th>
+                                <th>Percentage</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var action in actionStats)
+                            {
+                                var percentage = totalCount > 0
+                                ? ((decimal)action.Value / totalCount * 100)
+                                : 0;
+
+                                <tr>
+                                    <td>@action.Key</td>
+                                    <td>
+                                        <span class="badge bg-secondary">@action.Value</span>
+                                    </td>
+                                    <td>
+                                        <div class="progress" style="height: 20px;">
+                                            <div class="progress-bar bg-success" style="width: @percentage%">
+                                                @percentage.ToString("F1")%
+                                            </div>
+                                        </div>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+@section Scripts {
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script>
+        // Actions Chart
+        const actionsCtx = document.getElementById('actionsChart').getContext('2d');
+        const actionLabels = @Html.Raw(Json.Serialize(actionStats.Keys));
+        const actionData = @Html.Raw(Json.Serialize(actionStats.Values));
+        
+        new Chart(actionsCtx, {
+            type: 'doughnut',
+            data: {
+                labels: actionLabels,
+                datasets: [{
+                    data: actionData,
+                    backgroundColor: ['#28a745', '#007bff', '#dc3545', '#ffc107', '#17a2b8', '#6c757d', '#fd7e14'],
+                    borderWidth: 2,
+                    borderColor: '#fff'
+                }]
+            },
+            options: {
+                responsive: true,
+                plugins: {
+                    legend: { position: 'bottom' },
+                    tooltip: {
+                        callbacks: {
+                            label: function(context) {
+                                var label = context.label || '';
+                                var value = context.parsed || 0;
+                                var total = actionData.reduce((a, b) => a + b, 0);
+                                var percentage = ((value / total) * 100).toFixed(1);
+                                return `${label}: ${value} (${percentage}%)`;
+                            }
+                        }
+                    }
+                }
+            }
+        });
+
+        // Entities Chart
+        const entitiesCtx = document.getElementById('entitiesChart').getContext('2d');
+        const entityLabels = @Html.Raw(Json.Serialize(entityStats.Keys));
+        const entityData = @Html.Raw(Json.Serialize(entityStats.Values));
+        
+        new Chart(entitiesCtx, {
+            type: 'bar',
+            data: {
+                labels: entityLabels,
+                datasets: [{
+                    label: 'Number of Activities',
+                    data: entityData,
+                    backgroundColor: 'rgba(40, 167, 69, 0.5)',
+                    borderColor: 'rgba(40, 167, 69, 1)',
+                    borderWidth: 2,
+                    borderRadius: 5
+                }]
+            },
+            options: {
+                responsive: true,
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        title: { display: true, text: 'Activity Count' }
+                    },
+                    x: {
+                        title: { display: true, text: 'Entity' }
+                    }
+                }
+            }
+        });
+    </script>
+}@*
+    For more information on enabling MVC for empty projects, visit https://go.microsoft.com/fwlink/?LinkID=397860
+*@
+@{
+}

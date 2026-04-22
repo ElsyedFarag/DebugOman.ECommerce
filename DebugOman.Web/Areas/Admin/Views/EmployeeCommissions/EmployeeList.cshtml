@@ -1,4 +1,4 @@
-﻿@model Dictionary<string, decimal>
+﻿@model List<DebugOman.Web.Areas.Admin.Controllers.EmployeeCommissionSummary>
 @{
     ViewData["Title"] = "Employee Commissions Summary";
 }
@@ -39,7 +39,7 @@
                 <div class="d-flex justify-content-between align-items-center">
                     <div>
                         <h6 class="mb-0">Total Commissions</h6>
-                        <h2 class="mb-0">@Model.Values.Sum().ToString("C")</h2>
+                        <h2 class="mb-0">@Model.Sum(x => x.TotalCommission).ToString("C")</h2>
                     </div>
                     <i class="bi bi-cash-stack fs-1"></i>
                 </div>
@@ -52,7 +52,7 @@
                 <div class="d-flex justify-content-between align-items-center">
                     <div>
                         <h6 class="mb-0">Average Commission</h6>
-                        <h2 class="mb-0">@(Model.Values.Any() ? Model.Values.Average().ToString("C") : "$0")</h2>
+                        <h2 class="mb-0">@(Model.Any() ? Model.Average(x => x.TotalCommission).ToString("C") : "$0")</h2>
                     </div>
                     <i class="bi bi-graph-up fs-1"></i>
                 </div>
@@ -86,11 +86,11 @@
                             <tr>
                                 <td>@index</td>
                                 <td>
-                                    <div class="fw-bold">@item.Key</div>
+                                    <div class="fw-bold">@item.EmployeeName</div>
                                 </td>
-                                <td class="text-success fw-bold fs-5">@item.Value.ToString("C")</td>
+                                <td class="text-success fw-bold fs-5">@item.TotalCommission.ToString("C")</td>
                                 <td>
-                                    @if (item.Value > 0)
+                                    @if (item.TotalCommission > 0)
                                     {
                                         <span class="badge bg-info">Active</span>
                                     }
@@ -101,13 +101,17 @@
                                 </td>
                                 <td>
                                     <div class="btn-group btn-group-sm">
-                                        <a asp-action="Index" asp-route-employeeId="@item.Key.Split('|')[1]"
+                                        <a asp-action="Index" asp-route-employeeId="@item.EmployeeId"
                                            class="btn btn-sm btn-primary">
                                             <i class="bi bi-eye"></i> Details
                                         </a>
-                                        <a asp-action="MonthlyReport" asp-route-employeeId="@item.Key.Split('|')[1]" asp-route-year="@DateTime.Now.Year"
+                                        <a asp-action="MonthlyReport" asp-route-employeeId="@item.EmployeeId" asp-route-year="@DateTime.Now.Year"
                                            class="btn btn-sm btn-info">
                                             <i class="bi bi-calendar"></i> Monthly
+                                        </a>
+                                        <a asp-action="Report" asp-route-employeeId="@item.EmployeeId"
+                                           class="btn btn-sm btn-secondary">
+                                            <i class="bi bi-file-text"></i> Report
                                         </a>
                                     </div>
                                 </td>
@@ -123,7 +127,7 @@
 
 @if (!Model.Any())
 {
-    <div class="alert alert-info text-center">
+    <div class="alert alert-info text-center mt-3">
         <i class="bi bi-info-circle"></i>
         No commission records found for any employee.
     </div>

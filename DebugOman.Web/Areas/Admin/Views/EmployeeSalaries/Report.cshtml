@@ -1,30 +1,49 @@
 ﻿@{
     ViewData["Title"] = "Salary Statistics";
-    var averageSalary = ViewBag.AverageSalary;
-    var totalPayroll = ViewBag.TotalPayroll;
-    var topSalaries = ViewBag.TopSalaries as Dictionary<string, decimal>;
-    var year = ViewBag.Year;
-    var month = ViewBag.Month;
+    var averageSalary = ViewBag.AverageSalary ?? 0;
+    var totalPayroll = ViewBag.TotalPayroll ?? 0;
+    var topSalaries = ViewBag.TopSalaries as Dictionary<string, decimal> ?? new Dictionary<string, decimal>();
+    var year = ViewBag.Year ?? DateTime.Now.Year;
+    var month = ViewBag.Month ?? DateTime.Now.Month;
+
+    // Validate year and month
+    if (year < 2000 || year > 2100) year = DateTime.Now.Year;
+    if (month < 1 || month > 12) month = DateTime.Now.Month;
+
+    // Create a safe date string
+    string monthYearDisplay = "";
+    try
+    {
+        var safeDate = new DateTime(year, month, 1);
+        monthYearDisplay = safeDate.ToString("MMMM yyyy");
+    }
+    catch (ArgumentOutOfRangeException)
+    {
+        monthYearDisplay = DateTime.Now.ToString("MMMM yyyy");
+    }
 }
 
 <div class="page-header">
     <div>
         <h1 class="page-title">Salary Statistics</h1>
-        <p class="page-description">Comprehensive salary analytics</p>
+        <p class="page-description">Comprehensive salary analytics for @monthYearDisplay</p>
     </div>
     <div>
         <a asp-action="Index" class="btn btn-outline-secondary">
-            <i class="bi bi-arrow-left"></i> Back
+            <i class="bi bi-arrow-left"></i> Back to Payroll
         </a>
         <button onclick="window.print()" class="btn btn-secondary">
             <i class="bi bi-printer"></i> Print
+        </button>
+        <button onclick="exportStatistics()" class="btn btn-success">
+            <i class="bi bi-download"></i> Export Report
         </button>
     </div>
 </div>
 
 <!-- Stats Cards -->
 <div class="row mb-4">
-    <div class="col-md-4">
+    <div class="col-md-3">
         <div class="card bg-primary text-white">
             <div class="card-body">
                 <div class="d-flex justify-content-between align-items-center">
@@ -37,7 +56,7 @@
             </div>
         </div>
     </div>
-    <div class="col-md-4">
+    <div class="col-md-3">
         <div class="card bg-success text-white">
             <div class="card-body">
                 <div class="d-flex justify-content-between align-items-center">
@@ -50,7 +69,7 @@
             </div>
         </div>
     </div>
-    <div class="col-md-4">
+    <div class="col-md-3">
         <div class="card bg-info text-white">
             <div class="card-body">
                 <div class="d-flex justify-content-between align-items-center">
@@ -59,6 +78,19 @@
                         <h2 class="mb-0">@((totalPayroll * 12).ToString("C"))</h2>
                     </div>
                     <i class="bi bi-calendar-year fs-1"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card bg-warning text-white">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="mb-0">Top Earner</h6>
+                        <h2 class="mb-0">@(topSalaries.FirstOrDefault().Value.ToString("C") ?? "$0")</h2>
+                    </div>
+                    <i class="bi bi-trophy fs-1"></i>
                 </div>
             </div>
         </div>
@@ -73,88 +105,97 @@
                 <i class="bi bi-trophy"></i> Top 10 Highest Salaries
             </div>
             <div class="card-body">
-                <div class="table-responsive">
-                    <table class="table table-hover">
-                        <thead class="table-light">
-                            <tr>
-                                <th>Rank</th>
-                                <th>Employee Name</th>
-                                <th>Net Salary</th>
-                                <th>Achievement</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            @{
-                                int rank = 1;
-
-                                foreach (var salary in topSalaries ?? new Dictionary<string, decimal>())
-                                {
-                                    <tr>
-                                        <td>
-                                            @if (rank == 1)
-                                            {
-                                                <i class="bi bi-trophy-fill text-warning fs-4"></i>
-                                            }
-                                            else if (rank == 2)
-                                            {
-                                                <i class="bi bi-trophy-fill text-secondary fs-4"></i>
-                                            }
-                                            else if (rank == 3)
-                                            {
-                                                <i class="bi bi-trophy-fill text-bronze fs-4"></i>
-                                            }
-                                            else
-                                            {
-                                                <span class="fs-5">#@rank</span>
-                                            }
-                                        </td>
-
-                                        <td class="fw-bold">@salary.Key</td>
-
-                                        <td class="text-success fw-bold fs-5">
-                                            @salary.Value.ToString("C")
-                                        </td>
-
-                                        <td>
-                                            @if (rank == 1)
-                                            {
-                                                <span class="badge bg-success">🏆 Top Earner</span>
-                                            }
-                                            else if (rank == 2)
-                                            {
-                                                <span class="badge bg-info">🥈 Excellent</span>
-                                            }
-                                            else if (rank == 3)
-                                            {
-                                                <span class="badge bg-primary">🥉 Great</span>
-                                            }
-                                        </td>
-                                    </tr>
-
-                                    rank++;
+                @if (topSalaries.Any())
+                {
+                    <div class="table-responsive">
+                        <table class="table table-hover">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Rank</th>
+                                    <th>Employee Name</th>
+                                    <th>Net Salary</th>
+                                    <th>Monthly Average</th>
+                                    <th>Achievement</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @{
+                                    int rank = 1;
+                                    foreach (var salary in topSalaries.Take(10))
+                                    {
+                                        <tr>
+                                            <td style="width: 80px;">
+                                                @if (rank == 1)
+                                                {
+                                                    <i class="bi bi-trophy-fill text-warning fs-2"></i>
+                                                }
+                                                else if (rank == 2)
+                                                {
+                                                    <i class="bi bi-trophy-fill text-secondary fs-2"></i>
+                                                }
+                                                else if (rank == 3)
+                                                {
+                                                    <i class="bi bi-trophy-fill" style="color: #cd7f32; font-size: 2rem;"></i>
+                                                }
+                                                else
+                                                {
+                                                    <span class="fs-3 fw-bold text-muted">#@rank</span>
+                                                }
+                                            </td>
+                                            <td class="fw-bold fs-5">@salary.Key</td>
+                                            <td class="text-success fw-bold fs-5">@salary.Value.ToString("C")</td>
+                                            <td class="text-info">@((salary.Value / 12).ToString("C"))</td>
+                                            <td>
+                                                @if (rank == 1)
+                                                {
+                                                    <span class="badge bg-success fs-6">🏆 Top Earner</span>
+                                                }
+                                                else if (rank == 2)
+                                                {
+                                                    <span class="badge bg-info fs-6">🥈 Excellent</span>
+                                                }
+                                                else if (rank == 3)
+                                                {
+                                                    <span class="badge bg-primary fs-6">🥉 Great</span>
+                                                }
+                                                else if (rank <= 5)
+                                                {
+                                                    <span class="badge bg-secondary fs-6">Good Performance</span>
+                                                }
+                                            </td>
+                                        </tr>
+                                        rank++;
+                                    }
                                 }
-                            }
-                        </tbody>
-                    </table>
-                </div>
+                            </tbody>
+                        </table>
+                    </div>
+                }
+                else
+                {
+                    <div class="text-center py-4">
+                        <i class="bi bi-emoji-frown fs-1 text-muted"></i>
+                        <p class="mt-2">No salary data available</p>
+                    </div>
+                }
             </div>
         </div>
     </div>
 </div>
 
 <div class="row">
-    <!-- Salary Distribution -->
+    <!-- Salary Distribution Chart -->
     <div class="col-md-6">
         <div class="card">
             <div class="card-header">
-                <i class="bi bi-pie-chart"></i> Salary Distribution
+                <i class="bi bi-pie-chart"></i> Salary Distribution by Range
             </div>
             <div class="card-body">
                 <canvas id="salaryDistributionChart" height="300"></canvas>
             </div>
         </div>
     </div>
-    
+
     <!-- Quick Stats -->
     <div class="col-md-6">
         <div class="card">
@@ -164,17 +205,17 @@
             <div class="card-body">
                 <div class="row">
                     <div class="col-md-6 text-center mb-3">
-                        <div class="border rounded p-3">
+                        <div class="border rounded p-3 bg-light">
                             <h6>Highest Salary</h6>
-                            <h3 class="text-success">@(topSalaries?.FirstOrDefault().Value.ToString("C") ?? "$0")</h3>
-                            <small class="text-muted">@(topSalaries?.FirstOrDefault().Key ?? "N/A")</small>
+                            <h3 class="text-success">@(topSalaries.FirstOrDefault().Value.ToString("C") ?? "$0")</h3>
+                            <small class="text-muted">@(topSalaries.FirstOrDefault().Key ?? "N/A")</small>
                         </div>
                     </div>
                     <div class="col-md-6 text-center mb-3">
-                        <div class="border rounded p-3">
+                        <div class="border rounded p-3 bg-light">
                             <h6>Salary Range</h6>
                             <h3 class="text-info">
-                                @if (topSalaries != null && topSalaries.Any())
+                                @if (topSalaries.Any())
                                 {
                                     var min = topSalaries.Min(x => x.Value);
                                     var max = topSalaries.Max(x => x.Value);
@@ -188,11 +229,89 @@
                             <small class="text-muted">Difference between highest and lowest</small>
                         </div>
                     </div>
-                    <div class="col-md-12 text-center">
-                        <div class="border rounded p-3">
+                    <div class="col-md-6 text-center mb-3">
+                        <div class="border rounded p-3 bg-light">
                             <h6>Total Employees</h6>
-                            <h3 class="text-primary">@(topSalaries?.Count ?? 0)</h3>
+                            <h3 class="text-primary">@topSalaries.Count</h3>
                             <small class="text-muted">With salary records</small>
+                        </div>
+                    </div>
+                    <div class="col-md-6 text-center mb-3">
+                        <div class="border rounded p-3 bg-light">
+                            <h6>Median Salary</h6>
+                            <h3 class="text-warning">
+                                @if (topSalaries.Any())
+                                {
+                                    var sorted = topSalaries.Values.OrderBy(x => x).ToList();
+                                    var median = sorted[sorted.Count / 2];
+                                    @median.ToString("C")
+                                }
+                                else
+                                {
+                                    @("$0")
+                                }
+                            </h3>
+                            <small class="text-muted">Middle value of all salaries</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row mt-4">
+    <div class="col-md-12">
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-info-circle"></i> Salary Insights
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-6">
+                        <div class="alert alert-info">
+                            <i class="bi bi-lightbulb"></i>
+                            <strong>Insight 1:</strong>
+                            @if (averageSalary > 0)
+                            {
+                                <text>
+                                    The average salary is <strong>@averageSalary.ToString("C")</strong>.
+                                    @if (topSalaries.Any())
+                                    {
+                                        var topEarner = topSalaries.FirstOrDefault();
+                                        if (topEarner.Value > averageSalary * 2)
+                                        {
+                                            <text>There is a significant gap between the top earner (<strong>@topEarner.Key</strong>) and the average.</text>
+                                        }
+                                        else
+                                        {
+                                            <text>Salaries are relatively balanced across employees.</text>
+                                        }
+                                    }
+                                </text>
+                            }
+                            else
+                            {
+                                <text>No salary data available for analysis.</text>
+                            }
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="alert alert-success">
+                            <i class="bi bi-graph-up"></i>
+                            <strong>Insight 2:</strong>
+                            @if (totalPayroll > 0)
+                            {
+                                var yearlyTotal = totalPayroll * 12;
+                                <text>
+                                    The monthly payroll is <strong>@totalPayroll.ToString("C")</strong>,
+                                    which projects to an annual payroll of <strong>@yearlyTotal.ToString("C")</strong>.
+                                </text>
+                            }
+                            else
+                            {
+                                <text>No payroll data available for analysis.</text>
+                            }
                         </div>
                     </div>
                 </div>
@@ -203,25 +322,33 @@
 
 @section Scripts {
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
     <script>
         // Salary Distribution Chart
         const distCtx = document.getElementById('salaryDistributionChart').getContext('2d');
-        
-        // Calculate distribution
-        var salaryRanges = new Dictionary<string, int>();
-        @if (topSalaries != null)
+
+        // Calculate distribution from topSalaries
+        var salaryRanges = {
+            '< $2,000': 0,
+            '$2,000 - $3,000': 0,
+            '$3,000 - $4,000': 0,
+            '$4,000 - $5,000': 0,
+            '> $5,000': 0
+        };
+
+        @if (topSalaries.Any())
         {
             foreach (var salary in topSalaries)
             {
                 @:var amount = @salary.Value;
-                @:if (amount < 2000) { salaryRanges['< $2,000'] = (salaryRanges['< $2,000'] || 0) + 1; }
-                @:else if (amount < 3000) { salaryRanges['$2,000 - $3,000'] = (salaryRanges['$2,000 - $3,000'] || 0) + 1; }
-                @:else if (amount < 4000) { salaryRanges['$3,000 - $4,000'] = (salaryRanges['$3,000 - $4,000'] || 0) + 1; }
-                @:else if (amount < 5000) { salaryRanges['$4,000 - $5,000'] = (salaryRanges['$4,000 - $5,000'] || 0) + 1; }
-                @:else { salaryRanges['> $5,000'] = (salaryRanges['> $5,000'] || 0) + 1; }
+                @:if (amount < 2000) { salaryRanges['< $2,000']++; }
+                @:else if (amount < 3000) { salaryRanges['$2,000 - $3,000']++; }
+                @:else if (amount < 4000) { salaryRanges['$3,000 - $4,000']++; }
+                @:else if (amount < 5000) { salaryRanges['$4,000 - $5,000']++; }
+                @:else { salaryRanges['> $5,000']++; }
             }
         }
-        
+
         new Chart(distCtx, {
             type: 'bar',
             data: {
@@ -237,29 +364,113 @@
             },
             options: {
                 responsive: true,
+                maintainAspectRatio: true,
                 scales: {
                     y: {
                         beginAtZero: true,
                         stepSize: 1,
                         title: {
                             display: true,
-                            text: 'Number of Employees'
+                            text: 'Number of Employees',
+                            font: {
+                                size: 14,
+                                weight: 'bold'
+                            }
+                        },
+                        ticks: {
+                            precision: 0
                         }
                     },
                     x: {
                         title: {
                             display: true,
-                            text: 'Salary Range'
+                            text: 'Salary Range',
+                            font: {
+                                size: 14,
+                                weight: 'bold'
+                            }
                         }
+                    }
+                },
+                plugins: {
+                    tooltip: {
+                        callbacks: {
+                            label: function(context) {
+                                var value = context.parsed.y;
+                                var total = Object.values(salaryRanges).reduce((a, b) => a + b, 0);
+                                var percentage = total > 0 ? ((value / total) * 100).toFixed(1) : 0;
+                                return `${value} employee(s) (${percentage}%)`;
+                            }
+                        }
+                    },
+                    legend: {
+                        position: 'top'
                     }
                 }
             }
         });
+
+        function exportStatistics() {
+            // Create CSV data
+            var csvRows = [];
+            csvRows.push(['Salary Statistics Report']);
+            csvRows.push(['Generated:', new Date().toLocaleString()]);
+            csvRows.push([]);
+            csvRows.push(['Metric', 'Value']);
+            csvRows.push(['Average Salary', '@averageSalary.ToString("C")']);
+            csvRows.push(['Monthly Payroll', '@totalPayroll.ToString("C")']);
+            csvRows.push(['Yearly Projection', '@((totalPayroll * 12).ToString("C"))']);
+            csvRows.push(['Top Earner', '@(topSalaries.FirstOrDefault().Key ?? "N/A") - @(topSalaries.FirstOrDefault().Value.ToString("C") ?? "$0")']);
+            csvRows.push([]);
+            csvRows.push(['Top 10 Earners']);
+            csvRows.push(['Rank', 'Employee Name', 'Net Salary', 'Monthly Average']);
+
+        @if (topSalaries.Any())
+        {
+            int exportRank = 1;
+            foreach (var salary in topSalaries.Take(10))
+            {
+                @:csvRows.push(['@exportRank', '@salary.Key', '@salary.Value.ToString("C")', '@((salary.Value / 12).ToString("C"))']);
+                exportRank++;
+            }
+        }
+
+            var csvContent = csvRows.map(row => row.join(',')).join('\n');
+            var blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+            var link = document.createElement('a');
+            var url = URL.createObjectURL(blob);
+            link.href = url;
+            link.setAttribute('download', `Salary_Statistics_${new Date().toISOString().split('T')[0]}.csv`);
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            URL.revokeObjectURL(url);
+
+            Swal.fire('Success!', 'Statistics exported successfully', 'success');
+        }
     </script>
 }
 
 <style>
     .text-bronze {
         color: #cd7f32;
+    }
+
+    @@media print {
+        .page-header .btn,
+        .btn,
+        .sidebar,
+        .navbar {
+            display: none !important;
+        }
+
+        .card {
+            break-inside: avoid;
+            page-break-inside: avoid;
+        }
+
+        .col-md-6, .col-md-12 {
+            width: 100%;
+        }
     }
 </style>

@@ -1,0 +1,179 @@
+﻿@model Microsoft.AspNetCore.Identity.IdentityRole
+@{
+    ViewData["Title"] = "Role Permissions";
+    var permissions = ViewBag.Permissions as List<string> ?? new List<string>();
+    var allPermissions = ViewBag.AllPermissions as List<string> ?? new List<string>();
+}
+
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Role Permissions</h1>
+        <p class="page-description">Manage permissions for role: <strong>@Model?.Name</strong></p>
+    </div>
+    <div>
+        <a asp-action="Index" class="btn btn-outline-secondary">
+            <i class="bi bi-arrow-left"></i> Back to Roles
+        </a>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-md-12">
+        <!-- Current Permissions -->
+        <div class="card mb-4">
+            <div class="card-header bg-success text-white">
+                <i class="bi bi-check-circle"></i> Current Permissions
+            </div>
+            <div class="card-body">
+                @if (permissions.Any())
+                {
+                    <div class="row">
+                        @foreach (var permission in permissions)
+                        {
+                            <div class="col-md-3 mb-2">
+                                <div class="alert alert-success mb-0 p-2">
+                                    <div class="d-flex justify-content-between align-items-center">
+                                        <span><i class="bi bi-check-lg"></i> @permission</span>
+                                        <form asp-action="RemovePermission" method="post" style="display: inline-block;">
+                                            @Html.AntiForgeryToken()
+                                            <input type="hidden" name="roleId" value="@Model?.Id" />
+                                            <input type="hidden" name="permission" value="@permission" />
+                                            <button type="submit" class="btn btn-sm btn-outline-danger" onclick="return confirm('Remove this permission?')">
+                                                <i class="bi bi-x"></i>
+                                            </button>
+                                        </form>
+                                    </div>
+                                </div>
+                            </div>
+                        }
+                    </div>
+                }
+                else
+                {
+                    <div class="alert alert-info text-center mb-0">
+                        <i class="bi bi-info-circle"></i>
+                        No permissions assigned to this role yet.
+                    </div>
+                }
+            </div>
+        </div>
+
+        <!-- Add New Permission -->
+        <div class="card">
+            <div class="card-header bg-primary text-white">
+                <i class="bi bi-plus-circle"></i> Add Permission
+            </div>
+            <div class="card-body">
+                <form asp-action="AddPermission" method="post" class="row g-3">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="roleId" value="@Model?.Id" />
+
+                    <div class="col-md-8">
+                        <label class="form-label">Select Permission</label>
+                        <select name="permission" class="form-select" required>
+                            <option value="">-- Select a permission --</option>
+                            @foreach (var perm in allPermissions)
+                            {
+                                if (!permissions.Contains(perm))
+                                {
+                                    <option value="@perm">@perm</option>
+                                }
+                            }
+                        </select>
+                    </div>
+                    <div class="col-md-4 d-flex align-items-end">
+                        <button type="submit" class="btn btn-primary w-100">
+                            <i class="bi bi-plus-lg"></i> Add Permission
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- Permission Groups -->
+        <div class="card mt-4">
+            <div class="card-header">
+                <i class="bi bi-grid"></i> Permission Categories
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-4">
+                        <h6><i class="bi bi-person-badge"></i> Employee Management</h6>
+                        <ul class="list-unstyled">
+                            <li><small>• View Employees</small></li>
+                            <li><small>• Create Employees</small></li>
+                            <li><small>• Edit Employees</small></li>
+                            <li><small>• Delete Employees</small></li>
+                        </ul>
+                    </div>
+                    <div class="col-md-4">
+                        <h6><i class="bi bi-cash-stack"></i> Salary & Compensation</h6>
+                        <ul class="list-unstyled">
+                            <li><small>• View Salaries</small></li>
+                            <li><small>• Create Salaries</small></li>
+                            <li><small>• Edit Salaries</small></li>
+                            <li><small>• Delete Salaries</small></li>
+                            <li><small>• View Commissions</small></li>
+                            <li><small>• Create Commissions</small></li>
+                        </ul>
+                    </div>
+                    <div class="col-md-4">
+                        <h6><i class="bi bi-calendar-check"></i> Attendance & Time</h6>
+                        <ul class="list-unstyled">
+                            <li><small>• View Attendance</small></li>
+                            <li><small>• Create Attendance</small></li>
+                            <li><small>• Edit Attendance</small></li>
+                            <li><small>• Delete Attendance</small></li>
+                        </ul>
+                    </div>
+                    <div class="col-md-4 mt-3">
+                        <h6><i class="bi bi-file-text"></i> Reports</h6>
+                        <ul class="list-unstyled">
+                            <li><small>• View Reports</small></li>
+                            <li><small>• Export Reports</small></li>
+                        </ul>
+                    </div>
+                    <div class="col-md-4 mt-3">
+                        <h6><i class="bi bi-shield-lock"></i> System Administration</h6>
+                        <ul class="list-unstyled">
+                            <li><small>• Manage Users</small></li>
+                            <li><small>• Manage Roles</small></li>
+                            <li><small>• View Audit Logs</small></li>
+                            <li><small>• System Settings</small></li>
+                        </ul>
+                    </div>
+                    <div class="col-md-4 mt-3">
+                        <h6><i class="bi bi-gift"></i> Bonuses & Deductions</h6>
+                        <ul class="list-unstyled">
+                            <li><small>• View Bonuses</small></li>
+                            <li><small>• Create Bonuses</small></li>
+                            <li><small>• Edit Bonuses</small></li>
+                            <li><small>• Delete Bonuses</small></li>
+                            <li><small>• View Deductions</small></li>
+                            <li><small>• Create Deductions</small></li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="alert alert-info mt-4">
+            <i class="bi bi-lightbulb"></i>
+            <strong>Tip:</strong> Permissions control what actions users in this role can perform.
+            Add permissions to grant access, remove permissions to restrict access.
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        // Add confirmation for remove permission
+        document.querySelectorAll('form[asp-action="RemovePermission"]').forEach(form => {
+            form.addEventListener('submit', function(e) {
+                if (!confirm('Are you sure you want to remove this permission?')) {
+                    e.preventDefault();
+                }
+            });
+        });
+    </script>
+}

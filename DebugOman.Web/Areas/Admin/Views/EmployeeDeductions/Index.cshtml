@@ -12,7 +12,8 @@
         <p class="page-description">@employeeName - Deduction Management</p>
     </div>
     <div>
-        <a asp-action="EmployeeList" class="btn btn-outline-secondary">
+        <!-- تم إصلاح هذا الرابط -->
+        <a asp-action="Index" class="btn btn-outline-secondary">
             <i class="bi bi-people"></i> All Employees
         </a>
         <a asp-controller="Employees" asp-action="Details" asp-route-id="@employeeId" class="btn btn-outline-secondary">
@@ -21,7 +22,10 @@
         <a asp-action="Create" asp-route-employeeId="@employeeId" class="btn btn-primary">
             <i class="bi bi-plus-lg"></i> Add Deduction
         </a>
-        <button onclick="autoCalculateDeductions()" class="btn btn-info">
+        <a asp-action="Report" asp-route-employeeId="@employeeId" class="btn btn-info">
+            <i class="bi bi-file-text"></i> Report
+        </a>
+        <button onclick="autoCalculateDeductions()" class="btn btn-warning">
             <i class="bi bi-calculator"></i> Auto Calculate
         </button>
         <button onclick="exportDeductions()" class="btn btn-success">
@@ -51,7 +55,7 @@
                 <div class="d-flex justify-content-between align-items-center">
                     <div>
                         <h6 class="mb-0">Pending</h6>
-                        <h2 class="mb-0">@ViewBag.TotalDeductions?.ToString("C")</h2>
+                        <h2 class="mb-0">@ViewBag.PendingDeductions?.ToString("C")</h2>
                     </div>
                     <i class="bi bi-clock fs-1"></i>
                 </div>
@@ -64,7 +68,7 @@
                 <div class="d-flex justify-content-between align-items-center">
                     <div>
                         <h6 class="mb-0">Deducted</h6>
-                        <h2 class="mb-0">$0</h2>
+                        <h2 class="mb-0">@ViewBag.DeductedAmount?.ToString("C")</h2>
                     </div>
                     <i class="bi bi-check-circle fs-1"></i>
                 </div>
@@ -160,27 +164,21 @@
                                     case DeductionType.Absence:
                                         <span class="badge bg-danger">Absence</span>
                                         break;
-
                                     case DeductionType.Late:
                                         <span class="badge bg-warning">Late</span>
                                         break;
-
                                     case DeductionType.Loan:
                                         <span class="badge bg-info">Loan</span>
                                         break;
-
                                     case DeductionType.Advance:
                                         <span class="badge bg-primary">Advance</span>
                                         break;
-
                                     case DeductionType.Penalty:
                                         <span class="badge bg-dark">Penalty</span>
                                         break;
-
                                     case DeductionType.Tax:
                                         <span class="badge bg-secondary">Tax</span>
                                         break;
-
                                     default:
                                         <span class="badge bg-secondary">@deduction.Type</span>
                                         break;
@@ -210,17 +208,10 @@
 
                             <td>
                                 <div class="btn-group btn-group-sm">
-                                    <a asp-action="Edit"
-                                       asp-route-id="@deduction.Id"
-                                       class="btn btn-outline-primary"
-                                       title="Edit">
+                                    <a asp-action="Edit" asp-route-id="@deduction.Id" asp-route-empId="@deduction.EmployeeId" class="btn btn-outline-primary" title="Edit">
                                         <i class="bi bi-pencil"></i>
                                     </a>
-
-                                    <a asp-action="Delete"
-                                       asp-route-id="@deduction.Id"
-                                       class="btn btn-outline-danger"
-                                       title="Delete">
+                                    <a asp-action="Delete" asp-route-id="@deduction.Id" class="btn btn-outline-danger" title="Delete">
                                         <i class="bi bi-trash"></i>
                                     </a>
                                 </div>
@@ -232,7 +223,6 @@
         </div>
     </div>
 </div>
-
 <!-- Forms -->
 <form id="quickAddForm" asp-action="AddLoanDeduction" method="post" style="display: none;">
     @Html.AntiForgeryToken()
@@ -285,7 +275,6 @@
                 }
             }).then((result) => {
                 if (result.isConfirmed) {
-                    // Calculate absence deduction
                     $.ajax({
                         url: '@Url.Action("CalculateAbsenceDeduction", "EmployeeDeductions")',
                         type: 'POST',
@@ -301,12 +290,14 @@
                                     location.reload();
                                 });
                             } else {
-                                Swal.fire('Error!', response.message, 'error');
+                                Swal.fire('Info', response.message, 'info');
                             }
+                        },
+                        error: function() {
+                            Swal.fire('Error!', 'Failed to calculate deductions', 'error');
                         }
                     });
                 } else if (result.isDenied) {
-                    // Calculate late deduction
                     $.ajax({
                         url: '@Url.Action("CalculateLateDeduction", "EmployeeDeductions")',
                         type: 'POST',
@@ -322,8 +313,11 @@
                                     location.reload();
                                 });
                             } else {
-                                Swal.fire('Error!', response.message, 'error');
+                                Swal.fire('Info', response.message, 'info');
                             }
+                        },
+                        error: function() {
+                            Swal.fire('Error!', 'Failed to calculate deductions', 'error');
                         }
                     });
                 }
@@ -366,6 +360,9 @@
                             } else {
                                 Swal.fire('Error!', response.message, 'error');
                             }
+                        },
+                        error: function() {
+                            Swal.fire('Error!', 'Failed to add deduction', 'error');
                         }
                     });
                 }
@@ -391,7 +388,6 @@
                 }
             }).then((result) => {
                 if (result.isConfirmed) {
-                    // Use generic add for penalty
                     $.ajax({
                         url: '@Url.Action("AddLoanDeduction", "EmployeeDeductions")',
                         type: 'POST',
@@ -481,7 +477,6 @@
                 }
             }).then((result) => {
                 if (result.isConfirmed) {
-                    // Create form and submit
                     var form = $('#quickAddForm');
                     $('#quickAmount').val(result.value.amount);
                     $('#quickReason').val(result.value.reason || result.value.title);

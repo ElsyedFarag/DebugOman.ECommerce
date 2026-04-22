@@ -1,4 +1,5 @@
-﻿@model IEnumerable<DebugOman.Domain.Entities.Salary>
+﻿cshtml
+@model IEnumerable<DebugOman.Domain.Entities.Salary>
 @{
     ViewData["Title"] = "Employee Salaries";
     var employeeId = ViewBag.EmployeeId;
@@ -12,7 +13,8 @@
         <p class="page-description">@employeeName - Salary History</p>
     </div>
     <div>
-        <a asp-action="PayrollSummary" class="btn btn-outline-secondary">
+        <!-- تم إصلاح هذا الرابط -->
+        <a asp-action="Index" class="btn btn-outline-secondary">
             <i class="bi bi-people"></i> Payroll Summary
         </a>
         <a asp-controller="Employees" asp-action="Details" asp-route-id="@employeeId" class="btn btn-outline-secondary">

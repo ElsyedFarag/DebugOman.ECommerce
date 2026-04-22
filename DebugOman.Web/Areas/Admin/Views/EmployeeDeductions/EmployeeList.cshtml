@@ -1,6 +1,8 @@
-﻿@model Dictionary<string, decimal>
+﻿@model List<DebugOman.Web.Areas.Admin.Controllers.EmployeeDeductionSummary>
 @{
     ViewData["Title"] = "Employee Deductions Summary";
+    var total = Model.Sum(x => x.TotalDeductions);
+    var avg = Model.Any() ? Model.Average(x => x.TotalDeductions) : 0;
 }
 
 <div class="page-header">
@@ -13,7 +15,7 @@
             <i class="bi bi-arrow-left"></i> Back to Employees
         </a>
         <a asp-action="TopDeductions" class="btn btn-info">
-            <i class="bi bi-trophy"></i> Top Deductions
+            <i class="bi bi-bar-chart"></i> Top Deductions
         </a>
     </div>
 </div>
@@ -39,7 +41,7 @@
                 <div class="d-flex justify-content-between align-items-center">
                     <div>
                         <h6 class="mb-0">Total Deductions</h6>
-                        <h2 class="mb-0">@Model.Values.Sum().ToString("C")</h2>
+                        <h2 class="mb-0">@total.ToString("C")</h2>
                     </div>
                     <i class="bi bi-dash-circle fs-1"></i>
                 </div>
@@ -52,7 +54,7 @@
                 <div class="d-flex justify-content-between align-items-center">
                     <div>
                         <h6 class="mb-0">Average Deduction</h6>
-                        <h2 class="mb-0">@(Model.Values.Any() ? Model.Values.Average().ToString("C") : "$0")</h2>
+                        <h2 class="mb-0">@avg.ToString("C")</h2>
                     </div>
                     <i class="bi bi-graph-up fs-1"></i>
                 </div>
@@ -60,7 +62,6 @@
         </div>
     </div>
 </div>
-
 <!-- Employees Table -->
 <div class="card">
     <div class="card-header">
@@ -85,36 +86,30 @@
                         {
                             <tr>
                                 <td>@index</td>
-
                                 <td>
-                                    <div class="fw-bold">@item.Key</div>
+                                    <div class="fw-bold">@item.EmployeeName</div>
                                 </td>
-
                                 <td class="text-danger fw-bold">
-                                    -@item.Value.ToString("C")
+                                    -@item.TotalDeductions.ToString("C")
                                 </td>
-
                                 <td>
-                                    @((item.Value / 12).ToString("C"))
+                                    @((item.TotalDeductions / 12).ToString("C"))
                                 </td>
-
                                 <td>
                                     <div class="btn-group btn-group-sm">
                                         <a asp-action="Index"
-                                           asp-route-employeeId="@item.Key"
+                                           asp-route-employeeId="@item.EmployeeId"
                                            class="btn btn-sm btn-primary">
                                             <i class="bi bi-eye"></i> View Details
                                         </a>
-
                                         <a asp-action="Report"
-                                           asp-route-employeeId="@item.Key"
+                                           asp-route-employeeId="@item.EmployeeId"
                                            class="btn btn-sm btn-info">
                                             <i class="bi bi-file-text"></i> Report
                                         </a>
                                     </div>
                                 </td>
                             </tr>
-
                             index++;
                         }
                     }
@@ -123,10 +118,9 @@
         </div>
     </div>
 </div>
-
 @if (!Model.Any())
 {
-    <div class="alert alert-info text-center">
+    <div class="alert alert-info text-center mt-3">
         <i class="bi bi-info-circle"></i>
         No deduction records found for any employee.
     </div>

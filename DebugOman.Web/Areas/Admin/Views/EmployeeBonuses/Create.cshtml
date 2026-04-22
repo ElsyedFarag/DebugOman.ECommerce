@@ -31,7 +31,7 @@
 
                     <div class="mb-3">
                         <label asp-for="Type" class="form-label fw-bold">Bonus Type</label>
-                        <select asp-for="Type" class="form-select" asp-items="Html.GetEnumSelectList<DebugOman.Domain.Entities.BonusType>()"></select>
+                        <select asp-for="Type" class="form-select" asp-items="Html.GetEnumSelectList<BonusType>()"></select>
                         <span asp-validation-for="Type" class="text-danger"></span>
                     </div>
 

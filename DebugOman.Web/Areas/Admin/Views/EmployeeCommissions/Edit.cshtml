@@ -33,12 +33,14 @@
 
                     <div class="mb-3">
                         <label asp-for="Type" class="form-label fw-bold">Commission Type</label>
-                        <select asp-for="Type" class="form-select" asp-items="Html.GetEnumSelectList<DebugOman.Domain.Entities.CommissionType>()"></select>
+                        <select asp-for="Type" class="form-select" asp-items="Html.GetEnumSelectList<CommissionType>()"></select>
+                        <span asp-validation-for="Type" class="text-danger"></span>
                     </div>
 
                     <div class="mb-3">
                         <label asp-for="Title" class="form-label fw-bold">Title</label>
                         <input asp-for="Title" class="form-control" />
+                        <span asp-validation-for="Title" class="text-danger"></span>
                     </div>
 
                     <div class="mb-3">
@@ -47,6 +49,7 @@
                             <span class="input-group-text">$</span>
                             <input asp-for="BaseAmount" class="form-control" type="number" step="0.01" id="baseAmount" />
                         </div>
+                        <span asp-validation-for="BaseAmount" class="text-danger"></span>
                     </div>
 
                     <div class="mb-3">
@@ -55,37 +58,51 @@
                             <input asp-for="Rate" class="form-control" type="number" step="0.01" id="rate" />
                             <span class="input-group-text">%</span>
                         </div>
+                        <span asp-validation-for="Rate" class="text-danger"></span>
                     </div>
 
                     <div class="mb-3">
                         <label asp-for="Amount" class="form-label fw-bold">Commission Amount</label>
                         <div class="input-group">
                             <span class="input-group-text">$</span>
-                            <input asp-for="Amount" class="form-control" type="number" step="0.01" id="commissionAmount" readonly />
+                            <input asp-for="Amount" class="form-control" type="number" step="0.01" id="commissionAmount" readonly style="background-color: #e9ecef;" />
                         </div>
+                        <span asp-validation-for="Amount" class="text-danger"></span>
                     </div>
 
                     <div class="mb-3">
                         <label asp-for="OrderId" class="form-label">Order ID (Optional)</label>
                         <input asp-for="OrderId" class="form-control" type="number" />
+                        <span asp-validation-for="OrderId" class="text-danger"></span>
                     </div>
 
                     <div class="mb-3">
                         <label asp-for="CommissionDate" class="form-label fw-bold">Commission Date</label>
                         <input asp-for="CommissionDate" class="form-control" type="date" />
+                        <span asp-validation-for="CommissionDate" class="text-danger"></span>
                     </div>
 
                     <div class="mb-3">
                         <label asp-for="Description" class="form-label">Description</label>
                         <textarea asp-for="Description" class="form-control" rows="3"></textarea>
+                        <span asp-validation-for="Description" class="text-danger"></span>
                     </div>
 
-                    <div class="alert alert-info">
-                        <i class="bi bi-info-circle"></i>
-                        <strong>Note:</strong> If this commission is already paid, changing the amount will affect financial records.
+                    @if (Model.IsPaid)
+                    {
+                        <div class="alert alert-info">
+                            <i class="bi bi-info-circle"></i>
+                            <strong>Note:</strong> This commission has been paid on @Model.PaidDate?.ToString("yyyy-MM-dd")
+                            with reference: <strong>@Model.PaymentReference</strong>
+                        </div>
+                    }
+
+                    <div class="alert alert-warning">
+                        <i class="bi bi-exclamation-triangle"></i>
+                        <strong>Warning:</strong> If this commission is already paid, changing the amount will affect financial records.
                     </div>
 
-                    <button type="submit" class="btn btn-primary">
+                    <button type="submit" class="btn btn-primary" @(Model.IsPaid ? "disabled" : "")>
                         <i class="bi bi-save"></i> Save Changes
                     </button>
                     <a asp-action="Index" asp-route-employeeId="@Model.EmployeeId" class="btn btn-secondary ms-2">Cancel</a>
@@ -93,15 +110,42 @@
             </div>
         </div>
     </div>
+
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-calculator"></i> Commission Preview
+            </div>
+            <div class="card-body">
+                <div class="alert alert-info">
+                    <strong>Current Values:</strong><br />
+                    Base Amount: <span id="previewBase">$@Model.BaseAmount.ToString("F2")</span><br />
+                    Rate: <span id="previewRate">@Model.Rate%</span><br />
+                    <strong>Commission: <span id="previewCommission" class="text-success">$@Model.Amount.ToString("F2")</span></strong>
+                </div>
+                <hr />
+                <div class="alert alert-secondary">
+                    <strong>Formula:</strong> Base Amount × (Rate ÷ 100) = Commission
+                </div>
+            </div>
+        </div>
+    </div>
 </div>
 
 @section Scripts {
+    @{
+        await Html.RenderPartialAsync("_ValidationScriptsPartial");
+    }
     <script>
         function calculateCommission() {
             var baseAmount = parseFloat($('#baseAmount').val()) || 0;
             var rate = parseFloat($('#rate').val()) || 0;
             var commission = baseAmount * (rate / 100);
+
             $('#commissionAmount').val(commission.toFixed(2));
+            $('#previewBase').text('$' + baseAmount.toFixed(2));
+            $('#previewRate').text(rate + '%');
+            $('#previewCommission').text('$' + commission.toFixed(2));
         }
 
         $('#baseAmount, #rate').on('input', calculateCommission);

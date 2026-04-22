@@ -1,10 +1,9 @@
-﻿@model Dictionary<string, decimal>
-
+﻿@model List<DebugOman.Web.Areas.Admin.Controllers.EmployeeBonusSummary>
 @{
     ViewData["Title"] = "Employee Bonuses Summary";
 
-    var total = Model.Values.Sum();
-    var avg = Model.Values.Any() ? Model.Values.Average() : 0;
+    var total = Model.Sum(x => x.TotalBonuses);
+    var avg = Model.Any() ? Model.Average(x => x.TotalBonuses) : 0;
 }
 
 <div class="page-header">
@@ -28,7 +27,6 @@
 
 <!-- STATS -->
 <div class="row mb-4">
-
     <div class="col-md-4">
         <div class="card bg-primary text-white">
             <div class="card-body">
@@ -55,21 +53,17 @@
             </div>
         </div>
     </div>
-
 </div>
 
 <!-- TABLE -->
 <div class="card">
-
     <div class="card-header">
         <i class="bi bi-table"></i> Employees Bonus Summary
     </div>
 
     <div class="card-body p-0">
         <div class="table-responsive">
-
             <table class="table table-hover table-striped mb-0">
-
                 <thead class="table-light">
                     <tr>
                         <th>#</th>
@@ -79,70 +73,46 @@
                         <th>Actions</th>
                     </tr>
                 </thead>
-
                 <tbody>
                     @{
                         int index = 1;
-
                         foreach (var item in Model)
                         {
-                            var employeeName = item.Key;
-                            var totalBonus = item.Value;
-                            var averageBonus = totalBonus / 12; // أو عدّلها حسب شهورك
-
-
+                            var averageBonus = item.TotalBonuses / 12;
                             <tr>
                                 <td>@index</td>
-
                                 <td>
-                                    <div class="fw-bold">
-                                        @employeeName
-                                    </div>
+                                    <div class="fw-bold">@item.EmployeeName</div>
                                 </td>
-
-                                <td class="text-success fw-bold fs-5">
-                                    @totalBonus.ToString("C")
-                                </td>
-
-                                <td>
-                                    @averageBonus.ToString("C")
-                                </td>
-
+                                <td class="text-success fw-bold fs-5">@item.TotalBonuses.ToString("C")</td>
+                                <td>@averageBonus.ToString("C")</td>
                                 <td>
                                     <div class="btn-group btn-group-sm">
-
                                         <a asp-action="Index"
-                                           asp-route-employeeName="@employeeName"
+                                           asp-route-employeeId="@item.EmployeeId"
                                            class="btn btn-primary">
                                             <i class="bi bi-eye"></i> View
                                         </a>
-
                                         <a asp-action="Report"
-                                           asp-route-employeeName="@employeeName"
+                                           asp-route-employeeId="@item.EmployeeId"
                                            class="btn btn-info">
                                             <i class="bi bi-file-text"></i> Report
                                         </a>
-
                                     </div>
                                 </td>
                             </tr>
-
-
                             index++;
-
                         }
                     }
                 </tbody>
-
             </table>
-
         </div>
     </div>
 </div>
 
 @if (!Model.Any())
 {
-    <div class="alert alert-info text-center">
+    <div class="alert alert-info text-center mt-3">
         <i class="bi bi-info-circle"></i>
         No bonus records found for any employee.
     </div>

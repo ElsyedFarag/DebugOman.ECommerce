@@ -1,5 +1,6 @@
 ﻿using DebugOman.Application.Interfaces;
 using DebugOman.Domain.Entities;
+using DebugOman.Domain.Enums;
 using Microsoft.AspNetCore.Mvc;
 
 namespace DebugOman.Web.Areas.Admin.Controllers
@@ -33,11 +34,16 @@ namespace DebugOman.Web.Areas.Admin.Controllers
                 var payrollSummary = await _salaryService.GetMonthlyPayrollSummaryAsync(currentYear, currentMonth);
                 var totalPayroll = await _salaryService.GetTotalPayrollAsync(currentYear, currentMonth);
 
+                // Get employee count for average calculation
+                var employees = await _employeeService.GetAllAsync();
+                var employeeCount = employees.Count();
+
                 ViewBag.Year = currentYear;
                 ViewBag.Month = currentMonth;
                 ViewBag.MonthName = new DateTime(currentYear, currentMonth, 1).ToString("MMMM yyyy");
                 ViewBag.TotalPayroll = totalPayroll;
                 ViewBag.PayrollSummary = payrollSummary;
+                ViewBag.EmployeeCount = employeeCount;
 
                 return View("PayrollSummary");
             }
@@ -57,8 +63,8 @@ namespace DebugOman.Web.Areas.Admin.Controllers
 
         public async Task<IActionResult> Details(int id)
         {
-            var salary = await _salaryService.GetEmployeeSalariesAsync(0);
-            var salaryItem = salary.FirstOrDefault(s => s.Id == id);
+            var salaries = await _salaryService.GetEmployeeSalariesAsync(0);
+            var salaryItem = salaries.FirstOrDefault(s => s.Id == id);
 
             if (salaryItem == null)
                 return NotFound();
@@ -67,6 +73,7 @@ namespace DebugOman.Web.Areas.Admin.Controllers
             var breakdown = await _salaryService.GetSalaryBreakdownAsync(salaryItem.EmployeeId, salaryItem.Year, salaryItem.Month);
 
             ViewBag.EmployeeName = employee?.FullName;
+            ViewBag.EmployeeId = salaryItem.EmployeeId;
             ViewBag.Breakdown = breakdown;
 
             return View(salaryItem);
@@ -92,6 +99,7 @@ namespace DebugOman.Web.Areas.Admin.Controllers
         }
 
         [HttpPost]
+        [ValidateAntiForgeryToken]
         public async Task<IActionResult> GenerateMonthly(int year, int month)
         {
             try
@@ -115,6 +123,7 @@ namespace DebugOman.Web.Areas.Admin.Controllers
                 var employee = await _employeeService.GetByIdAsync(employeeId);
 
                 ViewBag.EmployeeName = employee?.FullName;
+                ViewBag.EmployeeId = employeeId;
                 ViewBag.Year = year;
                 ViewBag.Month = month;
                 ViewBag.MonthName = new DateTime(year, month, 1).ToString("MMMM yyyy");
@@ -133,6 +142,7 @@ namespace DebugOman.Web.Areas.Admin.Controllers
         // ========================
 
         [HttpPost]
+        [ValidateAntiForgeryToken]
         public async Task<IActionResult> Approve(int salaryId, int employeeId)
         {
             try
@@ -149,6 +159,7 @@ namespace DebugOman.Web.Areas.Admin.Controllers
         }
 
         [HttpPost]
+        [ValidateAntiForgeryToken]
         public async Task<IActionResult> BulkApprove(int[] salaryIds)
         {
             if (salaryIds != null && salaryIds.Any())
@@ -160,6 +171,7 @@ namespace DebugOman.Web.Areas.Admin.Controllers
         }
 
         [HttpPost]
+        [ValidateAntiForgeryToken]
         public async Task<IActionResult> Pay(int salaryId, int employeeId, string paymentMethod, string? paymentReference = null)
         {
             try
@@ -176,6 +188,7 @@ namespace DebugOman.Web.Areas.Admin.Controllers
         }
 
         [HttpPost]
+        [ValidateAntiForgeryToken]
         public async Task<IActionResult> BulkPay(int[] salaryIds, string paymentMethod)
         {
             if (salaryIds != null && salaryIds.Any())
@@ -190,8 +203,30 @@ namespace DebugOman.Web.Areas.Admin.Controllers
         // Reports & Export
         // ========================
 
+        // ========================
+        // Reports & Export
+        // ========================
+
         public async Task<IActionResult> Report(int year, int month)
         {
+            // Validate year and month
+            if (year <= 0 || year > 2100)
+                year = DateTime.Now.Year;
+
+            if (month <= 0 || month > 12)
+                month = DateTime.Now.Month;
+
+            // Validate that the date is valid
+            try
+            {
+                var testDate = new DateTime(year, month, 1);
+            }
+            catch (ArgumentOutOfRangeException)
+            {
+                year = DateTime.Now.Year;
+                month = DateTime.Now.Month;
+            }
+
             var payrollSummary = await _salaryService.GetMonthlyPayrollSummaryAsync(year, month);
             var totalPayroll = await _salaryService.GetTotalPayrollAsync(year, month);
             var topSalaries = await _salaryService.GetTopSalariesAsync(10);
@@ -204,27 +239,6 @@ namespace DebugOman.Web.Areas.Admin.Controllers
             ViewBag.TopSalaries = topSalaries;
 
             return View();
-        }
-
-        [HttpPost]
-        public async Task<IActionResult> Export(int year, int month)
-        {
-            var report = await _salaryService.ExportSalaryReportAsync(year, month);
-            return File(report, "text/csv", $"Payroll_{year}_{month}_{DateTime.Now:yyyyMMdd}.csv");
-        }
-
-        public async Task<IActionResult> SalarySlip(int employeeId, int year, int month)
-        {
-            try
-            {
-                var slip = await _salaryService.ExportEmployeeSalarySlipAsync(employeeId, year, month);
-                return File(slip, "text/plain", $"SalarySlip_{employeeId}_{year}_{month}.txt");
-            }
-            catch (Exception ex)
-            {
-                TempData["Error"] = ex.Message;
-                return RedirectToAction(nameof(Index), new { employeeId });
-            }
         }
 
         public async Task<IActionResult> Statistics()
@@ -243,6 +257,83 @@ namespace DebugOman.Web.Areas.Admin.Controllers
 
             return View();
         }
+
+        // Add a new action for the report view with nullable parameters
+        public async Task<IActionResult> PayrollReport(int? year, int? month)
+        {
+            var currentYear = year ?? DateTime.Now.Year;
+            var currentMonth = month ?? DateTime.Now.Month;
+
+            // Validate values
+            if (currentYear < 2000 || currentYear > 2100)
+                currentYear = DateTime.Now.Year;
+
+            if (currentMonth < 1 || currentMonth > 12)
+                currentMonth = DateTime.Now.Month;
+
+            // Create a valid date
+            DateTime validDate;
+            try
+            {
+                validDate = new DateTime(currentYear, currentMonth, 1);
+            }
+            catch (ArgumentOutOfRangeException)
+            {
+                currentYear = DateTime.Now.Year;
+                currentMonth = DateTime.Now.Month;
+                validDate = new DateTime(currentYear, currentMonth, 1);
+            }
+
+            var payrollSummary = await _salaryService.GetMonthlyPayrollSummaryAsync(currentYear, currentMonth);
+            var totalPayroll = await _salaryService.GetTotalPayrollAsync(currentYear, currentMonth);
+            var topSalaries = await _salaryService.GetTopSalariesAsync(10);
+
+            ViewBag.Year = currentYear;
+            ViewBag.Month = currentMonth;
+            ViewBag.MonthName = validDate.ToString("MMMM yyyy");
+            ViewBag.TotalPayroll = totalPayroll;
+            ViewBag.PayrollSummary = payrollSummary;
+            ViewBag.TopSalaries = topSalaries;
+
+            return View("Report");
+        }
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> Export(int year, int month)
+        {
+            var report = await _salaryService.ExportSalaryReportAsync(year, month);
+            return File(report, "text/csv", $"Payroll_{year}_{month}_{DateTime.Now:yyyyMMdd}.csv");
+        }
+
+        public async Task<IActionResult> SalarySlip(int employeeId, int year, int month)
+        {
+            try
+            {
+                var salary = await _salaryService.GetSalaryAsync(employeeId, year, month);
+                if (salary == null)
+                {
+                    TempData["Error"] = "Salary not found for the specified period";
+                    return RedirectToAction(nameof(Index), new { employeeId });
+                }
+
+                var employee = await _employeeService.GetByIdAsync(employeeId);
+
+                ViewBag.EmployeeName = employee?.FullName;
+                ViewBag.EmployeeCode = employee?.EmployeeCode;
+                ViewBag.Department = employee?.Department;
+                ViewBag.Position = employee?.Position;
+                ViewBag.EmployeeId = employeeId;
+                ViewBag.Salary = salary;
+
+                return View();
+            }
+            catch (Exception ex)
+            {
+                TempData["Error"] = ex.Message;
+                return RedirectToAction(nameof(Index), new { employeeId });
+            }
+        }
+
 
         // ========================
         // AJAX Actions

@@ -31,10 +31,12 @@ namespace DebugOman.Application.Services
 
         public async Task<Employee> GetByIdAsync(int id)
         {
-            return await _employeeRepository.FirstOrDefaultAsync(
+            var employee = await _employeeRepository.FirstOrDefaultAsync(
                 predicate: e => e.Id == id,
                 include: q => q.Include(e => e.IdentityUser),
-                asNoTracking: true) ?? new Employee();
+                asNoTracking: true);
+
+            return employee ?? new Employee();
         }
 
         public async Task<IEnumerable<Employee>> GetAllAsync()
@@ -48,25 +50,35 @@ namespace DebugOman.Application.Services
 
         public async Task<Employee> CreateEmployeeWithUserAsync(Employee employee, string password, string role = "Employee")
         {
-            // 1. Validate unique email
+            // 1. Generate Employee Code if not provided
+            if (string.IsNullOrWhiteSpace(employee.EmployeeCode))
+            {
+                employee.EmployeeCode = await GenerateEmployeeCodeAsync();
+            }
+
+            // 2. Validate unique email
             if (!string.IsNullOrWhiteSpace(employee.Email) && !await IsEmailUniqueAsync(employee.Email))
                 throw new Exception($"Employee with email '{employee.Email}' already exists");
 
-            // 2. Validate unique phone
+            // 3. Validate unique phone
             if (!string.IsNullOrWhiteSpace(employee.PhoneNumber) && !await IsPhoneUniqueAsync(employee.PhoneNumber))
                 throw new Exception($"Employee with phone '{employee.PhoneNumber}' already exists");
 
-            // 3. Create Identity User
+            // 4. Validate unique employee code
+            if (!await IsEmployeeCodeUniqueAsync(employee.EmployeeCode))
+                throw new Exception($"Employee with code '{employee.EmployeeCode}' already exists");
+
+            // 5. Create Identity User
             var identityUser = new IdentityUser
             {
-                UserName = employee.Email, // Use email as username
+                UserName = employee.Email,
                 Email = employee.Email,
                 PhoneNumber = employee.PhoneNumber,
-                EmailConfirmed = true, // Auto confirm email
-                PhoneNumberConfirmed = true // Auto confirm phone
+                EmailConfirmed = true,
+                PhoneNumberConfirmed = true
             };
 
-            // 4. Create user in Identity
+            // 6. Create user in Identity
             var createUserResult = await _userManager.CreateAsync(identityUser, password);
 
             if (!createUserResult.Succeeded)
@@ -75,7 +87,7 @@ namespace DebugOman.Application.Services
                 throw new Exception($"Failed to create user account: {errors}");
             }
 
-            // 5. Assign role to user
+            // 7. Assign role to user
             if (!await _roleManager.RoleExistsAsync(role))
             {
                 await _roleManager.CreateAsync(new IdentityRole(role));
@@ -90,18 +102,44 @@ namespace DebugOman.Application.Services
                 throw new Exception($"Failed to assign role: {errors}");
             }
 
-            // 6. Link IdentityUser to Employee
+            // 8. Calculate HourlyRate from BaseSalary if not set
+            if (employee.HourlyRate == 0 && employee.BaseSalary > 0)
+            {
+                // Assuming 20 working days per month, 8 hours per day
+                employee.HourlyRate = employee.BaseSalary / (20 * 8);
+            }
+
+            // 9. Link IdentityUser to Employee
             employee.IdentityUserId = identityUser.Id;
             employee.IdentityUser = identityUser;
             employee.CreatedAt = DateTime.UtcNow;
             employee.IsActive = true;
-            employee.IsVerified = true; // Auto verify since we created the account
+            employee.IsVerified = true;
 
-            // 7. Save Employee
+            // 10. Save Employee
             await _employeeRepository.AddAsync(employee);
             await _unitOfWork.SaveChangesAsync();
 
             return employee;
+        }
+
+        private async Task<string> GenerateEmployeeCodeAsync()
+        {
+            var lastEmployee = await _employeeRepository.GetAllAsync(
+                orderBy: q => q.OrderByDescending(e => e.Id),
+                asNoTracking: true);
+
+            var lastCode = lastEmployee.FirstOrDefault()?.EmployeeCode;
+
+            if (string.IsNullOrEmpty(lastCode))
+            {
+                return "EMP001";
+            }
+
+            var lastNumber = int.Parse(lastCode.Substring(3));
+            var newNumber = lastNumber + 1;
+
+            return $"EMP{newNumber:D3}";
         }
 
         public async Task UpdateAsync(Employee employee)
@@ -127,7 +165,7 @@ namespace DebugOman.Application.Services
                 throw new Exception($"Employee with phone '{employee.PhoneNumber}' already exists");
 
             // Update Identity User if needed
-            if (existing.IdentityUserId != null && existing.Email != employee.Email)
+            if (!string.IsNullOrEmpty(existing.IdentityUserId) && existing.Email != employee.Email)
             {
                 var identityUser = await _userManager.FindByIdAsync(existing.IdentityUserId);
                 if (identityUser != null)
@@ -143,6 +181,12 @@ namespace DebugOman.Application.Services
                         throw new Exception($"Failed to update user account: {errors}");
                     }
                 }
+            }
+
+            // Recalculate HourlyRate if BaseSalary changed
+            if (existing.BaseSalary != employee.BaseSalary && employee.BaseSalary > 0)
+            {
+                employee.HourlyRate = employee.BaseSalary / (20 * 8);
             }
 
             // Update Employee
@@ -245,6 +289,7 @@ namespace DebugOman.Application.Services
                 predicate: e =>
                     e.FirstName.Contains(searchTerm) ||
                     e.LastName.Contains(searchTerm) ||
+                    e.EmployeeCode.Contains(searchTerm) ||
                     (e.Email != null && e.Email.Contains(searchTerm)) ||
                     (e.PhoneNumber != null && e.PhoneNumber.Contains(searchTerm)) ||
                     (e.Address != null && e.Address.Contains(searchTerm)),
@@ -282,6 +327,14 @@ namespace DebugOman.Application.Services
         {
             return await _employeeRepository.FirstOrDefaultAsync(
                 predicate: e => e.IdentityUserId == identityUserId,
+                include: q => q.Include(e => e.IdentityUser),
+                asNoTracking: true);
+        }
+
+        public async Task<Employee?> GetEmployeeByCodeAsync(string employeeCode)
+        {
+            return await _employeeRepository.FirstOrDefaultAsync(
+                predicate: e => e.EmployeeCode == employeeCode,
                 include: q => q.Include(e => e.IdentityUser),
                 asNoTracking: true);
         }
@@ -340,6 +393,9 @@ namespace DebugOman.Application.Services
 
         public async Task<bool> IsEmailUniqueAsync(string email, int? excludeId = null)
         {
+            if (string.IsNullOrWhiteSpace(email))
+                return true;
+
             if (excludeId.HasValue)
             {
                 return !await _employeeRepository.ExistsAsync(e => e.Email == email && e.Id != excludeId.Value);
@@ -349,6 +405,9 @@ namespace DebugOman.Application.Services
 
         public async Task<bool> IsPhoneUniqueAsync(string phone, int? excludeId = null)
         {
+            if (string.IsNullOrWhiteSpace(phone))
+                return true;
+
             if (excludeId.HasValue)
             {
                 return !await _employeeRepository.ExistsAsync(e => e.PhoneNumber == phone && e.Id != excludeId.Value);
@@ -358,8 +417,23 @@ namespace DebugOman.Application.Services
 
         public async Task<bool> IsUsernameUniqueAsync(string username)
         {
+            if (string.IsNullOrWhiteSpace(username))
+                return true;
+
             var user = await _userManager.FindByNameAsync(username);
             return user == null;
+        }
+
+        public async Task<bool> IsEmployeeCodeUniqueAsync(string employeeCode, int? excludeId = null)
+        {
+            if (string.IsNullOrWhiteSpace(employeeCode))
+                return true;
+
+            if (excludeId.HasValue)
+            {
+                return !await _employeeRepository.ExistsAsync(e => e.EmployeeCode == employeeCode && e.Id != excludeId.Value);
+            }
+            return !await _employeeRepository.ExistsAsync(e => e.EmployeeCode == employeeCode);
         }
 
         // ========================
@@ -436,9 +510,7 @@ namespace DebugOman.Application.Services
                         }
                     }
 
-                    employee.IsActive = false;
-                    employee.UpdatedAt = DateTime.UtcNow;
-                    _employeeRepository.Update(employee);
+                    _employeeRepository.Delete(employee);
                 }
             }
             await _unitOfWork.SaveChangesAsync();
@@ -455,6 +527,7 @@ namespace DebugOman.Application.Services
                 throw new Exception("Employee not found");
 
             employee.BaseSalary = newSalary;
+            employee.HourlyRate = newSalary / (20 * 8); // Recalculate hourly rate
             employee.UpdatedAt = DateTime.UtcNow;
 
             _employeeRepository.Update(employee);
@@ -522,11 +595,11 @@ namespace DebugOman.Application.Services
             var employees = await GetAllAsync();
 
             var csv = new StringBuilder();
-            csv.AppendLine("ID,Full Name,Email,Phone,Address,City,Country,Gender,Date of Birth,Salary Base,Commission Rate,Is Active,Is Verified,Created At,Last Login,Has User Account");
+            csv.AppendLine("Employee Code,Full Name,Email,Phone,Department,Position,Base Salary,Commission Rate,Hourly Rate,Is Active,Is Verified,Hire Date,Created At");
 
             foreach (var employee in employees)
             {
-                csv.AppendLine($"\"{employee.Id}\",\"{employee.FullName}\",\"{employee.Email}\",\"{employee.PhoneNumber}\",\"{employee.Address}\",\"{employee.City}\",\"{employee.Country}\",\"{employee.Gender}\",\"{employee.DateOfBirth:yyyy-MM-dd}\",{employee.BaseSalary},{employee.CommissionRate},\"{(employee.IsActive ? "Yes" : "No")}\",\"{(employee.IsVerified ? "Yes" : "No")}\",\"{employee.CreatedAt:yyyy-MM-dd HH:mm}\",\"{employee.LastLoginAt:yyyy-MM-dd HH:mm}\",\"{(string.IsNullOrEmpty(employee.IdentityUserId) ? "No" : "Yes")}\")");
+                csv.AppendLine($"\"{employee.EmployeeCode}\",\"{employee.FullName}\",\"{employee.Email}\",\"{employee.PhoneNumber}\",\"{employee.Department}\",\"{employee.Position}\",{employee.BaseSalary},{employee.CommissionRate},{employee.HourlyRate},\"{(employee.IsActive ? "Yes" : "No")}\",\"{(employee.IsVerified ? "Yes" : "No")}\",\"{employee.HireDate:yyyy-MM-dd}\",\"{employee.CreatedAt:yyyy-MM-dd HH:mm}\"");
             }
 
             return Encoding.UTF8.GetBytes(csv.ToString());

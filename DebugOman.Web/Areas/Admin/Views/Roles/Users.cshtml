@@ -1,0 +1,150 @@
+﻿@model IEnumerable<Microsoft.AspNetCore.Identity.IdentityUser>
+@{
+    ViewData["Title"] = "Manage User Roles";
+    var roles = ViewBag.Roles as SelectList;
+    var selectedRoleId = ViewBag.SelectedRoleId;
+    var usersInRole = ViewBag.UsersInRole as HashSet<string>;
+    var userRolesDictionary = ViewBag.UserRolesDictionary as Dictionary<string, IList<string>> ?? new Dictionary<string, IList<string>>();
+}
+
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Manage User Roles</h1>
+        <p class="page-description">Assign or remove roles from users</p>
+    </div>
+    <div>
+        <a asp-action="Index" class="btn btn-outline-secondary">
+            <i class="bi bi-arrow-left"></i> Back to Roles
+        </a>
+    </div>
+</div>
+
+<!-- Filter by Role -->
+<div class="card mb-4">
+    <div class="card-body">
+        <form method="get" class="row g-3">
+            <div class="col-md-4">
+                <label class="form-label">Filter by Role</label>
+                <select name="roleId" class="form-select" onchange="this.form.submit()">
+                    <option value="">-- All Users --</option>
+                    @if (roles != null)
+                    {
+                        foreach (var role in roles)
+                        {
+                            <option value="@role.Value" selected="@(role.Value == selectedRoleId)">
+                                @role.Text
+                            </option>
+                        }
+                    }
+                </select>
+            </div>
+        </form>
+    </div>
+</div>
+<!-- Users Table -->
+<div class="card">
+    <div class="card-header">
+        <i class="bi bi-people"></i> System Users
+
+        @if (!string.IsNullOrEmpty(selectedRoleId))
+        {
+            var role = roles?.FirstOrDefault(r => r.Value == selectedRoleId);
+            <span class="badge bg-info ms-2">
+                Filtered by: @role?.Text
+            </span>
+        }
+    </div>
+
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover table-striped mb-0">
+
+                <thead class="table-light">
+                    <tr>
+                        <th>Email</th>
+                        <th>Username</th>
+                        <th>Current Roles</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    @foreach (var user in Model)
+                    {
+                        var isInRole = usersInRole?.Contains(user.Id) ?? false;
+                        var userRoles = userRolesDictionary.GetValueOrDefault(user.Id, new List<string>());
+
+                        <tr>
+                            <td>@user.Email</td>
+
+                            <td>@user.UserName</td>
+
+                            <td>
+                                @if (userRoles.Any())
+                                {
+                                    foreach (var r in userRoles)
+                                    {
+                                        <span class="badge bg-secondary me-1">@r</span>
+                                    }
+                                }
+                                else
+                                {
+                                    <span class="text-muted">No roles</span>
+                                }
+                            </td>
+
+                            <td>
+                                @if (!string.IsNullOrEmpty(selectedRoleId))
+                                {
+                                    var selectedRole = roles?.FirstOrDefault(r => r.Value == selectedRoleId);
+
+                                    if (selectedRole != null)
+                                    {
+                                        if (isInRole)
+                                        {
+                                            <form asp-action="RemoveRole" method="post" class="d-inline">
+                                                @Html.AntiForgeryToken()
+                                                <input type="hidden" name="userId" value="@user.Id" />
+                                                <input type="hidden" name="roleId" value="@selectedRoleId" />
+
+                                                <button type="submit"
+                                                        class="btn btn-sm btn-danger"
+                                                        onclick="return confirm('Remove this role from user?')">
+                                                    <i class="bi bi-dash-circle"></i> Remove Role
+                                                </button>
+                                            </form>
+                                        }
+                                        else
+                                        {
+                                            <form asp-action="AssignRole" method="post" class="d-inline">
+                                                @Html.AntiForgeryToken()
+                                                <input type="hidden" name="userId" value="@user.Id" />
+                                                <input type="hidden" name="roleId" value="@selectedRoleId" />
+
+                                                <button type="submit" class="btn btn-sm btn-success">
+                                                    <i class="bi bi-plus-circle"></i> Assign Role
+                                                </button>
+                                            </form>
+                                        }
+                                    }
+                                }
+                                else
+                                {
+                                    <span class="text-muted">Select a role to manage</span>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+
+            </table>
+        </div>
+    </div>
+</div>
+@if (!Model.Any())
+{
+    <div class="alert alert-info text-center mt-3">
+        <i class="bi bi-info-circle"></i>
+        No users found in the system.
+    </div>
+}

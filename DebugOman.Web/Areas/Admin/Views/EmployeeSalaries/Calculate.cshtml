@@ -4,6 +4,8 @@
     var employeeName = ViewBag.EmployeeName;
     var monthName = ViewBag.MonthName;
     var year = ViewBag.Year;
+    var month = ViewBag.Month;
+    var employeeId = ViewBag.EmployeeId;
 }
 
 <div class="page-header">
@@ -12,10 +14,10 @@
         <p class="page-description">@employeeName - @monthName @year</p>
     </div>
     <div>
-        <a asp-action="Index" asp-route-employeeId="@ViewBag.EmployeeId" class="btn btn-outline-secondary">
+        <a asp-action="Index" asp-route-employeeId="@employeeId" class="btn btn-outline-secondary">
             <i class="bi bi-arrow-left"></i> Back
         </a>
-        <a asp-action="Generate" asp-route-employeeId="@ViewBag.EmployeeId" asp-route-year="@year" asp-route-month="@ViewBag.Month" class="btn btn-primary" onclick="return confirm('Generate salary for this month?')">
+        <a asp-action="Generate" asp-route-employeeId="@employeeId" asp-route-year="@year" asp-route-month="@month" class="btn btn-primary" onclick="return confirm('Generate salary for this month?')">
             <i class="bi bi-save"></i> Generate Salary
         </a>
     </div>
@@ -29,10 +31,22 @@
             </div>
             <div class="card-body">
                 <table class="table table-bordered">
-                    <tr><th>Base Salary</th><td class="text-end">@Model.BaseSalary.ToString("C")</td></tr>
-                    <tr><th>Commissions</th><td class="text-end text-success">+@Model.Commissions.ToString("C")</td></tr>
-                    <tr><th>Bonuses</th><td class="text-end text-success">+@Model.Bonuses.ToString("C")</td></tr>
-                    <tr><th>Overtime</th><td class="text-end text-success">+@Model.Overtime.ToString("C")</td></tr>
+                    <tr>
+                        <th>Base Salary</th>
+                        <td class="text-end">@Model.BaseSalary.ToString("C")</td>
+                    </tr>
+                    <tr>
+                        <th>Commissions</th>
+                        <td class="text-end text-success">+@Model.Commissions.ToString("C")</td>
+                    </tr>
+                    <tr>
+                        <th>Bonuses</th>
+                        <td class="text-end text-success">+@Model.Bonuses.ToString("C")</td>
+                    </tr>
+                    <tr>
+                        <th>Overtime</th>
+                        <td class="text-end text-success">+@Model.Overtime.ToString("C")</td>
+                    </tr>
                     <tr class="table-info">
                         <th class="fw-bold">Total Earnings</th>
                         <td class="text-end fw-bold fs-5">@Model.TotalEarnings.ToString("C")</td>
@@ -49,13 +63,29 @@
             </div>
             <div class="card-body">
                 <table class="table table-bordered">
-                    <tr><th>Tax (10%)</th><td class="text-end text-danger">-@Model.Tax.ToString("C")</td></tr>
-                    <tr><th>Social Security (5%)</th><td class="text-end text-danger">-@Model.SocialSecurity.ToString("C")</td></tr>
-                    <tr><th>Health Insurance (3%)</th><td class="text-end text-danger">-@Model.HealthInsurance.ToString("C")</td></tr>
-                    <tr><th>Other Deductions</th><td class="text-end text-danger">-@(Model.Deductions - Model.Tax - Model.SocialSecurity - Model.HealthInsurance).ToString("C")</td></tr>
+                    <tr>
+                        <th>Tax (10%)</th>
+                        <td class="text-end text-danger">-@Model.Tax.ToString("C")</td>
+                    </tr>
+                    <tr>
+                        <th>Social Security (5%)</th>
+                        <td class="text-end text-danger">-@Model.SocialSecurity.ToString("C")</td>
+                    </tr>
+                    <tr>
+                        <th>Health Insurance (3%)</th>
+                        <td class="text-end text-danger">-@Model.HealthInsurance.ToString("C")</td>
+                    </tr>
+                    <tr>
+                        <th>Other Deductions</th>
+                        <td class="text-end text-danger">
+                            -@((Model.Deductions - Model.Tax - Model.SocialSecurity - Model.HealthInsurance).ToString("C"))
+                        </td>
+                    </tr>
                     <tr class="table-info">
                         <th class="fw-bold">Total Deductions</th>
-                        <td class="text-end fw-bold text-danger">-@Model.Deductions.ToString("C")</td>
+                        <td class="text-end fw-bold text-danger">
+                            -@Model.Deductions.ToString("C")
+                        </td>
                     </tr>
                 </table>
             </div>
@@ -86,16 +116,20 @@
                 <i class="bi bi-percent"></i> Deduction Percentages
             </div>
             <div class="card-body">
+                @{
+                    var netPercentage = Model.TotalEarnings > 0 ? (Model.NetSalary / Model.TotalEarnings * 100) : 0;
+                    var deductionPercentage = Model.TotalEarnings > 0 ? (Model.Deductions / Model.TotalEarnings * 100) : 0;
+                }
                 <div class="progress mb-3" style="height: 30px;">
-                    <div class="progress-bar bg-success" style="width: @((Model.NetSalary / Model.TotalEarnings * 100))%">
-                        Net: @((Model.NetSalary / Model.TotalEarnings * 100).ToString("F1"))%
+                    <div class="progress-bar bg-success" style="width: @netPercentage%">
+                        Net: @netPercentage.ToString("F1")%
                     </div>
-                    <div class="progress-bar bg-danger" style="width: @((Model.Deductions / Model.TotalEarnings * 100))%">
-                        Deductions: @((Model.Deductions / Model.TotalEarnings * 100).ToString("F1"))%
+                    <div class="progress-bar bg-danger" style="width: @deductionPercentage%">
+                        Deductions: @deductionPercentage.ToString("F1")%
                     </div>
                 </div>
                 <div class="text-center">
-                    <small class="text-muted">Net salary represents @((Model.NetSalary / Model.TotalEarnings * 100).ToString("F1"))% of total earnings</small>
+                    <small class="text-muted">Net salary represents @netPercentage.ToString("F1")% of total earnings</small>
                 </div>
             </div>
         </div>

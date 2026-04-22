@@ -2,6 +2,7 @@
 @{
     ViewData["Title"] = "Commission Report";
     var employeeName = ViewBag.EmployeeName;
+    var employeeId = ViewBag.EmployeeId;
     var fromDate = ViewBag.FromDate;
     var toDate = ViewBag.ToDate;
     var totalAmount = ViewBag.TotalAmount;
@@ -12,18 +13,24 @@
 <div class="page-header">
     <div>
         <h1 class="page-title">Commission Report</h1>
-        <p class="page-description">@employeeName - @fromDate to @toDate</p>
+        <p class="page-description">@employeeName - @(fromDate ?? "All") to @(toDate ?? "All")</p>
     </div>
     <div>
-        <a asp-action="Index" asp-route-employeeId="@Model.FirstOrDefault()?.EmployeeId" class="btn btn-outline-secondary">
+        <a asp-action="Index" asp-route-employeeId="@employeeId" class="btn btn-outline-secondary">
             <i class="bi bi-arrow-left"></i> Back
         </a>
         <button onclick="window.print()" class="btn btn-secondary">
             <i class="bi bi-printer"></i> Print
         </button>
-        <a asp-action="Export" asp-route-employeeId="@Model.FirstOrDefault()?.EmployeeId" asp-route-fromDate="@fromDate" asp-route-toDate="@toDate" class="btn btn-success">
-            <i class="bi bi-download"></i> Export CSV
-        </a>
+        <form asp-action="Export" method="post" style="display: inline-block;">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="employeeId" value="@employeeId" />
+            <input type="hidden" name="fromDate" value="@fromDate" />
+            <input type="hidden" name="toDate" value="@toDate" />
+            <button type="submit" class="btn btn-success">
+                <i class="bi bi-download"></i> Export CSV
+            </button>
+        </form>
     </div>
 </div>
 
@@ -70,6 +77,37 @@
     </div>
 </div>
 
+<!-- Filter Form -->
+<div class="card mb-4">
+    <div class="card-header">
+        <i class="bi bi-funnel"></i> Filter Report
+    </div>
+    <div class="card-body">
+        <form method="get" class="row g-3">
+            <input type="hidden" name="employeeId" value="@employeeId" />
+            <div class="col-md-4">
+                <label class="form-label">From Date</label>
+                <input type="date" name="fromDate" class="form-control" value="@fromDate" />
+            </div>
+            <div class="col-md-4">
+                <label class="form-label">To Date</label>
+                <input type="date" name="toDate" class="form-control" value="@toDate" />
+            </div>
+            <div class="col-md-4 d-flex align-items-end">
+                <button type="submit" class="btn btn-primary">
+                    <i class="bi bi-search"></i> Apply Filter
+                </button>
+                @if (!string.IsNullOrEmpty(fromDate) || !string.IsNullOrEmpty(toDate))
+                {
+                    <a asp-action="Report" asp-route-employeeId="@employeeId" class="btn btn-outline-secondary ms-2">
+                        <i class="bi bi-x-circle"></i> Clear
+                    </a>
+                }
+            </div>
+        </form>
+    </div>
+</div>
+
 <!-- Report Table -->
 <div class="card">
     <div class="card-header">
@@ -86,66 +124,49 @@
                         <th>Base Amount</th>
                         <th>Rate</th>
                         <th>Commission</th>
+                        <th>Order ID</th>
                         <th>Status</th>
+                        <th>Paid Date</th>
                     </tr>
                 </thead>
                 <tbody>
-                    @foreach (var commission in Model)
+                    @foreach (var commission in Model.OrderByDescending(c => c.CommissionDate))
                     {
                         <tr>
-                            <td>
-                                @commission.CommissionDate.ToString("yyyy-MM-dd")
-                            </td>
-
+                            <td>@commission.CommissionDate.ToString("yyyy-MM-dd")</td>
                             <td>
                                 @switch (commission.Type)
                                 {
                                     case CommissionType.Order:
                                         <span class="badge bg-info">Order</span>
                                         break;
-
                                     case CommissionType.Sales:
                                         <span class="badge bg-success">Sales</span>
                                         break;
-
                                     case CommissionType.Performance:
                                         <span class="badge bg-primary">Performance</span>
                                         break;
-
                                     default:
                                         <span class="badge bg-secondary">@commission.Type</span>
                                         break;
                                 }
                             </td>
-
-                            <td>
-                                @commission.Title
-                            </td>
-
-                            <td>
-                                @commission.BaseAmount.ToString("C")
-                            </td>
-
-                            <td>
-                                @commission.Rate.ToString("0.00")%
-                            </td>
-
-                            <td class="fw-bold text-success">
-                                @commission.Amount.ToString("C")
-                            </td>
-
+                            <td>@commission.Title</td>
+                            <td>@commission.BaseAmount.ToString("C")</td>
+                            <td>@commission.Rate.ToString("0.00")%</td>
+                            <td class="fw-bold text-success">@commission.Amount.ToString("C")</td>
+                            <td>@(commission.OrderId?.ToString() ?? "—")</td>
                             <td>
                                 @if (commission.IsPaid)
                                 {
-                                    <span class="badge bg-success">
-                                        Paid on @commission.PaidDate?.ToString("yyyy-MM-dd")
-                                    </span>
+                                    <span class="badge bg-success">Paid</span>
                                 }
                                 else
                                 {
                                     <span class="badge bg-warning">Pending</span>
                                 }
                             </td>
+                            <td>@(commission.PaidDate?.ToString("yyyy-MM-dd") ?? "—")</td>
                         </tr>
                     }
                 </tbody>
@@ -153,7 +174,7 @@
                     <tr class="fw-bold">
                         <td colspan="5" class="text-end">Total:</td>
                         <td class="text-success">@totalAmount.ToString("C")</td>
-                        <td></td>
+                        <td colspan="3"></td>
                     </tr>
                 </tfoot>
             </table>

@@ -1,0 +1,103 @@
+﻿@model IEnumerable<DebugOman.Domain.Entities.Invoice>
+@{
+    ViewData["Title"] = "Invoices";
+    var totalRevenue = ViewBag.TotalRevenue;
+    var totalInvoices = ViewBag.TotalInvoices;
+}
+
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Invoices</h1>
+        <p class="page-description">Manage customer invoices and payments</p>
+    </div>
+    <div>
+        <a asp-action="Statistics" class="btn btn-info">
+            <i class="bi bi-graph-up"></i> Statistics
+        </a>
+        <button onclick="exportInvoices()" class="btn btn-success">
+            <i class="bi bi-download"></i> Export
+        </button>
+    </div>
+</div>
+
+<!-- Stats Cards -->
+<div class="row mb-4">
+    <div class="col-md-4">
+        <div class="card bg-primary text-white">
+            <div class="card-body">
+                <h6>Total Invoices</h6>
+                <h2>@totalInvoices</h2>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card bg-success text-white">
+            <div class="card-body">
+                <h6>Total Revenue</h6>
+                <h2>@totalRevenue.ToString("C")</h2>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card bg-info text-white">
+            <div class="card-body">
+                <h6>Average Invoice</h6>
+                <h2>@(totalInvoices > 0 ? (totalRevenue / totalInvoices).ToString("C") : "$0")</h2>
+            </div>
+        </div>
+    </div>
+</div>
+<!-- Invoices Table -->
+<div class="card">
+    <div class="card-header">
+        <i class="bi bi-receipt"></i> Invoice List
+    </div>
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>Invoice #</th>
+                        <th>Date</th>
+                        <th>Customer</th>
+                        <th>Total</th>
+                        <th>Paid</th>
+                        <th>Remaining</th>
+                        <th>Status</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var invoice in Model)
+                    {
+                        <tr>
+                            <td>@invoice.InvoiceNumber</td>
+                            <td>@invoice.InvoiceDate.ToString("yyyy-MM-dd")</td>
+                            <td>@(invoice.Customer?.FullName ?? "Walk-in")</td>
+                            <td>@invoice.TotalAmount.ToString("C")</td>
+                            <td>@invoice.PaidAmount.ToString("C")</td>
+                            <td>@invoice.RemainingAmount.ToString("C")</td>
+                            <td>
+                                <span class="badge @(invoice.Status switch {
+                                    InvoiceStatus.Paid => "bg-success",
+                                    InvoiceStatus.Issued => "bg-info",
+                                    InvoiceStatus.Draft => "bg-secondary",
+                                    InvoiceStatus.Cancelled => "bg-danger",
+                                    InvoiceStatus.Refunded => "bg-warning",
+                                    _ => "bg-secondary"
+                                })">
+                                    @invoice.Status
+                                </span>
+                            </td>
+                            <td>
+                                <a asp-action="Details" asp-route-id="@invoice.Id" class="btn btn-sm btn-primary">
+                                    <i class="bi bi-eye"></i>
+                                </a>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
