@@ -1,0 +1,155 @@
+﻿@model DebugOman.Domain.Entities.Payment
+@{
+    ViewData["Title"] = "Create Payment";
+    var invoiceId = ViewBag.InvoiceId as int?;
+}
+
+<style>
+    .page-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 1.5rem;
+        flex-wrap: wrap;
+    }
+
+    .page-title {
+        font-size: 1.75rem;
+        font-weight: 600;
+        margin-bottom: 0.25rem;
+    }
+
+    .page-description {
+        color: #6c757d;
+        margin-bottom: 0;
+    }
+</style>
+
+<div class="container-fluid">
+    <div class="page-header">
+        <div>
+            <h1 class="page-title">
+                <i class="bi bi-plus-circle"></i> Create Payment
+            </h1>
+            <p class="page-description">Process a new customer payment</p>
+        </div>
+        <div>
+            <a asp-action="Index" class="btn btn-outline-secondary">
+                <i class="bi bi-arrow-left"></i> Back to List
+            </a>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-md-8">
+            <div class="card shadow-sm">
+                <div class="card-header bg-white">
+                    <h5 class="mb-0"><i class="bi bi-info-circle"></i> Payment Information</h5>
+                </div>
+                <div class="card-body">
+                    <form asp-action="Create" method="post">
+                        @Html.AntiForgeryToken()
+
+                        <div class="mb-3">
+                            <label class="form-label fw-bold">Invoice</label>
+                            <select name="invoiceId" class="form-select" id="invoiceSelect" required>
+                                <option value="">-- Select Invoice --</option>
+                                @if (ViewBag.Invoices != null)
+                                {
+                                    foreach (var invoice in ViewBag.Invoices as IEnumerable<SelectListItem>)
+                                    {
+                                        <option value="@invoice.Value" selected="@(invoiceId.HasValue && invoice.Value == invoiceId.Value.ToString())">
+                                            @invoice.Text
+                                        </option>
+                                    }
+                                }
+                            </select>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label fw-bold">Remaining Amount</label>
+                            <div class="form-control bg-light" id="remainingAmount">-- Select invoice --</div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label fw-bold">Payment Method</label>
+                            <select name="paymentMethodId" class="form-select" required>
+                                <option value="">-- Select Payment Method --</option>
+                                @if (ViewBag.PaymentMethods != null)
+                                {
+                                    foreach (var method in ViewBag.PaymentMethods as IEnumerable<SelectListItem>)
+                                    {
+                                        <option value="@method.Value">@method.Text</option>
+                                    }
+                                }
+                            </select>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label fw-bold">Amount</label>
+                            <div class="input-group">
+                                <input type="number" name="amount" class="form-control" step="0.001" min="0.001" required />
+                                <span class="input-group-text">OMR</span>
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label fw-bold">Reference Number (Optional)</label>
+                            <input type="text" name="referenceNumber" class="form-control" placeholder="Check number / Transaction reference" />
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label fw-bold">Transaction ID (Optional)</label>
+                            <input type="text" name="transactionId" class="form-control" placeholder="Gateway transaction ID" />
+                        </div>
+
+                        <hr />
+                        <button type="submit" class="btn btn-primary">
+                            <i class="bi bi-check-circle"></i> Process Payment
+                        </button>
+                        <a asp-action="Index" class="btn btn-secondary">Cancel</a>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-4">
+            <div class="card shadow-sm">
+                <div class="card-header bg-white">
+                    <h5 class="mb-0"><i class="bi bi-info-circle"></i> Information</h5>
+                </div>
+                <div class="card-body">
+                    <div class="alert alert-info">
+                        <i class="bi bi-info-circle"></i>
+                        <strong>Note:</strong>
+                        <ul class="mb-0 mt-2">
+                            <li>Payment amount cannot exceed the remaining invoice amount</li>
+                            <li>Reference number is optional but recommended for tracking</li>
+                            <li>All payments are recorded in the audit log</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        $('#invoiceSelect').change(function() {
+            var invoiceId = $(this).val();
+            if (invoiceId) {
+                $.get('/Admin/Payments/GetInvoiceRemainingAmount', { invoiceId: invoiceId }, function(response) {
+                    if (response.success) {
+                        $('#remainingAmount').text(response.remainingAmount.toFixed(3) + ' OMR');
+                        $('input[name="amount"]').attr('max', response.remainingAmount);
+                    } else {
+                        $('#remainingAmount').text('Error loading amount');
+                    }
+                });
+            } else {
+                $('#remainingAmount').text('-- Select invoice --');
+            }
+        });
+    </script>
+}

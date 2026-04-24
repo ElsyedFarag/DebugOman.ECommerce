@@ -1,6 +1,14 @@
 ﻿@model DebugOman.Domain.Entities.AuditLog
 @{
     ViewData["Title"] = "Audit Log Details";
+
+    ViewData["Breadcrumb"] = new List<(string Title, string Url)>
+    {
+        ("Home", Url.Action("Index", "Dashboard", new { area = "Admin" })),
+        ("System", Url.Action("Index", "AuditLogs", new { area = "Admin" })),
+        ("Audit Logs", Url.Action("Index", "AuditLogs", new { area = "Admin" })),
+        ("Details", null)
+    };
 }
 
 <div class="page-header">

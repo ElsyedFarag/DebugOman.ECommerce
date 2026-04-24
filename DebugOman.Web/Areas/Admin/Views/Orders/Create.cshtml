@@ -1,358 +1,451 @@
-﻿@using DebugOman.Web.Areas.Admin.ViewModels.Orders
-@model CreateOrderViewModel
+﻿@model DebugOman.Web.Areas.Admin.ViewModels.Orders.CreateOrderViewModel
+@using DebugOman.Domain.Enums
+
 @{
     ViewData["Title"] = "Create Order";
+
+    ViewData["Breadcrumb"] = new List<(string Title, string Url)>
+    {
+        ("Dashboard", Url.Action("Index", "Dashboard", new { area = "Admin" })),
+        ("Orders", Url.Action("Index", "Orders", new { area = "Admin" })),
+        ("Create Order", null)
+    };
 }
 
-<div class="page-header">
+<style>
+    .form-section {
+        background: #f8f9fa;
+        border-radius: 0.5rem;
+        padding: 1.25rem;
+        margin-bottom: 1.5rem;
+    }
+
+    .section-title {
+        font-size: 1rem;
+        font-weight: 600;
+        margin-bottom: 1rem;
+        padding-bottom: 0.5rem;
+        border-bottom: 2px solid #dee2e6;
+    }
+
+    .summary-card {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        border-radius: 0.5rem;
+        padding: 1rem;
+        margin-bottom: 1rem;
+    }
+
+    .product-row {
+        background: white;
+        border-radius: 0.5rem;
+        padding: 0.75rem;
+        margin-bottom: 0.5rem;
+        box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+    }
+
+    .btn-add-product {
+        background: #28a745;
+        color: white;
+        border: none;
+        transition: all 0.2s;
+    }
+
+        .btn-add-product:hover {
+            background: #218838;
+            transform: translateY(-1px);
+        }
+
+    .remove-product-btn {
+        background: #dc3545;
+        color: white;
+        border: none;
+        transition: all 0.2s;
+    }
+
+        .remove-product-btn:hover {
+            background: #c82333;
+        }
+
+        .remove-product-btn:disabled {
+            background: #6c757d;
+            cursor: not-allowed;
+            opacity: 0.65;
+        }
+
+    /* Dark Mode Support */
+    body.dark-mode .form-section {
+        background: #2d2d2d;
+    }
+
+    body.dark-mode .section-title {
+        border-bottom-color: #444;
+    }
+
+    body.dark-mode .product-row {
+        background: #1e1e1e;
+        border: 1px solid #333;
+    }
+
+    body.dark-mode .bg-light {
+        background-color: #2d2d2d !important;
+    }
+
+    body.dark-mode .text-muted {
+        color: #aaa !important;
+    }
+</style>
+
+<!-- Header Section -->
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-4 pb-2 border-bottom">
     <div>
-        <h1 class="page-title">Create Order</h1>
-        <p class="page-description">Create a new invoice / order</p>
+        <h1 class="h2 mb-1">
+            <i class="bi bi-plus-circle text-primary me-2"></i>Create New Order
+        </h1>
+        <p class="text-muted mb-0">Create a new customer order with products</p>
     </div>
     <div>
         <a asp-action="Index" class="btn btn-outline-secondary">
-            <i class="bi bi-arrow-left"></i> Back to Orders
+            <i class="bi bi-arrow-left me-2"></i>Back to List
         </a>
     </div>
 </div>
 
-<div class="row">
-    <div class="col-md-12">
-        <form asp-action="Create" method="post" id="orderForm">
-            @Html.AntiForgeryToken()
+<form asp-action="Create" method="post" id="orderForm">
+    @Html.AntiForgeryToken()
 
-            <div class="row">
-                <!-- Order Information -->
-                <div class="col-md-4">
-                    <div class="card mb-3">
-                        <div class="card-header bg-primary text-white">
-                            <i class="bi bi-info-circle"></i> Order Information
+    <div class="row g-4">
+        <!-- Left Column - Order Information -->
+        <div class="col-lg-4">
+            <div class="form-section">
+                <h6 class="section-title">
+                    <i class="bi bi-info-circle me-2 text-primary"></i>Order Information
+                </h6>
+
+                <div class="mb-3">
+                    <label asp-for="CustomerId" class="form-label fw-semibold">
+                        <i class="bi bi-person me-1"></i> Customer
+                    </label>
+                    <select asp-for="CustomerId" asp-items="Model.Customers" class="form-select">
+                        <option value="">-- Walk-in Customer --</option>
+                    </select>
+                </div>
+
+                <div class="mb-3">
+                    <label asp-for="CashierId" class="form-label fw-semibold">
+                        <i class="bi bi-person-badge me-1"></i> Cashier
+                    </label>
+                    <select asp-for="CashierId" asp-items="Model.Cashiers" class="form-select">
+                        <option value="">-- Select Cashier --</option>
+                    </select>
+                </div>
+
+                <div class="mb-3">
+                    <label asp-for="OrderDate" class="form-label fw-semibold">
+                        <i class="bi bi-calendar me-1"></i> Order Date
+                    </label>
+                    <input asp-for="OrderDate" class="form-control" type="datetime-local" />
+                </div>
+
+                <div class="mb-3">
+                    <label asp-for="Source" class="form-label fw-semibold">
+                        <i class="bi bi-shop me-1"></i> Source
+                    </label>
+                    <select asp-for="Source" asp-items="Html.GetEnumSelectList<OrderSource>()" class="form-select"></select>
+                </div>
+            </div>
+
+            <div class="form-section">
+                <h6 class="section-title">
+                    <i class="bi bi-calculator me-2 text-success"></i>Financial Details
+                </h6>
+
+                <div class="mb-3">
+                    <label asp-for="Discount" class="form-label fw-semibold">
+                        <i class="bi bi-tag me-1"></i> Discount
+                    </label>
+                    <div class="input-group">
+                        <span class="input-group-text">OMR</span>
+                        <input asp-for="Discount" class="form-control" type="number" step="0.01" min="0" value="0" />
+                    </div>
+                </div>
+
+                <div class="mb-3">
+                    <label asp-for="Tax" class="form-label fw-semibold">
+                        <i class="bi bi-percent me-1"></i> Tax
+                    </label>
+                    <div class="input-group">
+                        <span class="input-group-text">OMR</span>
+                        <input asp-for="Tax" class="form-control" type="number" step="0.01" min="0" value="0" />
+                    </div>
+                </div>
+
+                <div class="mb-3">
+                    <label asp-for="ShippingCost" class="form-label fw-semibold">
+                        <i class="bi bi-truck me-1"></i> Shipping Cost
+                    </label>
+                    <div class="input-group">
+                        <span class="input-group-text">OMR</span>
+                        <input asp-for="ShippingCost" class="form-control" type="number" step="0.01" min="0" value="0" />
+                    </div>
+                </div>
+
+                <div class="mb-3">
+                    <label asp-for="Notes" class="form-label fw-semibold">
+                        <i class="bi bi-chat-text me-1"></i> Notes
+                    </label>
+                    <textarea asp-for="Notes" class="form-control" rows="3" placeholder="Additional notes..."></textarea>
+                </div>
+            </div>
+        </div>
+
+        <!-- Right Column - Order Items -->
+        <div class="col-lg-8">
+            <div class="form-section">
+                <h6 class="section-title">
+                    <i class="bi bi-cart me-2 text-warning"></i>Order Items
+                </h6>
+
+                <div id="productsContainer">
+                    <div class="product-row" data-index="0">
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <label class="form-label fw-semibold">Product</label>
+                                <select name="OrderItems[0].ProductId" class="form-select product-select" data-index="0" required>
+                                    <option value="">-- Select Product --</option>
+                                    @foreach (var product in Model.Products)
+                                    {
+                                        <option value="@product.Value" data-product-id="@product.Value">
+                                            @product.Text
+                                        </option>
+                                    }
+                                </select>
+                                <input type="hidden" name="OrderItems[0].ProductName" class="product-name" />
+                            </div>
+                            <div class="col-md-3">
+                                <label class="form-label fw-semibold">Quantity</label>
+                                <input type="number" name="OrderItems[0].Quantity" class="form-control quantity" value="1" min="1" data-index="0" required />
+                            </div>
+                            <div class="col-md-3">
+                                <label class="form-label fw-semibold">Unit Price</label>
+                                <div class="input-group">
+                                    <span class="input-group-text">OMR</span>
+                                    <input type="number" name="OrderItems[0].UnitPrice" class="form-control unit-price" step="0.01" data-index="0" readonly />
+                                </div>
+                            </div>
                         </div>
-                        <div class="card-body">
-                            <div class="mb-3">
-                                <label asp-for="Source" class="form-label"></label>
-                                <select asp-for="Source" class="form-select">
-                                    <option value="POS">POS (Point of Sale)</option>
-                                    <option value="Online">Online Store</option>
-                                </select>
-                                <span asp-validation-for="Source" class="text-danger"></span>
-                            </div>
-                            <div class="mb-3">
-                                <label asp-for="CustomerId" class="form-label"></label>
-                                <select asp-for="CustomerId" class="form-select" asp-items="@(new SelectList(Model.Customers, "Value", "Text"))">
-                                </select>
-                            </div>
-                            <div class="mb-3">
-                                <label asp-for="CashierId" class="form-label"></label>
-                                <select asp-for="CashierId" class="form-select" asp-items="@(new SelectList(Model.Cashiers, "Value", "Text"))">
-                                </select>
-                                <span asp-validation-for="CashierId" class="text-danger"></span>
-                            </div>
-                            <div class="mb-3">
-                                <label asp-for="OrderDate" class="form-label"></label>
-                                <input asp-for="OrderDate" class="form-control" type="datetime-local" />
-                                <span asp-validation-for="OrderDate" class="text-danger"></span>
-                            </div>
+                        <div class="mt-3 text-end">
+                            <button type="button" class="btn btn-sm remove-product-btn" disabled>
+                                <i class="bi bi-trash me-1"></i> Remove
+                            </button>
                         </div>
                     </div>
                 </div>
 
-                <!-- Product Selection -->
-                <div class="col-md-8">
-                    <div class="card mb-3">
-                        <div class="card-header bg-success text-white">
-                            <i class="bi bi-cart-plus"></i> Add Products
-                        </div>
-                        <div class="card-body">
-                            <div class="row g-3">
-                                <div class="col-md-6">
-                                    <label class="form-label">Select Product</label>
-                                    <select id="productSelect" class="form-select">
-                                        <option value="">-- Select Product --</option>
-                                        @foreach (var product in Model.Products)
-                                        {
-                                            <option value="@product.Value" data-price="@GetProductPrice(product.Value)">
-                                                @product.Text
-                                            </option>
-                                        }
-                                    </select>
-                                </div>
-                                <div class="col-md-3">
-                                    <label class="form-label">Quantity</label>
-                                    <input type="number" id="quantity" class="form-control" value="1" min="1" />
-                                </div>
-                                <div class="col-md-3">
-                                    <label class="form-label">&nbsp;</label>
-                                    <button type="button" class="btn btn-primary w-100" onclick="addProduct()">
-                                        <i class="bi bi-plus-lg"></i> Add Product
-                                    </button>
-                                </div>
-                            </div>
-                        </div>
+                <div class="mt-3">
+                    <button type="button" class="btn btn-add-product" id="addProductBtn">
+                        <i class="bi bi-plus-lg me-2"></i>Add Product
+                    </button>
+                </div>
+            </div>
+
+            <!-- Order Summary -->
+            <div class="summary-card">
+                <div class="row">
+                    <div class="col-6">
+                        <small class="opacity-75">Subtotal</small>
+                        <h4 id="subtotalDisplay" class="mb-0">0.000 OMR</h4>
+                    </div>
+                    <div class="col-6 text-end">
+                        <small class="opacity-75">Total</small>
+                        <h3 id="totalDisplay" class="mb-0">0.000 OMR</h3>
                     </div>
                 </div>
-            </div>
-
-            <!-- Order Items Table -->
-            <div class="card">
-                <div class="card-header bg-info text-white">
-                    <i class="bi bi-table"></i> Order Items
-                </div>
-                <div class="card-body p-0">
-                    <div class="table-responsive">
-                        <table class="table table-bordered mb-0" id="itemsTable">
-                            <thead class="table-light">
-                                <tr>
-                                    <th>Product</th>
-                                    <th width="100">Quantity</th>
-                                    <th width="120">Unit Price</th>
-                                    <th width="120">Total</th>
-                                    <th width="50">Action</th>
-                                </tr>
-                            </thead>
-                            <tbody id="itemsBody">
-                                <tr id="noItemsRow">
-                                    <td colspan="5" class="text-center text-muted py-4">
-                                        <i class="bi bi-cart fs-1"></i>
-                                        <p>No items added yet. Select a product above.</p>
-                                    </td>
-                                </tr>
-                            </tbody>
-                            <tfoot id="itemsFooter" style="display: none;">
-                                <tr class="table-light">
-                                    <td colspan="3" class="text-end fw-bold">Subtotal:</td>
-                                    <td class="fw-bold" id="subtotal">$0.00</td>
-                                    <td></td>
-                                </tr>
-                                <tr class="table-light">
-                                    <td colspan="3" class="text-end">Discount:</td>
-                                    <td>
-                                        <input asp-for="Discount" id="discount" class="form-control form-control-sm"
-                                               style="width: 120px;" onchange="calculateTotal()" />
-                                    </td>
-                                    <td></td>
-                                </tr>
-                                <tr class="table-light">
-                                    <td colspan="3" class="text-end">Tax (5%):</td>
-                                    <td>
-                                        <input asp-for="Tax" id="tax" class="form-control form-control-sm"
-                                               style="width: 120px;" readonly />
-                                    </td>
-                                    <td></td>
-                                </tr>
-                                <tr class="table-light">
-                                    <td colspan="3" class="text-end">Shipping Cost:</td>
-                                    <td>
-                                        <input asp-for="ShippingCost" id="shippingCost" class="form-control form-control-sm"
-                                               style="width: 120px;" onchange="calculateTotal()" />
-                                    </td>
-                                    <td></td>
-                                </tr>
-                                <tr class="table-primary">
-                                    <td colspan="3" class="text-end fw-bold fs-5">Total Amount:</td>
-                                    <td class="fw-bold fs-5 text-success" id="totalAmount">$0.00</td>
-                                    <td></td>
-                                </tr>
-                            </tfoot>
-                        </table>
-                    </div>
+                <hr class="border-light my-2" />
+                <div class="row small">
+                    <div class="col-4">Discount: <span id="discountDisplay">0.000</span> OMR</div>
+                    <div class="col-4">Tax: <span id="taxDisplay">0.000</span> OMR</div>
+                    <div class="col-4">Shipping: <span id="shippingDisplay">0.000</span> OMR</div>
                 </div>
             </div>
 
-            <!-- Hidden fields for form submission -->
-            @for (int i = 0; i < Model.OrderItems.Count; i++)
-            {
-                <input type="hidden" name="OrderItems[@i].ProductId" value="@Model.OrderItems[i].ProductId" />
-                <input type="hidden" name="OrderItems[@i].ProductName" value="@Model.OrderItems[i].ProductName" />
-                <input type="hidden" name="OrderItems[@i].Quantity" value="@Model.OrderItems[i].Quantity" />
-                <input type="hidden" name="OrderItems[@i].UnitPrice" value="@Model.OrderItems[i].UnitPrice" />
-            }
-
-            <!-- Notes -->
-            <div class="card mt-3">
-                <div class="card-header">
-                    <i class="bi bi-chat"></i> Additional Notes
-                </div>
-                <div class="card-body">
-                    <textarea asp-for="Notes" class="form-control" rows="3" placeholder="Enter any notes about this order..."></textarea>
-                </div>
-            </div>
-
-            <!-- Submit Buttons -->
-            <div class="mt-3 d-flex justify-content-end gap-2">
-                <a asp-action="Index" class="btn btn-secondary">
-                    <i class="bi bi-x-circle"></i> Cancel
+            <div class="d-flex justify-content-end gap-2 mt-4">
+                <a asp-action="Index" class="btn btn-outline-secondary px-4 py-2">
+                    <i class="bi bi-x-circle me-2"></i>Cancel
                 </a>
-                <button type="submit" class="btn btn-primary" onclick="prepareSubmit()">
-                    <i class="bi bi-save"></i> Create Order
+                <button type="submit" class="btn btn-primary px-4 py-2">
+                    <i class="bi bi-check-circle me-2"></i>Create Order
                 </button>
             </div>
-        </form>
+        </div>
     </div>
-</div>
+</form>
 
 @section Scripts {
-    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
     <script>
-        let items = [];
+        // Product prices from ViewBag
+        const productPrices = @Html.Raw(Json.Serialize(ViewBag.ProductPrices ?? new Dictionary<string, decimal>()));
 
-        function getProductPrice(productId) {
-            var option = $('#productSelect option[value="' + productId + '"]');
-            var priceText = option.text();
-            // Extract price from text like "Product Name - $10.00"
-            var match = priceText.match(/\$([0-9.]+)/);
-            return match ? parseFloat(match[1]) : 0;
+        let productCount = 1;
+
+        function updateTotals() {
+            let subtotal = 0;
+            const productRows = document.querySelectorAll('.product-row');
+
+            productRows.forEach(function(row) {
+                const quantity = parseFloat(row.querySelector('.quantity')?.value) || 0;
+                const unitPrice = parseFloat(row.querySelector('.unit-price')?.value) || 0;
+                subtotal += quantity * unitPrice;
+            });
+
+            const discount = parseFloat(document.getElementById('Discount')?.value) || 0;
+            const tax = parseFloat(document.getElementById('Tax')?.value) || 0;
+            const shipping = parseFloat(document.getElementById('ShippingCost')?.value) || 0;
+            const total = subtotal - discount + tax + shipping;
+
+            document.getElementById('subtotalDisplay').innerText = subtotal.toFixed(3) + ' OMR';
+            document.getElementById('totalDisplay').innerText = total.toFixed(3) + ' OMR';
+            document.getElementById('discountDisplay').innerText = discount.toFixed(3);
+            document.getElementById('taxDisplay').innerText = tax.toFixed(3);
+            document.getElementById('shippingDisplay').innerText = shipping.toFixed(3);
         }
 
-        function addProduct() {
-            var productId = $('#productSelect').val();
-            var productName = $('#productSelect option:selected').text().split(' - ')[0];
-            var quantity = parseInt($('#quantity').val());
+        function updateProductPrice(selectElement) {
+            const selectedOption = selectElement.options[selectElement.selectedIndex];
+            const productId = selectElement.value;
 
-            if (!productId) {
-                Swal.fire('Error', 'Please select a product', 'error');
-                return;
+            let price = productPrices[productId] || 0;
+
+            const row = selectElement.closest('.product-row');
+            const unitPriceInput = row.querySelector('.unit-price');
+            const productNameInput = row.querySelector('.product-name');
+
+            unitPriceInput.value = price.toFixed(3);
+
+            let productText = selectedOption.text;
+            if (productText.includes('-')) {
+                productText = productText.split('-')[0].trim();
+            }
+            productNameInput.value = productText;
+
+            updateTotals();
+        }
+
+        function addProductRow() {
+            const newRow = document.createElement('div');
+            newRow.className = 'product-row mt-3';
+            newRow.setAttribute('data-index', productCount);
+
+            let optionsHtml = '<option value="">-- Select Product --</option>';
+        @foreach (var product in Model.Products)
+        {
+            <text>
+                        optionsHtml += `<option value="@product.Value" data-product-id="@product.Value">@Html.Raw(product.Text)</option>`;
+            </text>
+        }
+
+            newRow.innerHTML = `
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold">Product</label>
+                        <select name="OrderItems[${productCount}].ProductId" class="form-select product-select" data-index="${productCount}" required>
+                            ${optionsHtml}
+                        </select>
+                        <input type="hidden" name="OrderItems[${productCount}].ProductName" class="product-name" />
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label fw-semibold">Quantity</label>
+                        <input type="number" name="OrderItems[${productCount}].Quantity" class="form-control quantity" value="1" min="1" data-index="${productCount}" required />
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label fw-semibold">Unit Price</label>
+                        <div class="input-group">
+                            <span class="input-group-text">OMR</span>
+                            <input type="number" name="OrderItems[${productCount}].UnitPrice" class="form-control unit-price" step="0.01" data-index="${productCount}" readonly />
+                        </div>
+                    </div>
+                </div>
+                <div class="mt-3 text-end">
+                    <button type="button" class="btn btn-sm remove-product-btn">
+                        <i class="bi bi-trash me-1"></i> Remove
+                    </button>
+                </div>
+            `;
+
+            document.getElementById('productsContainer').appendChild(newRow);
+
+            const newSelect = newRow.querySelector('.product-select');
+            newSelect.addEventListener('change', function() {
+                updateProductPrice(this);
+            });
+
+            const newQuantity = newRow.querySelector('.quantity');
+            newQuantity.addEventListener('input', function() {
+                updateTotals();
+            });
+
+            productCount++;
+
+            const removeButtons = document.querySelectorAll('.remove-product-btn');
+            removeButtons.forEach(btn => btn.disabled = false);
+        }
+
+        document.addEventListener('DOMContentLoaded', function() {
+            // Initialize first product
+            const firstSelect = document.querySelector('.product-select');
+            if (firstSelect) {
+                firstSelect.addEventListener('change', function() {
+                    updateProductPrice(this);
+                });
+
+                if (firstSelect.value) {
+                    updateProductPrice(firstSelect);
+                }
             }
 
-            var price = getProductPrice(productId);
-
-            // Check if product already exists
-            var existingIndex = items.findIndex(i => i.productId == productId);
-            if (existingIndex >= 0) {
-                items[existingIndex].quantity += quantity;
-                items[existingIndex].total = items[existingIndex].quantity * items[existingIndex].price;
-            } else {
-                items.push({
-                    productId: productId,
-                    productName: productName,
-                    quantity: quantity,
-                    price: price,
-                    total: quantity * price
+            // Initialize first quantity
+            const firstQuantity = document.querySelector('.quantity');
+            if (firstQuantity) {
+                firstQuantity.addEventListener('input', function() {
+                    updateTotals();
                 });
             }
 
-            renderItems();
-            calculateTotal();
-        }
+            // Financial fields listeners
+            const discountInput = document.getElementById('Discount');
+            const taxInput = document.getElementById('Tax');
+            const shippingInput = document.getElementById('ShippingCost');
 
-        function removeProduct(index) {
-            items.splice(index, 1);
-            renderItems();
-            calculateTotal();
-        }
+            if (discountInput) discountInput.addEventListener('input', function() { updateTotals(); });
+            if (taxInput) taxInput.addEventListener('input', function() { updateTotals(); });
+            if (shippingInput) shippingInput.addEventListener('input', function() { updateTotals(); });
 
-        function updateQuantity(index, quantity) {
-            if (quantity < 1) quantity = 1;
-            items[index].quantity = quantity;
-            items[index].total = items[index].quantity * items[index].price;
-            renderItems();
-            calculateTotal();
-        }
-
-        function renderItems() {
-            var tbody = $('#itemsBody');
-            tbody.empty();
-
-            if (items.length === 0) {
-                tbody.append(`
-                    <tr id="noItemsRow">
-                        <td colspan="5" class="text-center text-muted py-4">
-                            <i class="bi bi-cart fs-1"></i>
-                            <p>No items added yet. Select a product above.</p>
-                        </td>
-                    </tr>
-                `);
-                $('#itemsFooter').hide();
-                return;
+            // Add product button
+            const addBtn = document.getElementById('addProductBtn');
+            if (addBtn) {
+                addBtn.addEventListener('click', function() {
+                    addProductRow();
+                });
             }
 
-            $('#itemsFooter').show();
-
-            for (var i = 0; i < items.length; i++) {
-                var item = items[i];
-                tbody.append(`
-                    <tr>
-                        <td>${escapeHtml(item.productName)}</td>
-                        <td>
-                            <input type="number" class="form-control form-control-sm" value="${item.quantity}"
-                                   min="1" onchange="updateQuantity(${i}, this.value)" style="width: 80px;" />
-                        </td>
-                        <td>${formatCurrency(item.price)}</td>
-                        <td class="fw-bold text-success">${formatCurrency(item.total)}</td>
-                        <td>
-                            <button type="button" class="btn btn-sm btn-danger" onclick="removeProduct(${i})">
-                                <i class="bi bi-trash"></i>
-                            </button>
-                        </td>
-                    </tr>
-                `);
-            }
-        }
-
-        function calculateTotal() {
-            var subtotal = items.reduce((sum, item) => sum + item.total, 0);
-            var discount = parseFloat($('#discount').val()) || 0;
-            var shippingCost = parseFloat($('#shippingCost').val()) || 0;
-            var taxRate = 0.05;
-            var tax = (subtotal - discount) * taxRate;
-            var total = subtotal - discount + tax + shippingCost;
-
-            $('#subtotal').text(formatCurrency(subtotal));
-            $('#tax').val(tax.toFixed(2));
-            $('#totalAmount').text(formatCurrency(total));
-
-            // Update form fields
-            $('input[name="SubTotal"]').remove();
-            $('input[name="Discount"]').remove();
-            $('input[name="Tax"]').remove();
-            $('input[name="ShippingCost"]').remove();
-            $('input[name="TotalAmount"]').remove();
-
-            $('<input>').attr({ type: 'hidden', name: 'SubTotal', value: subtotal.toFixed(2) }).appendTo('#orderForm');
-            $('<input>').attr({ type: 'hidden', name: 'Discount', value: discount.toFixed(2) }).appendTo('#orderForm');
-            $('<input>').attr({ type: 'hidden', name: 'Tax', value: tax.toFixed(2) }).appendTo('#orderForm');
-            $('<input>').attr({ type: 'hidden', name: 'ShippingCost', value: shippingCost.toFixed(2) }).appendTo('#orderForm');
-            $('<input>').attr({ type: 'hidden', name: 'TotalAmount', value: total.toFixed(2) }).appendTo('#orderForm');
-        }
-
-        function prepareSubmit() {
-            // Remove existing order items
-            $('input[name^="OrderItems"]').remove();
-
-            // Add order items to form
-            for (var i = 0; i < items.length; i++) {
-                var item = items[i];
-                $('<input>').attr({ type: 'hidden', name: `OrderItems[${i}].ProductId`, value: item.productId }).appendTo('#orderForm');
-                $('<input>').attr({ type: 'hidden', name: `OrderItems[${i}].ProductName`, value: item.productName }).appendTo('#orderForm');
-                $('<input>').attr({ type: 'hidden', name: `OrderItems[${i}].Quantity`, value: item.quantity }).appendTo('#orderForm');
-                $('<input>').attr({ type: 'hidden', name: `OrderItems[${i}].UnitPrice`, value: item.price }).appendTo('#orderForm');
-            }
-        }
-
-        function formatCurrency(value) {
-            return new Intl.NumberFormat('en-US', {
-                style: 'currency',
-                currency: 'USD'
-            }).format(value);
-        }
-
-        function escapeHtml(text) {
-            if (!text) return '';
-            return text.replace(/[&<>]/g, function(m) {
-                if (m === '&') return '&amp;';
-                if (m === '<') return '&lt;';
-                if (m === '>') return '&gt;';
-                return m;
+            // Remove product
+            document.addEventListener('click', function(e) {
+                if (e.target.classList.contains('remove-product-btn') || e.target.closest('.remove-product-btn')) {
+                    const btn = e.target.classList.contains('remove-product-btn') ? e.target : e.target.closest('.remove-product-btn');
+                    const rows = document.querySelectorAll('.product-row');
+                    if (rows.length > 1) {
+                        btn.closest('.product-row').remove();
+                        if (document.querySelectorAll('.product-row').length === 1) {
+                            const firstRemoveBtn = document.querySelector('.remove-product-btn');
+                            if (firstRemoveBtn) firstRemoveBtn.disabled = true;
+                        }
+                        updateTotals();
+                    }
+                }
             });
-        }
-    </script>
-}
 
-@functions {
-    // Helper function to get product price
-    private decimal GetProductPrice(string productId)
-    {
-        // This will be populated from the ViewBag or Model
-        return 0;
-    }
+            // Initial total calculation
+            updateTotals();
+        });
+    </script>
 }

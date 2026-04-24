@@ -1,7 +1,16 @@
 ﻿@model Microsoft.AspNetCore.Identity.IdentityUser
 @{
     ViewData["Title"] = "Delete User - " + Model.Email;
+
     var userRoles = ViewBag.UserRoles as string ?? "";
+
+    ViewData["Breadcrumb"] = new List<(string Title, string Url)>
+    {
+        ("Home", Url.Action("Index", "Dashboard", new { area = "Admin" })),
+        ("System", Url.Action("Index", "Users", new { area = "Admin" })),
+        ("Users", Url.Action("Index", "Users", new { area = "Admin" })),
+        ("Delete", null)
+    };
 }
 
 <div class="page-header">

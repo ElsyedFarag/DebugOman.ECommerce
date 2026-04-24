@@ -70,6 +70,7 @@ namespace DebugOman.Domain.Entities
         public bool IsDeleted { get; set; } = false;
 
         public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+        public DateTime? DeletedAt { get; set; }
         public DateTime? UpdatedAt { get; set; }
 
         // Relations
@@ -149,6 +150,7 @@ namespace DebugOman.Domain.Entities
         Draft,
         Issued,
         Paid,
+        PartiallyPaid,
         Cancelled,
         Refunded,
         Overdue

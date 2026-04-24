@@ -1,6 +1,14 @@
 ﻿@model Microsoft.AspNetCore.Identity.IdentityRole
 @{
     ViewData["Title"] = "Edit Role";
+
+    ViewData["Breadcrumb"] = new List<(string Title, string Url)>
+    {
+        ("Home", Url.Action("Index", "Dashboard", new { area = "Admin" })),
+        ("Identity", Url.Action("Index", "Roles", new { area = "Admin" })),
+        ("Roles", Url.Action("Index", "Roles", new { area = "Admin" })),
+        ("Edit Role", null)
+    };
 }
 
 <div class="page-header">

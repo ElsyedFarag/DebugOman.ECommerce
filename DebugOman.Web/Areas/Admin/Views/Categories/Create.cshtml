@@ -1,63 +1,149 @@
 ﻿@model DebugOman.Domain.Entities.Category
+
 @{
-    ViewData["Title"] = "Create Category";
+    ViewData["Title"] = "Create New Category";
+
+    ViewData["Breadcrumb"] = new List<(string Title, string Url)>
+    {
+        ("Dashboard", Url.Action("Index", "Dashboard", new { area = "Admin" })),
+        ("Categories", Url.Action("Index", "Categories", new { area = "Admin" })),
+        ("Create", null)
+    };
 }
 
-<div class="page-header">
-    <div>
-        <h1 class="page-title">Create Category</h1>
-        <p class="page-description">Add a new product category</p>
+<div class="container-fluid px-4">
+    <!-- Header -->
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-4">
+        <div>
+            <h1 class="h2 fw-bold mb-1">
+                <i class="bi bi-plus-circle-fill text-success me-2"></i>Create Category
+            </h1>
+            <p class="text-muted mb-0">Add a new category to your store</p>
+        </div>
+        <div class="mt-2 mt-sm-0">
+            <a asp-action="Index" class="btn btn-outline-secondary rounded-pill px-4">
+                <i class="bi bi-arrow-left me-2"></i>Back to List
+            </a>
+        </div>
     </div>
-    <a asp-action="Index" class="btn btn-outline">
-        <i class="bi bi-arrow-left"></i> Back to List
-    </a>
-</div>
 
-<div class="card">
-    <div class="card-header">
-        <span>Category Information</span>
-    </div>
-    <div class="card-body">
-        <form asp-action="Create" method="post">
-            <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+    <div class="row">
+        <div class="col-lg-8">
+            <div class="card border-0 shadow-sm">
+                <div class="card-header bg-white border-0 py-3">
+                    <h5 class="mb-0 fw-semibold">
+                        <i class="bi bi-file-text me-2 text-primary"></i>Category Information
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <form asp-action="Create" id="createForm">
+                        <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
 
-            <div class="form-group">
-                <label asp-for="Name" class="form-label">Category Name *</label>
-                <input asp-for="Name" class="form-control" placeholder="Enter category name" />
-                <span asp-validation-for="Name" class="text-danger"></span>
-                <small class="form-text text-muted">This will be displayed in the store</small>
+                        <!-- Name Field -->
+                        <div class="mb-4">
+                            <label asp-for="Name" class="form-label fw-semibold">
+                                Category Name <span class="text-danger">*</span>
+                            </label>
+                            <div class="input-group">
+                                <span class="input-group-text bg-white border-end-0">
+                                    <i class="bi bi-tag text-primary"></i>
+                                </span>
+                                <input asp-for="Name" class="form-control border-start-0 ps-0"
+                                       placeholder="e.g., Electronics, Clothing, Books" />
+                            </div>
+                            <span asp-validation-for="Name" class="text-danger small"></span>
+                            <div class="form-text">This is how customers will see the category</div>
+                        </div>
+
+                        <!-- Slug Field -->
+                        <div class="mb-4">
+                            <label asp-for="Slug" class="form-label fw-semibold">
+                                Slug <span class="text-danger">*</span>
+                            </label>
+                            <div class="input-group">
+                                <span class="input-group-text bg-white border-end-0">
+                                    <i class="bi bi-link text-primary"></i>
+                                </span>
+                                <input asp-for="Slug" class="form-control border-start-0 ps-0"
+                                       placeholder="e.g., electronics, mens-clothing" />
+                            </div>
+                            <span asp-validation-for="Slug" class="text-danger small"></span>
+                            <div class="form-text">
+                                <i class="bi bi-info-circle"></i>
+                                Use lowercase letters, numbers, and hyphens only
+                            </div>
+                        </div>
+
+                        <!-- Description Field -->
+                        <div class="mb-4">
+                            <label asp-for="Description" class="form-label fw-semibold">
+                                Description
+                            </label>
+                            <textarea asp-for="Description" class="form-control" rows="4"
+                                      placeholder="Brief description of this category..."></textarea>
+                            <span asp-validation-for="Description" class="text-danger small"></span>
+                            <div class="form-text">Optional but recommended for SEO</div>
+                        </div>
+
+                        <!-- Parent Category Field -->
+                        <div class="mb-4">
+                            <label asp-for="ParentCategoryId" class="form-label fw-semibold">
+                                Parent Category
+                            </label>
+                            <select asp-for="ParentCategoryId" asp-items="@ViewBag.ParentCategoryId"
+                                    class="form-select">
+                                <option value="">— None (Root Category) —</option>
+                            </select>
+                            <div class="form-text">
+                                <i class="bi bi-info-circle"></i>
+                                Select a parent to make this a subcategory
+                            </div>
+                        </div>
+
+                        <hr class="my-4" />
+
+                        <!-- Actions -->
+                        <div class="d-flex gap-2">
+                            <button type="submit" class="btn btn-primary rounded-pill px-4">
+                                <i class="bi bi-check-lg me-2"></i>Create Category
+                            </button>
+                            <button type="reset" class="btn btn-outline-secondary rounded-pill px-4">
+                                <i class="bi bi-arrow-repeat me-2"></i>Reset
+                            </button>
+                        </div>
+                    </form>
+                </div>
             </div>
+        </div>
 
-            <div class="form-group">
-                <label asp-for="Slug" class="form-label">Slug *</label>
-                <input asp-for="Slug" class="form-control" placeholder="category-url-slug" />
-                <span asp-validation-for="Slug" class="text-danger"></span>
-                <small class="form-text text-muted">URL-friendly version of the name (e.g., electronics, clothing)</small>
+        <!-- Tips Sidebar -->
+        <div class="col-lg-4">
+            <div class="card border-0 shadow-sm bg-primary bg-opacity-10">
+                <div class="card-body">
+                    <h6 class="fw-semibold mb-3">
+                        <i class="bi bi-lightbulb text-warning me-2"></i>Pro Tips
+                    </h6>
+                    <ul class="list-unstyled small">
+                        <li class="mb-2">
+                            <i class="bi bi-check-circle-fill text-success me-2"></i>
+                            Use clear and descriptive category names
+                        </li>
+                        <li class="mb-2">
+                            <i class="bi bi-check-circle-fill text-success me-2"></i>
+                            Slugs should be SEO-friendly and short
+                        </li>
+                        <li class="mb-2">
+                            <i class="bi bi-check-circle-fill text-success me-2"></i>
+                            Limit hierarchy to 3 levels maximum
+                        </li>
+                        <li class="mb-2">
+                            <i class="bi bi-check-circle-fill text-success me-2"></i>
+                            Add descriptions to help with SEO
+                        </li>
+                    </ul>
+                </div>
             </div>
-
-            <div class="form-group">
-                <label asp-for="ParentCategoryId" class="form-label">Parent Category</label>
-                <select asp-for="ParentCategoryId" class="form-select" asp-items="ViewBag.ParentCategoryId">
-                    <option value="">— None (Top Level) —</option>
-                </select>
-                <span asp-validation-for="ParentCategoryId" class="text-danger"></span>
-                <small class="form-text text-muted">Select parent category if this is a subcategory</small>
-            </div>
-
-            <div class="form-group">
-                <label asp-for="Description" class="form-label">Description</label>
-                <textarea asp-for="Description" class="form-control" rows="4" placeholder="Enter category description..."></textarea>
-                <span asp-validation-for="Description" class="text-danger"></span>
-                <small class="form-text text-muted">Optional description for SEO purposes</small>
-            </div>
-
-            <div class="form-actions">
-                <button type="submit" class="btn btn-primary">
-                    <i class="bi bi-check-lg"></i> Create Category
-                </button>
-                <a asp-action="Index" class="btn btn-outline">Cancel</a>
-            </div>
-        </form>
+        </div>
     </div>
 </div>
 
@@ -65,16 +151,22 @@
     @{
         await Html.RenderPartialAsync("_ValidationScriptsPartial");
     }
+
     <script>
         // Auto-generate slug from name
-        $('#Name').on('keyup', function() {
-            if (!$('#Slug').val()) {
-                var slug = $(this).val()
-                    .toLowerCase()
-                    .replace(/[^a-z0-9]+/g, '-')
-                    .replace(/^-+|-+$/g, '');
-                $('#Slug').val(slug);
-            }
-        });
+        const nameInput = document.getElementById('Name');
+        const slugInput = document.getElementById('Slug');
+
+        if (nameInput && slugInput) {
+            nameInput.addEventListener('blur', function() {
+                if (!slugInput.value && this.value) {
+                    const slug = this.value.toLowerCase()
+                        .replace(/[^\w\s-]/g, '')
+                        .replace(/\s+/g, '-')
+                        .replace(/--+/g, '-');
+                    slugInput.value = slug;
+                }
+            });
+        }
     </script>
 }

@@ -1,14 +1,21 @@
 ﻿using Microsoft.EntityFrameworkCore;
 using DebugOman.Domain.Entities;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
+using Microsoft.AspNetCore.Http;
+using System.Security.Claims;
 
 namespace DebugOman.Infrastructure.Data;
 
 public class ApplicationDbContext : IdentityDbContext
 {
-    public ApplicationDbContext(DbContextOptions<ApplicationDbContext> options)
+    private readonly IHttpContextAccessor? _httpContextAccessor;
+
+    public ApplicationDbContext(
+        DbContextOptions<ApplicationDbContext> options,
+        IHttpContextAccessor? httpContextAccessor = null)
         : base(options)
     {
+        _httpContextAccessor = httpContextAccessor;
     }
 
     // DbSets
@@ -43,11 +50,18 @@ public class ApplicationDbContext : IdentityDbContext
     public DbSet<Bonus> Bonuses { get; set; }
     public DbSet<Deduction> Deductions { get; set; }
     public DbSet<Salary> Salaries { get; set; }
+    public DbSet<AuditLog> AuditLogs { get; set; }
+    public DbSet<PaymentMethod> PaymentMethods { get; set; }
+    public DbSet<Payment> Payments { get; set; }
+    public DbSet<PaymentTransaction> PaymentTransactions { get; set; }
+    public DbSet<Invoice> Invoices { get; set; }
+    public DbSet<InvoiceItem> InvoiceItems { get; set; }
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
 
-        // Apply all configurations from this assembly
+        // Apply all configurations from this assembly - مرة واحدة فقط
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(ApplicationDbContext).Assembly);
 
         // Global query filters for soft delete
@@ -69,22 +83,41 @@ public class ApplicationDbContext : IdentityDbContext
 
     public override async Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
     {
+
+        var currentUser = GetCurrentUser();
+        var now = DateTime.UtcNow;
+
         var entries = ChangeTracker.Entries()
-            .Where(e => e.Entity is Product &&
-                       (e.State == EntityState.Added || e.State == EntityState.Modified));
+            .Where(e => e.Entity is Product ||
+                       e.Entity is Employee ||
+                       e.Entity is Customer ||
+                       e.Entity is Order);
 
         foreach (var entry in entries)
         {
-            var product = (Product)entry.Entity;
-
             if (entry.State == EntityState.Added)
             {
-                product.CreatedAt = DateTime.UtcNow;
-                product.CreatedBy = GetCurrentUser();
+                var createdAtProp = entry.Entity.GetType().GetProperty("CreatedAt");
+                var createdByProp = entry.Entity.GetType().GetProperty("CreatedBy");
+
+                if (createdAtProp != null && createdAtProp.GetValue(entry.Entity) == null)
+                    createdAtProp.SetValue(entry.Entity, now);
+
+                if (createdByProp != null && string.IsNullOrEmpty(createdByProp.GetValue(entry.Entity) as string))
+                    createdByProp.SetValue(entry.Entity, currentUser);
             }
 
-            product.UpdatedAt = DateTime.UtcNow;
-            product.UpdatedBy = GetCurrentUser();
+            if (entry.State == EntityState.Modified)
+            {
+                var updatedAtProp = entry.Entity.GetType().GetProperty("UpdatedAt");
+                var updatedByProp = entry.Entity.GetType().GetProperty("UpdatedBy");
+
+                if (updatedAtProp != null)
+                    updatedAtProp.SetValue(entry.Entity, now);
+
+                if (updatedByProp != null)
+                    updatedByProp.SetValue(entry.Entity, currentUser);
+            }
         }
 
         return await base.SaveChangesAsync(cancellationToken);
@@ -92,7 +125,10 @@ public class ApplicationDbContext : IdentityDbContext
 
     private string GetCurrentUser()
     {
-        // Implement based on your authentication (HttpContext, IHttpContextAccessor, etc.)
+        if (_httpContextAccessor?.HttpContext?.User?.Identity?.IsAuthenticated == true)
+        {
+            return _httpContextAccessor.HttpContext.User.FindFirst(ClaimTypes.NameIdentifier)?.Value ?? "System";
+        }
         return "System";
     }
 }

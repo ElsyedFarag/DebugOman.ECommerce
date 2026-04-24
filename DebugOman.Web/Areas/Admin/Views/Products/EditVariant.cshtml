@@ -1,0 +1,209 @@
+﻿@model DebugOman.Domain.Entities.ProductVariant
+@{
+    ViewData["Title"] = "Edit Variant";
+    var productName = ViewBag.ProductName;
+    var productId = ViewBag.ProductId;
+    ViewData["Breadcrumb"] = new List<(string Title, string Url)>
+    {
+        ("Dashboard", Url.Action("Index", "Dashboard", new { area = "Admin" })),
+        ("Products", Url.Action("Index")),
+        ($"{productName}", Url.Action("Details", new { id = productId })),
+        ("Variants", Url.Action("Variants", new { id = productId })),
+        ("Edit Variant", null)
+    };
+}
+
+<div class="container-fluid px-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h1 class="display-5 fw-bold mb-0">
+                <i class="bi bi-pencil-square text-primary"></i> Edit Variant
+            </h1>
+            <p class="text-muted mt-2">@productName - @Model.VariantName</p>
+        </div>
+        <div>
+            <a asp-action="Variants" asp-route-id="@productId" class="btn btn-outline-secondary">
+                <i class="bi bi-arrow-left me-2"></i>Back to Variants
+            </a>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-md-8 mx-auto">
+            <div class="card shadow-sm border-0">
+                <div class="card-body p-4">
+                    <form asp-action="EditVariant" method="post">
+                        <input type="hidden" asp-for="Id" />
+                        <input type="hidden" asp-for="ProductId" />
+                        <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+
+                        <!-- Variant Image -->
+                        <div class="mb-4">
+                            <label class="form-label fw-semibold">Variant Image</label>
+                            <div class="row">
+                                <div class="col-md-3">
+                                    <div class="border rounded d-flex align-items-center justify-content-center overflow-hidden"
+                                         style="width: 150px; height: 150px; background: #f8f9fa;">
+                                        @if (!string.IsNullOrEmpty(Model.ImageUrl))
+                                        {
+                                            <img src="@Model.ImageUrl" alt="@Model.VariantName" style="width: 100%; height: 100%; object-fit: cover;">
+                                        }
+                                        else
+                                        {
+                                            <i class="bi bi-image fs-1 text-muted"></i>
+                                        }
+                                    </div>
+                                </div>
+                                <div class="col-md-9">
+                                    <div class="form-text">Image URL (can be updated via the variant image management)</div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Variant Basic Info -->
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label asp-for="VariantName" class="form-label fw-semibold">Variant Name *</label>
+                                <input asp-for="VariantName" class="form-control" />
+                                <span asp-validation-for="VariantName" class="text-danger"></span>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label asp-for="Sku" class="form-label fw-semibold">SKU *</label>
+                                <input asp-for="Sku" class="form-control" />
+                                <span asp-validation-for="Sku" class="text-danger"></span>
+                            </div>
+                        </div>
+
+                        <!-- Pricing -->
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label asp-for="PriceAdjustment" class="form-label fw-semibold">Price Adjustment</label>
+                                <div class="input-group">
+                                    <span class="input-group-text">$</span>
+                                    <input asp-for="PriceAdjustment" class="form-control" type="number" step="0.01" />
+                                </div>
+                                <span asp-validation-for="PriceAdjustment" class="text-danger"></span>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label asp-for="Quantity" class="form-label fw-semibold">Stock Quantity</label>
+                                <input asp-for="Quantity" class="form-control" type="number" min="0" />
+                                <span asp-validation-for="Quantity" class="text-danger"></span>
+                            </div>
+                        </div>
+
+                        <!-- Attributes JSON -->
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold">Attributes</label>
+                            <div id="attributesContainer"></div>
+                            <button type="button" class="btn btn-sm btn-outline-primary mt-2" id="addAttribute">
+                                <i class="bi bi-plus-circle me-1"></i>Add Attribute
+                            </button>
+                            <textarea asp-for="AttributesJson" style="display: none;"></textarea>
+                            <div class="form-text">Define variant attributes like size, color, material, etc.</div>
+                            <span asp-validation-for="AttributesJson" class="text-danger"></span>
+                        </div>
+
+                        <!-- Form Actions -->
+                        <div class="d-flex justify-content-between pt-3 border-top">
+                            <a asp-action="Variants" asp-route-id="@productId" class="btn btn-secondary px-4">
+                                <i class="bi bi-x-circle me-2"></i>Cancel
+                            </a>
+                            <button type="submit" class="btn btn-primary px-5">
+                                <i class="bi bi-save me-2"></i>Save Changes
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    @{
+        await Html.RenderPartialAsync("_ValidationScriptsPartial");
+    }
+
+    <script>
+        // Add attribute row
+        $('#addAttribute').click(function() {
+            const newRow = `
+                <div class="row mb-2 attribute-row">
+                    <div class="col-md-5">
+                        <input type="text" class="form-control attr-key" placeholder="Attribute (e.g., Color)" />
+                    </div>
+                    <div class="col-md-5">
+                        <input type="text" class="form-control attr-value" placeholder="Value (e.g., Red)" />
+                    </div>
+                    <div class="col-md-2">
+                        <button type="button" class="btn btn-outline-danger remove-attr">
+                            <i class="bi bi-trash"></i>
+                        </button>
+                    </div>
+                </div>
+            `;
+            $('#attributesContainer').append(newRow);
+        });
+
+        // Remove attribute row
+        $(document).on('click', '.remove-attr', function() {
+            $(this).closest('.attribute-row').remove();
+            updateAttributesJson();
+        });
+
+        // Update JSON on input change
+        $(document).on('keyup change', '.attr-key, .attr-value', function() {
+            updateAttributesJson();
+        });
+
+        function updateAttributesJson() {
+            const attributes = {};
+            $('.attribute-row').each(function() {
+                const key = $(this).find('.attr-key').val().trim();
+                const value = $(this).find('.attr-value').val().trim();
+                if (key && value) {
+                    attributes[key] = value;
+                }
+            });
+            $('#AttributesJson').val(JSON.stringify(attributes));
+        }
+
+        // Initialize on page load
+        $(document).ready(function() {
+            const existingJson = $('#AttributesJson').val();
+            if (existingJson) {
+                try {
+                    const attributes = JSON.parse(existingJson);
+                    $('#attributesContainer').empty();
+                    for (const [key, value] of Object.entries(attributes)) {
+                        const row = `
+                            <div class="row mb-2 attribute-row">
+                                <div class="col-md-5">
+                                    <input type="text" class="form-control attr-key" value="${escapeHtml(key)}" placeholder="Attribute" />
+                                </div>
+                                <div class="col-md-5">
+                                    <input type="text" class="form-control attr-value" value="${escapeHtml(value)}" placeholder="Value" />
+                                </div>
+                                <div class="col-md-2">
+                                    <button type="button" class="btn btn-outline-danger remove-attr">
+                                        <i class="bi bi-trash"></i>
+                                    </button>
+                                </div>
+                            </div>
+                        `;
+                        $('#attributesContainer').append(row);
+                    }
+                } catch(e) {}
+            }
+        });
+
+        function escapeHtml(str) {
+            return str.replace(/[&<>]/g, function(m) {
+                if (m === '&') return '&amp;';
+                if (m === '<') return '&lt;';
+                if (m === '>') return '&gt;';
+                return m;
+            });
+        }
+    </script>
+}

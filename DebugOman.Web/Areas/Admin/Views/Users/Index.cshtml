@@ -2,8 +2,14 @@
 @{
     ViewData["Title"] = "User Management";
     var statistics = ViewBag.Statistics as Dictionary<string, int>;
-}
 
+    ViewData["Breadcrumb"] = new List<(string Title, string Url)>
+    {
+        ("Home", Url.Action("Index", "Dashboard", new { area = "Admin" })),
+        ("System", null),
+        ("Users", null)
+    };
+}
 <div class="page-header">
     <div>
         <h1 class="page-title">Users</h1>

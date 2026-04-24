@@ -2,193 +2,176 @@
     ViewData["Title"] = "Product Suppliers";
     var productName = ViewBag.ProductName;
     var productId = ViewBag.ProductId;
-    var productSuppliers = ViewBag.ProductSuppliers as IEnumerable<DebugOman.Domain.Entities.ProductSupplier>;
-    var allSuppliers = ViewBag.AllSuppliers as IEnumerable<DebugOman.Domain.Entities.Supplier>;
+    var productSuppliers = ViewBag.ProductSuppliers as IEnumerable<DebugOman.Domain.Entities.ProductSupplier> ?? new List<DebugOman.Domain.Entities.ProductSupplier>();
+    var allSuppliers = ViewBag.AllSuppliers as IEnumerable<DebugOman.Domain.Entities.Supplier> ?? new List<DebugOman.Domain.Entities.Supplier>();
+    ViewData["Breadcrumb"] = new List<(string Title, string Url)>
+   {
+       ("Dashboard", Url.Action("Index", "Dashboard", new { area = "Admin" })),
+       ("Products", Url.Action("Index")),
+       ($"{productName}", Url.Action("Details", new { id = productId })),
+       ("Suppliers", null),
+   };
 }
 
-<div class="page-header">
-    <div>
-        <h1 class="page-title">Product Suppliers</h1>
-        <p class="page-description">Manage suppliers for @productName</p>
+<div class="container-fluid px-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h1 class="display-5 fw-bold mb-0">
+                <i class="bi bi-truck text-primary"></i> Product Suppliers
+            </h1>
+            <p class="text-muted mt-2">@productName</p>
+        </div>
+        <div>
+            <a asp-action="Details" asp-route-id="@productId" class="btn btn-outline-secondary">
+                <i class="bi bi-arrow-left me-2"></i>Back to Product
+            </a>
+        </div>
     </div>
-    <div>
-        <a asp-action="Details" asp-route-id="@productId" class="btn btn-outline-secondary">
-            <i class="bi bi-arrow-left"></i> Back to Product
-        </a>
+
+    <div class="row">
+        <div class="col-md-5">
+            <!-- Assign New Supplier -->
+            <div class="card shadow-sm border-0 mb-4">
+                <div class="card-header bg-transparent fw-bold">
+                    <i class="bi bi-plus-circle me-2"></i>Assign Supplier
+                </div>
+                <div class="card-body">
+                    <form asp-action="AssignSupplier" method="post">
+                        <input type="hidden" name="productId" value="@productId" />
+
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold">Select Supplier</label>
+                            <select name="supplierId" class="form-select" required>
+                                <option value="">Choose supplier...</option>
+                                @foreach (var supplier in allSuppliers)
+                                {
+                                    <option value="@supplier.Id">@supplier.Name (@supplier.Rating⭐)</option>
+                                }
+                            </select>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold">Purchase Price</label>
+                            <div class="input-group">
+                                <span class="input-group-text">$</span>
+                                <input type="number" name="purchasePrice" class="form-control" step="0.01" required />
+                            </div>
+                        </div>
+
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label fw-semibold">Minimum Order Quantity</label>
+                                <input type="number" name="minimumOrderQuantity" class="form-control" value="1" min="1" required />
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label fw-semibold">Lead Time (Days)</label>
+                                <input type="number" name="leadTimeDays" class="form-control" value="7" min="0" required />
+                            </div>
+                        </div>
+
+                        <div class="form-check mb-3">
+                            <input type="checkbox" name="isPrimary" class="form-check-input" value="true" />
+                            <label class="form-check-label">Set as primary supplier</label>
+                        </div>
+
+                        <button type="submit" class="btn btn-primary w-100">
+                            <i class="bi bi-link me-2"></i>Assign Supplier
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-7">
+            <!-- Assigned Suppliers List -->
+            <div class="card shadow-sm border-0">
+                <div class="card-header bg-transparent fw-bold">
+                    <i class="bi bi-list-check me-2"></i>Assigned Suppliers
+                </div>
+                <div class="card-body p-0">
+                    @if (!productSuppliers.Any())
+                    {
+                        <div class="text-center py-5">
+                            <i class="bi bi-truck display-1 text-muted"></i>
+                            <h5 class="text-muted mt-3">No suppliers assigned</h5>
+                            <p class="text-muted">Assign suppliers to this product</p>
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="table-responsive">
+                            <table class="table table-hover mb-0">
+                                <thead class="bg-light">
+                                    <tr>
+                                        <th>Supplier</th>
+                                        <th>Purchase Price</th>
+                                        <th>MOQ</th>
+                                        <th>Lead Time</th>
+                                        <th>Status</th>
+                                        <th>Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @foreach (var ps in productSuppliers)
+                                    {
+                                        <tr>
+                                            <td>
+                                                <div class="fw-semibold">@ps.Supplier?.Name</div>
+                                                <small class="text-muted">@ps.Supplier?.Email</small>
+                                            </td>
+                                            <td class="fw-bold">@ps.PurchasePrice.ToString("C")</td>
+                                            <td>@ps.MinimumOrderQuantity</td>
+                                            <td>@ps.LeadTimeDays days</td>
+                                            <td>
+                                                @if (ps.IsPrimary)
+                                                {
+                                                    <span class="badge bg-primary">Primary</span>
+                                                }
+                                                else
+                                                {
+                                                    <button type="button" class="btn btn-sm btn-outline-primary set-primary" data-supplier-id="@ps.SupplierId">
+                                                        Set Primary
+                                                    </button>
+                                                }
+                                            </td>
+                                            <td>
+                                                <form asp-action="RemoveSupplier" method="post" class="d-inline" onsubmit="return confirm('Remove this supplier?')">
+                                                    <input type="hidden" name="productId" value="@productId" />
+                                                    <input type="hidden" name="supplierId" value="@ps.SupplierId" />
+                                                    <button type="submit" class="btn btn-sm btn-outline-danger">
+                                                        <i class="bi bi-trash"></i>
+                                                    </button>
+                                                </form>
+                                            </td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
     </div>
 </div>
-
-<div class="row">
-    <div class="col-md-5">
-        <!-- Assign New Supplier Card -->
-        <div class="card">
-            <div class="card-header">
-                <i class="bi bi-plus-circle"></i> Assign Supplier
-            </div>
-            <div class="card-body">
-                <form asp-action="AssignSupplier" method="post">
-                    @Html.AntiForgeryToken()
-                    <input type="hidden" name="productId" value="@productId" />
-
-                    <div class="mb-3">
-                        <label class="form-label fw-bold">Select Supplier</label>
-                        <select name="supplierId" class="form-select" required>
-                            <option value="">-- Select Supplier --</option>
-                            @foreach (var supplier in allSuppliers)
-                            {
-                                <option value="@supplier.Id">@supplier.Name (Rating: @supplier.Rating★)</option>
-                            }
-                        </select>
-                    </div>
-
-                    <div class="mb-3">
-                        <label class="form-label fw-bold">Purchase Price</label>
-                        <div class="input-group">
-                            <span class="input-group-text">$</span>
-                            <input type="number" name="purchasePrice" class="form-control" step="0.01" required />
-                        </div>
-                    </div>
-
-                    <div class="mb-3">
-                        <label class="form-label fw-bold">Minimum Order Quantity (MOQ)</label>
-                        <input type="number" name="minimumOrderQuantity" class="form-control" value="1" required />
-                    </div>
-
-                    <div class="mb-3">
-                        <label class="form-label fw-bold">Lead Time (Days)</label>
-                        <input type="number" name="leadTimeDays" class="form-control" value="7" required />
-                    </div>
-
-                    <div class="mb-3 form-check">
-                        <input type="checkbox" name="isPrimary" class="form-check-input" value="true" />
-                        <label class="form-check-label">Set as Primary Supplier</label>
-                    </div>
-
-                    <button type="submit" class="btn btn-primary w-100">
-                        <i class="bi bi-link"></i> Assign Supplier
-                    </button>
-                </form>
-            </div>
-        </div>
-    </div>
-
-    <div class="col-md-7">
-        <!-- Current Suppliers Card -->
-        <div class="card">
-            <div class="card-header">
-                <i class="bi bi-truck"></i> Current Suppliers
-                <span class="badge bg-secondary ms-2">@(productSuppliers?.Count() ?? 0)</span>
-            </div>
-            <div class="card-body p-0">
-                @if (productSuppliers != null && productSuppliers.Any())
-                {
-                    <div class="table-responsive">
-                        <table class="table table-hover mb-0">
-                            <thead class="table-light">
-                                <tr>
-                                    <th>Supplier</th>
-                                    <th>Purchase Price</th>
-                                    <th>MOQ</th>
-                                    <th>Lead Time</th>
-                                    <th>Primary</th>
-                                    <th>Actions</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                @foreach (var ps in productSuppliers)
-                                {
-                                    <tr>
-                                        <td>
-                                            <strong>@ps.Supplier?.Name</strong>
-                                            <br />
-                                            <small class="text-muted">Rating: @ps.Supplier?.Rating★</small>
-                                        </td>
-                                        <td>@ps.PurchasePrice.ToString("C")</td>
-                                        <td>@ps.MinimumOrderQuantity</td>
-                                        <td>@ps.LeadTimeDays days</td>
-                                        <td>
-                                            @if (ps.IsPrimary)
-                                            {
-                                                <span class="badge bg-primary">Primary</span>
-                                            }
-                                            else
-                                            {
-                                                <button type="button" class="btn btn-sm btn-outline-primary"
-                                                        onclick="setPrimary(@ps.SupplierId)">
-                                                    Set as Primary
-                                                </button>
-                                            }
-                                        </td>
-                                        <td>
-                                            <button type="button" class="btn btn-sm btn-danger"
-                                                    onclick="removeSupplier(@ps.SupplierId)">
-                                                <i class="bi bi-trash"></i> Remove
-                                            </button>
-                                        </td>
-                                    </tr>
-                                }
-                            </tbody>
-                        </table>
-                    </div>
-                }
-                else
-                {
-                    <div class="text-center py-5">
-                        <i class="bi bi-truck" style="font-size: 48px; color: #dee2e6;"></i>
-                        <h5 class="mt-3">No suppliers assigned</h5>
-                        <p class="text-muted">Assign suppliers to this product</p>
-                    </div>
-                }
-            </div>
-        </div>
-    </div>
 </div>
 
 @section Scripts {
-    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
     <script>
-        function setPrimary(supplierId) {
+        $('.set-primary').click(function() {
+            const supplierId = $(this).data('supplier-id');
             $.ajax({
-                url: '@Url.Action("SetPrimarySupplier", "Products")',
+                url: '@Url.Action("SetPrimarySupplier")',
                 type: 'POST',
                 data: { productId: @productId, supplierId: supplierId },
-                headers: {
-                    'RequestVerificationToken': $('input[name="__RequestVerificationToken"]').val()
-                },
                 success: function(response) {
                     if (response.success) {
                         location.reload();
                     } else {
-                        Swal.fire('Error', response.error, 'error');
+                        alert('Error: ' + response.error);
                     }
                 }
             });
-        }
-
-        function removeSupplier(supplierId) {
-            Swal.fire({
-                title: 'Remove Supplier',
-                text: 'Are you sure you want to remove this supplier?',
-                icon: 'warning',
-                showCancelButton: true,
-                confirmButtonColor: '#d33',
-                cancelButtonColor: '#6c757d',
-                confirmButtonText: 'Yes, remove it!'
-            }).then((result) => {
-                if (result.isConfirmed) {
-                    $.ajax({
-                        url: '@Url.Action("RemoveSupplier", "Products")',
-                        type: 'POST',
-                        data: { productId: @productId, supplierId: supplierId },
-                        headers: {
-                            'RequestVerificationToken': $('input[name="__RequestVerificationToken"]').val()
-                        },
-                        success: function() {
-                            location.reload();
-                        }
-                    });
-                }
-            });
-        }
+        });
     </script>
 }

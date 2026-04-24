@@ -1,11 +1,19 @@
 ﻿@model Microsoft.AspNetCore.Identity.IdentityUser
 @{
     ViewData["Title"] = "User Details - " + Model.Email;
+
     var userRoles = ViewBag.UserRoles as IList<string> ?? new List<string>();
     var isLockedOut = ViewBag.IsLockedOut as bool? ?? false;
     var isEmailConfirmed = ViewBag.IsEmailConfirmed as bool? ?? false;
-}
 
+    ViewData["Breadcrumb"] = new List<(string Title, string Url)>
+    {
+        ("Home", Url.Action("Index", "Dashboard", new { area = "Admin" })),
+        ("System", Url.Action("Index", "Users", new { area = "Admin" })),
+        ("Users", Url.Action("Index", "Users", new { area = "Admin" })),
+        ("Details", null)
+    };
+}
 <div class="page-header">
     <div>
         <h1 class="page-title">User Details</h1>

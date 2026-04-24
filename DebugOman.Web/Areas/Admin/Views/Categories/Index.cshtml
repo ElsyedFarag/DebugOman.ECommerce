@@ -1,113 +1,206 @@
 ﻿@model IEnumerable<DebugOman.Domain.Entities.Category>
+
 @{
-    ViewData["Title"] = "Categories";
+    ViewData["Title"] = "Categories Management";
+
+    ViewData["Breadcrumb"] = new List<(string Title, string Url)>
+    {
+        ("Dashboard", Url.Action("Index", "Dashboard", new { area = "Admin" })),
+        ("Categories", null)
+    };
 }
 
-<div class="page-header">
-    <div>
-        <h1 class="page-title">Categories</h1>
-        <p class="page-description">Manage your product categories</p>
-    </div>
-    <a asp-action="Create" class="btn btn-primary">
-        <i class="bi bi-plus-lg"></i> Add Category
-    </a>
-</div>
+<style>
+    .category-stats {
+        font-size: 0.875rem;
+    }
 
-<div class="card">
-    <div class="card-header">
-        <span>All Categories</span>
-        <div class="card-header-actions">
-            <div class="search-input">
-                <i class="bi bi-search"></i>
-                <input type="text" id="searchInput" placeholder="Search categories...">
+    .category-icon {
+        transition: transform 0.2s;
+    }
+
+    .category-item:hover .category-icon {
+        transform: scale(1.1);
+    }
+
+    .table > :not(caption) > * > * {
+        padding: 1rem 0.75rem;
+    }
+</style>
+
+<div class="container-fluid px-4">
+    <!-- Header Section -->
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-4">
+        <div>
+            <h1 class="h2 fw-bold mb-1">
+                <i class="bi bi-tags-fill text-primary me-2"></i>Categories
+            </h1>
+            <p class="text-muted mb-0">Manage your product categories and subcategories</p>
+        </div>
+        <div class="mt-2 mt-sm-0">
+            <a asp-action="Create" class="btn btn-primary rounded-pill px-4">
+                <i class="bi bi-plus-circle me-2"></i>Create New Category
+            </a>
+        </div>
+    </div>
+
+    <!-- Stats Cards -->
+    <div class="row g-3 mb-4">
+        <div class="col-md-4">
+            <div class="card border-0 shadow-sm hover-shadow transition">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <span class="text-muted small text-uppercase">Total Categories</span>
+                            <h2 class="mb-0 fw-bold">@Model.Count()</h2>
+                        </div>
+                        <div class="bg-primary bg-opacity-10 rounded-circle p-3">
+                            <i class="bi bi-folder2-open fs-1 text-primary"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card border-0 shadow-sm">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <span class="text-muted small text-uppercase">Parent Categories</span>
+                            <h2 class="mb-0 fw-bold">@Model.Count(x => x.ParentCategoryId == null)</h2>
+                        </div>
+                        <div class="bg-success bg-opacity-10 rounded-circle p-3">
+                            <i class="bi bi-diagram-3 fs-1 text-success"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card border-0 shadow-sm">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <span class="text-muted small text-uppercase">Subcategories</span>
+                            <h2 class="mb-0 fw-bold">@Model.Sum(x => x.SubCategories.Count)</h2>
+                        </div>
+                        <div class="bg-info bg-opacity-10 rounded-circle p-3">
+                            <i class="bi bi-tree fs-1 text-info"></i>
+                        </div>
+                    </div>
+                </div>
             </div>
         </div>
     </div>
-    <div class="card-body p-0">
-        <div class="table-responsive">
-            <table class="table" id="categoriesTable">
-                <thead>
-                    <tr>
-                        <th>ID</th>
-                        <th>Name</th>
-                        <th>Slug</th>
-                        <th>Parent Category</th>
-                        <th>Sub Categories</th>
-                        <th>Description</th>
-                        <th>Actions</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @foreach (var item in Model)
-                    {
-                        <tr>
-                            <td>@item.Id</td>
-                            <td>
-                                <div class="category-name">
-                                    <i class="bi bi-folder"></i>
-                                    @item.Name
-                                </div>
-                            </td>
-                            <td><code>@item.Slug</code></td>
-                            <td>
-                                @if (item.ParentCategory != null)
-                                {
-                                    <span class="badge badge-info">@item.ParentCategory.Name</span>
-                                }
-                                else
-                                {
-                                    <span class="text-muted">—</span>
-                                }
-                            </td>
-                            <td>
-                                @if (item.SubCategories.Any())
-                                {
-                                    <span class="badge badge-success">@item.SubCategories.Count</span>
-                                }
-                                else
-                                {
-                                    <span class="text-muted">—</span>
-                                }
-                            </td>
-                            <td>
-                                @if (!string.IsNullOrEmpty(item.Description))
-                                {
-                                    <span class="description-preview">@item.Description.Truncate(50)</span>
-                                }
-                                else
-                                {
-                                    <span class="text-muted">—</span>
-                                }
-                            </td>
-                            <td>
-                                <div class="action-buttons">
-                                    <a asp-action="Details" asp-route-id="@item.Id" class="btn-action view" title="View Details">
-                                        <i class="bi bi-eye"></i>
-                                    </a>
-                                    <a asp-action="Edit" asp-route-id="@item.Id" class="btn-action edit" title="Edit">
-                                        <i class="bi bi-pencil"></i>
-                                    </a>
-                                    <a asp-action="Delete" asp-route-id="@item.Id" class="btn-action delete" title="Delete">
-                                        <i class="bi bi-trash"></i>
-                                    </a>
-                                </div>
-                            </td>
-                        </tr>
-                    }
-                </tbody>
-            </table>
+
+    <!-- Categories Table -->
+    <div class="card border-0 shadow-sm">
+        <div class="card-header bg-white border-0 py-3">
+            <div class="d-flex justify-content-between align-items-center">
+                <h5 class="mb-0 fw-semibold">
+                    <i class="bi bi-table me-2"></i>Categories List
+                </h5>
+                <div class="input-group w-auto">
+                    <span class="input-group-text bg-white border-end-0">
+                        <i class="bi bi-search"></i>
+                    </span>
+                    <input type="text" id="searchInput" class="form-control border-start-0" placeholder="Search categories...">
+                </div>
+            </div>
         </div>
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover mb-0" id="categoriesTable">
+                    <thead class="bg-light">
+                        <tr>
+                            <th class="border-0">Name</th>
+                            <th class="border-0">Slug</th>
+                            <th class="border-0">Parent</th>
+                            <th class="border-0 text-center">Subcategories</th>
+                            <th class="border-0 text-center">Products</th>
+                            <th class="border-0 text-end">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var item in Model)
+                        {
+                            <tr class="category-item">
+                                <td class="align-middle">
+                                    <i class="bi bi-folder-fill text-warning me-2 category-icon"></i>
+                                    <span class="fw-medium">@item.Name</span>
+                                </td>
+                                <td class="align-middle">
+                                    <code class="small">@item.Slug</code>
+                                </td>
+                                <td class="align-middle">
+                                    @if (item.ParentCategory != null)
+                                    {
+                                        <span class="badge bg-secondary bg-opacity-10 text-secondary rounded-pill px-3 py-1">
+                                            <i class="bi bi-arrow-return-right me-1"></i>@item.ParentCategory.Name
+                                        </span>
+                                    }
+                                    else
+                                    {
+                                        <span class="text-muted small">
+                                            <i class="bi bi-dash-circle me-1"></i>Root
+                                        </span>
+                                    }
+                                </td>
+                                <td class="align-middle text-center">
+                                    <span class="badge bg-info bg-opacity-10 text-info rounded-pill px-3 py-1">
+                                        @item.SubCategories.Count
+                                    </span>
+                                </td>
+                                <td class="align-middle text-center">
+                                    <span class="badge bg-primary bg-opacity-10 text-primary rounded-pill px-3 py-1">
+                                        @item.Products.Count
+                                    </span>
+                                </td>
+                                <td class="align-middle text-end">
+                                    <div class="btn-group btn-group-sm" role="group">
+                                        <a asp-action="Details" asp-route-id="@item.Id"
+                                           class="btn btn-outline-secondary rounded-start"
+                                           title="View Details">
+                                            <i class="bi bi-eye"></i>
+                                        </a>
+                                        <a asp-action="Edit" asp-route-id="@item.Id"
+                                           class="btn btn-outline-warning"
+                                           title="Edit Category">
+                                            <i class="bi bi-pencil-square"></i>
+                                        </a>
+                                        <a asp-action="Delete" asp-route-id="@item.Id"
+                                           class="btn btn-outline-danger rounded-end"
+                                           title="Delete Category">
+                                            <i class="bi bi-trash"></i>
+                                        </a>
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        @if (!Model.Any())
+        {
+            <div class="card-body text-center py-5">
+                <i class="bi bi-folder-x fs-1 text-muted"></i>
+                <h5 class="mt-3 text-muted">No categories found</h5>
+                <p class="text-muted mb-0">Click "Create New Category" to add your first category.</p>
+            </div>
+        }
     </div>
 </div>
 
-@section Scripts {
-    <script>
-        // Search functionality
-        $('#searchInput').on('keyup', function() {
-            var value = $(this).val().toLowerCase();
-            $('#categoriesTable tbody tr').filter(function() {
-                $(this).toggle($(this).text().toLowerCase().indexOf(value) > -1);
-            });
+<script>
+    // Live search functionality
+    document.getElementById('searchInput')?.addEventListener('keyup', function() {
+        const searchValue = this.value.toLowerCase();
+        const tableRows = document.querySelectorAll('#categoriesTable tbody tr');
+
+        tableRows.forEach(row => {
+            const text = row.textContent.toLowerCase();
+            row.style.display = text.includes(searchValue) ? '' : 'none';
         });
-    </script>
-}
+    });
+</script>

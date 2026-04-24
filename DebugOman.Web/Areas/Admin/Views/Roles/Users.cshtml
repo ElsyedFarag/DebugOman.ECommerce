@@ -1,12 +1,21 @@
 ﻿@model IEnumerable<Microsoft.AspNetCore.Identity.IdentityUser>
 @{
     ViewData["Title"] = "Manage User Roles";
+
     var roles = ViewBag.Roles as SelectList;
     var selectedRoleId = ViewBag.SelectedRoleId;
     var usersInRole = ViewBag.UsersInRole as HashSet<string>;
-    var userRolesDictionary = ViewBag.UserRolesDictionary as Dictionary<string, IList<string>> ?? new Dictionary<string, IList<string>>();
-}
+    var userRolesDictionary = ViewBag.UserRolesDictionary as Dictionary<string, IList<string>>
+        ?? new Dictionary<string, IList<string>>();
 
+    ViewData["Breadcrumb"] = new List<(string Title, string Url)>
+    {
+        ("Home", Url.Action("Index", "Dashboard", new { area = "Admin" })),
+        ("Identity", Url.Action("Index", "Roles", new { area = "Admin" })),
+        ("Roles", Url.Action("Index", "Roles", new { area = "Admin" })),
+        ("Manage User Roles", null)
+    };
+}
 <div class="page-header">
     <div>
         <h1 class="page-title">Manage User Roles</h1>

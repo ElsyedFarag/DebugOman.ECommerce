@@ -1,88 +1,123 @@
 ﻿@model DebugOman.Domain.Entities.Category
+
 @{
-    ViewData["Title"] = "Delete Category";
+    ViewData["Title"] = $"Delete - {Model.Name}";
+
+    ViewData["Breadcrumb"] = new List<(string Title, string Url)>
+    {
+        ("Dashboard", Url.Action("Index", "Dashboard", new { area = "Admin" })),
+        ("Categories", Url.Action("Index", "Categories", new { area = "Admin" })),
+        ("Delete", null)
+    };
 }
 
-<div class="page-header">
-    <div>
-        <h1 class="page-title">Delete Category</h1>
-        <p class="page-description">Remove category from the system</p>
-    </div>
-    <a asp-action="Index" class="btn btn-outline">
-        <i class="bi bi-arrow-left"></i> Back to List
-    </a>
-</div>
-
-<div class="card">
-    <div class="card-header bg-danger bg-opacity-10">
-        <span class="text-danger">Confirm Deletion</span>
-    </div>
-    <div class="card-body">
-        <div class="alert alert-warning">
-            <i class="bi bi-exclamation-triangle-fill"></i>
-            <strong>Warning!</strong> Are you sure you want to delete this category? This action cannot be undone.
+<div class="container-fluid px-4">
+    <!-- Header -->
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-4">
+        <div>
+            <h1 class="h2 fw-bold mb-1 text-danger">
+                <i class="bi bi-exclamation-triangle-fill me-2"></i>Delete Category
+            </h1>
+            <p class="text-muted mb-0">This action cannot be undone</p>
         </div>
+        <div class="mt-2 mt-sm-0">
+            <a asp-action="Index" class="btn btn-outline-secondary rounded-pill px-4">
+                <i class="bi bi-arrow-left me-2"></i>Back to List
+            </a>
+        </div>
+    </div>
 
-        @if (Model.SubCategories.Any())
-        {
-            <div class="alert alert-danger">
-                <i class="bi bi-x-circle-fill"></i>
-                <strong>Cannot Delete!</strong> This category has @Model.SubCategories.Count subcategory(s).
-                Please reassign or delete them first.
-            </div>
-        }
-
-        @if (Model.Products.Any())
-        {
-            <div class="alert alert-danger">
-                <i class="bi bi-x-circle-fill"></i>
-                <strong>Cannot Delete!</strong> This category has @Model.Products.Count product(s) associated.
-                Please reassign or delete them first.
-            </div>
-        }
-
-        <div class="category-details">
-            <h4>Category Details</h4>
-            <div class="details-grid">
-                <div class="detail-item">
-                    <label>Name:</label>
-                    <span>@Model.Name</span>
-                </div>
-                <div class="detail-item">
-                    <label>Slug:</label>
-                    <code>@Model.Slug</code>
-                </div>
-                <div class="detail-item">
-                    <label>Parent Category:</label>
-                    <span>@(Model.ParentCategory?.Name ?? "—")</span>
-                </div>
-                <div class="detail-item">
-                    <label>Subcategories:</label>
-                    <span>@Model.SubCategories.Count</span>
-                </div>
-                <div class="detail-item">
-                    <label>Products:</label>
-                    <span>@Model.Products.Count</span>
-                </div>
-                @if (!string.IsNullOrEmpty(Model.Description))
-                {
-                    <div class="detail-item full-width">
-                        <label>Description:</label>
-                        <p>@Model.Description</p>
+    <div class="row">
+        <div class="col-lg-8">
+            <!-- Warning Alerts -->
+            @if (Model.SubCategories.Any() || Model.Products.Any())
+            {
+                <div class="alert alert-warning border-0 shadow-sm">
+                    <i class="bi bi-exclamation-triangle-fill fs-4 float-start me-3"></i>
+                    <div>
+                        <strong>Warning!</strong> This category has dependencies:
+                        <ul class="mb-0 mt-2">
+                            @if (Model.SubCategories.Any())
+                            {
+                                <li><i class="bi bi-files me-1"></i> @Model.SubCategories.Count subcategor@(Model.SubCategories.Count == 1 ? "y" : "ies")</li>
+                            }
+                            @if (Model.Products.Any())
+                            {
+                                <li><i class="bi bi-box-seam me-1"></i> @Model.Products.Count product@(Model.Products.Count == 1 ? "" : "s")</li>
+                            }
+                        </ul>
                     </div>
-                }
+                </div>
+            }
+
+            <!-- Delete Confirmation Card -->
+            <div class="card border-0 shadow-sm">
+                <div class="card-header bg-white border-0 py-3">
+                    <h5 class="mb-0 fw-semibold text-danger">
+                        <i class="bi bi-shield-exclamation me-2"></i>Confirm Deletion
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <p class="mb-4">
+                        Are you sure you want to delete the category
+                        <strong class="text-danger">"@Model.Name"</strong>?
+                    </p>
+
+                    <div class="bg-light rounded p-3 mb-4">
+                        <div class="row">
+                            <div class="col-sm-4">
+                                <small class="text-muted d-block">Category Name</small>
+                                <strong>@Model.Name</strong>
+                            </div>
+                            <div class="col-sm-4">
+                                <small class="text-muted d-block">Slug</small>
+                                <code>@Model.Slug</code>
+                            </div>
+                            <div class="col-sm-4">
+                                <small class="text-muted d-block">Parent</small>
+                                @(Model.ParentCategory?.Name ?? "Root")
+                            </div>
+                        </div>
+                    </div>
+
+                    <form asp-action="Delete">
+                        <input type="hidden" asp-for="Id" />
+                        <div class="d-flex gap-2">
+                            <button type="submit" class="btn btn-danger rounded-pill px-4">
+                                <i class="bi bi-trash me-2"></i>Yes, Delete Category
+                            </button>
+                            <a asp-action="Index" class="btn btn-outline-secondary rounded-pill px-4">
+                                <i class="bi bi-x-circle me-2"></i>Cancel
+                            </a>
+                        </div>
+                    </form>
+                </div>
             </div>
         </div>
 
-        @if (!Model.SubCategories.Any() && !Model.Products.Any())
-        {
-            <form asp-action="Delete" method="post" class="form-actions mt-4">
-                <input type="hidden" asp-for="Id" />
-                <button type="submit" class="btn btn-danger">
-                    <i class="bi bi-trash"></i> Confirm Delete
-                </button>
-                <a asp-action="Index" class="btn btn-outline">Cancel</a>
-            </form>
-        }
+        <!-- Danger Sidebar -->
+        <div class="col-lg-4">
+            <div class="card border-0 shadow-sm bg-danger bg-opacity-10">
+                <div class="card-body">
+                    <h6 class="fw-semibold text-danger mb-3">
+                        <i class="bi bi-shield-shaded me-2"></i>Important Notes
+                    </h6>
+                    <ul class="list-unstyled small">
+                        <li class="mb-2">
+                            <i class="bi bi-x-circle-fill text-danger me-2"></i>
+                            This action is <strong>irreversible</strong>
+                        </li>
+                        <li class="mb-2">
+                            <i class="bi bi-x-circle-fill text-danger me-2"></i>
+                            All products may be affected
+                        </li>
+                        <li class="mb-2">
+                            <i class="bi bi-x-circle-fill text-danger me-2"></i>
+                            Subcategories will be orphaned
+                        </li>
+                    </ul>
+                </div>
+            </div>
+        </div>
     </div>
 </div>

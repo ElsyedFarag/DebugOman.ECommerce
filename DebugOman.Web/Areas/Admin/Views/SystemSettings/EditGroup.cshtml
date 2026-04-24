@@ -1,8 +1,16 @@
 ﻿@model DebugOman.Domain.Entities.SystemSettingGroup
 @{
     ViewData["Title"] = "Edit Setting Group - " + Model.Name;
-}
 
+    ViewData["Breadcrumb"] = new List<(string Title, string Url)>
+    {
+        ("Home", Url.Action("Index", "Dashboard", new { area = "Admin" })),
+        ("System", Url.Action("Index", "SystemSettings", new { area = "Admin" })),
+        ("Settings", Url.Action("Index", "SystemSettings", new { area = "Admin" })),
+        ("Groups", Url.Action("Index", "SystemSettingGroups", new { area = "Admin" })),
+        ("Edit", null)
+    };
+}
 <div class="page-header">
     <div>
         <h1 class="page-title">Edit Setting Group</h1>

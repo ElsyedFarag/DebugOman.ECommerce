@@ -1,8 +1,16 @@
 ﻿@model IEnumerable<DebugOman.Domain.Entities.SystemSetting>
 @{
     ViewData["Title"] = "System Settings";
+
     var groups = ViewBag.Groups as IEnumerable<DebugOman.Domain.Entities.SystemSettingGroup>;
     var currentGroup = ViewBag.CurrentGroup as string;
+
+    ViewData["Breadcrumb"] = new List<(string Title, string Url)>
+    {
+        ("Home", Url.Action("Index", "Dashboard", new { area = "Admin" })),
+        ("System", Url.Action("Index", "SystemSettings", new { area = "Admin" })),
+        ("Settings", null)
+    };
 }
 
 <div class="page-header">

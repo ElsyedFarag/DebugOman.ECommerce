@@ -1,102 +1,137 @@
 ﻿@model DebugOman.Domain.Entities.Category
+
 @{
-    ViewData["Title"] = "Edit Category";
+    ViewData["Title"] = $"Edit - {Model.Name}";
+
+    ViewData["Breadcrumb"] = new List<(string Title, string Url)>
+    {
+        ("Dashboard", Url.Action("Index", "Dashboard", new { area = "Admin" })),
+        ("Categories", Url.Action("Index", "Categories", new { area = "Admin" })),
+        ("Edit", null)
+    };
 }
 
-<div class="page-header">
-    <div>
-        <h1 class="page-title">Edit Category</h1>
-        <p class="page-description">Update category information</p>
-    </div>
-    <a asp-action="Index" class="btn btn-outline">
-        <i class="bi bi-arrow-left"></i> Back to List
-    </a>
-</div>
-
-<div class="card">
-    <div class="card-header">
-        <span>Edit @Model.Name</span>
-    </div>
-    <div class="card-body">
-        <form asp-action="Edit" method="post">
-            <input type="hidden" asp-for="Id" />
-            <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
-
-            <div class="form-group">
-                <label asp-for="Name" class="form-label">Category Name *</label>
-                <input asp-for="Name" class="form-control" placeholder="Enter category name" />
-                <span asp-validation-for="Name" class="text-danger"></span>
-                <small class="form-text text-muted">This will be displayed in the store</small>
-            </div>
-
-            <div class="form-group">
-                <label asp-for="Slug" class="form-label">Slug *</label>
-                <input asp-for="Slug" class="form-control" placeholder="category-url-slug" />
-                <span asp-validation-for="Slug" class="text-danger"></span>
-                <small class="form-text text-muted">URL-friendly version of the name</small>
-            </div>
-
-            <div class="form-group">
-                <label asp-for="ParentCategoryId" class="form-label">Parent Category</label>
-                <select asp-for="ParentCategoryId" class="form-select" asp-items="ViewBag.ParentCategoryId">
-                    <option value="">— None (Top Level) —</option>
-                </select>
-                <span asp-validation-for="ParentCategoryId" class="text-danger"></span>
-                <small class="form-text text-muted">Select parent category if this is a subcategory</small>
-            </div>
-
-            <div class="form-group">
-                <label asp-for="Description" class="form-label">Description</label>
-                <textarea asp-for="Description" class="form-control" rows="4" placeholder="Enter category description..."></textarea>
-                <span asp-validation-for="Description" class="text-danger"></span>
-                <small class="form-text text-muted">Optional description for SEO purposes</small>
-            </div>
-
-            <div class="form-actions">
-                <button type="submit" class="btn btn-primary">
-                    <i class="bi bi-save"></i> Save Changes
-                </button>
-                <a asp-action="Index" class="btn btn-outline">Cancel</a>
-            </div>
-        </form>
-    </div>
-</div>
-
-@if (Model.SubCategories.Any())
-{
-    <div class="card mt-3">
-        <div class="card-header">
-            <span>Subcategories</span>
+<div class="container-fluid px-4">
+    <!-- Header -->
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-4">
+        <div>
+            <h1 class="h2 fw-bold mb-1">
+                <i class="bi bi-pencil-square text-warning me-2"></i>Edit Category
+            </h1>
+            <p class="text-muted mb-0">Update category information</p>
         </div>
-        <div class="card-body p-0">
-            <div class="table-responsive">
-                <table class="table mb-0">
-                    <thead>
-                        <tr>
-                            <th>Name</th>
-                            <th>Slug</th>
-                            <th>Actions</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        @foreach (var subCategory in Model.SubCategories)
-                        {
-                            <tr>
-                                <td><i class="bi bi-folder"></i> @subCategory.Name</td>
-                                <td><code>@subCategory.Slug</code></td>
-                                <td>
-                                    <a asp-action="Edit" asp-route-id="@subCategory.Id" class="btn-action edit">
-                                        <i class="bi bi-pencil"></i>
-                                    </a>
-                                </td>
-                            </tr>
-                        }
-                    </tbody>
-                </table>
-            </div>
+        <div class="mt-2 mt-sm-0">
+            <a asp-action="Index" class="btn btn-outline-secondary rounded-pill px-4">
+                <i class="bi bi-arrow-left me-2"></i>Back to List
+            </a>
         </div>
     </div>
-}
+
+    <div class="row">
+        <div class="col-lg-8">
+            <div class="card border-0 shadow-sm">
+                <div class="card-header bg-white border-0 py-3">
+                    <h5 class="mb-0 fw-semibold">
+                        <i class="bi bi-file-text me-2 text-primary"></i>Edit Information
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <form asp-action="Edit" id="editForm">
+                        <input type="hidden" asp-for="Id" />
+
+                        <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+
+                        <!-- Name Field -->
+                        <div class="mb-4">
+                            <label asp-for="Name" class="form-label fw-semibold">
+                                Category Name <span class="text-danger">*</span>
+                            </label>
+                            <div class="input-group">
+                                <span class="input-group-text bg-white border-end-0">
+                                    <i class="bi bi-tag text-primary"></i>
+                                </span>
+                                <input asp-for="Name" class="form-control border-start-0 ps-0" />
+                            </div>
+                            <span asp-validation-for="Name" class="text-danger small"></span>
+                        </div>
+
+                        <!-- Slug Field -->
+                        <div class="mb-4">
+                            <label asp-for="Slug" class="form-label fw-semibold">
+                                Slug <span class="text-danger">*</span>
+                            </label>
+                            <div class="input-group">
+                                <span class="input-group-text bg-white border-end-0">
+                                    <i class="bi bi-link text-primary"></i>
+                                </span>
+                                <input asp-for="Slug" class="form-control border-start-0 ps-0" />
+                            </div>
+                            <span asp-validation-for="Slug" class="text-danger small"></span>
+                            <div class="form-text">Current URL: /category/@Model.Slug</div>
+                        </div>
+
+                        <!-- Description Field -->
+                        <div class="mb-4">
+                            <label asp-for="Description" class="form-label fw-semibold">
+                                Description
+                            </label>
+                            <textarea asp-for="Description" class="form-control" rows="4"></textarea>
+                            <span asp-validation-for="Description" class="text-danger small"></span>
+                        </div>
+
+                        <!-- Parent Category Field -->
+                        <div class="mb-4">
+                            <label asp-for="ParentCategoryId" class="form-label fw-semibold">
+                                Parent Category
+                            </label>
+                            <select asp-for="ParentCategoryId" asp-items="@ViewBag.ParentCategoryId"
+                                    class="form-select">
+                                <option value="">— None (Root Category) —</option>
+                            </select>
+                        </div>
+
+                        <hr class="my-4" />
+
+                        <!-- Actions -->
+                        <div class="d-flex gap-2">
+                            <button type="submit" class="btn btn-primary rounded-pill px-4">
+                                <i class="bi bi-save me-2"></i>Save Changes
+                            </button>
+                            <a asp-action="Index" class="btn btn-outline-secondary rounded-pill px-4">
+                                <i class="bi bi-x-lg me-2"></i>Cancel
+                            </a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <!-- Info Sidebar -->
+        <div class="col-lg-4">
+            <div class="card border-0 shadow-sm">
+                <div class="card-header bg-white border-0 py-3">
+                    <h6 class="mb-0 fw-semibold">
+                        <i class="bi bi-info-circle me-2 text-info"></i>Category Stats
+                    </h6>
+                </div>
+                <div class="card-body">
+                    <div class="d-flex justify-content-between mb-2">
+                        <span class="text-muted">ID:</span>
+                        <span class="fw-semibold">#@Model.Id</span>
+                    </div>
+                    <div class="d-flex justify-content-between mb-2">
+                        <span class="text-muted">Subcategories:</span>
+                        <span class="badge bg-info">@Model.SubCategories.Count</span>
+                    </div>
+                    <div class="d-flex justify-content-between">
+                        <span class="text-muted">Products:</span>
+                        <span class="badge bg-warning">@Model.Products.Count</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
 
 @section Scripts {
     @{

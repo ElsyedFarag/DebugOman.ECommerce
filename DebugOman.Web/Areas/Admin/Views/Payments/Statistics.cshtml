@@ -1,0 +1,307 @@
+﻿@{
+    ViewData["Title"] = "Payment Statistics";
+}
+
+<style>
+    .page-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 1.5rem;
+        flex-wrap: wrap;
+    }
+
+    .page-title {
+        font-size: 1.75rem;
+        font-weight: 600;
+        margin-bottom: 0.25rem;
+    }
+
+    .stats-card {
+        transition: transform 0.2s;
+        cursor: pointer;
+    }
+
+    .stats-card:hover {
+        transform: translateY(-5px);
+    }
+</style>
+
+<div class="container-fluid">
+    <div class="page-header">
+        <div>
+            <h1 class="page-title">
+                <i class="bi bi-graph-up"></i> Payment Statistics
+            </h1>
+            <p class="page-description">View payment analytics and reports</p>
+        </div>
+        <div>
+            <a asp-action="Export" asp-route-fromDate="@DateTime.Now.AddDays(-30).ToString("yyyy-MM-dd")" 
+               asp-route-toDate="@DateTime.Now.ToString("yyyy-MM-dd")" class="btn btn-success">
+                <i class="bi bi-download"></i> Export Report
+            </a>
+            <a asp-action="Index" class="btn btn-outline-secondary">
+                <i class="bi bi-arrow-left"></i> Back to List
+            </a>
+        </div>
+    </div>
+
+    <!-- Summary Cards -->
+    <div class="row mb-4">
+        <div class="col-md-4">
+            <div class="card stats-card bg-primary text-white">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <h6 class="mb-0">Total Payments</h6>
+                            <h2 class="mb-0">@(((decimal)ViewBag.TotalPayments).ToString("F3")) OMR</h2>
+                            <small>All time payments</small>
+                        </div>
+                        <i class="bi bi-cash-stack fs-1 opacity-50"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card stats-card bg-success text-white">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <h6 class="mb-0">Payment Methods</h6>
+                            <h2 class="mb-0">@(((Dictionary<string, decimal>)ViewBag.PaymentsByMethod)?.Count ?? 0)</h2>
+                            <small>Active methods</small>
+                        </div>
+                        <i class="bi bi-credit-card fs-1 opacity-50"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card stats-card bg-info text-white">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <h6 class="mb-0">Avg Payment Value</h6>
+                            @{
+                                var avgPayment = ViewBag.PaymentsCount > 0 ? ViewBag.TotalPayments / ViewBag.PaymentsCount : 0;
+                            }
+                            <h2 class="mb-0">@avgPayment.ToString("F3") OMR</h2>
+                            <small>Average per transaction</small>
+                        </div>
+                        <i class="bi bi-calculator fs-1 opacity-50"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Charts Row -->
+    <div class="row">
+        <div class="col-md-6">
+            <div class="card shadow-sm">
+                <div class="card-header bg-white">
+                    <h5 class="mb-0"><i class="bi bi-pie-chart"></i> Payments by Method</h5>
+                </div>
+                <div class="card-body">
+                    <canvas id="paymentMethodChart" style="height: 300px; width: 100%;"></canvas>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-6">
+            <div class="card shadow-sm">
+                <div class="card-header bg-white">
+                    <h5 class="mb-0"><i class="bi bi-bar-chart"></i> Payments by Status</h5>
+                </div>
+                <div class="card-body">
+                    <canvas id="statusChart" style="height: 300px; width: 100%;"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Data Tables -->
+    <div class="row mt-4">
+        <div class="col-md-6">
+            <div class="card shadow-sm">
+                <div class="card-header bg-white">
+                    <h5 class="mb-0"><i class="bi bi-table"></i> Payment Methods Summary</h5>
+                </div>
+                <div class="card-body p-0">
+                    <div class="table-responsive">
+                        <table class="table table-bordered mb-0">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Payment Method</th>
+                                    <th class="text-right">Amount (OMR)</th>
+                                    <th class="text-right">Percentage</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @if (ViewBag.PaymentsByMethod != null)
+                                {
+                                    var paymentsByMethod = ViewBag.PaymentsByMethod as Dictionary<string, decimal>;
+                                    var total = paymentsByMethod.Values.Sum();
+                                    foreach (var stat in paymentsByMethod)
+                                    {
+                                        var percentage = total > 0 ? (stat.Value * 100.0m / total) : 0;
+                                        <tr>
+                                            <td>@stat.Key</td>
+                                            <td class="text-right fw-bold">@stat.Value.ToString("F3")</td>
+                                            <td class="text-right">
+                                                <div class="progress" style="height: 20px;">
+                                                    <div class="progress-bar bg-primary" style="width: @percentage.ToString("F0")%">
+                                                        @percentage.ToString("F1")%
+                                                    </div>
+                                                </div>
+                                            </td>
+                                        </tr>
+                                    }
+                                }
+                            </tbody>
+                            <tfoot class="table-light">
+                                <tr>
+                                    <th class="text-end">Total:</th>
+                                    <th class="text-right">@(((Dictionary<string, decimal>)ViewBag.PaymentsByMethod)?.Values.Sum().ToString("F3")) OMR</th>
+                                    <th class="text-right">100%</th>
+                                </tr>
+                            </tfoot>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-6">
+            <div class="card shadow-sm">
+                <div class="card-header bg-white">
+                    <h5 class="mb-0"><i class="bi bi-check-circle"></i> Payment Status Summary</h5>
+                </div>
+                <div class="card-body p-0">
+                    <div class="table-responsive">
+                        <table class="table table-bordered mb-0">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Status</th>
+                                    <th class="text-right">Count</th>
+                                    <th class="text-right">Percentage</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @if (ViewBag.PaymentsByStatus != null)
+                                {
+                                    var paymentsByStatus = ViewBag.PaymentsByStatus as Dictionary<string, int>;
+                                    var total = paymentsByStatus.Values.Sum();
+                                    foreach (var stat in paymentsByStatus)
+                                    {
+                                        var percentage = total > 0 ? (stat.Value * 100.0 / total) : 0;
+                                        <tr>
+                                            <td>
+                                                <span class="badge @(stat.Key == "Success" ? "bg-success" : stat.Key == "Pending" ? "bg-warning" : stat.Key == "Failed" ? "bg-danger" : "bg-secondary")">
+                                                    @stat.Key
+                                                </span>
+                                            </td>
+                                            <td class="text-right fw-bold">@stat.Value</td>
+                                            <td class="text-right">
+                                                <div class="progress" style="height: 20px;">
+                                                    <div class="progress-bar @(stat.Key == "Success" ? "bg-success" : stat.Key == "Pending" ? "bg-warning" : stat.Key == "Failed" ? "bg-danger" : "bg-secondary")" 
+                                                         style="width: @percentage.ToString("F0")%">
+                                                        @percentage.ToString("F1")%
+                                                    </div>
+                                                </div>
+                                            </td>
+                                        </tr>
+                                    }
+                                }
+                            </tbody>
+                            <tfoot class="table-light">
+                                <tr>
+                                    <th class="text-end">Total:</th>
+                                    <th class="text-right">@(((Dictionary<string, int>)ViewBag.PaymentsByStatus)?.Values.Sum() ?? 0)</th>
+                                    <th class="text-right">100%</th>
+                                </tr>
+                            </tfoot>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script>
+        $(document).ready(function() {
+            // Payment Method Chart
+            var paymentMethodData = @Html.Raw(Json.Serialize(ViewBag.PaymentsByMethod));
+            if (paymentMethodData && Object.keys(paymentMethodData).length > 0) {
+                var ctx = document.getElementById('paymentMethodChart').getContext('2d');
+                new Chart(ctx, {
+                    type: 'pie',
+                    data: {
+                        labels: Object.keys(paymentMethodData),
+                        datasets: [{
+                            data: Object.values(paymentMethodData),
+                            backgroundColor: ['#3498db', '#2ecc71', '#f39c12', '#e74c3c', '#9b59b6', '#1abc9c', '#e67e22', '#1e8449'],
+                            borderWidth: 2,
+                            borderColor: '#fff'
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: true,
+                        plugins: { 
+                            legend: { position: 'bottom' },
+                            tooltip: {
+                                callbacks: {
+                                    label: function(context) {
+                                        var label = context.label || '';
+                                        var value = context.raw || 0;
+                                        var total = context.dataset.data.reduce((a, b) => a + b, 0);
+                                        var percentage = total > 0 ? ((value / total) * 100).toFixed(1) : 0;
+                                        return `${label}: ${value.toFixed(3)} OMR (${percentage}%)`;
+                                    }
+                                }
+                            }
+                        }
+                    }
+                });
+            }
+
+            // Payment Status Chart
+            var paymentStatusData = @Html.Raw(Json.Serialize(ViewBag.PaymentsByStatus));
+            if (paymentStatusData && Object.keys(paymentStatusData).length > 0) {
+                var ctx2 = document.getElementById('statusChart').getContext('2d');
+                new Chart(ctx2, {
+                    type: 'doughnut',
+                    data: {
+                        labels: Object.keys(paymentStatusData),
+                        datasets: [{
+                            data: Object.values(paymentStatusData),
+                            backgroundColor: ['#2ecc71', '#f39c12', '#e74c3c', '#95a5a6', '#3498db'],
+                            borderWidth: 2,
+                            borderColor: '#fff'
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: true,
+                        plugins: { 
+                            legend: { position: 'bottom' },
+                            tooltip: {
+                                callbacks: {
+                                    label: function(context) {
+                                        var label = context.label || '';
+                                        var value = context.raw || 0;
+                                        var total = context.dataset.data.reduce((a, b) => a + b, 0);
+                                        var percentage = total > 0 ? ((value / total) * 100).toFixed(1) : 0;
+                                        return `${label}: ${value} transactions (${percentage}%)`;
+                                    }
+                                }
+                            }
+                        }
+                    }
+                });
+            }
+        });
+    </script>
+}

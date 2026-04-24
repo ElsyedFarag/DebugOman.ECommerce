@@ -2,99 +2,97 @@
 @{
     ViewData["Title"] = "Delete Product";
     var inventory = ViewBag.Inventory as DebugOman.Domain.Entities.Inventory;
+
+    ViewData["Breadcrumb"] = new List<(string Title, string Url)>
+    {
+        ("Dashboard", Url.Action("Index", "Dashboard", new { area = "Admin" })),
+        ("Products", Url.Action("Index")),
+        ($"{Model.Name}", Url.Action("Details", new { id = Model.Id })),
+        ("Delete", null)
+    };
 }
 
-<div class="page-header">
-    <div>
-        <h1 class="page-title">Delete Product</h1>
-        <p class="page-description">Remove product from the system</p>
-    </div>
-    <a asp-action="Index" class="btn btn-outline">
-        <i class="bi bi-arrow-left"></i> Back to List
-    </a>
-</div>
+<div class="container-fluid px-4">
+    <div class="row justify-content-center">
+        <div class="col-md-6">
+            <div class="card shadow-sm border-0">
+                <div class="card-header bg-danger text-white">
+                    <h4 class="mb-0">
+                        <i class="bi bi-exclamation-triangle-fill me-2"></i>Delete Product
+                    </h4>
+                </div>
+                <div class="card-body p-4">
+                    <div class="alert alert-warning">
+                        <i class="bi bi-info-circle me-2"></i>
+                        <strong>Warning!</strong> This action cannot be undone. The product will be soft-deleted.
+                    </div>
 
-<div class="card">
-    <div class="card-header bg-danger bg-opacity-10">
-        <span class="text-danger">Confirm Deletion</span>
-    </div>
-    <div class="card-body">
-        <div class="alert alert-warning">
-            <i class="bi bi-exclamation-triangle-fill"></i>
-            <strong>Warning!</strong> Are you sure you want to delete this product? This action cannot be undone.
-        </div>
+                    <h5 class="mb-3">Are you sure you want to delete this product?</h5>
 
-        <div class="product-details">
-            <h4>Product Details</h4>
-            <div class="details-grid">
-                <div class="detail-item">
-                    <label>ID:</label>
-                    <span>#@Model.Id</span>
-                </div>
-                <div class="detail-item">
-                    <label>Name:</label>
-                    <span>@Model.Name</span>
-                </div>
-                <div class="detail-item">
-                    <label>SKU:</label>
-                    <code>@Model.Sku</code>
-                </div>
-                <div class="detail-item">
-                    <label>Price:</label>
-                    <span>$@Model.Price.ToString("N2")</span>
-                </div>
-                <div class="detail-item">
-                    <label>Category:</label>
-                    <span>@(Model.Category?.Name ?? "—")</span>
-                </div>
-                <div class="detail-item">
-                    <label>Brand:</label>
-                    <span>@(Model.Brand?.Name ?? "—")</span>
-                </div>
-                <div class="detail-item">
-                    <label>Status:</label>
-                    <span>@(Model.IsActive ? "Active" : "Inactive")</span>
-                </div>
-                <div class="detail-item">
-                    <label>Published:</label>
-                    <span>@(Model.IsPublished ? "Yes" : "No")</span>
-                </div>
-                <div class="detail-item">
-                    <label>Stock:</label>
-                    <span>@(inventory?.Quantity ?? 0) units</span>
-                </div>
-                @if (Model.Images != null && Model.Images.Any())
-                {
-                    <div class="detail-item full-width">
-                        <label>Images:</label>
-                        <div class="delete-images">
-                            @foreach (var image in Model.Images.Take(3))
-                            {
-                                <img src="@image.ImageUrl" alt="@image.AltText" class="delete-thumbnail">
-                            }
-                            @if (Model.Images.Count > 3)
-                            {
-                                <span>+@(Model.Images.Count - 3) more</span>
-                            }
+                    <!-- Product Summary -->
+                    <div class="bg-light p-3 rounded mb-4">
+                        <div class="row">
+                            <div class="col-md-4 text-center">
+                                @{
+                                    var primaryImage = Model.Images?.FirstOrDefault(i => i.IsPrimary) ?? Model.Images?.FirstOrDefault();
+                                }
+                                @if (primaryImage != null)
+                                {
+                                    <img src="@primaryImage.ImageUrl" alt="@Model.Name"
+                                         class="img-fluid rounded" style="max-height: 100px;" />
+                                }
+                                else
+                                {
+                                    <div class="bg-secondary bg-opacity-25 rounded d-flex align-items-center justify-content-center"
+                                         style="height: 100px;">
+                                        <i class="bi bi-image fs-1 text-muted"></i>
+                                    </div>
+                                }
+                            </div>
+                            <div class="col-md-8">
+                                <h6 class="mb-1">@Model.Name</h6>
+                                <div class="small text-muted">SKU: @Model.Sku</div>
+                                <div class="small text-muted">Category: @Model.Category?.Name</div>
+                                <div class="fw-bold mt-2">Price: @Model.Price.ToString("C")</div>
+                            </div>
                         </div>
                     </div>
-                }
-                @if (Model.Variants != null && Model.Variants.Any())
-                {
-                    <div class="detail-item full-width">
-                        <label>Variants:</label>
-                        <span>@Model.Variants.Count variants</span>
+
+                    <!-- Inventory Info -->
+                    @if (inventory != null && inventory.Quantity > 0)
+                    {
+                        <div class="alert alert-info">
+                            <i class="bi bi-box-seam me-2"></i>
+                            Current stock: <strong>@inventory.Quantity</strong> units
+                        </div>
+                    }
+
+                    <!-- Related Data Warning -->
+                    <div class="alert alert-secondary">
+                        <i class="bi bi-database me-2"></i>
+                        <strong>Related data will be affected:</strong>
+                        <ul class="mb-0 mt-2">
+                            <li>Product images will be preserved but hidden</li>
+                            <li>Variants will be soft-deleted</li>
+                            <li>Reviews and ratings will remain</li>
+                            <li>Price history will be kept for records</li>
+                        </ul>
                     </div>
-                }
+
+                    <!-- Action Buttons -->
+                    <form asp-action="Delete" method="post">
+                        <input type="hidden" name="id" value="@Model.Id" />
+                        <div class="d-flex justify-content-between gap-3">
+                            <a asp-action="Index" class="btn btn-secondary flex-grow-1">
+                                <i class="bi bi-x-circle me-2"></i>Cancel
+                            </a>
+                            <button type="submit" class="btn btn-danger flex-grow-1">
+                                <i class="bi bi-trash me-2"></i>Delete Product
+                            </button>
+                        </div>
+                    </form>
+                </div>
             </div>
         </div>
-
-        <form asp-action="Delete" method="post" class="form-actions mt-4">
-            <input type="hidden" asp-for="Id" />
-            <button type="submit" class="btn btn-danger">
-                <i class="bi bi-trash"></i> Confirm Delete
-            </button>
-            <a asp-action="Index" class="btn btn-outline">Cancel</a>
-        </form>
     </div>
 </div>

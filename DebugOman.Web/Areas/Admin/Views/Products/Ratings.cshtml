@@ -1,34 +1,44 @@
 ﻿@model IEnumerable<DebugOman.Domain.Entities.ProductRating>
 @{
-    ViewData["Title"] = "Product Reviews";
+    ViewData["Title"] = "Product Ratings";
     var productName = ViewBag.ProductName;
-    var averageRating = ViewBag.AverageRating ?? 0;
-    var totalRatings = ViewBag.TotalRatings ?? 0;
+    var productId = ViewBag.ProductId;
+    var averageRating = ViewBag.AverageRating as double? ?? 0;
+    var totalRatings = ViewBag.TotalRatings as int? ?? 0;
+    ViewData["Breadcrumb"] = new List<(string Title, string Url)>
+    {
+        ("Dashboard", Url.Action("Index", "Dashboard", new { area = "Admin" })),
+        ("Products", Url.Action("Index")),
+        ($"{productName}", Url.Action("Details", new { id = productId })),
+        ("Ratings", null)
+    };
 }
 
-<div class="page-header">
-    <div>
-        <h1 class="page-title">Product Reviews</h1>
-        <p class="page-description">Customer reviews for @productName</p>
+<div class="container-fluid px-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h1 class="display-5 fw-bold mb-0">
+                <i class="bi bi-star text-primary"></i> Product Ratings
+            </h1>
+            <p class="text-muted mt-2">@productName</p>
+        </div>
+        <div>
+            <a asp-action="Details" asp-route-id="@productId" class="btn btn-outline-secondary">
+                <i class="bi bi-arrow-left me-2"></i>Back to Product
+            </a>
+        </div>
     </div>
-    <a asp-action="Details" asp-route-id="@ViewContext.RouteData.Values["id"]" class="btn btn-outline">
-        <i class="bi bi-arrow-left"></i> Back to Product
-    </a>
-</div>
 
-<div class="row">
-    <div class="col-md-4">
-        <div class="card">
-            <div class="card-header">
-                <span>Rating Summary</span>
-            </div>
-            <div class="card-body text-center">
-                <div class="average-rating">
-                    <div class="rating-number">@averageRating.ToString("0.0")</div>
-                    <div class="rating-stars">
+    <!-- Rating Summary -->
+    <div class="card shadow-sm border-0 mb-4">
+        <div class="card-body p-4">
+            <div class="row align-items-center">
+                <div class="col-md-4 text-center">
+                    <div class="display-1 fw-bold text-primary">@averageRating.ToString("0.0")</div>
+                    <div class="text-warning fs-4">
                         @for (int i = 1; i <= 5; i++)
                         {
-                            if (i <= averageRating)
+                            if (i <= Math.Floor(averageRating))
                             {
                                 <i class="bi bi-star-fill"></i>
                             }
@@ -42,46 +52,62 @@
                             }
                         }
                     </div>
-                    <div class="rating-count">Based on @totalRatings reviews</div>
+                    <div class="text-muted mt-2">Based on @totalRatings reviews</div>
                 </div>
+                <div class="col-md-8">
+                    @{
+                        var ratings = Model.GroupBy(r => r.Stars).ToDictionary(g => g.Key, g => g.Count());
+                        for (int star = 5; star >= 1; star--)
+                        {
+                            var count = ratings.ContainsKey(star) ? ratings[star] : 0;
+                            var percentage = totalRatings > 0 ? (count * 100.0 / totalRatings) : 0;
 
-                <div class="rating-breakdown mt-4">
-                    @for (int stars = 5; stars >= 1; stars--)
-                    {
-                        var count = Model.Count(r => r.Stars == stars);
-                        var percentage = Model.Any() ? (count * 100 / Model.Count()) : 0;
-                        <div class="breakdown-item">
-                            <div class="breakdown-label">
-                                @stars <i class="bi bi-star-fill"></i>
+                            <div class="d-flex align-items-center mb-2">
+                                <div class="me-2" style="width: 60px;">
+                                    <span class="fw-semibold">@star Stars</span>
+                                </div>
+                                <div class="flex-grow-1 me-2">
+                                    <div class="progress" style="height: 8px;">
+                                        <div class="progress-bar bg-warning" style="width: @percentage%"></div>
+                                    </div>
+                                </div>
+                                <div class="text-muted small" style="width: 50px;">
+                                    (@count)
+                                </div>
                             </div>
-                            <div class="breakdown-bar">
-                                <div class="breakdown-fill" style="width: @percentage%"></div>
-                            </div>
-                            <div class="breakdown-count">@count</div>
-                        </div>
+                        }
                     }
                 </div>
             </div>
         </div>
     </div>
 
-    <div class="col-md-8">
-        <div class="card">
-            <div class="card-header">
-                <span>Customer Reviews (@totalRatings)</span>
-            </div>
-            <div class="card-body p-0">
-                @if (Model.Any())
-                {
-                    <div class="reviews-list">
-                        @foreach (var review in Model)
-                        {
-                            <div class="review-item">
-                                <div class="review-header">
-                                    <div class="review-stars">
+    <!-- Ratings List -->
+    <div class="card shadow-sm border-0">
+        <div class="card-header bg-transparent fw-bold">
+            <i class="bi bi-chat-dots me-2"></i>Customer Reviews
+        </div>
+        <div class="card-body p-0">
+            @if (!Model.Any())
+            {
+                <div class="text-center py-5">
+                    <i class="bi bi-chat-dots display-1 text-muted"></i>
+                    <h5 class="text-muted mt-3">No reviews yet</h5>
+                    <p class="text-muted">This product hasn't received any customer reviews</p>
+                </div>
+            }
+            else
+            {
+                <div class="list-group list-group-flush">
+                    @foreach (var rating in Model.OrderByDescending(r => r.CreatedAt))
+                    {
+                        <div class="list-group-item p-4">
+                            <div class="d-flex justify-content-between align-items-start mb-2">
+                                <div>
+                                    <div class="text-warning">
                                         @for (int i = 1; i <= 5; i++)
                                         {
-                                            if (i <= review.Stars)
+                                            if (i <= rating.Stars)
                                             {
                                                 <i class="bi bi-star-fill"></i>
                                             }
@@ -91,147 +117,17 @@
                                             }
                                         }
                                     </div>
-                                    <div class="review-date">@review.CreatedAt.ToString("MMMM dd, yyyy")</div>
+                                    @if (!string.IsNullOrEmpty(rating.Comment))
+                                    {
+                                        <p class="mt-2 mb-0">@rating.Comment</p>
+                                    }
                                 </div>
-                                @if (!string.IsNullOrEmpty(review.Comment))
-                                {
-                                    <div class="review-comment">@review.Comment</div>
-                                }
-                                else
-                                {
-                                    <div class="review-comment text-muted">No comment provided</div>
-                                }
+                                <small class="text-muted">@rating.CreatedAt.ToString("MMMM dd, yyyy")</small>
                             </div>
-                        }
-                    </div>
-                }
-                else
-                {
-                    <div class="empty-reviews">
-                        <i class="bi bi-chat-dots"></i>
-                        <p>No reviews yet for this product</p>
-                    </div>
-                }
-            </div>
+                        </div>
+                    }
+                </div>
+            }
         </div>
     </div>
 </div>
-
-<style>
-    .average-rating {
-        padding: 20px;
-    }
-
-    .rating-number {
-        font-size: 48px;
-        font-weight: 800;
-        color: var(--gray-900);
-        margin-bottom: 10px;
-    }
-
-    .rating-stars i {
-        font-size: 24px;
-        color: #f59e0b;
-        margin: 0 2px;
-    }
-
-    .rating-count {
-        font-size: 13px;
-        color: var(--gray-500);
-        margin-top: 10px;
-    }
-
-    .rating-breakdown {
-        text-align: left;
-    }
-
-    .breakdown-item {
-        display: flex;
-        align-items: center;
-        gap: 10px;
-        margin-bottom: 10px;
-    }
-
-    .breakdown-label {
-        width: 50px;
-        font-size: 13px;
-        display: flex;
-        align-items: center;
-        gap: 4px;
-    }
-
-    .breakdown-bar {
-        flex: 1;
-        height: 8px;
-        background: var(--gray-200);
-        border-radius: 4px;
-        overflow: hidden;
-    }
-
-    .breakdown-fill {
-        height: 100%;
-        background: #f59e0b;
-        border-radius: 4px;
-    }
-
-    .breakdown-count {
-        width: 40px;
-        font-size: 12px;
-        color: var(--gray-600);
-    }
-
-    .reviews-list {
-        max-height: 500px;
-        overflow-y: auto;
-    }
-
-    .review-item {
-        padding: 20px;
-        border-bottom: 1px solid var(--gray-200);
-    }
-
-        .review-item:last-child {
-            border-bottom: none;
-        }
-
-    .review-header {
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        margin-bottom: 12px;
-    }
-
-    .review-stars i {
-        color: #f59e0b;
-        font-size: 14px;
-        margin-right: 2px;
-    }
-
-    .review-date {
-        font-size: 12px;
-        color: var(--gray-500);
-    }
-
-    .review-comment {
-        font-size: 14px;
-        color: var(--gray-700);
-        line-height: 1.5;
-    }
-
-    .empty-reviews {
-        text-align: center;
-        padding: 60px 20px;
-    }
-
-        .empty-reviews i {
-            font-size: 48px;
-            color: var(--gray-400);
-            margin-bottom: 16px;
-            display: block;
-        }
-
-        .empty-reviews p {
-            color: var(--gray-500);
-            margin: 0;
-        }
-</style>

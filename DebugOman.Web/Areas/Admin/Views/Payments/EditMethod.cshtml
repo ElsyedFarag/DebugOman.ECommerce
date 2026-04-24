@@ -1,0 +1,123 @@
+﻿@model DebugOman.Domain.Entities.PaymentMethod
+@{
+    ViewData["Title"] = $"Edit Payment Method - {Model.Name}";
+}
+
+<style>
+    .page-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 1.5rem;
+        flex-wrap: wrap;
+    }
+
+    .page-title {
+        font-size: 1.75rem;
+        font-weight: 600;
+        margin-bottom: 0.25rem;
+    }
+
+    .page-description {
+        color: #6c757d;
+        margin-bottom: 0;
+    }
+</style>
+
+<div class="container-fluid">
+    <div class="page-header">
+        <div>
+            <h1 class="page-title">
+                <i class="bi bi-pencil-square"></i> Edit Payment Method
+            </h1>
+            <p class="page-description">Update payment method details</p>
+        </div>
+        <div>
+            <a asp-action="Methods" class="btn btn-outline-secondary">
+                <i class="bi bi-arrow-left"></i> Back to Methods
+            </a>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-md-8">
+            <div class="card shadow-sm">
+                <div class="card-header bg-white">
+                    <h5 class="mb-0"><i class="bi bi-info-circle"></i> Payment Method Information</h5>
+                </div>
+                <div class="card-body">
+                    <form asp-action="EditMethod" method="post">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" asp-for="Id" />
+                        <input type="hidden" asp-for="CreatedAt" />
+
+                        <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+
+                        <div class="mb-3">
+                            <label asp-for="Name" class="form-label fw-bold"></label>
+                            <input asp-for="Name" class="form-control" />
+                            <span asp-validation-for="Name" class="text-danger"></span>
+                        </div>
+
+                        <div class="mb-3">
+                            <label asp-for="Description" class="form-label fw-bold"></label>
+                            <textarea asp-for="Description" class="form-control" rows="2"></textarea>
+                            <span asp-validation-for="Description" class="text-danger"></span>
+                        </div>
+
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label asp-for="Gateway" class="form-label fw-bold"></label>
+                                <select asp-for="Gateway" class="form-select">
+                                    <option value="Manual">Manual</option>
+                                    <option value="Stripe">Stripe</option>
+                                    <option value="PayPal">PayPal</option>
+                                    <option value="Thawani">Thawani</option>
+                                    <option value="Other">Other</option>
+                                </select>
+                                <span asp-validation-for="Gateway" class="text-danger"></span>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label asp-for="DisplayOrder" class="form-label fw-bold"></label>
+                                <input asp-for="DisplayOrder" class="form-control" type="number" min="0" />
+                                <span asp-validation-for="DisplayOrder" class="text-danger"></span>
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <div class="form-check form-switch">
+                                <input asp-for="IsActive" class="form-check-input" type="checkbox" />
+                                <label asp-for="IsActive" class="form-check-label fw-bold"></label>
+                            </div>
+                        </div>
+
+                        <hr />
+                        <button type="submit" class="btn btn-primary">
+                            <i class="bi bi-save"></i> Save Changes
+                        </button>
+                        <a asp-action="Methods" class="btn btn-secondary">Cancel</a>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-4">
+            <div class="card shadow-sm">
+                <div class="card-header bg-white">
+                    <h5 class="mb-0"><i class="bi bi-clock-history"></i> Information</h5>
+                </div>
+                <div class="card-body">
+                    <div class="alert alert-info">
+                        <i class="bi bi-info-circle"></i>
+                        <strong>Created:</strong> @Model.CreatedAt.ToString("yyyy-MM-dd HH:mm")
+                    </div>
+
+                    <div class="alert alert-warning">
+                        <i class="bi bi-exclamation-triangle"></i>
+                        <strong>Note:</strong> Deactivating a payment method will hide it from new payment options, but existing payments using this method remain unchanged.
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

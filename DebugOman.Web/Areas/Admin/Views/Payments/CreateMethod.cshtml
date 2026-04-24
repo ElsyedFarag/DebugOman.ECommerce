@@ -1,0 +1,135 @@
+﻿@model DebugOman.Domain.Entities.PaymentMethod
+@{
+    ViewData["Title"] = "Create Payment Method";
+}
+
+<style>
+    .page-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 1.5rem;
+        flex-wrap: wrap;
+    }
+
+    .page-title {
+        font-size: 1.75rem;
+        font-weight: 600;
+        margin-bottom: 0.25rem;
+    }
+
+    .page-description {
+        color: #6c757d;
+        margin-bottom: 0;
+    }
+</style>
+
+<div class="container-fluid">
+    <div class="page-header">
+        <div>
+            <h1 class="page-title">
+                <i class="bi bi-plus-circle"></i> Create Payment Method
+            </h1>
+            <p class="page-description">Add a new payment method</p>
+        </div>
+        <div>
+            <a asp-action="Methods" class="btn btn-outline-secondary">
+                <i class="bi bi-arrow-left"></i> Back to Methods
+            </a>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-md-8">
+            <div class="card shadow-sm">
+                <div class="card-header bg-white">
+                    <h5 class="mb-0"><i class="bi bi-info-circle"></i> Payment Method Information</h5>
+                </div>
+                <div class="card-body">
+                    <form asp-action="CreateMethod" method="post">
+                        @Html.AntiForgeryToken()
+                        <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+
+                        <div class="mb-3">
+                            <label asp-for="Name" class="form-label fw-bold"></label>
+                            <input asp-for="Name" class="form-control" placeholder="e.g., Cash, Credit Card, Bank Transfer" />
+                            <span asp-validation-for="Name" class="text-danger"></span>
+                        </div>
+
+                        <div class="mb-3">
+                            <label asp-for="Description" class="form-label fw-bold"></label>
+                            <textarea asp-for="Description" class="form-control" rows="2" placeholder="Description of this payment method"></textarea>
+                            <span asp-validation-for="Description" class="text-danger"></span>
+                        </div>
+
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label asp-for="Gateway" class="form-label fw-bold"></label>
+                                <select asp-for="Gateway" class="form-select">
+                                    <option value="Manual">Manual</option>
+                                    <option value="Stripe">Stripe</option>
+                                    <option value="PayPal">PayPal</option>
+                                    <option value="Thawani">Thawani</option>
+                                    <option value="Other">Other</option>
+                                </select>
+                                <span asp-validation-for="Gateway" class="text-danger"></span>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label asp-for="DisplayOrder" class="form-label fw-bold"></label>
+                                <input asp-for="DisplayOrder" class="form-control" type="number" min="0" />
+                                <small class="text-muted">Lower numbers appear first</small>
+                                <span asp-validation-for="DisplayOrder" class="text-danger"></span>
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <div class="form-check form-switch">
+                                <input asp-for="IsActive" class="form-check-input" type="checkbox" />
+                                <label asp-for="IsActive" class="form-check-label fw-bold"></label>
+                            </div>
+                            <small class="text-muted">Inactive methods won't appear in payment options</small>
+                        </div>
+
+                        <hr />
+                        <button type="submit" class="btn btn-primary">
+                            <i class="bi bi-save"></i> Create Payment Method
+                        </button>
+                        <a asp-action="Methods" class="btn btn-secondary">Cancel</a>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-4">
+            <div class="card shadow-sm">
+                <div class="card-header bg-white">
+                    <h5 class="mb-0"><i class="bi bi-info-circle"></i> Information</h5>
+                </div>
+                <div class="card-body">
+                    <div class="alert alert-info">
+                        <i class="bi bi-lightbulb"></i>
+                        <strong>Tips:</strong>
+                        <ul class="mb-0 mt-2">
+                            <li>Method name should be clear and descriptive</li>
+                            <li>Gateway selection is for future integration</li>
+                            <li>Display order determines the sorting in dropdowns</li>
+                            <li>Deactivate instead of delete when possible</li>
+                        </ul>
+                    </div>
+
+                    <div class="alert alert-secondary mt-3">
+                        <i class="bi bi-shield-check"></i>
+                        <strong>Common Payment Methods:</strong>
+                        <ul class="mb-0 mt-2">
+                            <li>Cash</li>
+                            <li>Credit Card (Visa, MasterCard)</li>
+                            <li>Debit Card</li>
+                            <li>Bank Transfer</li>
+                            <li>Mobile Wallet (Thawani, etc.)</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

@@ -1,6 +1,15 @@
 ﻿@model DebugOman.Domain.Entities.SystemSettingGroup
 @{
     ViewData["Title"] = "Create Setting Group";
+
+    ViewData["Breadcrumb"] = new List<(string Title, string Url)>
+    {
+        ("Home", Url.Action("Index", "Dashboard", new { area = "Admin" })),
+        ("System", Url.Action("Index", "SystemSettings", new { area = "Admin" })),
+        ("Settings", Url.Action("Index", "SystemSettings", new { area = "Admin" })),
+        ("Groups", Url.Action("Index", "SystemSettingGroups", new { area = "Admin" })),
+        ("Create", null)
+    };
 }
 
 <div class="page-header">

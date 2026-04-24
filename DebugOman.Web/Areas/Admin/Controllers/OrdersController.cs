@@ -1,5 +1,4 @@
 ﻿using DebugOman.Application.Interfaces;
-using DebugOman.Domain.Entities;
 using DebugOman.Domain.Enums;
 using DebugOman.Web.Areas.Admin.ViewModels.Orders;
 using Microsoft.AspNetCore.Mvc;
@@ -16,7 +15,6 @@ namespace DebugOman.Web.Areas.Admin.Controllers
         private readonly ICustomerService _customerService;
         private readonly IEmployeeService _employeeService;
         private readonly IAuditLogService _auditLogService;
-
         public OrdersController(
             IOrderService orderService,
             IProductCoreService productService,
@@ -53,6 +51,7 @@ namespace DebugOman.Web.Areas.Admin.Controllers
             ViewBag.TotalSales = await _orderService.GetTotalSalesAsync(fromDate, toDate);
             ViewBag.OrdersCount = orders.Count();
             ViewBag.StatusList = Enum.GetValues(typeof(OrderStatus));
+            ViewBag.StatusColors = GetStatusColors();
 
             await _auditLogService.LogViewAsync(userId, userName, "Orders", null);
 
@@ -69,13 +68,19 @@ namespace DebugOman.Web.Areas.Admin.Controllers
 
             var lines = await _orderService.GetOrderLinesAsync(id);
             ViewBag.OrderLines = lines;
+            ViewBag.StatusColors = GetStatusColors();
+            ViewBag.AllowedStatusTransitions = GetAllowedTransitions(order.Status);
 
             await _auditLogService.LogViewAsync(userId, userName, "Order", id.ToString());
 
             return View(order);
         }
 
-        // GET: Create Order with ViewModel
+        // ========================
+        // Create Order
+        // ========================
+
+        [HttpGet]
         public async Task<IActionResult> Create()
         {
             var viewModel = new CreateOrderViewModel
@@ -85,9 +90,7 @@ namespace DebugOman.Web.Areas.Admin.Controllers
                 OrderItems = new List<OrderItemViewModel>()
             };
 
-            // Load dropdown lists
-            await LoadDropdownLists(viewModel);
-
+            await LoadCreateDropdowns(viewModel);
             return View(viewModel);
         }
 
@@ -97,45 +100,31 @@ namespace DebugOman.Web.Areas.Admin.Controllers
         {
             var (userId, userName) = await GetCurrentUserAsync();
 
+            ModelState.Remove("Customers");
+            ModelState.Remove("Cashiers");
+            ModelState.Remove("Products");
+
             if (ModelState.IsValid)
             {
                 try
                 {
-                    // Convert ViewModel to Order entity
-                    var order = new Order
-                    {
-                        Source = viewModel.Source,
-                        CustomerId = viewModel.CustomerId,
-                        CashierId = viewModel.CashierId,
-                        OrderDate = viewModel.OrderDate,
-                        Discount = viewModel.Discount,
-                        ShippingCost = viewModel.ShippingCost,
-                        Tax = viewModel.Tax,
-                        SubTotal = viewModel.SubTotal,
-                        TotalAmount = viewModel.TotalAmount,
-                        Notes = viewModel.Notes,
-                        Status = OrderStatus.Pending,
-                        PaymentStatus = PaymentStatus.Pending
-                    };
-
-                    // Convert OrderItems to OrderLine list
-                    var orderLines = viewModel.OrderItems.Select(item => new OrderLine
-                    {
-                        ProductId = item.ProductId,
-                        Quantity = item.Quantity,
-                        UnitPrice = item.UnitPrice,
-                        TotalPrice = item.TotalPrice
-                    }).ToList();
-
-                    // Verify we have items
-                    if (!orderLines.Any())
+                    if (viewModel.OrderItems == null || !viewModel.OrderItems.Any() ||
+                        viewModel.OrderItems.All(x => x.ProductId == 0))
                     {
                         ModelState.AddModelError("", "At least one product is required");
-                        await LoadDropdownLists(viewModel);
+                        await LoadCreateDropdowns(viewModel);
                         return View(viewModel);
                     }
 
-                    var newOrder = await _orderService.CreateOrderAsync(order, orderLines, order.CashierId);
+                    var validItems = viewModel.OrderItems.Where(x => x.ProductId > 0 && x.Quantity > 0).ToList();
+                    if (!validItems.Any())
+                    {
+                        ModelState.AddModelError("", "Please add at least one valid product");
+                        await LoadCreateDropdowns(viewModel);
+                        return View(viewModel);
+                    }
+
+                    var newOrder = await _orderService.CreateOrderFromViewModelAsync(viewModel);
 
                     await _auditLogService.LogCreateAsync(newOrder, userId, userName, "Order", newOrder.Id.ToString());
 
@@ -150,133 +139,17 @@ namespace DebugOman.Web.Areas.Admin.Controllers
                 }
             }
 
-            // Reload dropdown lists on error
-            await LoadDropdownLists(viewModel);
-
-            return View(viewModel);
-        }
-        // GET: Edit Order
-        public async Task<IActionResult> Edit(int id)
-        {
-            var order = await _orderService.GetOrderByIdAsync(id);
-            if (order == null || order.Id == 0)
-                return NotFound();
-
-            var viewModel = new EditOrderViewModel
-            {
-                Id = order.Id,
-                OrderNumber = order.OrderNumber,
-                OrderDate = order.OrderDate,
-                Source = order.Source,
-                CustomerId = order.CustomerId,
-                CashierName = order.Cashier?.FullName ?? "N/A",
-                Status = order.Status,
-                PaymentStatus = order.PaymentStatus,
-                PaymentMethod = order.PaymentMethod,
-                SubTotal = order.SubTotal,
-                Discount = order.Discount,
-                Tax = order.Tax,
-                ShippingCost = order.ShippingCost,
-                TotalAmount = order.TotalAmount,
-                AppliedCommissionRate = order.AppliedCommissionRate,
-                CashierCommission = order.CashierCommission,
-                Notes = order.Notes
-            };
-
-            // Load customers dropdown
-            var customers = await _customerService.GetAllAsync();
-            viewModel.Customers = customers.Select(c => new SelectListItem
-            {
-                Value = c.Id.ToString(),
-                Text = c.FullName,
-                Selected = c.Id == order.CustomerId
-            }).ToList();
-            viewModel.Customers.Insert(0, new SelectListItem { Value = "", Text = "-- Walk-in Customer --" });
-
-            ViewBag.StatusList = Enum.GetValues(typeof(OrderStatus));
-            ViewBag.PaymentStatusList = Enum.GetValues(typeof(PaymentStatus));
-
-            return View(viewModel);
-        }
-
-        // POST: Edit Order
-        [HttpPost]
-        [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Edit(int id, EditOrderViewModel viewModel)
-        {
-            var (userId, userName) = await GetCurrentUserAsync();
-
-            if (id != viewModel.Id)
-                return NotFound();
-
-            if (ModelState.IsValid)
-            {
-                try
-                {
-                    // Get old order for audit
-                    var oldOrder = await _orderService.GetOrderByIdAsync(id);
-
-                    // Create order entity from viewModel
-                    var order = new Order
-                    {
-                        Id = viewModel.Id,
-                        OrderNumber = viewModel.OrderNumber,
-                        OrderDate = viewModel.OrderDate,
-                        Source = viewModel.Source,
-                        CustomerId = viewModel.CustomerId,
-                        Status = viewModel.Status,
-                        PaymentStatus = viewModel.PaymentStatus,
-                        PaymentMethod = viewModel.PaymentMethod,
-                        SubTotal = viewModel.SubTotal,
-                        Discount = viewModel.Discount,
-                        Tax = viewModel.Tax,
-                        ShippingCost = viewModel.ShippingCost,
-                        TotalAmount = viewModel.TotalAmount,
-                        AppliedCommissionRate = viewModel.AppliedCommissionRate,
-                        CashierCommission = viewModel.CashierCommission,
-                        Notes = viewModel.Notes,
-                        UpdatedAt = DateTime.UtcNow
-                    };
-
-                    var updatedOrder = await _orderService.UpdateOrderAsync(order);
-
-                    // Log the update
-                    await _auditLogService.LogUpdateAsync(oldOrder, updatedOrder, userId, userName, "Order", id.ToString());
-
-                    TempData["Success"] = $"Order {updatedOrder.OrderNumber} updated successfully!";
-                    return RedirectToAction(nameof(Details), new { id });
-                }
-                catch (Exception ex)
-                {
-                    await _auditLogService.LogAsync(userId, userName, "Update", "Order", id.ToString(),
-                        "Failed to update order", null, null, "Orders", "Edit", false, ex.Message);
-                    ModelState.AddModelError("", ex.Message);
-                }
-            }
-
-            // Reload dropdowns on error
-            var customers = await _customerService.GetAllAsync();
-            viewModel.Customers = customers.Select(c => new SelectListItem
-            {
-                Value = c.Id.ToString(),
-                Text = c.FullName,
-                Selected = c.Id == viewModel.CustomerId
-            }).ToList();
-            viewModel.Customers.Insert(0, new SelectListItem { Value = "", Text = "-- Walk-in Customer --" });
-
-            ViewBag.StatusList = Enum.GetValues(typeof(OrderStatus));
-            ViewBag.PaymentStatusList = Enum.GetValues(typeof(PaymentStatus));
-
+            await LoadCreateDropdowns(viewModel);
             return View(viewModel);
         }
 
         // ========================
-        // Order Actions
+        // Order Status Actions
         // ========================
 
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> UpdateStatus(int id, OrderStatus status)
+        public async Task<IActionResult> ChangeStatus(int id, OrderStatus status)
         {
             var (userId, userName) = await GetCurrentUserAsync();
 
@@ -284,96 +157,187 @@ namespace DebugOman.Web.Areas.Admin.Controllers
             {
                 var order = await _orderService.UpdateOrderStatusAsync(id, status);
 
-                await _auditLogService.LogAsync(userId, userName, "Update", "Order", id.ToString(),
-                    $"Order status changed to {status}", null, null, "Orders", "UpdateStatus", true, null);
+                await _auditLogService.LogAsync(userId, userName, "StatusChange", "Order", id.ToString(),
+                    $"Order status changed to {status}", null, null, "Orders", "ChangeStatus", true, null);
 
-                return Json(new { success = true, status = status.ToString() });
-            }
-            catch (Exception ex)
-            {
-                await _auditLogService.LogAsync(userId, userName, "Update", "Order", id.ToString(),
-                    "Failed to update status", null, null, "Orders", "UpdateStatus", false, ex.Message);
-                return Json(new { success = false, error = ex.Message });
-            }
-        }
-
-        [HttpPost]
-        [ValidateAntiForgeryToken]
-        public async Task<IActionResult> UpdatePayment(int id, PaymentStatus paymentStatus)
-        {
-            var (userId, userName) = await GetCurrentUserAsync();
-
-            try
-            {
-                var order = await _orderService.UpdatePaymentStatusAsync(id, paymentStatus);
-
-                await _auditLogService.LogAsync(userId, userName, "Update", "Order", id.ToString(),
-                    $"Payment status changed to {paymentStatus}", null, null, "Orders", "UpdatePayment", true, null);
-
-                return Json(new { success = true, paymentStatus = paymentStatus.ToString() });
-            }
-            catch (Exception ex)
-            {
-                await _auditLogService.LogAsync(userId, userName, "Update", "Order", id.ToString(),
-                    "Failed to update payment", null, null, "Orders", "UpdatePayment", false, ex.Message);
-                return Json(new { success = false, error = ex.Message });
-            }
-        }
-
-        [HttpPost]
-        [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Cancel(int id, string reason)
-        {
-            var (userId, userName) = await GetCurrentUserAsync();
-
-            try
-            {
-                var result = await _orderService.CancelOrderAsync(id, reason);
-
-                if (result)
-                {
-                    await _auditLogService.LogAsync(userId, userName, "Cancel", "Order", id.ToString(),
-                        $"Order cancelled. Reason: {reason}", null, null, "Orders", "Cancel", true, null);
-
-                    TempData["Success"] = "Order cancelled successfully!";
-                }
-
+                TempData["Success"] = $"Order status updated to {status}";
                 return RedirectToAction(nameof(Details), new { id });
             }
             catch (Exception ex)
             {
-                await _auditLogService.LogAsync(userId, userName, "Cancel", "Order", id.ToString(),
-                    "Failed to cancel order", null, null, "Orders", "Cancel", false, ex.Message);
+                await _auditLogService.LogAsync(userId, userName, "StatusChange", "Order", id.ToString(),
+                    "Failed to change status", null, null, "Orders", "ChangeStatus", false, ex.Message);
+                TempData["Error"] = ex.Message;
+                return RedirectToAction(nameof(Details), new { id });
+            }
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> SubmitOrder(int id)
+        {
+            var (userId, userName) = await GetCurrentUserAsync();
+
+            try
+            {
+                var order = await _orderService.SubmitOrderAsync(id);
+                await _auditLogService.LogAsync(userId, userName, "Submit", "Order", id.ToString(),
+                    $"Order {order.OrderNumber} submitted", null, null, "Orders", "SubmitOrder", true, null);
+                TempData["Success"] = "Order submitted successfully!";
+                return RedirectToAction(nameof(Details), new { id });
+            }
+            catch (Exception ex)
+            {
+                TempData["Error"] = ex.Message;
+                return RedirectToAction(nameof(Details), new { id });
+            }
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> ConfirmOrder(int id)
+        {
+            var (userId, userName) = await GetCurrentUserAsync();
+
+            try
+            {
+                var order = await _orderService.ConfirmOrderAsync(id);
+                await _auditLogService.LogAsync(userId, userName, "Confirm", "Order", id.ToString(),
+                    $"Order {order.OrderNumber} confirmed", null, null, "Orders", "ConfirmOrder", true, null);
+                TempData["Success"] = "Order confirmed successfully!";
+                return RedirectToAction(nameof(Details), new { id });
+            }
+            catch (Exception ex)
+            {
                 TempData["Error"] = ex.Message;
                 return RedirectToAction(nameof(Details), new { id });
             }
         }
 
         // ========================
-        // Invoice & Export
+        // Cancel Order
         // ========================
 
-        public async Task<IActionResult> Invoice(int id)
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> CancelOrder(int id, string reason)
+        {
+            var (userId, userName) = await GetCurrentUserAsync();
+
+            try
+            {
+                var result = await _orderService.CancelOrderAsync(id, reason);
+                if (result)
+                {
+                    await _auditLogService.LogAsync(userId, userName, "Cancel", "Order", id.ToString(),
+                        $"Order cancelled. Reason: {reason}", null, null, "Orders", "CancelOrder", true, null);
+                    TempData["Success"] = "Order cancelled successfully!";
+                }
+                return RedirectToAction(nameof(Details), new { id });
+            }
+            catch (Exception ex)
+            {
+                TempData["Error"] = ex.Message;
+                return RedirectToAction(nameof(Details), new { id });
+            }
+        }
+
+        // ========================
+        // Update Payment
+        // ========================
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> UpdatePayment(int id, PaymentStatus paymentStatus, string? paymentMethod)
+        {
+            var (userId, userName) = await GetCurrentUserAsync();
+
+            try
+            {
+                var order = await _orderService.UpdatePaymentStatusAsync(id, paymentStatus, paymentMethod);
+
+                await _auditLogService.LogAsync(userId, userName, "UpdatePayment", "Order", id.ToString(),
+                    $"Payment status changed to {paymentStatus}", null, null, "Orders", "UpdatePayment", true, null);
+
+                TempData["Success"] = $"Payment status updated to {paymentStatus}";
+                return RedirectToAction(nameof(Details), new { id });
+            }
+            catch (Exception ex)
+            {
+                TempData["Error"] = ex.Message;
+                return RedirectToAction(nameof(Details), new { id });
+            }
+        }
+
+        // ========================
+        // Delete Order
+        // ========================
+
+        public async Task<IActionResult> Delete(int id)
         {
             var order = await _orderService.GetOrderByIdAsync(id);
             if (order == null || order.Id == 0)
                 return NotFound();
 
-            var lines = await _orderService.GetOrderLinesAsync(id);
-            ViewBag.OrderLines = lines;
-
             return View(order);
         }
 
+        [HttpPost, ActionName("Delete")]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> DeleteConfirmed(int id)
+        {
+            var (userId, userName) = await GetCurrentUserAsync();
+
+            try
+            {
+                var order = await _orderService.GetOrderByIdAsync(id);
+                var result = await _orderService.DeleteOrderAsync(id);
+
+                if (result)
+                {
+                    await _auditLogService.LogDeleteAsync(order, userId, userName, "Order", id.ToString());
+                    TempData["Success"] = $"Order {order?.OrderNumber} deleted successfully!";
+                }
+
+                return RedirectToAction(nameof(Index));
+            }
+            catch (Exception ex)
+            {
+                TempData["Error"] = ex.Message;
+                return RedirectToAction(nameof(Delete), new { id });
+            }
+        }
+
+        // ========================
+        // Generate Invoice
+        // ========================
+
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> DownloadInvoice(int id)
+        public async Task<IActionResult> GenerateInvoice(int id)
         {
-            var pdf = await _orderService.GenerateInvoicePdfAsync(id);
-            var order = await _orderService.GetOrderByIdAsync(id);
+            var (userId, userName) = await GetCurrentUserAsync();
 
-            return File(pdf, "application/pdf", $"Invoice_{order?.OrderNumber}.pdf");
+            try
+            {
+                var invoice = await _orderService.GenerateInvoiceFromOrderAsync(id);
+
+                await _auditLogService.LogAsync(userId, userName, "GenerateInvoice", "Order", id.ToString(),
+                    $"Invoice {invoice.InvoiceNumber} generated", null, null, "Orders", "GenerateInvoice", true, null);
+
+                TempData["Success"] = $"Invoice {invoice.InvoiceNumber} generated successfully!";
+                return RedirectToAction("Details", "Invoices", new { area = "Admin", id = invoice.Id });
+            }
+            catch (Exception ex)
+            {
+                TempData["Error"] = ex.Message;
+                return RedirectToAction(nameof(Details), new { id });
+            }
         }
+
+        // ========================
+        // Export & Statistics
+        // ========================
 
         [HttpPost]
         [ValidateAntiForgeryToken]
@@ -381,22 +345,16 @@ namespace DebugOman.Web.Areas.Admin.Controllers
         {
             var (userId, userName) = await GetCurrentUserAsync();
             var excelData = await _orderService.ExportOrdersToExcelAsync(fromDate, toDate);
-
             await _auditLogService.LogExportAsync(userId, userName, "Orders", "CSV");
-
             return File(excelData, "text/csv", $"Orders_{DateTime.Now:yyyyMMdd}.csv");
         }
-
-        // ========================
-        // Statistics
-        // ========================
 
         public async Task<IActionResult> Statistics()
         {
             var totalSales = await _orderService.GetTotalSalesAsync();
             var ordersCount = await _orderService.GetOrdersCountAsync();
             var ordersByStatus = await _orderService.GetOrdersByStatusAsync();
-            var dailySales = await _orderService.GetDailySalesAsync(DateTime.Now.AddDays(-30), DateTime.Now);
+            var dailySales = await _orderService.GetDailySalesAsync(30);
 
             ViewBag.TotalSales = totalSales;
             ViewBag.OrdersCount = ordersCount;
@@ -407,9 +365,43 @@ namespace DebugOman.Web.Areas.Admin.Controllers
             return View();
         }
 
-        private async Task LoadDropdownLists(CreateOrderViewModel viewModel)
+        // ========================
+        // AJAX Actions
+        // ========================
+
+        [HttpGet]
+        public async Task<IActionResult> GetStatusHistory(int id)
         {
-            // Load Customers
+            var order = await _orderService.GetOrderByIdAsync(id);
+            if (order == null)
+                return Json(new { success = false });
+
+            return Json(new
+            {
+                success = true,
+                currentStatus = order.Status.ToString(),
+                orderDate = order.OrderDate,
+                shippedDate = order.ShippedDate,
+                deliveredDate = order.DeliveredDate
+            });
+        }
+
+        [HttpGet]
+        public async Task<IActionResult> GetProductPrice(int productId)
+        {
+            var product = await _productService.GetByIdAsync(productId);
+            if (product == null)
+                return Json(new { success = false });
+
+            return Json(new { success = true, price = product.Price, name = product.Name });
+        }
+
+        // ========================
+        // Private Helpers
+        // ========================
+
+        private async Task LoadCreateDropdowns(CreateOrderViewModel viewModel)
+        {
             var customers = await _customerService.GetAllAsync();
             viewModel.Customers = customers.Select(c => new SelectListItem
             {
@@ -419,18 +411,20 @@ namespace DebugOman.Web.Areas.Admin.Controllers
             }).ToList();
             viewModel.Customers.Insert(0, new SelectListItem { Value = "", Text = "-- Walk-in Customer --" });
 
-            // Load Products with price
             var products = await _productService.GetAllAsync();
+
+            // إنشاء قائمة المنتجات مع تخزين السعر بشكل منفصل
             viewModel.Products = products.Select(p => new SelectListItem
             {
                 Value = p.Id.ToString(),
-                Text = $"{p.Name} - {p.Price:C}",
-                // Store price in a data attribute
-                // We'll handle this in the view
+                Text = $"{p.Name} - {p.Price:F3} OMR",  // استخدام تنسيق ثابت بدون رمز العملة
+                Selected = false
             }).ToList();
-            viewModel.Products.Insert(0, new SelectListItem { Value = "", Text = "-- Select Product --" });
 
-            // Load Cashiers
+            // تخزين أسعار المنتجات في ViewBag لاستخدامها في JavaScript
+            var productPricesDict = products.ToDictionary(p => p.Id.ToString(), p => p.Price);
+            ViewBag.ProductPrices = productPricesDict;
+
             var cashiers = await _employeeService.GetActiveEmployeesAsync();
             viewModel.Cashiers = cashiers.Select(c => new SelectListItem
             {
@@ -440,6 +434,35 @@ namespace DebugOman.Web.Areas.Admin.Controllers
             }).ToList();
             viewModel.Cashiers.Insert(0, new SelectListItem { Value = "", Text = "-- Select Cashier --" });
         }
+        private Dictionary<OrderStatus, string> GetStatusColors()
+        {
+            return new Dictionary<OrderStatus, string>
+            {
+                { OrderStatus.Draft, "secondary" },
+                { OrderStatus.Pending, "warning" },
+                { OrderStatus.Confirmed, "info" },
+                { OrderStatus.Processing, "primary" },
+                { OrderStatus.ReadyToShip, "dark" },
+                { OrderStatus.Shipped, "info" },
+                { OrderStatus.Delivered, "success" },
+                { OrderStatus.Completed, "success" },
+                { OrderStatus.Cancelled, "danger" }
+            };
+        }
 
+        private List<OrderStatus> GetAllowedTransitions(OrderStatus currentStatus)
+        {
+            return currentStatus switch
+            {
+                OrderStatus.Draft => new List<OrderStatus> { OrderStatus.Pending, OrderStatus.Cancelled },
+                OrderStatus.Pending => new List<OrderStatus> { OrderStatus.Confirmed, OrderStatus.Cancelled },
+                OrderStatus.Confirmed => new List<OrderStatus> { OrderStatus.Processing, OrderStatus.Cancelled },
+                OrderStatus.Processing => new List<OrderStatus> { OrderStatus.ReadyToShip, OrderStatus.Cancelled },
+                OrderStatus.ReadyToShip => new List<OrderStatus> { OrderStatus.Shipped, OrderStatus.Cancelled },
+                OrderStatus.Shipped => new List<OrderStatus> { OrderStatus.Delivered, OrderStatus.Cancelled },
+                OrderStatus.Delivered => new List<OrderStatus> { OrderStatus.Completed, OrderStatus.Cancelled },
+                _ => new List<OrderStatus>()
+            };
+        }
     }
 }

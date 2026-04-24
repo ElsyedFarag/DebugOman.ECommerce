@@ -1,211 +1,261 @@
 ﻿@model DebugOman.Domain.Entities.Product
 @{
     ViewData["Title"] = "Edit Product";
+    ViewData["Breadcrumb"] = new List<(string Title, string Url)>
+    {
+        ("Dashboard", Url.Action("Index", "Dashboard", new { area = "Admin" })),
+        ("Products", Url.Action("Index")),
+        ("Edit", null),
+        ($"{Model.Name}", null)
+    };
 }
 
-<div class="page-header">
-    <div>
-        <h1 class="page-title">Edit Product</h1>
-        <p class="page-description">Update product information</p>
+<div class="container-fluid px-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h1 class="display-5 fw-bold mb-0">
+                <i class="bi bi-pencil-square text-primary"></i> Edit Product
+            </h1>
+            <p class="text-muted mt-2">Update product information</p>
+        </div>
+        <div>
+            <a asp-action="Index" class="btn btn-outline-secondary">
+                <i class="bi bi-arrow-left me-2"></i>Back to List
+            </a>
+        </div>
     </div>
-    <div class="page-actions">
-        <a asp-action="Details" asp-route-id="@Model.Id" class="btn btn-outline-info">
-            <i class="bi bi-eye"></i> View Details
-        </a>
-        <a asp-action="Index" class="btn btn-outline">
-            <i class="bi bi-arrow-left"></i> Back to List
-        </a>
+
+    <!-- Quick Navigation Tabs -->
+    <ul class="nav nav-tabs mb-4" id="productTabs" role="tablist">
+        <li class="nav-item" role="presentation">
+            <button class="nav-link active" id="basic-tab" data-bs-toggle="tab" data-bs-target="#basic" type="button" role="tab">
+                <i class="bi bi-info-circle"></i> Basic Info
+            </button>
+        </li>
+        <li class="nav-item" role="presentation">
+            <a class="nav-link" asp-action="Images" asp-route-id="@Model.Id">
+                <i class="bi bi-images"></i> Images
+            </a>
+        </li>
+        <li class="nav-item" role="presentation">
+            <a class="nav-link" asp-action="Variants" asp-route-id="@Model.Id">
+                <i class="bi bi-diagram-2"></i> Variants
+            </a>
+        </li>
+        <li class="nav-item" role="presentation">
+            <a class="nav-link" asp-action="Stock" asp-route-id="@Model.Id">
+                <i class="bi bi-box"></i> Stock
+            </a>
+        </li>
+        <li class="nav-item" role="presentation">
+            <a class="nav-link" asp-action="Suppliers" asp-route-id="@Model.Id">
+                <i class="bi bi-truck"></i> Suppliers
+            </a>
+        </li>
+        <li class="nav-item" role="presentation">
+            <a class="nav-link" asp-action="Tags" asp-route-id="@Model.Id">
+                <i class="bi bi-tags"></i> Tags
+            </a>
+        </li>
+        <li class="nav-item" role="presentation">
+            <a class="nav-link" asp-action="PriceHistory" asp-route-id="@Model.Id">
+                <i class="bi bi-graph-up"></i> Price History
+            </a>
+        </li>
+        <li class="nav-item" role="presentation">
+            <a class="nav-link" asp-action="Ratings" asp-route-id="@Model.Id">
+                <i class="bi bi-star"></i> Ratings
+            </a>
+        </li>
+    </ul>
+
+    <div class="tab-content">
+        <div class="tab-pane fade show active" id="basic" role="tabpanel">
+            <div class="card shadow-sm border-0">
+                <div class="card-body p-4">
+                    <form asp-action="Edit" method="post">
+                        <input type="hidden" asp-for="Id" />
+                        <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+
+                        <div class="row">
+                            <div class="col-md-8">
+                                <!-- Basic Information -->
+                                <div class="card mb-4 border-0 shadow-sm">
+                                    <div class="card-header bg-transparent fw-bold">
+                                        <i class="bi bi-info-circle me-2"></i>Basic Information
+                                    </div>
+                                    <div class="card-body">
+                                        <div class="mb-3">
+                                            <label asp-for="Name" class="form-label fw-semibold">Product Name *</label>
+                                            <input asp-for="Name" class="form-control" />
+                                            <span asp-validation-for="Name" class="text-danger"></span>
+                                        </div>
+
+                                        <div class="mb-3">
+                                            <label asp-for="Slug" class="form-label fw-semibold">Slug</label>
+                                            <input asp-for="Slug" class="form-control" />
+                                            <span asp-validation-for="Slug" class="text-danger"></span>
+                                        </div>
+
+                                        <div class="row">
+                                            <div class="col-md-6 mb-3">
+                                                <label asp-for="Sku" class="form-label fw-semibold">SKU *</label>
+                                                <input asp-for="Sku" class="form-control" />
+                                                <span asp-validation-for="Sku" class="text-danger"></span>
+                                            </div>
+                                            <div class="col-md-6 mb-3">
+                                                <label asp-for="Condition" class="form-label fw-semibold">Condition</label>
+                                                <select asp-for="Condition" class="form-select" asp-items="ViewBag.Conditions"></select>
+                                            </div>
+                                        </div>
+
+                                        <div class="mb-3">
+                                            <label asp-for="ShortDescription" class="form-label fw-semibold">Short Description</label>
+                                            <textarea asp-for="ShortDescription" class="form-control" rows="2"></textarea>
+                                        </div>
+
+                                        <div class="mb-3">
+                                            <label asp-for="LongDescription" class="form-label fw-semibold">Long Description</label>
+                                            <textarea asp-for="LongDescription" class="form-control" rows="5"></textarea>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- Pricing & Inventory -->
+                                <div class="card mb-4 border-0 shadow-sm">
+                                    <div class="card-header bg-transparent fw-bold">
+                                        <i class="bi bi-tags me-2"></i>Pricing & Inventory
+                                    </div>
+                                    <div class="card-body">
+                                        <div class="row">
+                                            <div class="col-md-4 mb-3">
+                                                <label asp-for="Price" class="form-label fw-semibold">Price *</label>
+                                                <div class="input-group">
+                                                    <span class="input-group-text">$</span>
+                                                    <input asp-for="Price" class="form-control" type="number" step="0.01" />
+                                                </div>
+                                                <span asp-validation-for="Price" class="text-danger"></span>
+                                            </div>
+                                            <div class="col-md-4 mb-3">
+                                                <label asp-for="CompareAtPrice" class="form-label fw-semibold">Compare at Price</label>
+                                                <div class="input-group">
+                                                    <span class="input-group-text">$</span>
+                                                    <input asp-for="CompareAtPrice" class="form-control" type="number" step="0.01" />
+                                                </div>
+                                            </div>
+                                            <div class="col-md-4 mb-3">
+                                                <label asp-for="CostPerUnit" class="form-label fw-semibold">Cost per Unit</label>
+                                                <div class="input-group">
+                                                    <span class="input-group-text">$</span>
+                                                    <input asp-for="CostPerUnit" class="form-control" type="number" step="0.01" />
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                        <div class="row">
+                                            <div class="col-md-4 mb-3">
+                                                <label asp-for="DiscountPercentage" class="form-label fw-semibold">Discount %</label>
+                                                <input asp-for="DiscountPercentage" class="form-control" type="number" step="0.01" />
+                                            </div>
+                                            <div class="col-md-4 mb-3">
+                                                <label asp-for="DiscountStartDate" class="form-label fw-semibold">Discount Start Date</label>
+                                                <input asp-for="DiscountStartDate" class="form-control" type="datetime-local" />
+                                            </div>
+                                            <div class="col-md-4 mb-3">
+                                                <label asp-for="DiscountEndDate" class="form-label fw-semibold">Discount End Date</label>
+                                                <input asp-for="DiscountEndDate" class="form-control" type="datetime-local" />
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- SEO Information -->
+                                <div class="card mb-4 border-0 shadow-sm">
+                                    <div class="card-header bg-transparent fw-bold">
+                                        <i class="bi bi-search me-2"></i>SEO Information
+                                    </div>
+                                    <div class="card-body">
+                                        <div class="mb-3">
+                                            <label asp-for="MetaTitle" class="form-label fw-semibold">Meta Title</label>
+                                            <input asp-for="MetaTitle" class="form-control" />
+                                        </div>
+                                        <div class="mb-3">
+                                            <label asp-for="MetaDescription" class="form-label fw-semibold">Meta Description</label>
+                                            <textarea asp-for="MetaDescription" class="form-control" rows="2"></textarea>
+                                        </div>
+                                        <div class="mb-3">
+                                            <label asp-for="MetaKeywords" class="form-label fw-semibold">Meta Keywords</label>
+                                            <input asp-for="MetaKeywords" class="form-control" />
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="col-md-4">
+                                <!-- Categories & Brand -->
+                                <div class="card mb-4 border-0 shadow-sm">
+                                    <div class="card-header bg-transparent fw-bold">
+                                        <i class="bi bi-folder me-2"></i>Categories & Brand
+                                    </div>
+                                    <div class="card-body">
+                                        <div class="mb-3">
+                                            <label asp-for="CategoryId" class="form-label fw-semibold">Category *</label>
+                                            <select asp-for="CategoryId" class="form-select" asp-items="ViewBag.CategoryId">
+                                                <option value="">Select Category</option>
+                                            </select>
+                                            <span asp-validation-for="CategoryId" class="text-danger"></span>
+                                        </div>
+                                        <div class="mb-3">
+                                            <label asp-for="BrandId" class="form-label fw-semibold">Brand</label>
+                                            <select asp-for="BrandId" class="form-select" asp-items="ViewBag.BrandId">
+                                                <option value="">Select Brand</option>
+                                            </select>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- Status Settings -->
+                                <div class="card mb-4 border-0 shadow-sm">
+                                    <div class="card-header bg-transparent fw-bold">
+                                        <i class="bi bi-toggle-on me-2"></i>Status Settings
+                                    </div>
+                                    <div class="card-body">
+                                        <div class="form-check form-switch mb-3">
+                                            <input asp-for="IsActive" class="form-check-input" type="checkbox">
+                                            <label asp-for="IsActive" class="form-check-label fw-semibold">Active</label>
+                                        </div>
+                                        <div class="form-check form-switch mb-3">
+                                            <input asp-for="IsPublished" class="form-check-input" type="checkbox">
+                                            <label asp-for="IsPublished" class="form-check-label fw-semibold">Published</label>
+                                        </div>
+                                        <div class="form-check form-switch mb-3">
+                                            <input asp-for="IsFeatured" class="form-check-input" type="checkbox">
+                                            <label asp-for="IsFeatured" class="form-check-label fw-semibold">Featured</label>
+                                        </div>
+                                        <div class="form-check form-switch">
+                                            <input asp-for="IsDigital" class="form-check-input" type="checkbox">
+                                            <label asp-for="IsDigital" class="form-check-label fw-semibold">Digital Product</label>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Form Actions -->
+                        <div class="d-flex justify-content-between pt-3 border-top">
+                            <a asp-action="Index" class="btn btn-secondary px-4">
+                                <i class="bi bi-x-circle me-2"></i>Cancel
+                            </a>
+                            <button type="submit" class="btn btn-primary px-5">
+                                <i class="bi bi-save me-2"></i>Save Changes
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
     </div>
 </div>
-
-<form asp-action="Edit" method="post">
-    <input type="hidden" asp-for="Id" />
-
-    <div class="row">
-        <div class="col-md-8">
-            <div class="card">
-                <div class="card-header">
-                    <span>Basic Information</span>
-                </div>
-                <div class="card-body">
-                    <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
-
-                    <div class="form-group">
-                        <label asp-for="Name" class="form-label">Product Name *</label>
-                        <input asp-for="Name" class="form-control" />
-                        <span asp-validation-for="Name" class="text-danger"></span>
-                    </div>
-
-                    <div class="row">
-                        <div class="col-md-6">
-                            <div class="form-group">
-                                <label asp-for="Sku" class="form-label">SKU *</label>
-                                <input asp-for="Sku" class="form-control" />
-                                <span asp-validation-for="Sku" class="text-danger"></span>
-                            </div>
-                        </div>
-                        <div class="col-md-6">
-                            <div class="form-group">
-                                <label asp-for="Slug" class="form-label">Slug *</label>
-                                <input asp-for="Slug" class="form-control" />
-                                <span asp-validation-for="Slug" class="text-danger"></span>
-                            </div>
-                        </div>
-                    </div>
-
-                    <div class="row">
-                        <div class="col-md-6">
-                            <div class="form-group">
-                                <label asp-for="CategoryId" class="form-label">Category</label>
-                                <select asp-for="CategoryId" class="form-select" asp-items="ViewBag.CategoryId">
-                                    <option value="">-- Select Category --</option>
-                                </select>
-                            </div>
-                        </div>
-                        <div class="col-md-6">
-                            <div class="form-group">
-                                <label asp-for="BrandId" class="form-label">Brand</label>
-                                <select asp-for="BrandId" class="form-select" asp-items="ViewBag.BrandId">
-                                    <option value="">-- Select Brand --</option>
-                                </select>
-                            </div>
-                        </div>
-                    </div>
-
-                    <div class="form-group">
-                        <label asp-for="ShortDescription" class="form-label">Short Description</label>
-                        <textarea asp-for="ShortDescription" class="form-control" rows="2"></textarea>
-                    </div>
-
-                    <div class="form-group">
-                        <label asp-for="LongDescription" class="form-label">Long Description</label>
-                        <textarea asp-for="LongDescription" class="form-control" rows="5"></textarea>
-                    </div>
-                </div>
-            </div>
-
-            <div class="card mt-3">
-                <div class="card-header">
-                    <span>SEO Information</span>
-                </div>
-                <div class="card-body">
-                    <div class="form-group">
-                        <label asp-for="MetaTitle" class="form-label">Meta Title</label>
-                        <input asp-for="MetaTitle" class="form-control" />
-                    </div>
-
-                    <div class="form-group">
-                        <label asp-for="MetaDescription" class="form-label">Meta Description</label>
-                        <textarea asp-for="MetaDescription" class="form-control" rows="2"></textarea>
-                    </div>
-
-                    <div class="form-group">
-                        <label asp-for="MetaKeywords" class="form-label">Meta Keywords</label>
-                        <input asp-for="MetaKeywords" class="form-control" />
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <div class="col-md-4">
-            <div class="card">
-                <div class="card-header">
-                    <span>Pricing</span>
-                </div>
-                <div class="card-body">
-                    <div class="form-group">
-                        <label asp-for="Price" class="form-label">Price *</label>
-                        <div class="input-group">
-                            <span class="input-group-text">$</span>
-                            <input asp-for="Price" class="form-control" type="number" step="0.01" />
-                        </div>
-                        <span asp-validation-for="Price" class="text-danger"></span>
-                    </div>
-
-                    <div class="form-group">
-                        <label asp-for="CompareAtPrice" class="form-label">Compare at Price</label>
-                        <div class="input-group">
-                            <span class="input-group-text">$</span>
-                            <input asp-for="CompareAtPrice" class="form-control" type="number" step="0.01" />
-                        </div>
-                    </div>
-
-                    <div class="form-group">
-                        <label asp-for="CostPerUnit" class="form-label">Cost per Unit</label>
-                        <div class="input-group">
-                            <span class="input-group-text">$</span>
-                            <input asp-for="CostPerUnit" class="form-control" type="number" step="0.01" />
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            <div class="card mt-3">
-                <div class="card-header">
-                    <span>Discount</span>
-                </div>
-                <div class="card-body">
-                    <div class="form-group">
-                        <label asp-for="DiscountPercentage" class="form-label">Discount Percentage</label>
-                        <div class="input-group">
-                            <input asp-for="DiscountPercentage" class="form-control" type="number" step="0.01" />
-                            <span class="input-group-text">%</span>
-                        </div>
-                    </div>
-
-                    <div class="form-group">
-                        <label asp-for="DiscountStartDate" class="form-label">Start Date</label>
-                        <input asp-for="DiscountStartDate" class="form-control" type="datetime-local" />
-                    </div>
-
-                    <div class="form-group">
-                        <label asp-for="DiscountEndDate" class="form-label">End Date</label>
-                        <input asp-for="DiscountEndDate" class="form-control" type="datetime-local" />
-                    </div>
-                </div>
-            </div>
-
-            <div class="card mt-3">
-                <div class="card-header">
-                    <span>Product Settings</span>
-                </div>
-                <div class="card-body">
-                    <div class="form-group">
-                        <label asp-for="Condition" class="form-label">Condition</label>
-                        <select asp-for="Condition" class="form-select" asp-items="ViewBag.Conditions"></select>
-                    </div>
-
-                    <div class="checkbox-group">
-                        <input type="checkbox" asp-for="IsActive" class="form-check-input" />
-                        <label asp-for="IsActive" class="form-check-label">Active</label>
-                    </div>
-
-                    <div class="checkbox-group">
-                        <input type="checkbox" asp-for="IsPublished" class="form-check-input" />
-                        <label asp-for="IsPublished" class="form-check-label">Published</label>
-                    </div>
-
-                    <div class="checkbox-group">
-                        <input type="checkbox" asp-for="IsFeatured" class="form-check-input" />
-                        <label asp-for="IsFeatured" class="form-check-label">Featured Product</label>
-                    </div>
-
-                    <div class="checkbox-group">
-                        <input type="checkbox" asp-for="IsDigital" class="form-check-input" />
-                        <label asp-for="IsDigital" class="form-check-label">Digital Product</label>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <div class="form-actions">
-        <button type="submit" class="btn btn-primary">
-            <i class="bi bi-save"></i> Save Changes
-        </button>
-        <a asp-action="Index" class="btn btn-outline">Cancel</a>
-    </div>
-</form>
 
 @section Scripts {
     @{

@@ -6,7 +6,15 @@
     var monthName = ViewBag.MonthName;
     var year = ViewBag.Year;
     var month = ViewBag.Month;
+
+    ViewData["Breadcrumb"] = new List<(string Title, string Url)>
+    {
+        ("Dashboard", Url.Action("Index", "Dashboard", new { area = "Admin" })),
+        ("Employees", Url.Action("Index", "Employees")),
+        ($"{employeeName} - {monthName} {year}", null)
+    };
 }
+
 
 <div class="page-header">
     <div>
@@ -219,7 +227,7 @@
         $(document).ready(function() {
             checkTodayStatus();
         });
-        
+
         function checkTodayStatus() {
             $.ajax({
                 url: '@Url.Action("GetTodayStatus", "EmployeeAttendance")',
@@ -234,7 +242,7 @@
                 }
             });
         }
-        
+
         function updateButtonState(data) {
             if (data.hasCheckedOut) {
                 $('#checkInBtn').prop('disabled', true);
@@ -253,7 +261,7 @@
                 $('#checkOutBtn').addClass('opacity-50');
             }
         }
-        
+
         function updateTodayStatusCard(data) {
             var html = '';
             if (data.hasCheckedOut) {
@@ -290,7 +298,7 @@
             }
             $('#todayStatusContent').html(html);
         }
-        
+
         function checkIn() {
             Swal.fire({
                 title: 'Check In',
@@ -316,7 +324,7 @@
                 }
             });
         }
-        
+
         function checkOut() {
             Swal.fire({
                 title: 'Check Out',
@@ -342,7 +350,7 @@
                 }
             });
         }
-        
+
         function exportAttendance() {
             var fromDate = new Date(@year, @month - 1, 1);
             var toDate = new Date(@year, @month, 0);

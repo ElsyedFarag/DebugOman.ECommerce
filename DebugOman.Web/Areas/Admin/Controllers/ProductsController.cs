@@ -408,6 +408,7 @@ namespace DebugOman.Web.Areas.Admin.Controllers
                 return NotFound();
 
             ViewBag.ProductName = product.Name;
+            ViewBag.productId = product.Id;
             ViewBag.AverageRating = await _ratingService.GetAverageRatingAsync(id);
             ViewBag.TotalRatings = ratings.Count();
 
@@ -512,7 +513,7 @@ namespace DebugOman.Web.Areas.Admin.Controllers
             var variants = await _variantService.GetByProductIdAsync(id);
             ViewBag.ProductName = product.Name;
             ViewBag.ProductId = product.Id;
-
+            ViewBag.BasePrice = product.Price;
             return View(variants);
         }
 

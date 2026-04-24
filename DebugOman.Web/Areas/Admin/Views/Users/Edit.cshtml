@@ -3,8 +3,15 @@
     ViewData["Title"] = "Edit User - " + Model.Email;
     var roles = ViewBag.Roles as SelectList;
     var userRoles = ViewBag.UserRoles as List<string> ?? new List<string>();
-}
 
+    ViewData["Breadcrumb"] = new List<(string Title, string Url)>
+    {
+        ("Home", Url.Action("Index", "Dashboard", new { area = "Admin" })),
+        ("System", Url.Action("Index", "Users", new { area = "Admin" })),
+        ("Users", Url.Action("Index", "Users", new { area = "Admin" })),
+        ("Edit User", null)
+    };
+}
 <div class="page-header">
     <div>
         <h1 class="page-title">Edit User</h1>

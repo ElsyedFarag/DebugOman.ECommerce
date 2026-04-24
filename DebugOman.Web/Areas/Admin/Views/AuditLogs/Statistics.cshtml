@@ -1,10 +1,19 @@
 ﻿@{
     ViewData["Title"] = "Audit Log Statistics";
+
     var actionStats = ViewBag.ActionStats as Dictionary<string, int> ?? new Dictionary<string, int>();
     var entityStats = ViewBag.EntityStats as Dictionary<string, int> ?? new Dictionary<string, int>();
     var userStats = ViewBag.UserStats as Dictionary<string, int> ?? new Dictionary<string, int>();
     var totalCount = ViewBag.TotalCount ?? 0;
     var days = ViewBag.Days ?? 30;
+
+    ViewData["Breadcrumb"] = new List<(string Title, string Url)>
+    {
+        ("Home", Url.Action("Index", "Dashboard", new { area = "Admin" })),
+        ("System", Url.Action("Index", "AuditLogs", new { area = "Admin" })),
+        ("Audit Logs", Url.Action("Index", "AuditLogs", new { area = "Admin" })),
+        ("Statistics", null)
+    };
 }
 
 <div class="page-header">

@@ -1,6 +1,14 @@
 ﻿@model IEnumerable<DebugOman.Domain.Entities.SystemSettingGroup>
 @{
     ViewData["Title"] = "Setting Groups";
+
+    ViewData["Breadcrumb"] = new List<(string Title, string Url)>
+    {
+        ("Home", Url.Action("Index", "Dashboard", new { area = "Admin" })),
+        ("System", Url.Action("Index", "SystemSettings", new { area = "Admin" })),
+        ("Settings", Url.Action("Index", "SystemSettings", new { area = "Admin" })),
+        ("Groups", null)
+    };
 }
 
 <div class="page-header">

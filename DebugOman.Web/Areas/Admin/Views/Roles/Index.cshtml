@@ -1,9 +1,18 @@
 ﻿@model IEnumerable<Microsoft.AspNetCore.Identity.IdentityRole>
 @{
     ViewData["Title"] = "Roles Management";
+
     var usersPerRole = ViewBag.UsersPerRole as Dictionary<string, int>;
     var totalRoles = ViewBag.TotalRoles;
     var totalUsers = ViewBag.TotalUsers;
+
+    ViewData["Breadcrumb"] = new List<(string Title, string Url)>
+    {
+        ("Home", Url.Action("Index", "Dashboard", new { area = "Admin" })),
+        ("System", Url.Action("Index", "Users", new { area = "Admin" })),
+        ("Security", Url.Action("Index", "Roles", new { area = "Admin" })),
+        ("Roles", null)
+    };
 }
 
 <div class="page-header">

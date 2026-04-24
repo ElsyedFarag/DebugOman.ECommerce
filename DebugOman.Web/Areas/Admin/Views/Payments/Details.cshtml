@@ -1,0 +1,177 @@
+﻿@model DebugOman.Domain.Entities.Payment
+@using DebugOman.Domain.Enums
+@{
+    ViewData["Title"] = $"Payment Details - #{Model.Id}";
+    var statusColor = ViewBag.GetStatusColor(Model.Status);
+}
+
+<style>
+    .page-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 1.5rem;
+        flex-wrap: wrap;
+    }
+
+    .page-title {
+        font-size: 1.75rem;
+        font-weight: 600;
+        margin-bottom: 0.25rem;
+    }
+
+    .page-description {
+        color: #6c757d;
+        margin-bottom: 0;
+    }
+
+    .info-card {
+        background: #f8f9fa;
+        border-radius: 0.5rem;
+        padding: 1rem;
+        margin-bottom: 1rem;
+    }
+
+    .info-label {
+        font-weight: 600;
+        color: #6c757d;
+        margin-bottom: 0.25rem;
+        font-size: 0.875rem;
+    }
+
+    .info-value {
+        font-size: 1rem;
+    }
+</style>
+
+<div class="container-fluid">
+    <div class="page-header">
+        <div>
+            <h1 class="page-title">
+                <i class="bi bi-credit-card"></i> Payment Details
+            </h1>
+            <p class="page-description">View payment information</p>
+        </div>
+        <div>
+            <a asp-action="Index" class="btn btn-outline-secondary">
+                <i class="bi bi-arrow-left"></i> Back to List
+            </a>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-md-6">
+            <div class="card shadow-sm">
+                <div class="card-header bg-white">
+                    <h5 class="mb-0"><i class="bi bi-info-circle"></i> Payment Information</h5>
+                </div>
+                <div class="card-body">
+                    <div class="info-card">
+                        <div class="row">
+                            <div class="col-6">
+                                <div class="info-label">Payment ID</div>
+                                <div class="info-value fw-bold">#@Model.Id</div>
+                            </div>
+                            <div class="col-6">
+                                <div class="info-label">Date & Time</div>
+                                <div class="info-value">@Model.PaymentDate.ToString("yyyy-MM-dd HH:mm:ss")</div>
+                            </div>
+                        </div>
+                        <hr />
+                        <div class="row">
+                            <div class="col-6">
+                                <div class="info-label">Amount</div>
+                                <div class="info-value fw-bold @(Model.Amount > 0 ? "text-success" : "text-danger")">
+                                    @(Model.Amount > 0 ? "+" : "")@Model.Amount.ToString("F3") OMR
+                                </div>
+                            </div>
+                            <div class="col-6">
+                                <div class="info-label">Status</div>
+                                <div class="info-value">
+                                    <span class="badge bg-@statusColor">@Model.Status</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-6">
+            <div class="card shadow-sm">
+                <div class="card-header bg-white">
+                    <h5 class="mb-0"><i class="bi bi-receipt"></i> Related Information</h5>
+                </div>
+                <div class="card-body">
+                    <div class="info-card">
+                        <div class="info-label">Invoice</div>
+                        <div class="info-value">
+                            <a asp-controller="Invoices" asp-action="Details" asp-route-id="@Model.InvoiceId" class="text-decoration-none">
+                                @(Model.Invoice?.InvoiceNumber ?? "N/A")
+                            </a>
+                        </div>
+
+                        <div class="info-label mt-2">Payment Method</div>
+                        <div class="info-value">@(Model.PaymentMethod?.Name ?? "N/A")</div>
+
+                        @if (!string.IsNullOrEmpty(Model.ReferenceNumber))
+                        {
+                            <div class="info-label mt-2">Reference Number</div>
+                            <div class="info-value">@Model.ReferenceNumber</div>
+                        }
+
+                        @if (!string.IsNullOrEmpty(Model.TransactionId))
+                        {
+                            <div class="info-label mt-2">Transaction ID</div>
+                            <div class="info-value">@Model.TransactionId</div>
+                        }
+
+                        @if (!string.IsNullOrEmpty(Model.CreatedBy))
+                        {
+                            <div class="info-label mt-2">Created By</div>
+                            <div class="info-value">@Model.CreatedBy</div>
+                        }
+
+                        @if (!string.IsNullOrEmpty(Model.Notes))
+                        {
+                            <div class="info-label mt-2">Notes</div>
+                            <div class="info-value">@Model.Notes</div>
+                        }
+
+                        @if (Model.RefundedFromPaymentId.HasValue)
+                        {
+                            <div class="info-label mt-2">Refunded From Payment</div>
+                            <div class="info-value">
+                                <a asp-action="Details" asp-route-id="@Model.RefundedFromPaymentId" class="text-decoration-none">
+                                    Payment #@Model.RefundedFromPaymentId
+                                </a>
+                            </div>
+                        }
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    @if (Model.Status == PaymentTransactionStatus.Success && Model.Amount > 0)
+    {
+        <div class="row mt-3">
+            <div class="col-12">
+                <div class="card shadow-sm">
+                    <div class="card-header bg-white">
+                        <h5 class="mb-0"><i class="bi bi-arrow-return-left"></i> Refund Actions</h5>
+                    </div>
+                    <div class="card-body">
+                        <a asp-action="Refund" asp-route-id="@Model.Id" class="btn btn-warning">
+                            <i class="bi bi-arrow-return-left"></i> Process Refund
+                        </a>
+                        <a asp-action="RefundFull" asp-route-id="@Model.Id" asp-route-reason="Full refund requested"
+                           class="btn btn-danger" onclick="return confirm('Are you sure you want to refund the full amount?')">
+                            <i class="bi bi-cash-stack"></i> Full Refund
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    }
+</div>

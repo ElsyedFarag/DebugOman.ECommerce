@@ -1,0 +1,373 @@
+﻿@using DebugOman.Domain.Enums
+@model DebugOman.Domain.Entities.Invoice
+
+@{
+    Layout = null;
+    var payments = ViewBag.Payments as IEnumerable<DebugOman.Domain.Entities.Payment> ?? new List<DebugOman.Domain.Entities.Payment>();
+    var remainingAmount = ViewBag.RemainingAmount ?? (Model.TotalAmount - payments.Sum(p => p.Amount));
+}
+
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8" />
+    <title>Invoice @Model.InvoiceNumber</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            font-size: 14px;
+            background: #f5f5f5;
+            padding: 20px;
+        }
+        .invoice-container {
+            max-width: 800px;
+            margin: 0 auto;
+            background: white;
+            padding: 30px;
+            border-radius: 8px;
+            box-shadow: 0 0 20px rgba(0,0,0,0.1);
+        }
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+            padding-bottom: 20px;
+            border-bottom: 2px solid #3498db;
+        }
+        .header h1 {
+            margin: 0;
+            color: #2c3e50;
+            font-size: 28px;
+        }
+        .header h3 {
+            margin: 5px 0 0;
+            color: #7f8c8d;
+            font-weight: normal;
+        }
+        .company-info {
+            text-align: center;
+            margin-bottom: 20px;
+            font-size: 12px;
+            color: #7f8c8d;
+        }
+        .company-info div {
+            margin: 2px 0;
+        }
+        .invoice-title {
+            text-align: center;
+            margin: 20px 0;
+        }
+        .invoice-title h2 {
+            background: #2c3e50;
+            color: white;
+            display: inline-block;
+            padding: 8px 25px;
+            border-radius: 5px;
+            font-size: 20px;
+        }
+        .info-section {
+            margin-bottom: 20px;
+        }
+        .info-table {
+            width: 100%;
+            margin-bottom: 20px;
+            border-collapse: collapse;
+        }
+        .info-table td {
+            padding: 8px;
+            border: 1px solid #ddd;
+        }
+        .info-table td:first-child {
+            font-weight: bold;
+            background: #f8f9fa;
+            width: 150px;
+        }
+        .items-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 20px 0;
+        }
+        .items-table th, .items-table td {
+            border: 1px solid #ddd;
+            padding: 10px;
+            text-align: left;
+        }
+        .items-table th {
+            background-color: #f2f2f2;
+            font-weight: bold;
+        }
+        .text-right {
+            text-align: right;
+        }
+        .text-center {
+            text-align: center;
+        }
+        .total-section {
+            margin-top: 20px;
+            text-align: right;
+        }
+        .total-table {
+            width: 300px;
+            margin-left: auto;
+            border-collapse: collapse;
+        }
+        .total-table td {
+            padding: 5px;
+        }
+        .total-table td:first-child {
+            font-weight: bold;
+        }
+        .grand-total {
+            font-size: 18px;
+            font-weight: bold;
+            color: #27ae60;
+        }
+        .footer {
+            margin-top: 30px;
+            text-align: center;
+            padding-top: 20px;
+            border-top: 1px solid #ddd;
+            font-size: 12px;
+            color: #7f8c8d;
+        }
+        .status-badge {
+            display: inline-block;
+            padding: 3px 10px;
+            border-radius: 3px;
+            font-size: 11px;
+            font-weight: bold;
+        }
+        .status-Paid { background: #27ae60; color: white; }
+        .status-PartiallyPaid { background: #f39c12; color: white; }
+        .status-Issued { background: #3498db; color: white; }
+        .status-Draft { background: #95a5a6; color: white; }
+        .status-Overdue { background: #e74c3c; color: white; }
+        .status-Cancelled { background: #7f8c8d; color: white; }
+        @@media print {
+            body {
+                background: white;
+                padding: 0;
+                margin: 0;
+            }
+            .invoice-container {
+                box-shadow: none;
+                padding: 0;
+            }
+            .no-print {
+                display: none;
+            }
+        }
+        .no-print {
+            text-align: center;
+            margin-top: 20px;
+        }
+        .btn-print {
+            background: #3498db;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            cursor: pointer;
+            border-radius: 5px;
+            font-size: 14px;
+            margin: 0 5px;
+        }
+        .btn-print:hover {
+            background: #2980b9;
+        }
+    </style>
+</head>
+<body>
+    <div class="invoice-container">
+        <div class="header">
+            <h1>DEBUG OMAN</h1>
+            <h3>Technology Solutions</h3>
+            <div class="company-info">
+                <div>123 Business Street, Muscat, Sultanate of Oman</div>
+                <div>Tel: +968 1234 5678 | Email: info@debugoman.com</div>
+                <div>Tax Registration Number: TRN-12345678</div>
+            </div>
+        </div>
+        
+        <div class="invoice-title">
+            <h2>TAX INVOICE</h2>
+        </div>
+        
+        <div class="info-section">
+            <table class="info-table">
+                <tr>
+                    <td>Invoice Number:</td>
+                    <td><strong>@Model.InvoiceNumber</strong></td>
+                    <td>Invoice Date:</td>
+                    <td>@Model.InvoiceDate.ToString("dd/MM/yyyy HH:mm")</td>
+                </tr>
+                <tr>
+                    <td>Status:</td>
+                    <td><span class="status-badge status-@Model.Status">@Model.Status</span></td>
+                    <td>Payment Status:</td>
+                    <td>@Model.PaymentStatus</td>
+                </tr>
+                <tr>
+                    <td>Customer:</td>
+                    <td colspan="3"><strong>@(Model.Customer?.FullName ?? "Walk-in Customer")</strong></td>
+                </tr>
+                @if (!string.IsNullOrEmpty(Model.Customer?.Email))
+                {
+                    <tr>
+                        <td>Email:</td>
+                        <td colspan="3">@Model.Customer.Email</td>
+                    </tr>
+                }
+                @if (!string.IsNullOrEmpty(Model.Customer?.PhoneNumber))
+                {
+                    <tr>
+                        <td>Phone:</td>
+                        <td colspan="3">@Model.Customer.PhoneNumber</td>
+                    </tr>
+                }
+                @if (Model.Cashier != null)
+                {
+                    <tr>
+                        <td>Cashier:</td>
+                        <td colspan="3">@Model.Cashier.FullName</td>
+                    </tr>
+                }
+            </table>
+        </div>
+
+        <table class="items-table">
+            <thead>
+                <tr>
+                    <th>#</th>
+                    <th>Description</th>
+                    <th class="text-end">Quantity</th>
+                    <th class="text-end">Unit Price (OMR)</th>
+                    <th class="text-end">Total (OMR)</th>
+                </tr>
+            </thead>
+            <tbody>
+                @{
+                    int counter = 1;
+                }
+
+                @foreach (var item in Model.InvoiceItems)
+                {
+                    <tr>
+                        <td>@counter</td>
+                        <td>@(item.ProductNameSnapshot ?? item.Product?.Name ?? "N/A")</td>
+                        <td class="text-end">@item.Quantity</td>
+                        <td class="text-end">@item.UnitPrice.ToString("F3")</td>
+                        <td class="text-end">@item.TotalPrice.ToString("F3")</td>
+                    </tr>
+                    counter++;
+                }
+            </tbody>
+        </table>
+
+        <div class="total-section">
+            <table class="total-table">
+                <tr>
+                    <td>Subtotal:</td>
+                    <td class="text-end">@Model.SubTotal.ToString("F3") OMR</td>
+                </tr>
+
+                @if (Model.Discount > 0)
+                {
+                    <tr>
+                        <td>Discount:</td>
+                        <td class="text-end text-danger">-@Model.Discount.ToString("F3") OMR</td>
+                    </tr>
+                }
+
+                @if (Model.Tax > 0)
+                {
+                    <tr>
+                        <td>Tax (VAT):</td>
+                        <td class="text-end">+@Model.Tax.ToString("F3") OMR</td>
+                    </tr>
+                }
+
+                @if (Model.ShippingCost > 0)
+                {
+                    <tr>
+                        <td>Shipping Cost:</td>
+                        <td class="text-end">+@Model.ShippingCost.ToString("F3") OMR</td>
+                    </tr>
+                }
+
+                <tr class="grand-total">
+                    <td>TOTAL AMOUNT:</td>
+                    <td class="text-end">@Model.TotalAmount.ToString("F3") OMR</td>
+                </tr>
+
+                @if (Model.PaidAmount > 0)
+                {
+                    <tr>
+                        <td>Paid Amount:</td>
+                        <td class="text-end text-success">-@Model.PaidAmount.ToString("F3") OMR</td>
+                    </tr>
+
+                    <tr class="grand-total">
+                        <td>Remaining:</td>
+                        <td class="text-end">@remainingAmount.ToString("F3") OMR</td>
+                    </tr>
+                }
+            </table>
+        </div>
+
+        @if (payments.Any())
+        {
+            <div style="margin-top: 20px;">
+                <h4>Payment History</h4>
+
+                <table style="width: 100%; border-collapse: collapse;">
+                    <thead>
+                        <tr>
+                            <th style="border-bottom: 1px solid #ddd; padding: 5px; text-align: left;">Date</th>
+                            <th style="border-bottom: 1px solid #ddd; padding: 5px; text-align: left;">Method</th>
+                            <th style="border-bottom: 1px solid #ddd; padding: 5px; text-align: right;">Amount</th>
+                            <th style="border-bottom: 1px solid #ddd; padding: 5px; text-align: left;">Reference</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+                        @foreach (var payment in payments)
+                        {
+                            <tr>
+                                <td style="padding: 5px;">@payment.PaymentDate.ToString("dd/MM/yyyy HH:mm")</td>
+                                <td style="padding: 5px;">@(payment.PaymentMethod?.Name ?? "N/A")</td>
+                                <td style="padding: 5px;" class="text-end">@payment.Amount.ToString("F3") OMR</td>
+                                <td style="padding: 5px;">@payment.ReferenceNumber</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+        @if (!string.IsNullOrEmpty(Model.Notes))
+        {
+            <div style="margin-top: 20px; padding: 10px; background: #f9f9f9; border-left: 3px solid #3498db;">
+                <strong>Notes:</strong> @Model.Notes
+            </div>
+        }
+        
+        <div class="footer">
+            <p>Thank you for your business!</p>
+            <p>This is a computer-generated invoice and does not require a signature.</p>
+            <p>For any inquiries, please contact our customer service.</p>
+        </div>
+    </div>
+    
+    <div class="no-print" style="text-align: center; margin-top: 20px;">
+        <button class="btn-print" onclick="window.print();">
+            <i class="fas fa-print"></i> Print Invoice
+        </button>
+        <button class="btn-print" onclick="window.close();" style="background: #95a5a6;">
+            <i class="fas fa-times"></i> Close
+        </button>
+    </div>
+</body>
+</html>

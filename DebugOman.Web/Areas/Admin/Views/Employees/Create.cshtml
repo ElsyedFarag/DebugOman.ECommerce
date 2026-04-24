@@ -1,254 +1,430 @@
 ﻿@model DebugOman.Domain.Entities.Employee
 @{
     ViewData["Title"] = "Add Employee";
+
+    ViewData["Breadcrumb"] = new List<(string Title, string Url)>
+    {
+        ("Dashboard", Url.Action("Index", "Dashboard", new { area = "Admin" })),
+        ("Employees", Url.Action("Index", "Employees", new { area = "Admin" })),
+        ("Add Employee", null)
+    };
 }
 
-<div class="page-header">
+<style>
+    .form-section {
+        background: #f8f9fa;
+        border-radius: 0.5rem;
+        padding: 1.25rem;
+        margin-bottom: 1.5rem;
+    }
+
+    .section-title {
+        font-size: 1rem;
+        font-weight: 600;
+        margin-bottom: 1rem;
+        padding-bottom: 0.5rem;
+        border-bottom: 2px solid #dee2e6;
+    }
+
+    .info-card {
+        transition: transform 0.2s;
+    }
+
+        .info-card:hover {
+            transform: translateY(-3px);
+        }
+
+    /* Dark Mode Support */
+    body.dark-mode .form-section {
+        background: #2d2d2d;
+    }
+
+    body.dark-mode .section-title {
+        border-bottom-color: #444;
+        color: #fff;
+    }
+
+    body.dark-mode .card {
+        background-color: #1e1e1e;
+        border-color: #333;
+    }
+
+    body.dark-mode .card-header {
+        background-color: #1e1e1e;
+        border-bottom-color: #333;
+    }
+
+    body.dark-mode .bg-light {
+        background-color: #2d2d2d !important;
+    }
+
+    body.dark-mode .text-muted {
+        color: #aaa !important;
+    }
+
+    body.dark-mode .alert-info {
+        background-color: #0d2e3d;
+        border-color: #0dcaf0;
+        color: #8bc4e8;
+    }
+
+    body.dark-mode .alert-warning {
+        background-color: #3d2e1a;
+        border-color: #ffc107;
+        color: #ffd966;
+    }
+</style>
+
+<!-- Header Section -->
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-4 pb-2 border-bottom">
     <div>
-        <h1 class="page-title">Add Employee</h1>
-        <p class="page-description">Create a new employee with user account</p>
+        <h1 class="h2 mb-1">
+            <i class="bi bi-person-badge text-primary me-2"></i>Add Employee
+        </h1>
+        <p class="text-muted mb-0">Create a new employee with user account</p>
     </div>
     <div>
         <a asp-action="Index" class="btn btn-outline-secondary">
-            <i class="bi bi-arrow-left"></i> Back to List
+            <i class="bi bi-arrow-left me-2"></i>Back to List
         </a>
     </div>
 </div>
 
-<div class="row">
-    <div class="col-md-7">
-        <div class="card">
-            <div class="card-header">
-                <i class="bi bi-person-badge"></i> Employee Information
+<div class="row g-4">
+    <div class="col-lg-7">
+        <div class="card shadow-sm">
+            <div class="card-header bg-white">
+                <h5 class="mb-0 fw-semibold">
+                    <i class="bi bi-person-badge me-2 text-primary"></i>Employee Information
+                </h5>
             </div>
             <div class="card-body">
-                <form asp-action="Create" method="post">
+                <form asp-action="Create" method="post" id="employeeForm">
                     @Html.AntiForgeryToken()
                     <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
 
-                    <!-- Personal Information -->
-                    <div class="row">
-                        <div class="col-md-6 mb-3">
-                            <label asp-for="FirstName" class="form-label fw-bold">
-                                <i class="bi bi-person"></i> First Name <span class="text-danger">*</span>
-                            </label>
-                            <input asp-for="FirstName" class="form-control" />
-                            <span asp-validation-for="FirstName" class="text-danger"></span>
-                        </div>
-                        <div class="col-md-6 mb-3">
-                            <label asp-for="LastName" class="form-label fw-bold">
-                                <i class="bi bi-person"></i> Last Name <span class="text-danger">*</span>
-                            </label>
-                            <input asp-for="LastName" class="form-control" />
-                            <span asp-validation-for="LastName" class="text-danger"></span>
-                        </div>
-                    </div>
-
-                    <!-- Employee Details -->
-                    <div class="row">
-                        <div class="col-md-6 mb-3">
-                            <label asp-for="Department" class="form-label">
-                                <i class="bi bi-building"></i> Department
-                            </label>
-                            <select asp-for="Department" class="form-control" asp-items="ViewBag.Departments">
-                                <option value="">Select Department</option>
-                            </select>                           
-                            <span asp-validation-for="Department" class="text-danger"></span>
-                        </div>
-                        <div class="col-md-6 mb-3">
-                            <label asp-for="Position" class="form-label">
-                                <i class="bi bi-briefcase"></i> Position
-                            </label>
-                            <select asp-for="Position" class="form-control" asp-items="ViewBag.Positions">
-                                <option value="">Select Position</option>
-                            </select>
-                            <span asp-validation-for="Position" class="text-danger"></span>
+                    <!-- Personal Information Section -->
+                    <div class="form-section">
+                        <h6 class="section-title">
+                            <i class="bi bi-person me-2 text-info"></i>Personal Information
+                        </h6>
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <label asp-for="FirstName" class="form-label fw-semibold">
+                                    First Name <span class="text-danger">*</span>
+                                </label>
+                                <div class="input-group">
+                                    <span class="input-group-text"><i class="bi bi-person"></i></span>
+                                    <input asp-for="FirstName" class="form-control" placeholder="Enter first name" />
+                                </div>
+                                <span asp-validation-for="FirstName" class="text-danger small"></span>
+                            </div>
+                            <div class="col-md-6">
+                                <label asp-for="LastName" class="form-label fw-semibold">
+                                    Last Name <span class="text-danger">*</span>
+                                </label>
+                                <div class="input-group">
+                                    <span class="input-group-text"><i class="bi bi-person"></i></span>
+                                    <input asp-for="LastName" class="form-control" placeholder="Enter last name" />
+                                </div>
+                                <span asp-validation-for="LastName" class="text-danger small"></span>
+                            </div>
                         </div>
                     </div>
 
-                    <!-- Contact Information -->
-                    <div class="row">
-                        <div class="col-md-6 mb-3">
-                            <label asp-for="Email" class="form-label fw-bold">
-                                <i class="bi bi-envelope"></i> Email <span class="text-danger">*</span>
-                            </label>
-                            <input asp-for="Email" class="form-control" type="email" />
-                            <span asp-validation-for="Email" class="text-danger"></span>
-                            <small class="text-muted">This will be used as username for login</small>
+                    <!-- Employee Details Section -->
+                    <div class="form-section">
+                        <h6 class="section-title">
+                            <i class="bi bi-briefcase me-2 text-success"></i>Employment Details
+                        </h6>
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <label asp-for="Department" class="form-label fw-semibold">Department</label>
+                                <div class="input-group">
+                                    <span class="input-group-text"><i class="bi bi-building"></i></span>
+                                    <select asp-for="Department" class="form-select" asp-items="ViewBag.Departments">
+                                        <option value="">Select Department</option>
+                                    </select>
+                                </div>
+                                <span asp-validation-for="Department" class="text-danger small"></span>
+                            </div>
+                            <div class="col-md-6">
+                                <label asp-for="Position" class="form-label fw-semibold">Position</label>
+                                <div class="input-group">
+                                    <span class="input-group-text"><i class="bi bi-briefcase"></i></span>
+                                    <select asp-for="Position" class="form-select" asp-items="ViewBag.Positions">
+                                        <option value="">Select Position</option>
+                                    </select>
+                                </div>
+                                <span asp-validation-for="Position" class="text-danger small"></span>
+                            </div>
                         </div>
-                        <div class="col-md-6 mb-3">
-                            <label asp-for="PhoneNumber" class="form-label fw-bold">
-                                <i class="bi bi-telephone"></i> Phone Number
-                            </label>
-                            <input asp-for="PhoneNumber" class="form-control" />
-                            <span asp-validation-for="PhoneNumber" class="text-danger"></span>
+                    </div>
+
+                    <!-- Contact Information Section -->
+                    <div class="form-section">
+                        <h6 class="section-title">
+                            <i class="bi bi-envelope me-2 text-warning"></i>Contact Information
+                        </h6>
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <label asp-for="Email" class="form-label fw-semibold">
+                                    Email <span class="text-danger">*</span>
+                                </label>
+                                <div class="input-group">
+                                    <span class="input-group-text"><i class="bi bi-envelope"></i></span>
+                                    <input asp-for="Email" class="form-control" type="email" placeholder="employee@example.com" />
+                                </div>
+                                <span asp-validation-for="Email" class="text-danger small"></span>
+                                <small class="text-muted">This will be used as username for login</small>
+                            </div>
+                            <div class="col-md-6">
+                                <label asp-for="PhoneNumber" class="form-label fw-semibold">Phone Number</label>
+                                <div class="input-group">
+                                    <span class="input-group-text"><i class="bi bi-telephone"></i></span>
+                                    <input asp-for="PhoneNumber" class="form-control" placeholder="+968 XXXX XXXX" />
+                                </div>
+                                <span asp-validation-for="PhoneNumber" class="text-danger small"></span>
+                            </div>
                         </div>
                     </div>
 
                     <!-- Password Section -->
-                    <div class="card bg-light mb-3">
-                        <div class="card-header">
-                            <i class="bi bi-key"></i> User Account Credentials
-                        </div>
-                        <div class="card-body">
-                            <div class="row">
-                                <div class="col-md-6 mb-3">
-                                    <label class="form-label fw-bold">
-                                        <i class="bi bi-lock"></i> Password <span class="text-danger">*</span>
-                                    </label>
+                    <div class="form-section">
+                        <h6 class="section-title">
+                            <i class="bi bi-key me-2 text-danger"></i>User Account Credentials
+                        </h6>
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <label class="form-label fw-semibold">
+                                    Password <span class="text-danger">*</span>
+                                </label>
+                                <div class="input-group">
+                                    <span class="input-group-text"><i class="bi bi-lock"></i></span>
                                     <input type="password" name="password" id="password" class="form-control"
-                                           required minlength="6" />
-                                    <small class="text-muted">Minimum 6 characters</small>
+                                           required minlength="6" placeholder="Enter password" />
                                 </div>
-                                <div class="col-md-6 mb-3">
-                                    <label class="form-label fw-bold">
-                                        <i class="bi bi-lock-fill"></i> Confirm Password <span class="text-danger">*</span>
-                                    </label>
+                                <small class="text-muted">Minimum 6 characters</small>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label fw-semibold">
+                                    Confirm Password <span class="text-danger">*</span>
+                                </label>
+                                <div class="input-group">
+                                    <span class="input-group-text"><i class="bi bi-lock-fill"></i></span>
                                     <input type="password" name="confirmPassword" id="confirmPassword" class="form-control"
-                                           required />
+                                           required placeholder="Confirm password" />
                                 </div>
                             </div>
-                            <div class="form-check">
-                                <input type="checkbox" class="form-check-input" id="showPassword" onclick="togglePassword()" />
-                                <label class="form-check-label" for="showPassword">Show Password</label>
+                        </div>
+                        <div class="form-check mt-3">
+                            <input type="checkbox" class="form-check-input" id="showPassword" onclick="togglePassword()" />
+                            <label class="form-check-label" for="showPassword">
+                                <i class="bi bi-eye"></i> Show Password
+                            </label>
+                        </div>
+                    </div>
+
+                    <!-- Personal Details Section -->
+                    <div class="form-section">
+                        <h6 class="section-title">
+                            <i class="bi bi-calendar me-2 text-secondary"></i>Personal Details
+                        </h6>
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <label asp-for="DateOfBirth" class="form-label fw-semibold">Date of Birth</label>
+                                <div class="input-group">
+                                    <span class="input-group-text"><i class="bi bi-calendar"></i></span>
+                                    <input asp-for="DateOfBirth" class="form-control" type="date" />
+                                </div>
+                                <span asp-validation-for="DateOfBirth" class="text-danger small"></span>
+                            </div>
+                            <div class="col-md-6">
+                                <label asp-for="Gender" class="form-label fw-semibold">Gender</label>
+                                <div class="input-group">
+                                    <span class="input-group-text"><i class="bi bi-gender-ambiguous"></i></span>
+                                    <select asp-for="Gender" class="form-select">
+                                        <option value="">Select Gender</option>
+                                        <option value="Male">Male</option>
+                                        <option value="Female">Female</option>
+                                        <option value="Other">Other</option>
+                                    </select>
+                                </div>
+                                <span asp-validation-for="Gender" class="text-danger small"></span>
                             </div>
                         </div>
                     </div>
 
-                    <!-- Personal Details -->
-                    <div class="row">
-                        <div class="col-md-6 mb-3">
-                            <label asp-for="DateOfBirth" class="form-label">
-                                <i class="bi bi-calendar"></i> Date of Birth
-                            </label>
-                            <input asp-for="DateOfBirth" class="form-control" type="date" />
-                            <span asp-validation-for="DateOfBirth" class="text-danger"></span>
-                        </div>
-                        <div class="col-md-6 mb-3">
-                            <label asp-for="Gender" class="form-label">
-                                <i class="bi bi-gender-ambiguous"></i> Gender
-                            </label>
-                            <select asp-for="Gender" class="form-select">
-                                <option value="">Select Gender</option>
-                                <option value="Male">Male</option>
-                                <option value="Female">Female</option>
-                                <option value="Other">Other</option>
-                            </select>
-                            <span asp-validation-for="Gender" class="text-danger"></span>
-                        </div>
-                    </div>
-
-                    <!-- Address -->
-                    <div class="mb-3">
-                        <label asp-for="Address" class="form-label">
-                            <i class="bi bi-geo-alt"></i> Address
-                        </label>
-                        <input asp-for="Address" class="form-control" />
-                        <span asp-validation-for="Address" class="text-danger"></span>
-                    </div>
-
-                    <div class="row">
-                        <div class="col-md-3 mb-3">
-                            <label asp-for="City" class="form-label">City</label>
-                            <input asp-for="City" class="form-control" />
-                        </div>
-                        <div class="col-md-3 mb-3">
-                            <label asp-for="State" class="form-label">State</label>
-                            <input asp-for="State" class="form-control" />
-                        </div>
-                        <div class="col-md-3 mb-3">
-                            <label asp-for="ZipCode" class="form-label">Zip Code</label>
-                            <input asp-for="ZipCode" class="form-control" />
-                        </div>
-                        <div class="col-md-3 mb-3">
-                            <label asp-for="Country" class="form-label">Country</label>
-                            <input asp-for="Country" class="form-control" />
-                        </div>
-                    </div>
-
-                    <!-- Employment Details -->
-                    <div class="row">
-                        <div class="col-md-6 mb-3">
-                            <label asp-for="BaseSalary" class="form-label fw-bold">
-                                <i class="bi bi-cash-stack"></i> Base Salary
-                            </label>
+                    <!-- Address Section -->
+                    <div class="form-section">
+                        <h6 class="section-title">
+                            <i class="bi bi-geo-alt me-2 text-primary"></i>Address Information
+                        </h6>
+                        <div class="mb-3">
+                            <label asp-for="Address" class="form-label fw-semibold">Address</label>
                             <div class="input-group">
-                                <span class="input-group-text">$</span>
-                                <input asp-for="BaseSalary" class="form-control" type="number" step="0.01" />
+                                <span class="input-group-text"><i class="bi bi-house"></i></span>
+                                <input asp-for="Address" class="form-control" placeholder="Street address" />
                             </div>
-                            <span asp-validation-for="BaseSalary" class="text-danger"></span>
+                            <span asp-validation-for="Address" class="text-danger small"></span>
                         </div>
-                        <div class="col-md-6 mb-3">
-                            <label asp-for="CommissionRate" class="form-label">
-                                <i class="bi bi-percent"></i> Commission Rate
-                            </label>
-                            <div class="input-group">
-                                <input asp-for="CommissionRate" class="form-control" type="number" step="0.01" />
-                                <span class="input-group-text">%</span>
+                        <div class="row g-3">
+                            <div class="col-md-3">
+                                <label asp-for="City" class="form-label">City</label>
+                                <input asp-for="City" class="form-control" placeholder="City" />
                             </div>
-                            <span asp-validation-for="CommissionRate" class="text-danger"></span>
+                            <div class="col-md-3">
+                                <label asp-for="State" class="form-label">State</label>
+                                <input asp-for="State" class="form-control" placeholder="State" />
+                            </div>
+                            <div class="col-md-3">
+                                <label asp-for="ZipCode" class="form-label">Zip Code</label>
+                                <input asp-for="ZipCode" class="form-control" placeholder="Zip code" />
+                            </div>
+                            <div class="col-md-3">
+                                <label asp-for="Country" class="form-label">Country</label>
+                                <input asp-for="Country" class="form-control" placeholder="Country" />
+                            </div>
                         </div>
                     </div>
 
-                    <div class="row">
-                        <div class="col-md-6 mb-3">
-                            <label asp-for="HireDate" class="form-label">
-                                <i class="bi bi-calendar-plus"></i> Hire Date
-                            </label>
-                            <input asp-for="HireDate" class="form-control" type="date" />
-                            <span asp-validation-for="HireDate" class="text-danger"></span>
-                        </div>
-                        <div class="col-md-6 mb-3">
-                            <label asp-for="HourlyRate" class="form-label">
-                                <i class="bi bi-clock"></i> Hourly Rate
-                            </label>
-                            <div class="input-group">
-                                <span class="input-group-text">$</span>
-                                <input asp-for="HourlyRate" class="form-control" type="number" step="0.01" />
+                    <!-- Financial Details Section -->
+                    <div class="form-section">
+                        <h6 class="section-title">
+                            <i class="bi bi-cash-stack me-2 text-success"></i>Financial Details
+                        </h6>
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <label asp-for="BaseSalary" class="form-label fw-semibold">Base Salary</label>
+                                <div class="input-group">
+                                    <span class="input-group-text">$</span>
+                                    <input asp-for="BaseSalary" class="form-control" type="number" step="0.01" placeholder="0.00" />
+                                </div>
+                                <span asp-validation-for="BaseSalary" class="text-danger small"></span>
                             </div>
-                            <span asp-validation-for="HourlyRate" class="text-danger"></span>
+                            <div class="col-md-6">
+                                <label asp-for="CommissionRate" class="form-label fw-semibold">Commission Rate</label>
+                                <div class="input-group">
+                                    <input asp-for="CommissionRate" class="form-control" type="number" step="0.01" placeholder="0" />
+                                    <span class="input-group-text">%</span>
+                                </div>
+                                <span asp-validation-for="CommissionRate" class="text-danger small"></span>
+                            </div>
+                        </div>
+                        <div class="row g-3 mt-1">
+                            <div class="col-md-6">
+                                <label asp-for="HireDate" class="form-label fw-semibold">Hire Date</label>
+                                <div class="input-group">
+                                    <span class="input-group-text"><i class="bi bi-calendar-plus"></i></span>
+                                    <input asp-for="HireDate" class="form-control" type="date" />
+                                </div>
+                                <span asp-validation-for="HireDate" class="text-danger small"></span>
+                            </div>
+                            <div class="col-md-6">
+                                <label asp-for="HourlyRate" class="form-label fw-semibold">Hourly Rate</label>
+                                <div class="input-group">
+                                    <span class="input-group-text">$</span>
+                                    <input asp-for="HourlyRate" class="form-control" type="number" step="0.01" placeholder="0.00" />
+                                </div>
+                                <span asp-validation-for="HourlyRate" class="text-danger small"></span>
+                            </div>
                         </div>
                     </div>
 
                     <div class="mb-3 form-check">
                         <input asp-for="IsActive" class="form-check-input" checked />
-                        <label asp-for="IsActive" class="form-check-label">Active Employee</label>
+                        <label asp-for="IsActive" class="form-check-label fw-semibold">
+                            <i class="bi bi-check-circle text-success"></i> Active Employee
+                        </label>
                     </div>
 
-                    <button type="submit" class="btn btn-primary">
-                        <i class="bi bi-save"></i> Create Employee & User Account
-                    </button>
-                    <a asp-action="Index" class="btn btn-secondary ms-2">Cancel</a>
+                    <div class="d-flex gap-2 justify-content-end pt-3 border-top">
+                        <a asp-action="Index" class="btn btn-outline-secondary px-4">
+                            <i class="bi bi-x-circle me-2"></i>Cancel
+                        </a>
+                        <button type="submit" class="btn btn-primary px-4">
+                            <i class="bi bi-save me-2"></i>Create Employee
+                        </button>
+                    </div>
                 </form>
             </div>
         </div>
     </div>
 
-    <div class="col-md-5">
-        <div class="card">
-            <div class="card-header">
-                <i class="bi bi-info-circle"></i> Information
+    <div class="col-lg-5">
+        <!-- Information Card -->
+        <div class="card shadow-sm info-card">
+            <div class="card-header bg-white">
+                <h5 class="mb-0 fw-semibold">
+                    <i class="bi bi-info-circle me-2 text-info"></i>Information
+                </h5>
             </div>
             <div class="card-body">
-                <h6><i class="bi bi-question-circle"></i> About Employee Creation</h6>
+                <h6 class="fw-semibold">
+                    <i class="bi bi-question-circle me-2 text-primary"></i>About Employee Creation
+                </h6>
                 <p class="small text-muted">When you create an employee, the system will automatically:</p>
 
-                <ul class="small">
-                    <li>Create an Identity user account</li>
-                    <li>Use email as username for login</li>
-                    <li>Assign the "Employee" role automatically</li>
-                    <li>Link the user account to the employee record</li>
-                    <li>Auto-verify the employee account</li>
+                <ul class="small mb-3">
+                    <li><i class="bi bi-check-circle-fill text-success me-2"></i>Create an Identity user account</li>
+                    <li><i class="bi bi-envelope me-2 text-info"></i>Use email as username for login</li>
+                    <li><i class="bi bi-person-badge me-2 text-warning"></i>Assign the "Employee" role automatically</li>
+                    <li><i class="bi bi-link me-2 text-primary"></i>Link the user account to the employee record</li>
+                    <li><i class="bi bi-check-circle me-2 text-success"></i>Auto-verify the employee account</li>
                 </ul>
 
                 <div class="alert alert-info mt-3">
-                    <i class="bi bi-lightbulb"></i>
+                    <i class="bi bi-lightbulb me-2"></i>
                     <strong>Tip:</strong> The employee will be able to login immediately using their email and the password you set.
                 </div>
 
                 <div class="alert alert-warning">
-                    <i class="bi bi-shield"></i>
+                    <i class="bi bi-shield me-2"></i>
                     <strong>Note:</strong> Make sure to provide a strong password for security.
+                </div>
+
+                <hr />
+
+                <h6 class="fw-semibold">
+                    <i class="bi bi-shield-lock me-2 text-danger"></i>Password Requirements
+                </h6>
+                <ul class="small text-muted">
+                    <li>Minimum 6 characters</li>
+                    <li>Use mix of letters and numbers</li>
+                    <li>Avoid common passwords</li>
+                    <li>Keep password confidential</li>
+                </ul>
+            </div>
+        </div>
+
+        <!-- Quick Tips Card -->
+        <div class="card shadow-sm mt-4 info-card">
+            <div class="card-header bg-white">
+                <h5 class="mb-0 fw-semibold">
+                    <i class="bi bi-star me-2 text-warning"></i>Quick Tips
+                </h5>
+            </div>
+            <div class="card-body">
+                <div class="d-flex align-items-start mb-3">
+                    <i class="bi bi-1-circle-fill text-primary me-3 fs-4"></i>
+                    <div>
+                        <strong>Complete all required fields</strong>
+                        <p class="small text-muted mb-0">Fields marked with <span class="text-danger">*</span> are mandatory</p>
+                    </div>
+                </div>
+                <div class="d-flex align-items-start mb-3">
+                    <i class="bi bi-2-circle-fill text-success me-3 fs-4"></i>
+                    <div>
+                        <strong>Set appropriate commission rate</strong>
+                        <p class="small text-muted mb-0">Commission is calculated on sales made by this employee</p>
+                    </div>
+                </div>
+                <div class="d-flex align-items-start">
+                    <i class="bi bi-3-circle-fill text-info me-3 fs-4"></i>
+                    <div>
+                        <strong>Verify email address</strong>
+                        <p class="small text-muted mb-0">Email is used for login and notifications</p>
+                    </div>
                 </div>
             </div>
         </div>
@@ -267,5 +443,23 @@
             password.type = type;
             confirmPassword.type = type;
         }
+
+        // Password confirmation validation
+        document.getElementById('employeeForm')?.addEventListener('submit', function(e) {
+            const password = document.getElementById('password').value;
+            const confirmPassword = document.getElementById('confirmPassword').value;
+
+            if (password !== confirmPassword) {
+                e.preventDefault();
+                alert('Passwords do not match. Please confirm your password.');
+                return false;
+            }
+
+            if (password.length < 6) {
+                e.preventDefault();
+                alert('Password must be at least 6 characters long.');
+                return false;
+            }
+        });
     </script>
 }

@@ -2,6 +2,14 @@
 @{
     ViewData["Title"] = "Delete Role";
     var usersCount = ViewBag.UsersCount ?? 0;
+
+    ViewData["Breadcrumb"] = new List<(string Title, string Url)>
+    {
+        ("Home", Url.Action("Index", "Dashboard", new { area = "Admin" })),
+        ("Identity", Url.Action("Index", "Roles", new { area = "Admin" })),
+        ("Roles", Url.Action("Index", "Roles", new { area = "Admin" })),
+        ("Delete Role", null)
+    };
 }
 
 <div class="page-header">

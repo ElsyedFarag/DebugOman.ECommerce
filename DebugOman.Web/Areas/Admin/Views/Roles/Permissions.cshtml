@@ -1,8 +1,17 @@
 ﻿@model Microsoft.AspNetCore.Identity.IdentityRole
 @{
     ViewData["Title"] = "Role Permissions";
+
     var permissions = ViewBag.Permissions as List<string> ?? new List<string>();
     var allPermissions = ViewBag.AllPermissions as List<string> ?? new List<string>();
+
+    ViewData["Breadcrumb"] = new List<(string Title, string Url)>
+    {
+        ("Home", Url.Action("Index", "Dashboard", new { area = "Admin" })),
+        ("Identity", Url.Action("Index", "Roles", new { area = "Admin" })),
+        ("Roles", Url.Action("Index", "Roles", new { area = "Admin" })),
+        ("Permissions", null)
+    };
 }
 
 <div class="page-header">

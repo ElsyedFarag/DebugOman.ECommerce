@@ -1,166 +1,354 @@
 ﻿@model DebugOman.Domain.Entities.Brand
+
 @{
-    ViewData["Title"] = "Edit Brand";
+    ViewData["Title"] = $"Edit - {Model.Name}";
+
+    ViewData["Breadcrumb"] = new List<(string Title, string Url)>
+    {
+        ("Dashboard", Url.Action("Index", "Dashboard", new { area = "Admin" })),
+        ("Brands", Url.Action("Index", "Brands", new { area = "Admin" })),
+        ("Edit", null)
+    };
 }
 
-<div class="page-header">
-    <div>
-        <h1 class="page-title">Edit Brand</h1>
-        <p class="page-description">Update brand information</p>
+<div class="container-fluid px-4">
+    <!-- Header -->
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-4">
+        <div>
+            <h1 class="h2 fw-bold mb-1">
+                <i class="bi bi-pencil-square text-warning me-2"></i>Edit Brand
+            </h1>
+            <p class="text-muted mb-0">Update brand information</p>
+        </div>
+        <div class="mt-2 mt-sm-0">
+            <a asp-action="Index" class="btn btn-outline-secondary rounded-pill px-4">
+                <i class="bi bi-arrow-left me-2"></i>Back to List
+            </a>
+        </div>
     </div>
-    <a asp-action="Index" class="btn btn-outline">
-        <i class="bi bi-arrow-left"></i> Back to List
-    </a>
-</div>
 
-<div class="card">
-    <div class="card-header">
-        <span>Edit @Model.Name</span>
-    </div>
-    <div class="card-body">
-        <form asp-action="Edit" method="post" enctype="multipart/form-data">
-            <input type="hidden" asp-for="Id" />
-            <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+    <form asp-action="Edit" enctype="multipart/form-data" id="brandForm">
+        <input type="hidden" asp-for="Id" />
+        <input type="hidden" asp-for="Logo" id="currentLogo" />
+        <input type="hidden" asp-for="BannerImage" id="currentBanner" />
+        <input type="hidden" asp-for="CreatedAt" />
+        <input type="hidden" asp-for="ViewCount" />
+        <input type="hidden" asp-for="CreatedBy" />
 
-            <div class="row">
-                <div class="col-md-8">
-                    <div class="form-group">
-                        <label asp-for="Name" class="form-label">Brand Name *</label>
-                        <input asp-for="Name" class="form-control" placeholder="Enter brand name" />
-                        <span asp-validation-for="Name" class="text-danger"></span>
-                    </div>
-
-                    <div class="form-group">
-                        <label asp-for="Slug" class="form-label">Slug *</label>
-                        <input asp-for="Slug" class="form-control" placeholder="brand-url-slug" />
-                        <span asp-validation-for="Slug" class="text-danger"></span>
-                    </div>
-
-                    <div class="form-group">
-                        <label asp-for="Description" class="form-label">Description</label>
-                        <textarea asp-for="Description" class="form-control" rows="4" placeholder="Enter brand description..."></textarea>
-                        <span asp-validation-for="Description" class="text-danger"></span>
-                    </div>
-
-                    <div class="form-group">
-                        <label class="form-label">Status</label>
-                        <div class="checkbox-group">
-                            <input type="checkbox" asp-for="IsActive" class="form-check-input" />
-                            <label asp-for="IsActive" class="form-check-label">Active</label>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="col-md-4">
-                    <div class="form-group">
-                        <label class="form-label">Brand Logo</label>
-                        <div class="image-upload-container">
-                            <div class="image-preview" id="imagePreview">
-                                @if (!string.IsNullOrEmpty(Model.Logo))
-                                {
-                                    <img src="@Model.Logo" alt="@Model.Name">
-                                }
-                                else
-                                {
-                                    <i class="bi bi-image"></i>
-                                    <span>No image selected</span>
-                                }
-                            </div>
-                            <div class="image-upload-btn">
-                                <label for="logoFile" class="btn btn-outline btn-block">
-                                    <i class="bi bi-upload"></i> Change Image
-                                </label>
-                                <input type="file" id="logoFile" name="logoFile" accept="image/*" style="display:none" />
-                                <button type="button" class="btn btn-outline-danger" id="removeImage" style="@(string.IsNullOrEmpty(Model.Logo) ? "display:none" : "")">
-                                    <i class="bi bi-trash"></i> Remove
+        <div class="row g-4">
+            <!-- Main Information -->
+            <div class="col-lg-8">
+                <div class="card border-0 shadow-sm">
+                    <div class="card-header bg-white border-0 py-3">
+                        <ul class="nav nav-tabs card-header-tabs" id="brandTabs" role="tablist">
+                            <li class="nav-item">
+                                <button class="nav-link active" id="basic-tab" data-bs-toggle="tab" data-bs-target="#basic" type="button">
+                                    <i class="bi bi-info-circle me-1"></i>Basic Info
                                 </button>
+                            </li>
+                            <li class="nav-item">
+                                <button class="nav-link" id="seo-tab" data-bs-toggle="tab" data-bs-target="#seo" type="button">
+                                    <i class="bi bi-search me-1"></i>SEO
+                                </button>
+                            </li>
+                            <li class="nav-item">
+                                <button class="nav-link" id="contact-tab" data-bs-toggle="tab" data-bs-target="#contact" type="button">
+                                    <i class="bi bi-envelope me-1"></i>Contact
+                                </button>
+                            </li>
+                            <li class="nav-item">
+                                <button class="nav-link" id="media-tab" data-bs-toggle="tab" data-bs-target="#media" type="button">
+                                    <i class="bi bi-image me-1"></i>Media
+                                </button>
+                            </li>
+                        </ul>
+                    </div>
+                    <div class="card-body">
+                        <div class="tab-content">
+                            <!-- Basic Info Tab -->
+                            <div class="tab-pane fade show active" id="basic" role="tabpanel">
+                                <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+
+                                <div class="mb-3">
+                                    <label asp-for="Name" class="form-label fw-semibold">
+                                        Brand Name <span class="text-danger">*</span>
+                                    </label>
+                                    <div class="input-group">
+                                        <span class="input-group-text bg-white border-end-0">
+                                            <i class="bi bi-building text-primary"></i>
+                                        </span>
+                                        <input asp-for="Name" class="form-control border-start-0 ps-0" />
+                                    </div>
+                                    <span asp-validation-for="Name" class="text-danger small"></span>
+                                </div>
+
+                                <div class="mb-3">
+                                    <label asp-for="Slug" class="form-label fw-semibold">
+                                        Slug <span class="text-danger">*</span>
+                                    </label>
+                                    <div class="input-group">
+                                        <span class="input-group-text bg-white border-end-0">
+                                            <i class="bi bi-link text-primary"></i>
+                                        </span>
+                                        <input asp-for="Slug" class="form-control border-start-0 ps-0" />
+                                    </div>
+                                    <span asp-validation-for="Slug" class="text-danger small"></span>
+                                    <div class="form-text">Current URL: /brand/@Model.Slug</div>
+                                </div>
+
+                                <div class="mb-3">
+                                    <label asp-for="ShortDescription" class="form-label fw-semibold">Short Description</label>
+                                    <textarea asp-for="ShortDescription" class="form-control" rows="2"></textarea>
+                                    <div class="form-text"><span id="shortDescCounter">@(Model.ShortDescription?.Length ?? 0)</span>/300 characters</div>
+                                </div>
+
+                                <div class="mb-3">
+                                    <label asp-for="Description" class="form-label fw-semibold">Full Description</label>
+                                    <textarea asp-for="Description" class="form-control" rows="4"></textarea>
+                                </div>
+
+                                <div class="row">
+                                    <div class="col-md-6">
+                                        <div class="mb-3">
+                                            <label asp-for="DisplayOrder" class="form-label fw-semibold">Display Order</label>
+                                            <input asp-for="DisplayOrder" class="form-control" type="number" min="0" />
+                                            <div class="form-text">Lower numbers appear first</div>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <div class="mb-3">
+                                            <label class="form-label fw-semibold">Status</label>
+                                            <div class="form-check form-switch">
+                                                <input asp-for="IsActive" class="form-check-input" type="checkbox">
+                                                <label class="form-check-label" asp-for="IsActive">Active</label>
+                                            </div>
+                                            <div class="form-check form-switch mt-2">
+                                                <input asp-for="IsFeatured" class="form-check-input" type="checkbox">
+                                                <label class="form-check-label" asp-for="IsFeatured">Featured Brand</label>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
                             </div>
-                            <input type="hidden" asp-for="Logo" id="LogoUrl" />
-                            <small class="form-text text-muted">Supported formats: JPG, PNG, GIF (Max 2MB)</small>
+
+                            <!-- SEO Tab -->
+                            <div class="tab-pane fade" id="seo" role="tabpanel">
+                                <div class="mb-3">
+                                    <label asp-for="MetaTitle" class="form-label fw-semibold">Meta Title</label>
+                                    <input asp-for="MetaTitle" class="form-control" />
+                                    <div class="form-text"><span id="metaTitleCounter">@(Model.MetaTitle?.Length ?? 0)</span>/160 characters</div>
+                                </div>
+
+                                <div class="mb-3">
+                                    <label asp-for="MetaDescription" class="form-label fw-semibold">Meta Description</label>
+                                    <textarea asp-for="MetaDescription" class="form-control" rows="3"></textarea>
+                                    <div class="form-text"><span id="metaDescCounter">@(Model.MetaDescription?.Length ?? 0)</span>/320 characters</div>
+                                </div>
+
+                                <div class="mb-3">
+                                    <label asp-for="MetaKeywords" class="form-label fw-semibold">Meta Keywords</label>
+                                    <input asp-for="MetaKeywords" class="form-control" />
+                                </div>
+
+                                <div class="mb-3">
+                                    <label asp-for="CanonicalUrl" class="form-label fw-semibold">Canonical URL</label>
+                                    <input asp-for="CanonicalUrl" class="form-control" />
+                                </div>
+                            </div>
+
+                            <!-- Contact Tab -->
+                            <div class="tab-pane fade" id="contact" role="tabpanel">
+                                <div class="mb-3">
+                                    <label asp-for="Website" class="form-label fw-semibold">Website URL</label>
+                                    <div class="input-group">
+                                        <span class="input-group-text"><i class="bi bi-globe"></i></span>
+                                        <input asp-for="Website" class="form-control" />
+                                    </div>
+                                </div>
+
+                                <div class="mb-3">
+                                    <label asp-for="Email" class="form-label fw-semibold">Email Address</label>
+                                    <div class="input-group">
+                                        <span class="input-group-text"><i class="bi bi-envelope"></i></span>
+                                        <input asp-for="Email" class="form-control" />
+                                    </div>
+                                </div>
+
+                                <div class="mb-3">
+                                    <label asp-for="Phone" class="form-label fw-semibold">Phone Number</label>
+                                    <div class="input-group">
+                                        <span class="input-group-text"><i class="bi bi-telephone"></i></span>
+                                        <input asp-for="Phone" class="form-control" />
+                                    </div>
+                                </div>
+
+                                <div class="mb-3">
+                                    <label asp-for="Address" class="form-label fw-semibold">Address</label>
+                                    <textarea asp-for="Address" class="form-control" rows="2"></textarea>
+                                </div>
+                            </div>
+
+                            <!-- Media Tab -->
+                            <div class="tab-pane fade" id="media" role="tabpanel">
+                                <div class="mb-4">
+                                    <label class="form-label fw-semibold">Brand Logo</label>
+                                    <div class="card bg-light">
+                                        <div class="card-body text-center">
+                                            <div id="logoPreview" class="mb-3">
+                                                @if (!string.IsNullOrEmpty(Model.Logo))
+                                                {
+                                                    <img id="previewImage" src="@Model.Logo" alt="Current Logo"
+                                                         style="max-height: 100px; max-width: 200px;" />
+                                                    <button type="button" class="btn btn-sm btn-danger ms-2" onclick="removeLogo()">
+                                                        <i class="bi bi-trash"></i> Remove
+                                                    </button>
+                                                }
+                                                else
+                                                {
+                                                    <div id="logoPreviewEmpty" class="text-muted">No logo uploaded</div>
+                                                }
+                                            </div>
+                                            <input type="file" id="logoFile" name="logoFile" class="d-none" accept="image/*" />
+                                            <button type="button" class="btn btn-outline-primary rounded-pill" onclick="document.getElementById('logoFile').click()">
+                                                <i class="bi bi-cloud-upload me-2"></i>Change Logo
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="mb-3">
+                                    <label class="form-label fw-semibold">Banner Image</label>
+                                    <div class="card bg-light">
+                                        <div class="card-body text-center">
+                                            <div id="bannerPreview" class="mb-3">
+                                                @if (!string.IsNullOrEmpty(Model.BannerImage))
+                                                {
+                                                    <img id="bannerPreviewImage" src="@Model.BannerImage" alt="Current Banner"
+                                                         style="max-height: 150px; max-width: 100%;" />
+                                                    <button type="button" class="btn btn-sm btn-danger ms-2" onclick="removeBanner()">
+                                                        <i class="bi bi-trash"></i> Remove
+                                                    </button>
+                                                }
+                                                else
+                                                {
+                                                    <div id="bannerPreviewEmpty" class="text-muted">No banner uploaded</div>
+                                                }
+                                            </div>
+                                            <input type="file" id="bannerFile" name="bannerFile" class="d-none" accept="image/*" />
+                                            <button type="button" class="btn btn-outline-primary rounded-pill" onclick="document.getElementById('bannerFile').click()">
+                                                <i class="bi bi-cloud-upload me-2"></i>Change Banner
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
                         </div>
-                        <span asp-validation-for="Logo" class="text-danger"></span>
+                    </div>
+                    <div class="card-footer bg-white border-0 py-3">
+                        <div class="d-flex gap-2">
+                            <button type="submit" class="btn btn-primary rounded-pill px-4">
+                                <i class="bi bi-save me-2"></i>Save Changes
+                            </button>
+                            <a asp-action="Index" class="btn btn-outline-secondary rounded-pill px-4">
+                                <i class="bi bi-x-lg me-2"></i>Cancel
+                            </a>
+                        </div>
                     </div>
                 </div>
             </div>
 
-            <div class="form-actions">
-                <button type="submit" class="btn btn-primary">
-                    <i class="bi bi-save"></i> Save Changes
-                </button>
-                <a asp-action="Index" class="btn btn-outline">Cancel</a>
+            <!-- Stats Sidebar -->
+            <div class="col-lg-4">
+                <div class="card border-0 shadow-sm">
+                    <div class="card-header bg-white border-0 py-3">
+                        <h6 class="mb-0 fw-semibold">
+                            <i class="bi bi-bar-chart me-2 text-info"></i>Statistics
+                        </h6>
+                    </div>
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between mb-2">
+                            <span class="text-muted">ID:</span>
+                            <span class="fw-semibold">#@Model.Id</span>
+                        </div>
+                        <div class="d-flex justify-content-between mb-2">
+                            <span class="text-muted">Products:</span>
+                            <span class="badge bg-info">@(Model.Products?.Count ?? 0)</span>
+                        </div>
+                        <div class="d-flex justify-content-between mb-2">
+                            <span class="text-muted">Views:</span>
+                            <span class="fw-semibold">@Model.ViewCount</span>
+                        </div>
+                        <div class="d-flex justify-content-between mb-2">
+                            <span class="text-muted">Created:</span>
+                            <span class="small">@Model.CreatedAt.ToString("yyyy-MM-dd HH:mm")</span>
+                        </div>
+                        @if (Model.UpdatedAt.HasValue)
+                        {
+                            <div class="d-flex justify-content-between">
+                                <span class="text-muted">Updated:</span>
+                                <span class="small">@Model.UpdatedAt.Value.ToString("yyyy-MM-dd HH:mm")</span>
+                            </div>
+                        }
+                    </div>
+                </div>
             </div>
-        </form>
-    </div>
+        </div>
+    </form>
 </div>
 
 @section Scripts {
     @{
         await Html.RenderPartialAsync("_ValidationScriptsPartial");
     }
+
     <script>
-        // Image upload preview
-        $('#logoFile').on('change', function(e) {
+        function removeLogo() {
+            if (confirm('Remove current logo?')) {
+                $.post('@Url.Action("DeleteLogo", "Brands")', { logoUrl: '@Model.Logo' })
+                    .done(function() {
+                        $('#logoPreview').html('<div class="text-muted">Logo removed</div>');
+                        $('#currentLogo').val('');
+                    });
+            }
+        }
+
+        function removeBanner() {
+            if (confirm('Remove current banner?')) {
+                $.post('@Url.Action("DeleteBanner", "Brands")', { bannerUrl: '@Model.BannerImage' })
+                    .done(function() {
+                        $('#bannerPreview').html('<div class="text-muted">Banner removed</div>');
+                        $('#currentBanner').val('');
+                    });
+            }
+        }
+
+        // Logo preview
+        document.getElementById('logoFile')?.addEventListener('change', function(e) {
             const file = e.target.files[0];
             if (file) {
                 const reader = new FileReader();
                 reader.onload = function(e) {
-                    $('#imagePreview').html('<img src="' + e.target.result + '" alt="Preview">');
-                    $('#removeImage').show();
-
-                    // Upload image to server
-                    uploadImage(file);
+                    $('#logoPreview').html(`
+                        <img src="${e.target.result}" style="max-height: 100px; max-width: 200px;" />
+                        <button type="button" class="btn btn-sm btn-danger ms-2" onclick="removeNewLogo()">Remove</button>
+                    `);
                 }
                 reader.readAsDataURL(file);
             }
         });
 
-        function uploadImage(file) {
-            const formData = new FormData();
-            formData.append('file', file);
-
-            $.ajax({
-                url: '/Admin/Brands/UploadLogo',
-                type: 'POST',
-                data: formData,
-                processData: false,
-                contentType: false,
-                success: function(response) {
-                    if (response.success) {
-                        $('#LogoUrl').val(response.url);
-                        showToast('Image uploaded successfully!', 'success');
-                    } else {
-                        showToast('Error uploading image', 'error');
-                    }
-                },
-                error: function() {
-                    showToast('Error uploading image', 'error');
-                }
-            });
+        // Character counters
+        function updateCounter(input, counterId, max) {
+            const length = input.value.length;
+            document.getElementById(counterId).textContent = length;
         }
 
-        $('#removeImage').on('click', function() {
-            const currentLogo = $('#LogoUrl').val();
-            if (currentLogo) {
-                // Delete image from server
-                $.ajax({
-                    url: '/Admin/Brands/DeleteLogo',
-                    type: 'POST',
-                    data: { logoUrl: currentLogo },
-                    success: function(response) {
-                        if (response.success) {
-                            $('#imagePreview').html('<i class="bi bi-image"></i><span>No image selected</span>');
-                            $('#logoFile').val('');
-                            $('#LogoUrl').val('');
-                            $('#removeImage').hide();
-                            showToast('Image removed successfully!', 'success');
-                        }
-                    }
-                });
-            } else {
-                $('#imagePreview').html('<i class="bi bi-image"></i><span>No image selected</span>');
-                $('#logoFile').val('');
-                $('#removeImage').hide();
-            }
-        });
+        const shortDesc = document.getElementById('ShortDescription');
+        const metaTitle = document.getElementById('MetaTitle');
+        const metaDesc = document.getElementById('MetaDescription');
+
+        if (shortDesc) shortDesc.addEventListener('input', () => updateCounter(shortDesc, 'shortDescCounter', 300));
+        if (metaTitle) metaTitle.addEventListener('input', () => updateCounter(metaTitle, 'metaTitleCounter', 160));
+        if (metaDesc) metaDesc.addEventListener('input', () => updateCounter(metaDesc, 'metaDescCounter', 320));
     </script>
 }

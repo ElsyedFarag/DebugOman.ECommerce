@@ -12,11 +12,18 @@ namespace DebugOman.Infrastructure.Configurations
 
             builder.HasKey(ol => ol.Id);
 
+            // =========================
+            // Properties
+            // =========================
             builder.Property(ol => ol.OrderId)
                 .IsRequired();
 
             builder.Property(ol => ol.ProductId)
                 .IsRequired();
+
+            builder.Property(ol => ol.ProductNameSnapshot)
+                .HasMaxLength(200)
+                .IsRequired(false);
 
             builder.Property(ol => ol.Quantity)
                 .IsRequired()
@@ -30,14 +37,23 @@ namespace DebugOman.Infrastructure.Configurations
                 .IsRequired()
                 .HasColumnType("decimal(18,2)");
 
+            // =========================
             // Indexes
+            // =========================
             builder.HasIndex(ol => ol.OrderId)
                 .HasDatabaseName("IX_OrderLines_OrderId");
 
             builder.HasIndex(ol => ol.ProductId)
                 .HasDatabaseName("IX_OrderLines_ProductId");
 
+            // Composite index for order queries with products
+            builder.HasIndex(ol => new { ol.OrderId, ol.ProductId })
+                .IsUnique()
+                .HasDatabaseName("IX_OrderLines_OrderId_ProductId");
+
+            // =========================
             // Relationships
+            // =========================
             builder.HasOne(ol => ol.Order)
                 .WithMany(o => o.OrderLines)
                 .HasForeignKey(ol => ol.OrderId)

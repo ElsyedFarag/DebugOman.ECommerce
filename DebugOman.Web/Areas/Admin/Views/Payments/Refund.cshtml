@@ -1,0 +1,229 @@
+﻿@model DebugOman.Domain.Entities.Payment
+@using DebugOman.Domain.Enums
+@{
+    ViewData["Title"] = $"Refund Payment - #{Model.Id}";
+    var maxRefundAmount = ViewBag.MaxRefundAmount ?? Math.Abs(Model.Amount);
+}
+
+<style>
+    .page-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 1.5rem;
+        flex-wrap: wrap;
+    }
+
+    .page-title {
+        font-size: 1.75rem;
+        font-weight: 600;
+        margin-bottom: 0.25rem;
+    }
+
+    .page-description {
+        color: #6c757d;
+        margin-bottom: 0;
+    }
+
+    .payment-info {
+        background: #f8f9fa;
+        border-radius: 0.5rem;
+        padding: 1rem;
+        margin-bottom: 1rem;
+    }
+
+    .info-label {
+        font-weight: 600;
+        color: #6c757d;
+        margin-bottom: 0.25rem;
+        font-size: 0.875rem;
+    }
+
+    .info-value {
+        font-size: 1rem;
+    }
+</style>
+
+<div class="container-fluid">
+    <div class="page-header">
+        <div>
+            <h1 class="page-title text-warning">
+                <i class="bi bi-arrow-return-left"></i> Refund Payment
+            </h1>
+            <p class="page-description">Process a refund for an existing payment</p>
+        </div>
+        <div>
+            <a asp-action="Details" asp-route-id="@Model.Id" class="btn btn-outline-secondary">
+                <i class="bi bi-arrow-left"></i> Back to Payment
+            </a>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-md-8">
+            <div class="card shadow-sm">
+                <div class="card-header bg-warning text-white">
+                    <h5 class="mb-0"><i class="bi bi-exclamation-triangle"></i> Refund Information</h5>
+                </div>
+                <div class="card-body">
+                    <form asp-action="Refund" method="post" id="refundForm">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="id" value="@Model.Id" />
+
+                        <!-- Payment Information -->
+                        <div class="payment-info">
+                            <h6 class="mb-3">Original Payment Details</h6>
+                            <div class="row">
+                                <div class="col-6">
+                                    <div class="info-label">Payment ID</div>
+                                    <div class="info-value fw-bold">#@Model.Id</div>
+                                </div>
+                                <div class="col-6">
+                                    <div class="info-label">Payment Date</div>
+                                    <div class="info-value">@Model.PaymentDate.ToString("yyyy-MM-dd HH:mm")</div>
+                                </div>
+                            </div>
+                            <div class="row mt-2">
+                                <div class="col-6">
+                                    <div class="info-label">Original Amount</div>
+                                    <div class="info-value fw-bold text-success">@Math.Abs(Model.Amount).ToString("F3") OMR</div>
+                                </div>
+                                <div class="col-6">
+                                    <div class="info-label">Payment Method</div>
+                                    <div class="info-value">@(Model.PaymentMethod?.Name ?? "N/A")</div>
+                                </div>
+                            </div>
+                            <div class="row mt-2">
+                                <div class="col-12">
+                                    <div class="info-label">Invoice</div>
+                                    <div class="info-value">
+                                        <a asp-controller="Invoices" asp-action="Details" asp-route-id="@Model.InvoiceId" class="text-decoration-none">
+                                            @(Model.Invoice?.InvoiceNumber ?? "N/A")
+                                        </a>
+                                    </div>
+                                </div>
+                            </div>
+                            @if (!string.IsNullOrEmpty(Model.ReferenceNumber))
+                            {
+                                <div class="row mt-2">
+                                    <div class="col-12">
+                                        <div class="info-label">Reference Number</div>
+                                        <div class="info-value">@Model.ReferenceNumber</div>
+                                    </div>
+                                </div>
+                            }
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label fw-bold">Refund Amount</label>
+                            <div class="input-group">
+                                <input type="number" id="refundAmount" name="amount" class="form-control"
+                                       step="0.001" min="0.001" max="@maxRefundAmount" required />
+                                <span class="input-group-text">OMR</span>
+                            </div>
+                            <small class="text-muted">Maximum refund amount: @maxRefundAmount.ToString("F3") OMR</small>
+                            <div class="form-text text-warning" id="amountWarning" style="display: none;">
+                                <i class="bi bi-exclamation-triangle"></i> Amount exceeds maximum refundable amount
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label fw-bold">Refund Reason <span class="text-danger">*</span></label>
+                            <textarea name="reason" class="form-control" rows="4" required
+                                      placeholder="Please provide a detailed reason for this refund..."></textarea>
+                        </div>
+
+                        <div class="alert alert-warning">
+                            <i class="bi bi-exclamation-triangle"></i>
+                            <strong>Important Notes:</strong>
+                            <ul class="mb-0 mt-2">
+                                <li>Refunds are irreversible once processed</li>
+                                <li>The invoice paid amount will be reduced accordingly</li>
+                                <li>A negative payment record will be created for tracking</li>
+                                <li>The original payment will be marked as refunded if fully refunded</li>
+                            </ul>
+                        </div>
+
+                        <hr />
+                        <button type="submit" class="btn btn-warning" onclick="return validateAmount()">
+                            <i class="bi bi-arrow-return-left"></i> Process Refund
+                        </button>
+                        <a asp-action="Details" asp-route-id="@Model.Id" class="btn btn-secondary">Cancel</a>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-4">
+            <div class="card shadow-sm">
+                <div class="card-header bg-white">
+                    <h5 class="mb-0"><i class="bi bi-info-circle"></i> Refund Information</h5>
+                </div>
+                <div class="card-body">
+                    <div class="alert alert-info">
+                        <i class="bi bi-question-circle"></i>
+                        <strong>When to refund?</strong>
+                        <ul class="mb-0 mt-2">
+                            <li>Customer returns products</li>
+                            <li>Wrong payment amount</li>
+                            <li>Duplicate payment</li>
+                            <li>Order cancellation</li>
+                            <li>Customer dispute</li>
+                        </ul>
+                    </div>
+
+                    <div class="alert alert-secondary">
+                        <i class="bi bi-clock-history"></i>
+                        <strong>Processing Time:</strong>
+                        <p class="mb-0 small">Refunds may take 3-7 business days to appear on customer's statement depending on the payment method.</p>
+                    </div>
+
+                    <div class="alert alert-danger">
+                        <i class="bi bi-shield-exclamation"></i>
+                        <strong>Warning:</strong>
+                        <p class="mb-0 small">Ensure you have verified the refund request before processing. This action cannot be undone.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    function validateAmount() {
+        var amount = parseFloat(document.getElementById('refundAmount').value);
+        var maxAmount = @maxRefundAmount;
+
+        if (isNaN(amount) || amount <= 0) {
+            alert('Please enter a valid refund amount');
+            return false;
+        }
+
+        if (amount > maxAmount) {
+            alert('Refund amount cannot exceed the maximum refundable amount of ' + maxAmount.toFixed(3) + ' OMR');
+            return false;
+        }
+
+        var reason = document.querySelector('textarea[name="reason"]').value;
+        if (!reason.trim()) {
+            alert('Please provide a reason for the refund');
+            return false;
+        }
+
+        return confirm('Are you sure you want to process this refund? This action cannot be undone.');
+    }
+
+    document.getElementById('refundAmount').addEventListener('input', function() {
+        var amount = parseFloat(this.value);
+        var maxAmount = @maxRefundAmount;
+        var warning = document.getElementById('amountWarning');
+
+        if (amount > maxAmount) {
+            warning.style.display = 'block';
+            this.classList.add('is-invalid');
+        } else {
+            warning.style.display = 'none';
+            this.classList.remove('is-invalid');
+        }
+    });
+</script>
