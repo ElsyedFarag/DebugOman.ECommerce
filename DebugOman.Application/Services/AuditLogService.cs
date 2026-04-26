@@ -289,7 +289,7 @@ namespace DebugOman.Application.Services
             return logs.FirstOrDefault()?.Id ?? 0;
         }
 
-        public async Task<IEnumerable<AuditLog>> GetNewerLogsAsync(int lastLogId, int count = 20)
+        public async Task<IEnumerable<AuditLog>> GetNewerLogsAsync(long lastLogId, int count = 20)
         {
             return await _auditLogRepository.GetAllAsync(
                 predicate: x => x.Id > lastLogId,

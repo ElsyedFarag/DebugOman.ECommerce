@@ -40,7 +40,7 @@ namespace DebugOman.Application.Interfaces
         Task<Dictionary<string, int>> GetUserActivityStatisticsAsync(int days = 30);
         Task<IEnumerable<AuditLog>> GetRecentLogsAsync(int count = 20);
         Task<long> GetLatestLogIdAsync();
-        Task<IEnumerable<AuditLog>> GetNewerLogsAsync(int lastLogId, int count = 20);
+        Task<IEnumerable<AuditLog>> GetNewerLogsAsync(long lastLogId, int count = 20);
         Task<ActivityFeedStats> GetActivityFeedStatsAsync();
         Task<byte[]> ExportToCsvAsync(DateTime? fromDate = null, DateTime? toDate = null);
         Task CleanupOldLogsAsync(int daysToKeep = 90);
