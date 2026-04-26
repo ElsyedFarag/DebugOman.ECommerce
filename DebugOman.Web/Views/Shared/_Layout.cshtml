@@ -6,6 +6,7 @@
     <title>@ViewData["Title"] - DebugOman.Web</title>
     <script type="importmap"></script>
     <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/lib/bootstrap-icons/font/bootstrap-icons.min.css" />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/DebugOman.Web.styles.css" asp-append-version="true" />
 </head>
@@ -46,9 +47,26 @@
             &copy; 2026 - DebugOman.Web - <a asp-area="" asp-controller="Home" asp-action="Privacy">Privacy</a>
         </div>
     </footer>
+    <script>
+        document.addEventListener("DOMContentLoaded", function () {
+
+            document.querySelectorAll(".utc-time").forEach(function (el) {
+                const utc = el.innerText;
+
+                if (!utc) return;
+
+                const date = new Date(utc);
+
+                el.innerText = date.toLocaleString();
+            });
+
+        });
+    </script>
     <script src="~/lib/jquery/dist/jquery.min.js"></script>
     <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
     <script src="~/js/site.js" asp-append-version="true"></script>
     @await RenderSectionAsync("Scripts", required: false)
+    @await Html.PartialAsync("_SupportButton")  <!-- 👈 أضف هنا -->
+
 </body>
 </html>

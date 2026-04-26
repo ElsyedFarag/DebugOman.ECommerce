@@ -1,7 +1,4 @@
-﻿using System.ComponentModel.DataAnnotations;
-
-
-namespace DebugOman.Domain.Entities
+﻿namespace DebugOman.Domain.Entities
 {
     public class Supplier
     {

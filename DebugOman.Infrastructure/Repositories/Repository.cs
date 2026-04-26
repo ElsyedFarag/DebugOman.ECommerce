@@ -26,10 +26,11 @@ namespace DebugOman.Infrastructure.Repositories
         }
 
         public async Task<IEnumerable<T>> GetAllAsync(
-            Expression<Func<T, bool>>? predicate = null,
-            Func<IQueryable<T>, IOrderedQueryable<T>>? orderBy = null,
-            Func<IQueryable<T>, IQueryable<T>>? include = null,
-            bool asNoTracking = true)
+    Expression<Func<T, bool>>? predicate = null,
+    Func<IQueryable<T>, IOrderedQueryable<T>>? orderBy = null,
+    Func<IQueryable<T>, IQueryable<T>>? include = null,
+    bool asNoTracking = true,
+    int? take = null)  // أضف هذه المعامل
         {
             IQueryable<T> query = _dbSet;
 
@@ -43,7 +44,10 @@ namespace DebugOman.Infrastructure.Repositories
                 query = query.Where(predicate);
 
             if (orderBy != null)
-                return await orderBy(query).ToListAsync();
+                query = orderBy(query);
+
+            if (take.HasValue && take.Value > 0)
+                query = query.Take(take.Value);
 
             return await query.ToListAsync();
         }
@@ -84,7 +88,14 @@ namespace DebugOman.Infrastructure.Repositories
 
             return await _dbSet.CountAsync();
         }
+        public async Task<decimal> SumAsync(Expression<Func<T, decimal>> selector,
+                                         Expression<Func<T, bool>>? predicate = null)
+        {
+            if (predicate != null)
+                return await _dbSet.Where(predicate).SumAsync(selector);
 
+            return await _dbSet.SumAsync(selector);
+        }
         // ========================
         // Pagination
         // ========================
@@ -144,10 +155,18 @@ namespace DebugOman.Infrastructure.Repositories
         {
             _dbSet.Remove(entity);
         }
+        public IQueryable<T> Where(Expression<Func<T, bool>> predicate)
+        {
+            return _dbSet.Where(predicate);
+        }
 
         public void DeleteRange(IEnumerable<T> entities)
         {
             _dbSet.RemoveRange(entities);
+        }
+        public void UpdateRange(IEnumerable<T> entities)
+        {
+            _dbSet.UpdateRange(entities);
         }
     }
 }

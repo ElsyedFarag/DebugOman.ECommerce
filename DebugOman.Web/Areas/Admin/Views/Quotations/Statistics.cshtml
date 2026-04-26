@@ -1,0 +1,926 @@
+﻿@* DebugOman.Web/Areas/Admin/Views/Quotations/Statistics.cshtml *@
+@model DebugOman.Application.ViewModels.Quotations.QuotationStatistics
+@using DebugOman.Domain.Enums
+
+@{
+    ViewData["Title"] = "Quotations Statistics - Reports & Analytics";
+    var totalQuotations = Model.TotalQuotations;
+}
+
+<div class="container-fluid px-4">
+    <!-- Header Section -->
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-4">
+        <div>
+            <h1 class="h2 mb-1">
+                <i class="bi bi-graph-up me-2 text-primary"></i>
+                Quotations Statistics & Analytics
+            </h1>
+            <nav aria-label="breadcrumb">
+                <ol class="breadcrumb">
+                    <li class="breadcrumb-item">
+                        <a href="/Admin/Dashboard" class="text-decoration-none">
+                            <i class="bi bi-house-door me-1"></i>Dashboard
+                        </a>
+                    </li>
+                    <li class="breadcrumb-item">
+                        <a href="/Admin/Quotations" class="text-decoration-none">
+                            <i class="bi bi-file-text me-1"></i>Quotations
+                        </a>
+                    </li>
+                    <li class="breadcrumb-item active" aria-current="page">
+                        <i class="bi bi-bar-chart-steps me-1"></i>Statistics
+                    </li>
+                </ol>
+            </nav>
+        </div>
+        <div class="d-flex gap-2">
+            <button onclick="window.print()" class="btn btn-outline-secondary px-3" title="Print Report">
+                <i class="bi bi-printer me-1"></i>Print
+            </button>
+            <a asp-action="Export" asp-route-fromDate="@ViewBag.FromDate" asp-route-toDate="@ViewBag.ToDate"
+               class="btn btn-outline-success px-3" title="Export Data">
+                <i class="bi bi-file-excel me-1"></i>Export
+            </a>
+            <a asp-action="Index" class="btn btn-outline-primary px-3">
+                <i class="bi bi-arrow-left me-1"></i>Back
+            </a>
+        </div>
+    </div>
+
+    @if (totalQuotations == 0)
+    {
+        <!-- Empty State -->
+        <div class="card border-0 shadow-sm text-center py-5">
+            <div class="card-body">
+                <i class="bi bi-inbox fs-1 text-muted"></i>
+                <h4 class="mt-3 text-muted">No Data Available</h4>
+                <p class="text-muted">There are no quotations to display statistics for.</p>
+                <a asp-action="Create" class="btn btn-primary mt-2">
+                    <i class="bi bi-plus-circle me-1"></i>Create First Quotation
+                </a>
+            </div>
+        </div>
+    }
+    else
+    {
+        <!-- Summary Stats Cards - Row 1 -->
+        <div class="row g-4 mb-4">
+            <div class="col-xl-3 col-md-6">
+                <div class="card border-0 shadow-sm h-100">
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between align-items-start">
+                            <div>
+                                <span class="badge bg-primary bg-opacity-10 text-primary mb-2">
+                                    <i class="bi bi-file-text me-1"></i>Total
+                                </span>
+                                <h2 class="display-6 mb-0 fw-bold">@Model.TotalQuotations</h2>
+                                <small class="text-muted">Total Quotations</small>
+                            </div>
+                            <div class="bg-primary bg-opacity-10 rounded p-3">
+                                <i class="bi bi-file-text-fill fs-1 text-primary"></i>
+                            </div>
+                        </div>
+                        <div class="mt-3 pt-2 border-top">
+                            <div class="d-flex justify-content-between">
+                                <span class="text-muted">Total Value</span>
+                                <span class="fw-semibold">@Model.TotalValue.ToString("N3") OMR</span>
+                            </div>
+                            <div class="d-flex justify-content-between mt-1">
+                                <span class="text-muted">Average Value</span>
+                                <span class="fw-semibold">@Model.AverageQuotationValue.ToString("N3") OMR</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-xl-3 col-md-6">
+                <div class="card border-0 shadow-sm h-100">
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between align-items-start">
+                            <div>
+                                <span class="badge bg-success bg-opacity-10 text-success mb-2">
+                                    <i class="bi bi-check-circle me-1"></i>Accepted
+                                </span>
+                                <h2 class="display-6 mb-0 fw-bold">@Model.AcceptedCount</h2>
+                                <small class="text-muted">Accepted Quotations</small>
+                            </div>
+                            <div class="bg-success bg-opacity-10 rounded p-3">
+                                <i class="bi bi-check-circle-fill fs-1 text-success"></i>
+                            </div>
+                        </div>
+                        <div class="mt-3 pt-2 border-top">
+                            <div class="d-flex justify-content-between">
+                                <span class="text-muted">Accepted Value</span>
+                                <span class="fw-semibold">@Model.AcceptedValue.ToString("N3") OMR</span>
+                            </div>
+                            <div class="d-flex justify-content-between mt-1">
+                                <span class="text-muted">% of Total</span>
+                                <span class="fw-semibold">
+                                    @(Model.TotalValue > 0 ? ((Model.AcceptedValue / Model.TotalValue) * 100).ToString("F1") : "0")%
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-xl-3 col-md-6">
+                <div class="card border-0 shadow-sm h-100">
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between align-items-start">
+                            <div>
+                                <span class="badge bg-info bg-opacity-10 text-info mb-2">
+                                    <i class="bi bi-arrow-repeat me-1"></i>Converted
+                                </span>
+                                <h2 class="display-6 mb-0 fw-bold">@Model.ConvertedCount</h2>
+                                <small class="text-muted">Converted to Orders</small>
+                            </div>
+                            <div class="bg-info bg-opacity-10 rounded p-3">
+                                <i class="bi bi-arrow-repeat fs-1 text-info"></i>
+                            </div>
+                        </div>
+                        <div class="mt-3 pt-2 border-top">
+                            <div class="d-flex justify-content-between">
+                                <span class="text-muted">Conversion Rate</span>
+                                <span class="fw-bold text-@(Model.ConversionRate >= 50 ? "success" : Model.ConversionRate >= 25 ? "warning" : "danger")">
+                                    @Model.ConversionRate.ToString("F1")%
+                                </span>
+                            </div>
+                            <div class="progress mt-2" style="height: 6px;">
+                                <div class="progress-bar bg-success" role="progressbar"
+                                     style="width: @Model.ConversionRate%"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-xl-3 col-md-6">
+                <div class="card border-0 shadow-sm h-100">
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between align-items-start">
+                            <div>
+                                <span class="badge bg-warning bg-opacity-10 text-warning mb-2">
+                                    <i class="bi bi-hourglass-split me-1"></i>Response
+                                </span>
+                                <h2 class="display-6 mb-0 fw-bold">@Model.AverageResponseTimeHours.ToString("F1")</h2>
+                                <small class="text-muted">Avg Response Time (Hours)</small>
+                            </div>
+                            <div class="bg-warning bg-opacity-10 rounded p-3">
+                                <i class="bi bi-clock-history fs-1 text-warning"></i>
+                            </div>
+                        </div>
+                        <div class="mt-3 pt-2 border-top">
+                            <div class="d-flex justify-content-between">
+                                <span class="text-muted">Fastest / Slowest</span>
+                                <span class="fw-semibold">@Model.FastestResponseHours.ToString("F1") / @Model.SlowestResponseHours.ToString("F1") h</span>
+                            </div>
+                            <div class="d-flex justify-content-between mt-1">
+                                <span class="text-muted">Acceptance Rate</span>
+                                <span class="fw-semibold">@Model.AcceptanceRate.ToString("F1")%</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Summary Stats Cards - Row 2 (Extra Metrics) -->
+        <div class="row g-4 mb-4">
+            <div class="col-xl-3 col-md-6">
+                <div class="card border-0 shadow-sm">
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <div>
+                                <i class="bi bi-send text-info fs-4"></i>
+                                <h5 class="mb-0 mt-2">@Model.SentCount</h5>
+                                <small class="text-muted">Sent Quotations</small>
+                            </div>
+                            <div>
+                                <i class="bi bi-eye text-primary fs-4"></i>
+                                <h5 class="mb-0 mt-2">@Model.ViewedCount</h5>
+                                <small class="text-muted">Viewed</small>
+                            </div>
+                            <div>
+                                <i class="bi bi-chat-dots text-warning fs-4"></i>
+                                <h5 class="mb-0 mt-2">@Model.NegotiatingCount</h5>
+                                <small class="text-muted">Negotiating</small>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-xl-3 col-md-6">
+                <div class="card border-0 shadow-sm">
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <div>
+                                <i class="bi bi-x-circle text-danger fs-4"></i>
+                                <h5 class="mb-0 mt-2">@Model.RejectedCount</h5>
+                                <small class="text-muted">Rejected</small>
+                            </div>
+                            <div>
+                                <i class="bi bi-clock-history text-dark fs-4"></i>
+                                <h5 class="mb-0 mt-2">@Model.ExpiredCount</h5>
+                                <small class="text-muted">Expired</small>
+                            </div>
+                            <div>
+                                <i class="bi bi-ban text-secondary fs-4"></i>
+                                <h5 class="mb-0 mt-2">@Model.CancelledCount</h5>
+                                <small class="text-muted">Cancelled</small>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-xl-3 col-md-6">
+                <div class="card border-0 shadow-sm">
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <div>
+                                <i class="bi bi-database text-secondary fs-4"></i>
+                                <h5 class="mb-0 mt-2">@Model.StandardQuotationsCount</h5>
+                                <small class="text-muted">Standard</small>
+                            </div>
+                            <div>
+                                <i class="bi bi-pencil-square text-dark fs-4"></i>
+                                <h5 class="mb-0 mt-2">@Model.ManualQuotationsCount</h5>
+                                <small class="text-muted">Manual</small>
+                            </div>
+                            <div>
+                                <i class="bi bi-exclamation-triangle text-danger fs-4"></i>
+                                <h5 class="mb-0 mt-2">@Model.ExpiredActiveCount</h5>
+                                <small class="text-muted">Need Attention</small>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-xl-3 col-md-6">
+                <div class="card border-0 shadow-sm">
+                    <div class="card-body">
+                        <div class="text-center">
+                            <div class="d-flex justify-content-center gap-3">
+                                <div>
+                                    <span class="badge bg-success">Converted</span>
+                                    <h4 class="mb-0 mt-1">@Model.ConvertedValue.ToString("N0") OMR</h4>
+                                </div>
+                                <div>
+                                    <span class="badge bg-danger">Lost</span>
+                                    <h4 class="mb-0 mt-1">@((Model.TotalValue - Model.ConvertedValue).ToString("N0")) OMR</h4>
+                                </div>
+                            </div>
+                            <div class="mt-2">
+                                <div class="progress" style="height: 8px;">
+                                    <div class="progress-bar bg-success" role="progressbar"
+                                         style="width: @(Model.TotalValue > 0 ? (Model.ConvertedValue / Model.TotalValue * 100) : 0)%"></div>
+                                    <div class="progress-bar bg-danger" role="progressbar"
+                                         style="width: @(Model.TotalValue > 0 ? ((Model.TotalValue - Model.ConvertedValue) / Model.TotalValue * 100) : 0)%"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Charts Row -->
+        <div class="row g-4 mb-4">
+            <!-- Status Distribution Chart - Doughnut -->
+            <div class="col-xl-6">
+                <div class="card border-0 shadow-sm h-100">
+                    <div class="card-header bg-white py-3 border-0">
+                        <h5 class="mb-0">
+                            <i class="bi bi-pie-chart me-2 text-primary"></i>
+                            Quotations by Status
+                        </h5>
+                    </div>
+                    <div class="card-body">
+                        <canvas id="statusChart" height="280"></canvas>
+                        <div class="row mt-3 g-2">
+                            <div class="col-6">
+                                <div class="d-flex justify-content-between small">
+                                    <span><i class="bi bi-pencil-square text-secondary me-1"></i>Draft:</span>
+                                    <span class="fw-semibold">@Model.DraftCount (@(Model.StatusPercentages.GetValueOrDefault("Draft", 0))%)</span>
+                                </div>
+                                <div class="d-flex justify-content-between small mt-1">
+                                    <span><i class="bi bi-envelope-paper text-info me-1"></i>Sent:</span>
+                                    <span class="fw-semibold">@Model.SentCount (@(Model.StatusPercentages.GetValueOrDefault("Sent", 0))%)</span>
+                                </div>
+                                <div class="d-flex justify-content-between small mt-1">
+                                    <span><i class="bi bi-eye text-primary me-1"></i>Viewed:</span>
+                                    <span class="fw-semibold">@Model.ViewedCount (@(Model.StatusPercentages.GetValueOrDefault("Viewed", 0))%)</span>
+                                </div>
+                                <div class="d-flex justify-content-between small mt-1">
+                                    <span><i class="bi bi-chat-dots text-warning me-1"></i>Negotiating:</span>
+                                    <span class="fw-semibold">@Model.NegotiatingCount (@(Model.StatusPercentages.GetValueOrDefault("Negotiating", 0))%)</span>
+                                </div>
+                            </div>
+                            <div class="col-6">
+                                <div class="d-flex justify-content-between small">
+                                    <span><i class="bi bi-check-circle text-success me-1"></i>Accepted:</span>
+                                    <span class="fw-semibold">@Model.AcceptedCount (@(Model.StatusPercentages.GetValueOrDefault("Accepted", 0))%)</span>
+                                </div>
+                                <div class="d-flex justify-content-between small mt-1">
+                                    <span><i class="bi bi-x-circle text-danger me-1"></i>Rejected:</span>
+                                    <span class="fw-semibold">@Model.RejectedCount (@(Model.StatusPercentages.GetValueOrDefault("Rejected", 0))%)</span>
+                                </div>
+                                <div class="d-flex justify-content-between small mt-1">
+                                    <span><i class="bi bi-clock-history text-dark me-1"></i>Expired:</span>
+                                    <span class="fw-semibold">@Model.ExpiredCount (@(Model.StatusPercentages.GetValueOrDefault("Expired", 0))%)</span>
+                                </div>
+                                <div class="d-flex justify-content-between small mt-1">
+                                    <span><i class="bi bi-arrow-repeat text-success me-1"></i>Converted:</span>
+                                    <span class="fw-semibold">@Model.ConvertedCount (@(Model.StatusPercentages.GetValueOrDefault("Converted", 0))%)</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Monthly Trends Chart - Line -->
+            <div class="col-xl-6">
+                <div class="card border-0 shadow-sm h-100">
+                    <div class="card-header bg-white py-3 border-0">
+                        <h5 class="mb-0">
+                            <i class="bi bi-calendar-month me-2 text-primary"></i>
+                            Monthly Quotations Trend
+                        </h5>
+                    </div>
+                    <div class="card-body">
+                        <canvas id="monthlyChart" height="280"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Second Charts Row -->
+        <div class="row g-4 mb-4">
+            <!-- Monthly Values Chart - Bar -->
+            <div class="col-xl-6">
+                <div class="card border-0 shadow-sm h-100">
+                    <div class="card-header bg-white py-3 border-0">
+                        <h5 class="mb-0">
+                            <i class="bi bi-currency-dollar me-2 text-primary"></i>
+                            Monthly Revenue Trend
+                        </h5>
+                    </div>
+                    <div class="card-body">
+                        <canvas id="monthlyValueChart" height="280"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Quotation Type Distribution - Pie -->
+            <div class="col-xl-6">
+                <div class="card border-0 shadow-sm h-100">
+                    <div class="card-header bg-white py-3 border-0">
+                        <h5 class="mb-0">
+                            <i class="bi bi-diagram-3 me-2 text-primary"></i>
+                            Quotation Type Distribution
+                        </h5>
+                    </div>
+                    <div class="card-body">
+                        <canvas id="typeChart" height="280"></canvas>
+                        <div class="row mt-3 text-center">
+                            <div class="col-6">
+                                <div class="p-3 bg-light rounded">
+                                    <i class="bi bi-database fs-3 text-secondary"></i>
+                                    <h4 class="mb-0 mt-1">@Model.StandardQuotationsCount</h4>
+                                    <small class="text-muted">Standard Quotations</small>
+                                    <div class="fw-semibold mt-1">@Model.StandardQuotationsValue.ToString("N3") OMR</div>
+                                </div>
+                            </div>
+                            <div class="col-6">
+                                <div class="p-3 bg-light rounded">
+                                    <i class="bi bi-pencil-square fs-3 text-dark"></i>
+                                    <h4 class="mb-0 mt-1">@Model.ManualQuotationsCount</h4>
+                                    <small class="text-muted">Manual Quotations</small>
+                                    <div class="fw-semibold mt-1">@Model.ManualQuotationsValue.ToString("N3") OMR</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Top Customers & Sales Persons -->
+        <div class="row g-4 mb-4">
+            <!-- Top Customers -->
+            <div class="col-xl-6">
+                <div class="card border-0 shadow-sm">
+                    <div class="card-header bg-white py-3">
+                        <h5 class="mb-0">
+                            <i class="bi bi-trophy me-2 text-warning"></i>
+                            Top Customers by Quotation Value
+                        </h5>
+                    </div>
+                    <div class="card-body p-0">
+                        <div class="table-responsive">
+                            <table class="table table-hover mb-0">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th width="60">Rank</th>
+                                        <th>Customer</th>
+                                        <th class="text-end">Quotations</th>
+                                        <th class="text-end">Total Value</th>
+                                        <th class="text-end">Converted</th>
+                                        <th class="text-end">Conv. Rate</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @if (Model.TopCustomers.Any())
+                                    {
+                                        int rank = 1;
+                                        foreach (var customer in Model.TopCustomers)
+                                        {
+                                            <tr>
+                                                <td class="text-center">
+                                                    @if (rank == 1)
+                                                    {
+                                                        <i class="bi bi-star-fill text-warning fs-5"></i>
+                                                    }
+                                                    else if (rank == 2)
+                                                    {
+                                                        <i class="bi bi-star-fill text-secondary fs-5"></i>
+                                                    }
+                                                    else if (rank == 3)
+                                                    {
+                                                        <i class="bi bi-star-fill text-danger fs-5" style="color: #cd7f32 !important;"></i>
+                                                    }
+                                                    else
+                                                    {
+                                                        <span class="text-muted">#@rank</span>
+                                                    }
+                                                </td>
+                                                <td>
+                                                    <i class="bi bi-person-circle me-1 text-primary"></i>
+                                                    @customer.CustomerName
+                                                </td>
+                                                <td class="text-end fw-semibold">@customer.QuotationsCount</td>
+                                                <td class="text-end fw-semibold">@customer.TotalValue.ToString("N3") OMR</td>
+                                                <td class="text-end text-success">@customer.ConvertedValue.ToString("N3") OMR</td>
+                                                <td class="text-end">
+                                                    <span class="badge bg-@(customer.ConversionRate >= 50 ? "success" : "secondary")">
+                                                        @customer.ConversionRate.ToString("F0")%
+                                                    </span>
+                                                </td>
+                                            </tr>
+                                            rank++;
+                                        }
+                                    }
+                                    else
+                                    {
+                                        <tr>
+                                            <td colspan="6" class="text-center text-muted py-4">
+                                                <i class="bi bi-inbox fs-4"></i>
+                                                <p class="mb-0 mt-2">No customer data available</p>
+                                            </td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Top Sales Persons -->
+            <div class="col-xl-6">
+                <div class="card border-0 shadow-sm">
+                    <div class="card-header bg-white py-3">
+                        <h5 class="mb-0">
+                            <i class="bi bi-person-badge me-2 text-primary"></i>
+                            Top Sales Persons Performance
+                        </h5>
+                    </div>
+                    <div class="card-body p-0">
+                        <div class="table-responsive">
+                            <table class="table table-hover mb-0">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th width="60">#</th>
+                                        <th>Sales Person</th>
+                                        <th class="text-end">Quotations</th>
+                                        <th class="text-end">Total Value</th>
+                                        <th class="text-end">Accepted</th>
+                                        <th class="text-end">Conversion</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @if (Model.TopSalesPersons.Any())
+                                    {
+                                        int sRank = 1;
+                                        foreach (var salesPerson in Model.TopSalesPersons)
+                                        {
+                                            <tr>
+                                                <td class="text-center fw-bold text-primary">#@sRank</td>
+                                                <td>
+                                                    <i class="bi bi-person-badge me-1"></i>
+                                                    @salesPerson.SalesPersonName
+                                                </td>
+                                                <td class="text-end">@salesPerson.QuotationsCount</td>
+                                                <td class="text-end fw-semibold">@salesPerson.TotalValue.ToString("N3") OMR</td>
+                                                <td class="text-end text-success">@salesPerson.AcceptedValue.ToString("N3") OMR</td>
+                                                <td class="text-end">
+                                                    <div class="d-flex align-items-center justify-content-end gap-2">
+                                                        <span class="badge bg-@(salesPerson.ConversionRate >= 50 ? "success" : salesPerson.ConversionRate >= 25 ? "warning" : "secondary")">
+                                                            @salesPerson.ConversionRate.ToString("F0")%
+                                                        </span>
+                                                        <div class="progress" style="width: 50px; height: 4px;">
+                                                            <div class="progress-bar bg-success" role="progressbar"
+                                                                 style="width: @salesPerson.ConversionRate%"></div>
+                                                        </div>
+                                                    </div>
+                                                </td>
+                                            </tr>
+                                            sRank++;
+                                        }
+                                    }
+                                    else
+                                    {
+                                        <tr>
+                                            <td colspan="6" class="text-center text-muted py-4">
+                                                <i class="bi bi-inbox fs-4"></i>
+                                                <p class="mb-0 mt-2">No sales person data available</p>
+                                            </td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Response Time & Key Insights -->
+        <div class="row g-4">
+            <!-- Response Time Analysis -->
+            <div class="col-xl-6">
+                <div class="card border-0 shadow-sm">
+                    <div class="card-header bg-white py-3">
+                        <h5 class="mb-0">
+                            <i class="bi bi-speedometer2 me-2 text-primary"></i>
+                            Response Time Analysis
+                        </h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="row">
+                            <div class="col-4 text-center">
+                                <div class="p-3 bg-light rounded">
+                                    <i class="bi bi-stopwatch fs-2 text-info"></i>
+                                    <h3 class="mb-0 mt-2">@Model.AverageResponseTimeHours.ToString("F1")</h3>
+                                    <small class="text-muted">Avg Hours</small>
+                                </div>
+                            </div>
+                            <div class="col-4 text-center">
+                                <div class="p-3 bg-light rounded">
+                                    <i class="bi bi-lightning-charge fs-2 text-success"></i>
+                                    <h3 class="mb-0 mt-2">@Model.FastestResponseHours.ToString("F1")</h3>
+                                    <small class="text-muted">Fastest</small>
+                                </div>
+                            </div>
+                            <div class="col-4 text-center">
+                                <div class="p-3 bg-light rounded">
+                                    <i class="bi bi-slowmo fs-2 text-danger"></i>
+                                    <h3 class="mb-0 mt-2">@Model.SlowestResponseHours.ToString("F1")</h3>
+                                    <small class="text-muted">Slowest</small>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="mt-4">
+                            <div class="d-flex justify-content-between mb-2">
+                                <span>Response Time Distribution</span>
+                                <span class="text-muted">0h - 72h+</span>
+                            </div>
+                            <div class="progress" style="height: 20px;">
+                                <div class="progress-bar bg-success" role="progressbar"
+                                     style="width: @(Math.Min(100, Model.AverageResponseTimeHours / 24 * 100))%">
+                                    <span class="small">0-24h</span>
+                                </div>
+                                <div class="progress-bar bg-warning" role="progressbar"
+                                     style="width: @(Math.Min(100, Math.Max(0, Model.AverageResponseTimeHours / 48 * 100 - 25)))%">
+                                    <span class="small">24-48h</span>
+                                </div>
+                                <div class="progress-bar bg-danger" role="progressbar"
+                                     style="width: @(Math.Min(100, Model.AverageResponseTimeHours / 72 * 100))%">
+                                    <span class="small">48h+</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Key Insights -->
+            <div class="col-xl-6">
+                <div class="card border-0 shadow-sm">
+                    <div class="card-header bg-white py-3">
+                        <h5 class="mb-0">
+                            <i class="bi bi-lightbulb me-2 text-primary"></i>
+                            Key Insights & Recommendations
+                        </h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="list-group list-group-flush">
+                            @if (Model.ConversionRate >= 50)
+                            {
+                                <div class="list-group-item bg-transparent px-0 border-0">
+                                    <i class="bi bi-trophy-fill text-warning me-2 fs-5"></i>
+                                    <span class="fw-semibold">Excellent conversion rate!</span>
+                                    <p class="text-muted mt-1 mb-0 ms-4">Your quotations are highly effective. Keep up the great work!</p>
+                                </div>
+                            }
+                            else if (Model.ConversionRate >= 30)
+                            {
+                                <div class="list-group-item bg-transparent px-0 border-0">
+                                    <i class="bi bi-graph-up text-success me-2 fs-5"></i>
+                                    <span class="fw-semibold">Good conversion rate</span>
+                                    <p class="text-muted mt-1 mb-0 ms-4">Keep optimizing your quotation process to improve further.</p>
+                                </div>
+                            }
+                            else if (Model.ConversionRate > 0)
+                            {
+                                <div class="list-group-item bg-transparent px-0 border-0">
+                                    <i class="bi bi-arrow-up-short text-warning me-2 fs-5"></i>
+                                    <span class="fw-semibold">Room for improvement</span>
+                                    <p class="text-muted mt-1 mb-0 ms-4">Review your pricing strategy and follow-up process.</p>
+                                </div>
+                            }
+
+                            @if (Model.AverageResponseTimeHours > 48)
+                            {
+                                <div class="list-group-item bg-transparent px-0 border-0">
+                                    <i class="bi bi-clock-history text-danger me-2 fs-5"></i>
+                                    <span class="fw-semibold">High response time (@Model.AverageResponseTimeHours.ToString("F0") hours)</span>
+                                    <p class="text-muted mt-1 mb-0 ms-4">Consider implementing faster follow-up procedures.</p>
+                                </div>
+                            }
+                            else if (Model.AverageResponseTimeHours > 24)
+                            {
+                                <div class="list-group-item bg-transparent px-0 border-0">
+                                    <i class="bi bi-hourglass text-warning me-2 fs-5"></i>
+                                    <span class="fw-semibold">Response time needs improvement</span>
+                                    <p class="text-muted mt-1 mb-0 ms-4">Faster responses typically lead to higher conversion rates.</p>
+                                </div>
+                            }
+                            else if (Model.AverageResponseTimeHours > 0)
+                            {
+                                <div class="list-group-item bg-transparent px-0 border-0">
+                                    <i class="bi bi-check-circle-fill text-success me-2 fs-5"></i>
+                                    <span class="fw-semibold">Great response time!</span>
+                                    <p class="text-muted mt-1 mb-0 ms-4">Customers are engaging quickly with your quotations.</p>
+                                </div>
+                            }
+
+                            @if (Model.ExpiredActiveCount > 0)
+                            {
+                                <div class="list-group-item bg-transparent px-0 border-0">
+                                    <i class="bi bi-exclamation-triangle-fill text-warning me-2 fs-5"></i>
+                                    <span class="fw-semibold">@Model.ExpiredActiveCount expired quotations need attention</span>
+                                    <p class="text-muted mt-1 mb-0 ms-4">Update or follow up on expired quotations.</p>
+                                </div>
+                            }
+
+                            @if (Model.RejectedCount > Model.AcceptedCount && Model.RejectedCount > 0)
+                            {
+                                <div class="list-group-item bg-transparent px-0 border-0">
+                                    <i class="bi bi-emoji-frown text-danger me-2 fs-5"></i>
+                                    <span class="fw-semibold">More rejections than acceptances</span>
+                                    <p class="text-muted mt-1 mb-0 ms-4">Review pricing, terms, and customer communication.</p>
+                                </div>
+                            }
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    }
+</div>
+
+@section Styles {
+    <style>
+        /* Card Styles */
+        .card {
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+
+            .card:hover {
+                transform: translateY(-2px);
+                box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.1) !important;
+            }
+
+        /* Progress Bar Styles */
+        .progress {
+            background-color: #e9ecef;
+            border-radius: 10px;
+            overflow: hidden;
+        }
+
+        .progress-bar {
+            transition: width 0.6s ease;
+        }
+
+        /* List Group Styles */
+        .list-group-item {
+            border-bottom: 1px solid #e9ecef !important;
+        }
+
+        /* Print Styles */
+        @@media print {
+            .btn-group, .btn, form, .modal, footer, header,
+            .d-flex.gap-2, .breadcrumb, .btn-outline-secondary,
+            .btn-outline-success, .btn-outline-primary {
+                display: none !important;
+            }
+
+            .card {
+                border: 1px solid #ddd !important;
+                break-inside: avoid;
+                page-break-inside: avoid;
+                box-shadow: none !important;
+            }
+
+            .container-fluid {
+                padding: 0 !important;
+            }
+
+            body {
+                padding: 0;
+                margin: 0;
+                font-size: 12pt;
+            }
+
+            .badge {
+                border: 1px solid #ccc;
+            }
+        }
+
+        /* Custom Colors */
+        .text-bronze {
+            color: #cd7f32;
+        }
+    </style>
+}
+
+@section Scripts {
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            // Status Distribution Chart (Doughnut)
+            const statusCtx = document.getElementById('statusChart')?.getContext('2d');
+            if (statusCtx) {
+                new Chart(statusCtx, {
+                    type: 'doughnut',
+                    data: {
+                        labels: ['Draft', 'Sent', 'Viewed', 'Negotiating', 'Accepted', 'Rejected', 'Expired', 'Converted', 'Cancelled'],
+                        datasets: [{
+                            data: [
+        @Model.DraftCount, @Model.SentCount, @Model.ViewedCount,
+        @Model.NegotiatingCount, @Model.AcceptedCount, @Model.RejectedCount,
+        @Model.ExpiredCount, @Model.ConvertedCount, @Model.CancelledCount
+                            ],
+                            backgroundColor: [
+                                '#6c757d', '#0dcaf0', '#0d6efd', '#ffc107',
+                                '#198754', '#dc3545', '#212529', '#20c997', '#adb5bd'
+                            ],
+                            borderWidth: 0,
+                            hoverOffset: 8
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: true,
+                        plugins: {
+                            legend: { position: 'bottom', labels: { font: { size: 11 } } },
+                            tooltip: {
+                                callbacks: {
+                                    label: function(context) {
+                                        const label = context.label || '';
+                                        const value = context.raw || 0;
+                                        const total = context.dataset.data.reduce((a, b) => a + b, 0);
+                                        const percentage = total > 0 ? ((value / total) * 100).toFixed(1) : 0;
+                                        return `${label}: ${value} (${percentage}%)`;
+                                    }
+                                }
+                            }
+                        },
+                        cutout: '60%'
+                    }
+                });
+            }
+
+            // Monthly Quotations Chart (Line)
+            const monthlyCtx = document.getElementById('monthlyChart')?.getContext('2d');
+            if (monthlyCtx) {
+                const monthlyData = @Html.Raw(Json.Serialize(Model.MonthlyQuotations));
+                const months = Object.keys(monthlyData || {}).sort();
+                const counts = months.map(m => monthlyData[m]);
+
+                new Chart(monthlyCtx, {
+                    type: 'line',
+                    data: {
+                        labels: months,
+                        datasets: [{
+                            label: 'Number of Quotations',
+                            data: counts,
+                            borderColor: '#667eea',
+                            backgroundColor: 'rgba(102, 126, 234, 0.1)',
+                            borderWidth: 3,
+                            fill: true,
+                            tension: 0.4,
+                            pointBackgroundColor: '#667eea',
+                            pointBorderColor: '#fff',
+                            pointRadius: 5,
+                            pointHoverRadius: 7,
+                            pointBorderWidth: 2
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: true,
+                        plugins: {
+                            legend: { position: 'top' },
+                            tooltip: { callbacks: { label: (ctx) => `Quotations: ${ctx.raw}` } }
+                        },
+                        scales: {
+                            y: { beginAtZero: true, ticks: { stepSize: 1, precision: 0 }, grid: { color: '#e9ecef' } },
+                            x: { grid: { display: false } }
+                        }
+                    }
+                });
+            }
+
+            // Monthly Value Chart (Bar)
+            const valueCtx = document.getElementById('monthlyValueChart')?.getContext('2d');
+            if (valueCtx) {
+                const monthlyValues = @Html.Raw(Json.Serialize(Model.MonthlyValues));
+                const months = Object.keys(monthlyValues || {}).sort();
+                const values = months.map(m => monthlyValues[m]);
+
+                new Chart(valueCtx, {
+                    type: 'bar',
+                    data: {
+                        labels: months,
+                        datasets: [{
+                            label: 'Total Value (OMR)',
+                            data: values,
+                            backgroundColor: 'rgba(25, 135, 84, 0.7)',
+                            borderColor: '#198754',
+                            borderWidth: 1,
+                            borderRadius: 6
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: true,
+                        plugins: {
+                            legend: { position: 'top' },
+                            tooltip: { callbacks: { label: (ctx) => `${ctx.raw.toFixed(3)} OMR` } }
+                        },
+                        scales: {
+                            y: { beginAtZero: true, ticks: { callback: (val) => val.toFixed(0) }, grid: { color: '#e9ecef' } },
+                            x: { grid: { display: false } }
+                        }
+                    }
+                });
+            }
+
+            // Type Distribution Chart (Pie)
+            const typeCtx = document.getElementById('typeChart')?.getContext('2d');
+            if (typeCtx) {
+                new Chart(typeCtx, {
+                    type: 'pie',
+                    data: {
+                        labels: ['Standard Quotations', 'Manual Quotations'],
+                        datasets: [{
+                            data: [@Model.StandardQuotationsCount, @Model.ManualQuotationsCount],
+                            backgroundColor: ['#6c757d', '#212529'],
+                            borderWidth: 0,
+                            hoverOffset: 8
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: true,
+                        plugins: {
+                            legend: { position: 'bottom' },
+                            tooltip: {
+                                callbacks: {
+                                    label: function(context) {
+                                        const label = context.label || '';
+                                        const value = context.raw || 0;
+                                        const total = @Model.TotalQuotations;
+                                        const percentage = total > 0 ? ((value / total) * 100).toFixed(1) : 0;
+                                        return `${label}: ${value} (${percentage}%)`;
+                                    }
+                                }
+                            }
+                        }
+                    }
+                });
+            }
+        });
+    </script>
+}

@@ -1,4 +1,5 @@
-﻿@model DebugOman.Application.Interfaces.SalaryBreakdown
+﻿@using DebugOman.Application.DTOs
+@model SalaryBreakdown
 @{
     ViewData["Title"] = "Salary Calculation Preview";
     var employeeName = ViewBag.EmployeeName;
@@ -8,12 +9,12 @@
     var employeeId = ViewBag.EmployeeId;
 }
 
-<div class="page-header">
+<div class="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-4">
     <div>
-        <h1 class="page-title">Salary Calculation Preview</h1>
-        <p class="page-description">@employeeName - @monthName @year</p>
+        <h1 class="page-title mb-0">Salary Calculation Preview</h1>
+        <p class="page-description mb-0">@employeeName - @monthName @year</p>
     </div>
-    <div>
+    <div class="d-flex gap-2 flex-wrap">
         <a asp-action="Index" asp-route-employeeId="@employeeId" class="btn btn-outline-secondary">
             <i class="bi bi-arrow-left"></i> Back
         </a>

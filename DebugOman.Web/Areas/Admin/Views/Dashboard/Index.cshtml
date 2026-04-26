@@ -1,89 +1,1011 @@
-﻿@{
+﻿@model DashboardViewModel
+@{
     ViewData["Title"] = "Dashboard";
 }
 
+@section Styles {
+    <style>
+        :root {
+            --primary: #0d6efd;
+            --success: #198754;
+            --danger: #dc3545;
+            --warning: #ffc107;
+            --info: #0dcaf0;
+            --dark: #212529;
+            --gray: #6c757d;
+            --light-gray: #f8f9fa;
+        }
+
+        /* Stats Grid */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+        }
+
+        .stat-card {
+            background: white;
+            border-radius: 1rem;
+            padding: 1.25rem;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+            transition: transform 0.2s, box-shadow 0.2s;
+            border-left: 4px solid var(--primary);
+        }
+
+        .stat-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+        }
+
+        .stat-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1rem;
+        }
+
+        .stat-icon {
+            width: 48px;
+            height: 48px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+        }
+
+        .stat-icon.primary { background: rgba(13,110,253,0.1); color: var(--primary); }
+        .stat-icon.success { background: rgba(25,135,84,0.1); color: var(--success); }
+        .stat-icon.warning { background: rgba(255,193,7,0.1); color: var(--warning); }
+        .stat-icon.danger { background: rgba(220,53,69,0.1); color: var(--danger); }
+        .stat-icon.info { background: rgba(13,202,240,0.1); color: var(--info); }
+
+        .stat-label {
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            color: var(--gray);
+            margin-bottom: 0.25rem;
+        }
+
+        .stat-value {
+            font-size: 1.75rem;
+            font-weight: 700;
+            color: var(--dark);
+            line-height: 1.2;
+        }
+
+        .stat-change {
+            font-size: 0.7rem;
+            margin-top: 0.5rem;
+            display: flex;
+            align-items: center;
+            gap: 0.25rem;
+            flex-wrap: wrap;
+        }
+
+        .stat-change.positive { color: var(--success); }
+        .stat-change.negative { color: var(--danger); }
+        .stat-change.neutral { color: var(--gray); }
+
+        /* Cards */
+        .card {
+            background: white;
+            border-radius: 1rem;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+            overflow: hidden;
+            margin-bottom: 1.5rem;
+        }
+
+        .card-header {
+            padding: 1rem 1.25rem;
+            border-bottom: 1px solid #e9ecef;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: white;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+        }
+
+        .card-header h4 {
+            margin: 0;
+            font-size: 1rem;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .card-body {
+            padding: 1.25rem;
+        }
+
+        /* Tables */
+        .data-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        .data-table th,
+        .data-table td {
+            padding: 0.75rem 1rem;
+            text-align: left;
+            border-bottom: 1px solid #e9ecef;
+        }
+
+        .data-table th {
+            background: var(--light-gray);
+            font-weight: 600;
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            color: var(--gray);
+        }
+
+        .data-table tr:hover {
+            background: var(--light-gray);
+        }
+
+        /* Badges */
+        .badge {
+            display: inline-block;
+            padding: 0.25rem 0.5rem;
+            border-radius: 0.25rem;
+            font-size: 0.7rem;
+            font-weight: 500;
+        }
+
+        .badge-success { background: #d1e7dd; color: #0a3622; }
+        .badge-warning { background: #fff3cd; color: #664d03; }
+        .badge-danger { background: #f8d7da; color: #842029; }
+        .badge-info { background: #cff4fc; color: #055160; }
+        .badge-secondary { background: #e9ecef; color: #41464b; }
+
+        /* Progress Bar */
+        .progress {
+            background: #e9ecef;
+            border-radius: 0.5rem;
+            overflow: hidden;
+            height: 6px;
+        }
+
+        .progress-bar {
+            background: var(--primary);
+            height: 100%;
+            border-radius: 0.5rem;
+            transition: width 0.3s;
+        }
+
+        /* Layout */
+        .two-columns {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1.5rem;
+            margin-bottom: 1.5rem;
+        }
+
+        /* Chart Container */
+        .chart-container {
+            height: 300px;
+            position: relative;
+        }
+
+        /* Product Item */
+        .product-item {
+            margin-bottom: 1rem;
+        }
+
+        .product-info {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 0.25rem;
+            font-size: 0.85rem;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+        }
+
+        .product-name {
+            font-weight: 500;
+        }
+
+        .product-stats {
+            color: var(--gray);
+            font-size: 0.7rem;
+            margin-top: 0.25rem;
+        }
+
+        /* Alert Items */
+        .alert-item {
+            padding: 0.75rem;
+            border-radius: 0.5rem;
+            margin-bottom: 0.5rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+        }
+
+        .alert-item.warning {
+            background: #fff3cd;
+            border-left: 3px solid var(--warning);
+        }
+
+        .alert-item.danger {
+            background: #f8d7da;
+            border-left: 3px solid var(--danger);
+        }
+
+        .btn-link {
+            background: none;
+            border: none;
+            color: var(--primary);
+            cursor: pointer;
+            font-size: 0.75rem;
+        }
+
+        .btn-link:hover {
+            text-decoration: underline;
+        }
+
+        /* Activity Feed */
+        .activity-feed {
+            background: white;
+            border-radius: 1rem;
+            overflow: hidden;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+            margin-top: 1.5rem;
+        }
+
+        .activity-feed-header {
+            padding: 1rem 1.25rem;
+            background: white;
+            border-bottom: 1px solid #e9ecef;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 1rem;
+        }
+
+        .activity-feed-header h3 {
+            margin: 0;
+            font-size: 1rem;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .activity-stats {
+            display: flex;
+            gap: 1rem;
+            flex-wrap: wrap;
+        }
+
+        .stat-badge {
+            background: #f8f9fa;
+            padding: 0.25rem 0.75rem;
+            border-radius: 2rem;
+            font-size: 0.75rem;
+            display: flex;
+            align-items: center;
+            gap: 0.25rem;
+        }
+
+        .live-indicator {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .live-dot {
+            width: 8px;
+            height: 8px;
+            background: #dc3545;
+            border-radius: 50%;
+            animation: pulse 1.5s infinite;
+        }
+
+        .live-text {
+            font-size: 0.7rem;
+            font-weight: 600;
+            color: #dc3545;
+        }
+
+        @@keyframes pulse {
+            0% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.5; transform: scale(1.2); }
+            100% { opacity: 1; transform: scale(1); }
+        }
+
+        .activity-list {
+            max-height: 500px;
+            overflow-y: auto;
+            padding: 0.5rem;
+        }
+
+        .activity-item {
+            display: flex;
+            gap: 1rem;
+            padding: 0.75rem;
+            border-radius: 0.75rem;
+            margin-bottom: 0.5rem;
+            transition: all 0.2s;
+            animation: slideIn 0.3s ease-out;
+        }
+
+        @@keyframes slideIn {
+            from { opacity: 0; transform: translateX(-20px); }
+            to { opacity: 1; transform: translateX(0); }
+        }
+
+        .activity-item:hover {
+            background: #f8f9fa;
+        }
+
+        .activity-item.new {
+            background: rgba(13, 110, 253, 0.05);
+            border-left: 3px solid #0d6efd;
+        }
+
+        .activity-item.failed {
+            background: rgba(220, 53, 69, 0.05);
+        }
+
+        .activity-icon {
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+
+        .activity-icon.success { background: rgba(25, 135, 84, 0.15); color: #198754; }
+        .activity-icon.primary { background: rgba(13, 110, 253, 0.15); color: #0d6efd; }
+        .activity-icon.danger { background: rgba(220, 53, 69, 0.15); color: #dc3545; }
+        .activity-icon.warning { background: rgba(255, 193, 7, 0.15); color: #ffc107; }
+        .activity-icon.info { background: rgba(13, 202, 240, 0.15); color: #0dcaf0; }
+        .activity-icon.purple { background: rgba(111, 66, 193, 0.15); color: #6f42c1; }
+        .activity-icon.secondary { background: rgba(108, 117, 125, 0.15); color: #6c757d; }
+
+        .activity-content {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .activity-header {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            flex-wrap: wrap;
+            margin-bottom: 0.25rem;
+        }
+
+        .activity-user {
+            font-weight: 600;
+            font-size: 0.85rem;
+        }
+
+        .activity-action {
+            font-size: 0.7rem;
+            padding: 0.125rem 0.5rem;
+            border-radius: 1rem;
+            font-weight: 500;
+        }
+
+        .activity-action.success { background: rgba(25, 135, 84, 0.15); color: #198754; }
+        .activity-action.primary { background: rgba(13, 110, 253, 0.15); color: #0d6efd; }
+        .activity-action.danger { background: rgba(220, 53, 69, 0.15); color: #dc3545; }
+        .activity-action.warning { background: rgba(255, 193, 7, 0.15); color: #ffc107; }
+        .activity-action.info { background: rgba(13, 202, 240, 0.15); color: #0dcaf0; }
+
+        .activity-time {
+            font-size: 0.7rem;
+            color: #6c757d;
+        }
+
+        .activity-description {
+            font-size: 0.8rem;
+            color: #495057;
+            margin-bottom: 0.25rem;
+        }
+
+        .activity-entity {
+            font-weight: 500;
+            color: #0d6efd;
+        }
+
+        .activity-entity-id {
+            font-size: 0.7rem;
+            color: #6c757d;
+        }
+
+        .activity-desc {
+            color: #6c757d;
+        }
+
+        .activity-error {
+            font-size: 0.7rem;
+            color: #dc3545;
+            margin-top: 0.25rem;
+        }
+
+        .activity-meta {
+            font-size: 0.65rem;
+            color: #adb5bd;
+            margin-top: 0.25rem;
+        }
+
+        .refresh-btn {
+            background: none;
+            border: none;
+            padding: 0.25rem 0.5rem;
+            border-radius: 0.5rem;
+            cursor: pointer;
+            color: #6c757d;
+            transition: all 0.2s;
+        }
+
+        .refresh-btn:hover {
+            background: #f8f9fa;
+            color: #0d6efd;
+        }
+
+        .refresh-btn.spinning i {
+            animation: spin 0.5s linear;
+        }
+
+        @@keyframes spin {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+
+        /* Scrollbar */
+        .activity-list::-webkit-scrollbar {
+            width: 4px;
+        }
+
+        .activity-list::-webkit-scrollbar-track {
+            background: #e9ecef;
+            border-radius: 4px;
+        }
+
+        .activity-list::-webkit-scrollbar-thumb {
+            background: #adb5bd;
+            border-radius: 4px;
+        }
+
+        /* Responsive */
+        @@media (max-width: 1024px) {
+            .two-columns {
+                grid-template-columns: 1fr;
+            }
+            .stats-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+
+        @@media (max-width: 640px) {
+            .stats-grid {
+                grid-template-columns: 1fr;
+            }
+            .activity-feed-header {
+                flex-direction: column;
+                align-items: flex-start;
+            }
+            .activity-stats {
+                width: 100%;
+                overflow-x: auto;
+            }
+        }
+
+        .text-danger { color: var(--danger) !important; }
+        .text-warning { color: var(--warning) !important; }
+        .text-muted { color: var(--gray) !important; }
+        .text-center { text-align: center; }
+        .py-4 { padding-top: 1.5rem; padding-bottom: 1.5rem; }
+        .py-5 { padding-top: 3rem; padding-bottom: 3rem; }
+        .mt-1 { margin-top: 0.25rem; }
+        .mt-2 { margin-top: 0.5rem; }
+        .mb-2 { margin-bottom: 0.5rem; }
+        .p-0 { padding: 0; }
+    </style>
+}
+
+<!-- Stats Cards -->
 <div class="stats-grid">
+    <!-- Products Card -->
     <div class="stat-card">
-        <div class="stat-label">Total Products</div>
-        <div class="stat-value">1,234</div>
-        <div class="stat-change positive">
-            <i class="bi bi-arrow-up"></i> 12% from last month
+        <div class="stat-header">
+            <div>
+                <div class="stat-label">Total Products</div>
+                <div class="stat-value">@Model.Stats.Products.Total.ToString("N0")</div>
+            </div>
+            <div class="stat-icon primary">
+                <i class="bi bi-box-seam"></i>
+            </div>
+        </div>
+        <div class="progress mb-2">
+            <div class="progress-bar" style="width: @Model.Stats.Products.ActivePercentage%"></div>
+        </div>
+        <div class="stat-change neutral">
+            <span>Active: @Model.Stats.Products.Active</span>
+            @if (Model.Stats.Products.OutOfStock > 0)
+            {
+                <span class="text-danger"> | Out of stock: @Model.Stats.Products.OutOfStock</span>
+            }
         </div>
     </div>
 
+    <!-- Orders Card -->
     <div class="stat-card">
-        <div class="stat-label">Total Orders</div>
-        <div class="stat-value">567</div>
-        <div class="stat-change positive">
-            <i class="bi bi-arrow-up"></i> 8% from last month
+        <div class="stat-header">
+            <div>
+                <div class="stat-label">Total Orders</div>
+                <div class="stat-value">@Model.Stats.Orders.Total.ToString("N0")</div>
+            </div>
+            <div class="stat-icon success">
+                <i class="bi bi-cart-check"></i>
+            </div>
+        </div>
+        <div class="progress mb-2">
+            <div class="progress-bar" style="width: @Model.Stats.Orders.CompletionRate%"></div>
+        </div>
+        <div class="stat-change neutral">
+            <span>Completed: @Model.Stats.Orders.Completed</span>
+            <span class="text-warning"> | Pending: @Model.Stats.Orders.Pending</span>
         </div>
     </div>
 
+    <!-- Revenue Card -->
     <div class="stat-card">
-        <div class="stat-label">Revenue</div>
-        <div class="stat-value">$45,678</div>
-        <div class="stat-change positive">
-            <i class="bi bi-arrow-up"></i> 23% from last month
+        <div class="stat-header">
+            <div>
+                <div class="stat-label">Total Revenue</div>
+                <div class="stat-value">$@Model.Stats.Revenue.Total.ToString("N2")</div>
+            </div>
+            <div class="stat-icon warning">
+                <i class="bi bi-currency-dollar"></i>
+            </div>
+        </div>
+        <div class="stat-change @(Model.Stats.Revenue.GrowthPercentage >= 0 ? "positive" : "negative")">
+            <i class="bi bi-arrow-@(Model.Stats.Revenue.GrowthPercentage >= 0 ? "up" : "down")"></i>
+            @Math.Abs(Model.Stats.Revenue.GrowthPercentage).ToString("F1")% from last month
+        </div>
+        <div class="stat-change neutral mt-1">
+            Today: $@Model.Stats.Revenue.Today.ToString("N2") | This month: $@Model.Stats.Revenue.ThisMonth.ToString("N2")
         </div>
     </div>
 
+    <!-- Customers Card -->
     <div class="stat-card">
-        <div class="stat-label">Customers</div>
-        <div class="stat-value">892</div>
+        <div class="stat-header">
+            <div>
+                <div class="stat-label">Total Customers</div>
+                <div class="stat-value">@Model.Stats.Customers.Total.ToString("N0")</div>
+            </div>
+            <div class="stat-icon info">
+                <i class="bi bi-people"></i>
+            </div>
+        </div>
         <div class="stat-change positive">
-            <i class="bi bi-arrow-up"></i> 15% from last month
+            <i class="bi bi-person-plus"></i> @Model.Stats.Customers.NewThisMonth new this month
+        </div>
+        <div class="stat-change neutral">Active: @Model.Stats.Customers.Active</div>
+    </div>
+</div>
+
+<!-- Second Row: Chart + Top Products -->
+<div class="two-columns">
+    <!-- Monthly Sales Chart -->
+    <div class="card">
+        <div class="card-header">
+            <h4><i class="bi bi-graph-up"></i> Monthly Sales</h4>
+            <span class="badge badge-info">Last 6 months</span>
+        </div>
+        <div class="card-body">
+            <div class="chart-container">
+                <canvas id="salesChart"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <!-- Top Products -->
+    <div class="card">
+        <div class="card-header">
+            <h4><i class="bi bi-trophy"></i> Top Selling Products</h4>
+        </div>
+        <div class="card-body">
+            @if (Model.TopProducts.Any())
+            {
+                var maxQuantity = Model.TopProducts.Max(p => p.TotalQuantitySold);
+                foreach (var product in Model.TopProducts)
+                {
+                    var percentage = maxQuantity > 0 ? (product.TotalQuantitySold * 100m / maxQuantity) : 0;
+                    <div class="product-item">
+                        <div class="product-info">
+                            <span class="product-name">@product.ProductName</span>
+                            <span><strong>@product.TotalQuantitySold</strong> units</span>
+                        </div>
+                        <div class="progress">
+                            <div class="progress-bar" style="width: @percentage%"></div>
+                        </div>
+                        <div class="product-stats">
+                            Revenue: $@product.TotalRevenue.ToString("N2")
+                        </div>
+                    </div>
+                }
+            }
+            else
+            {
+                <div class="text-center text-muted py-4">
+                    <i class="bi bi-inbox"></i> No sales data available
+                </div>
+            }
         </div>
     </div>
 </div>
 
-<div class="card">
-    <div class="card-header">
-        <span>Recent Orders</span>
-        <button class="btn btn-outline btn-sm">View All</button>
+<!-- Third Row: Inventory Alerts -->
+@if (Model.InventoryAlerts.LowStockCount > 0 || Model.InventoryAlerts.OutOfStockCount > 0)
+{
+    <div class="card">
+        <div class="card-header">
+            <h4><i class="bi bi-exclamation-triangle"></i> Inventory Alerts</h4>
+        </div>
+        <div class="card-body">
+            <div class="two-columns" style="margin-bottom: 0;">
+                @if (Model.InventoryAlerts.OutOfStockProducts.Any())
+                {
+                    <div>
+                        <h6 class="text-danger">Out of Stock (@Model.InventoryAlerts.OutOfStockCount)</h6>
+                        @foreach (var product in Model.InventoryAlerts.OutOfStockProducts.Take(5))
+                        {
+                            <div class="alert-item danger">
+                                <span>@product.ProductName</span>
+                                <span class="badge badge-danger">Stock: 0</span>
+                            </div>
+                        }
+                    </div>
+                }
+                @if (Model.InventoryAlerts.LowStockProducts.Any())
+                {
+                    <div>
+                        <h6 class="text-warning">Low Stock (@Model.InventoryAlerts.LowStockCount)</h6>
+                        @foreach (var product in Model.InventoryAlerts.LowStockProducts.Take(5))
+                        {
+                            <div class="alert-item warning">
+                                <span>@product.ProductName</span>
+                                <span>Stock: @product.CurrentStock / Min: @product.MinimumThreshold</span>
+                            </div>
+                        }
+                    </div>
+                }
+            </div>
+        </div>
     </div>
-    <div class="card-body p-0">
-        <div class="table-responsive">
-            <table class="table">
-                <thead>
-                    <tr>
-                        <th>Order ID</th>
-                        <th>Customer</th>
-                        <th>Amount</th>
-                        <th>Status</th>
-                        <th>Date</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    <tr>
-                        <td>#ORD-001</td>
-                        <td>John Doe</td>
-                        <td>$245.00</td>
-                        <td><span class="badge badge-success">Completed</span></td>
-                        <td>2024-01-15</td>
-                    </tr>
-                    <tr>
-                        <td>#ORD-002</td>
-                        <td>Jane Smith</td>
-                        <td>$89.00</td>
-                        <td><span class="badge badge-warning">Pending</span></td>
-                        <td>2024-01-14</td>
-                    </tr>
-                    <tr>
-                        <td>#ORD-003</td>
-                        <td>Mike Johnson</td>
-                        <td>$567.00</td>
-                        <td><span class="badge badge-success">Completed</span></td>
-                        <td>2024-01-14</td>
-                    </tr>
-                    <tr>
-                        <td>#ORD-004</td>
-                        <td>Sarah Wilson</td>
-                        <td>$123.00</td>
-                        <td><span class="badge badge-danger">Cancelled</span></td>
-                        <td>2024-01-13</td>
-                    </tr>
-                </tbody>
-            </table>
+}
+
+<!-- Fourth Row: Recent Orders + Recent Customers -->
+<div class="two-columns">
+    <!-- Recent Orders -->
+    <div class="card">
+        <div class="card-header">
+            <h4><i class="bi bi-clock-history"></i> Recent Orders</h4>
+            <button class="btn-link" onclick="location.href='@Url.Action("Index", "Order")'">View All →</button>
+        </div>
+
+        <div class="card-body p-0">
+            @if (Model.RecentOrders != null && Model.RecentOrders.Any())
+            {
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>Order #</th>
+                            <th>Customer</th>
+                            <th>Amount</th>
+                            <th>Status</th>
+                            <th>Date</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+                        @foreach (var order in Model.RecentOrders)
+                        {
+                            <tr>
+                                <td>@order.OrderNumber</td>
+                                <td>@order.CustomerName</td>
+                                <td>$@order.TotalAmount.ToString("N2")</td>
+                                <td>
+                                    <span class="badge badge-@(order.Status == "Completed" ? "success" :
+                                                           order.Status == "Pending" ? "warning" :
+                                                           order.Status == "Cancelled" ? "danger" : "info")">
+                                        @order.Status
+                                    </span>
+                                </td>
+                                <td>@order.FormattedDate</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            }
+            else
+            {
+                <div class="text-center text-muted py-4">No orders found</div>
+            }
+        </div>
+    </div>
+
+    <!-- Recent Customers -->
+    <div class="card">
+        <div class="card-header">
+            <h4><i class="bi bi-person-plus"></i> Recent Customers</h4>
+            <button class="btn-link" onclick="location.href='@Url.Action("Index", "Customer")'">View All →</button>
+        </div>
+        <div class="card-body p-0">
+            @if (Model.RecentCustomers.Any())
+            {
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>Name</th>
+                            <th>Contact</th>
+                            <th>Orders</th>
+                            <th>Spent</th>
+                            <th>Joined</th>
+                        </thead>
+                        <tbody>
+                            @foreach (var customer in Model.RecentCustomers)
+                            {
+                                <tr>
+                                    <td>@customer.Name</td>
+                                    <td>
+                                        @if (!string.IsNullOrEmpty(customer.Email))
+                                        {
+                                            <div><small>@customer.Email</small></div>
+                                        }
+                                        @if (!string.IsNullOrEmpty(customer.PhoneNumber))
+                                        {
+                                            <div><small>@customer.PhoneNumber</small></div>
+                                        }
+                                    </td>
+                                    <td>@customer.TotalOrders</td>
+                                    <td>$@customer.TotalSpent.ToString("N2")</td>
+                                    <td>@customer.JoinDate.ToString("yyyy-MM-dd")</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+            }
+            else
+            {
+                <div class="text-center text-muted py-4">No customers found</div>
+            }
         </div>
     </div>
 </div>
+
+<!-- Activity Feed Section -->
+<div class="activity-feed">
+    <div class="activity-feed-header">
+        <h3>
+            <i class="bi bi-bell-fill"></i>
+            Live Activity Feed
+            <span class="live-indicator">
+                <span class="live-dot"></span>
+                <span class="live-text">LIVE</span>
+            </span>
+        </h3>
+        <div class="activity-stats">
+            <div class="stat-badge">
+                <i class="bi bi-calendar"></i>
+                Today: <span id="stat-today">@Model.ActivityStats?.TotalActivitiesToday</span>
+            </div>
+            <div class="stat-badge">
+                <i class="bi bi-clock"></i>
+                Last hour: <span id="stat-hour">@Model.ActivityStats?.ActivitiesLastHour</span>
+            </div>
+            <div class="stat-badge">
+                <i class="bi bi-person"></i>
+                Top: <span id="stat-user">@Model.ActivityStats?.MostActiveUser</span>
+            </div>
+            <div class="stat-badge">
+                <i class="bi bi-database"></i>
+                Top Entity: <span id="stat-entity">@Model.ActivityStats?.MostActiveEntity</span>
+            </div>
+            <button class="refresh-btn" title="Refresh">
+                <i class="bi bi-arrow-repeat"></i>
+            </button>
+        </div>
+    </div>
+    <div id="activity-list" class="activity-list">
+        @if (Model.RecentActivities != null && Model.RecentActivities.Any())
+        {
+            @foreach (var activity in Model.RecentActivities)
+            {
+                var icon = activity.Action switch
+                {
+                    "Create" => "bi-plus-circle",
+                    "Update" => "bi-pencil-square",
+                    "Delete" => "bi-trash",
+                    "Login" => "bi-box-arrow-in-right",
+                    "Logout" => "bi-box-arrow-right",
+                    "Approve" => "bi-check2-circle",
+                    "Pay" => "bi-cash",
+                    "Export" => "bi-download",
+                    "Import" => "bi-upload",
+                    "View" => "bi-eye",
+                    "Generate" => "bi-file-text",
+                    _ => "bi-activity"
+                };
+
+                var color = activity.Action switch
+                {
+                    "Create" => "success",
+                    "Update" => "primary",
+                    "Delete" => "danger",
+                    "Login" => "info",
+                    "Approve" => "success",
+                    "Pay" => "warning",
+                    "Export" => "purple",
+                    _ => "secondary"
+                };
+
+                var timeAgo = GetTimeAgo(activity.CreatedAt);
+
+                <div class="activity-item @(activity.IsSuccess ? "" : "failed")" data-id="@activity.Id">
+                    <div class="activity-icon @color">
+                        <i class="bi @icon"></i>
+                    </div>
+                    <div class="activity-content">
+                        <div class="activity-header">
+                            <span class="activity-user">@(activity.UserName ?? "System")</span>
+                            <span class="activity-action @color">@activity.Action</span>
+                            <span class="activity-time">@timeAgo</span>
+                        </div>
+                        <div class="activity-description">
+                            @if (!string.IsNullOrEmpty(activity.Entity))
+                            {
+                                <span class="activity-entity">@activity.Entity</span>
+                                if (!string.IsNullOrEmpty(activity.EntityId))
+                                {
+                                    <span class="activity-entity-id">(#@activity.EntityId)</span>
+                                }
+                            }
+                            @if (!string.IsNullOrEmpty(activity.Description))
+                            {
+                                <span class="activity-desc">- @activity.Description</span>
+                            }
+                        </div>
+                        @if (!activity.IsSuccess && !string.IsNullOrEmpty(activity.ErrorMessage))
+                        {
+                            <div class="activity-error">
+                                <i class="bi bi-exclamation-triangle"></i> @activity.ErrorMessage
+                            </div>
+                        }
+                        <div class="activity-meta">
+                            <small><i class="bi bi-geo-alt"></i> @activity.IpAddress</small>
+                        </div>
+                    </div>
+                </div>
+            }
+        }
+        else
+        {
+            <div class="text-center text-muted py-5">
+                <i class="bi bi-inbox" style="font-size: 3rem;"></i>
+                <p class="mt-2">No activities yet</p>
+            </div>
+        }
+    </div>
+</div>
+
+@section Scripts {
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <script src="~/adminpanel/js/activity-feed.js"></script>
+    <script>
+        // Prepare chart data
+        const monthlySales = @Html.Raw(Json.Serialize(Model.MonthlySales));
+
+        if (monthlySales && monthlySales.length > 0) {
+            const ctx = document.getElementById('salesChart').getContext('2d');
+            new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: monthlySales.map(m => m.monthName + ' ' + m.year),
+                    datasets: [
+                        {
+                            label: 'Revenue ($)',
+                            data: monthlySales.map(m => m.totalSales),
+                            borderColor: '#0d6efd',
+                            backgroundColor: 'rgba(13, 110, 253, 0.1)',
+                            fill: true,
+                            tension: 0.4,
+                            yAxisID: 'y'
+                        },
+                        {
+                            label: 'Order Count',
+                            data: monthlySales.map(m => m.orderCount),
+                            borderColor: '#198754',
+                            backgroundColor: 'rgba(25, 135, 84, 0.1)',
+                            fill: true,
+                            tension: 0.4,
+                            yAxisID: 'y1'
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: true,
+                    interaction: {
+                        mode: 'index',
+                        intersect: false
+                    },
+                    plugins: {
+                        tooltip: {
+                            mode: 'index',
+                            intersect: false,
+                            callbacks: {
+                                label: function(context) {
+                                    let label = context.dataset.label || '';
+                                    let value = context.raw;
+                                    if (context.dataset.label.includes('Revenue')) {
+                                        return label + ': $' + value.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2});
+                                    }
+                                    return label + ': ' + value.toLocaleString();
+                                }
+                            }
+                        },
+                        legend: {
+                            position: 'top'
+                        }
+                    },
+                    scales: {
+                        y: {
+                            title: {
+                                display: true,
+                                text: 'Revenue ($)'
+                            },
+                            ticks: {
+                                callback: function(value) {
+                                    return '$' + value.toLocaleString();
+                                }
+                            }
+                        },
+                        y1: {
+                            position: 'right',
+                            title: {
+                                display: true,
+                                text: 'Order Count'
+                            },
+                            grid: {
+                                drawOnChartArea: false
+                            }
+                        }
+                    }
+                }
+            });
+        }
+    </script>
+}
+
+@functions {
+    string GetTimeAgo(DateTime dateTime)
+    {
+        var timeSpan = DateTime.UtcNow - dateTime;
+        if (timeSpan.TotalSeconds < 60)
+            return $"{timeSpan.Seconds}s ago";
+        if (timeSpan.TotalMinutes < 60)
+            return $"{timeSpan.Minutes}m ago";
+        if (timeSpan.TotalHours < 24)
+            return $"{timeSpan.Hours}h ago";
+        if (timeSpan.TotalDays < 7)
+            return $"{timeSpan.Days}d ago";
+        return dateTime.ToString("yyyy-MM-dd");
+    }
+}

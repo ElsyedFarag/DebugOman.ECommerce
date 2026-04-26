@@ -2,10 +2,10 @@
 {
     public enum CommissionType
     {
-        Sales,
-        Order,
-        Performance,
-        Project,
-        Other
+        Sales = 0,
+        Order = 1,
+        Performance = 2,
+        Project = 3,
+        Other = 4
     }
 }

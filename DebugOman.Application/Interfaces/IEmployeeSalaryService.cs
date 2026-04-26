@@ -1,4 +1,5 @@
-﻿using DebugOman.Domain.Entities;
+﻿using DebugOman.Application.DTOs;
+using DebugOman.Domain.Entities;
 
 namespace DebugOman.Application.Interfaces
 {

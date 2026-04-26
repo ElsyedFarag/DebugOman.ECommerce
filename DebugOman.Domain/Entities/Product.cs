@@ -1,8 +1,4 @@
-﻿using System.ComponentModel.DataAnnotations;
-using System.ComponentModel.DataAnnotations.Schema;
-using DebugOman.Domain.Enums;
-
-namespace DebugOman.Domain.Entities
+﻿namespace DebugOman.Domain.Entities
 {
 
     public class Product

@@ -2,11 +2,11 @@
 {
     public enum BonusType
     {
-        Performance,
-        Holiday,
-        Achievement,
-        Referral,
-        Special,
-        YearEnd
+        Performance = 0,
+        Holiday = 1,
+        Achievement = 2,
+        Referral = 3,
+        Special = 4,
+        YearEnd = 5
     }
 }

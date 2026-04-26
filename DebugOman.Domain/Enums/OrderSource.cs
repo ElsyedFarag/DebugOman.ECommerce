@@ -2,7 +2,7 @@
 {
     public enum OrderSource
     {
-        Online,
-        POS
+        Online = 0,
+        POS = 1
     }
 }

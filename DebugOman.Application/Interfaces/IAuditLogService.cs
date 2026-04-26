@@ -1,4 +1,5 @@
-﻿using DebugOman.Domain.Entities;
+﻿using DebugOman.Application.ViewModels.AuditLogs;
+using DebugOman.Domain.Entities;
 
 namespace DebugOman.Application.Interfaces
 {
@@ -37,7 +38,10 @@ namespace DebugOman.Application.Interfaces
         Task<Dictionary<string, int>> GetActionStatisticsAsync(DateTime? fromDate = null, DateTime? toDate = null);
         Task<Dictionary<string, int>> GetEntityStatisticsAsync(DateTime? fromDate = null, DateTime? toDate = null);
         Task<Dictionary<string, int>> GetUserActivityStatisticsAsync(int days = 30);
-
+        Task<IEnumerable<AuditLog>> GetRecentLogsAsync(int count = 20);
+        Task<long> GetLatestLogIdAsync();
+        Task<IEnumerable<AuditLog>> GetNewerLogsAsync(int lastLogId, int count = 20);
+        Task<ActivityFeedStats> GetActivityFeedStatsAsync();
         Task<byte[]> ExportToCsvAsync(DateTime? fromDate = null, DateTime? toDate = null);
         Task CleanupOldLogsAsync(int daysToKeep = 90);
     }

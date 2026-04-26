@@ -2,10 +2,10 @@
 {
     public enum PaymentStatus
     {
-        Pending,
-        Paid,
-        Partial,
-        Failed,
-        Refunded
+        Pending = 1,
+        Paid = 2,
+        Partial = 3,
+        Failed = 4,
+        Refunded = 5
     }
 }

@@ -1,5 +1,6 @@
 ﻿using DebugOman.Domain.Entities;
 using Microsoft.AspNetCore.Identity;
+using System.Linq.Expressions;
 
 namespace DebugOman.Application.Interfaces
 {

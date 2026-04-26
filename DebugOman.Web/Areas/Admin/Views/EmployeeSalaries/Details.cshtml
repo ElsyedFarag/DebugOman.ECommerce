@@ -1,16 +1,17 @@
-﻿@model DebugOman.Domain.Entities.Salary
+﻿@using DebugOman.Application.DTOs
+@model DebugOman.Domain.Entities.Salary
 @{
     ViewData["Title"] = "Salary Details";
     var employeeName = ViewBag.EmployeeName;
-    var breakdown = ViewBag.Breakdown as DebugOman.Application.Interfaces.SalaryBreakdown;
+    var breakdown = ViewBag.Breakdown as SalaryBreakdown;
 }
 
-<div class="page-header">
+<div class="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-4">
     <div>
-        <h1 class="page-title">Salary Details</h1>
-        <p class="page-description">@employeeName - @Model.MonthName @Model.Year</p>
+        <h1 class="page-title mb-0">Salary Details</h1>
+        <p class="page-description mb-0">@employeeName - @Model.MonthName @Model.Year</p>
     </div>
-    <div>
+    <div class="d-flex gap-2 flex-wrap">
         <a asp-action="Index" asp-route-employeeId="@Model.EmployeeId" class="btn btn-outline-secondary">
             <i class="bi bi-arrow-left"></i> Back to List
         </a>

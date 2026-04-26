@@ -1,0 +1,52 @@
+﻿using DebugOman.Application.Interfaces;
+using DebugOman.Application.Services;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace DebugOman.Application
+{
+    public static class DependencyInjection
+    {
+        public static IServiceCollection AddApplication(this IServiceCollection services)
+        {
+            services.AddScoped<IDashboardService, DashboardService>();
+            services.AddScoped<ICategoryService, CategoryService>();
+            services.AddScoped<IBrandService, BrandService>();
+            services.AddScoped<IProductCoreService, ProductCoreService>();
+            services.AddScoped<IInventoryService, InventoryService>();
+            services.AddScoped<IProductImageService, ProductImageService>();
+            services.AddScoped<IProductRatingService, ProductRatingService>();
+            services.AddScoped<IProductVariantService, ProductVariantService>();
+            services.AddScoped<IProductTagService, ProductTagService>();
+            services.AddScoped<IProductPricingService, ProductPricingService>();
+
+            services.AddScoped<ISupplierService, SupplierService>();
+            services.AddScoped<ISupplierProductService, SupplierProductService>();
+            services.AddScoped<IDeliveryNoteService, DeliveryNoteService>();
+            services.AddScoped<ICreditNoteService, CreditNoteService>();
+
+            services.AddScoped<IPurchaseOrderService, PurchaseOrderService>();
+            services.AddScoped<IPurchaseReturnService, PurchaseReturnService>();
+            services.AddScoped<IOrderService, OrderService>();
+            services.AddScoped<IInvoiceService, InvoiceService>();
+            services.AddScoped<IPaymentService, PaymentService>();
+            services.AddScoped<IQuotationService, QuotationService>();
+
+            services.AddScoped<ICustomerService, CustomerService>();
+            services.AddScoped<ISystemSettingService, SystemSettingService>();
+
+            services.AddScoped<IUserService, UserService>();
+            services.AddScoped<IEmployeeService, EmployeeService>();
+            services.AddScoped<IEmployeeAttendanceService, EmployeeAttendanceService>();
+            services.AddScoped<IEmployeeCommissionService, EmployeeCommissionService>();
+            services.AddScoped<IEmployeeBonusService, EmployeeBonusService>();
+            services.AddScoped<IEmployeeDeductionService, EmployeeDeductionService>();
+            services.AddScoped<IEmployeeSalaryService, EmployeeSalaryService>();
+
+            services.AddScoped<INotificationService, NotificationService>();
+            services.AddScoped<IAuditLogService, AuditLogService>();
+            services.AddScoped<IRoleService, RoleService>();
+
+            return services;
+        }
+    }
+}

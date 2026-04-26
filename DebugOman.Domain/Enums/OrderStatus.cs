@@ -2,14 +2,14 @@
 {
     public enum OrderStatus
     {
-        Draft = 0,            // تم إنشاء الطلب مؤقتًا
-        Pending = 1,          // في انتظار الدفع / التأكيد
-        Confirmed = 2,        // تم تأكيد الطلب
-        Processing = 3,       // يتم التجهيز
-        ReadyToShip = 4,      // جاهز للشحن
-        Shipped = 5,          // تم الشحن
-        Delivered = 6,        // تم التسليم
-        Completed = 7,        // انتهى بالكامل
-        Cancelled = 8         // تم الإلغاء
+        Draft = 0,            
+        Pending = 1,          
+        Confirmed = 2,        
+        Processing = 3,       
+        ReadyToShip = 4,      
+        Shipped = 5,          
+        Delivered = 6,        
+        Completed = 7,        
+        Cancelled = 8         
     }
 }

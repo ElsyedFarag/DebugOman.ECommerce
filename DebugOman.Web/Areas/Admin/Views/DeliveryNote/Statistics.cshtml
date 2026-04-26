@@ -1,0 +1,405 @@
+﻿@model DeliveryNoteStatistics
+
+@{
+    ViewData["Title"] = "Delivery Notes Statistics";
+
+    // Breadcrumb implementation
+    ViewData["Breadcrumb"] = new List<(string Title, string Url)>
+    {
+        ("Dashboard", Url.Action("Index", "Dashboard", new { area = "Admin" })),
+        ("Delivery Notes", Url.Action("Index", "DeliveryNote", new { area = "Admin" })),
+        ("Statistics", null)
+    };
+}
+
+<div class="container-fluid">
+    <!-- Page Header -->
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h1 class="h3 mb-0 text-gray-800">
+                <i class="fas fa-chart-line me-2"></i> Delivery Statistics
+            </h1>
+            <p class="text-muted mt-2">Analytics and performance metrics for delivery operations</p>
+        </div>
+        <a asp-action="Index" class="btn btn-light border shadow-sm">
+            <i class="fas fa-arrow-left me-2"></i> Back to List
+        </a>
+    </div>
+
+    <!-- Date Filter -->
+    <div class="card shadow-sm mb-4">
+        <div class="card-header bg-light">
+            <h5 class="mb-0">
+                <i class="fas fa-filter me-2"></i> Filter by Date Range
+            </h5>
+        </div>
+        <div class="card-body">
+            <form method="get" class="row g-3">
+                <div class="col-md-4">
+                    <label class="form-label text-muted small">From Date</label>
+                    <div class="input-group">
+                        <span class="input-group-text bg-light"><i class="far fa-calendar-alt"></i></span>
+                        <input type="date" name="fromDate" value="@ViewBag.FromDate?.ToString("yyyy-MM-dd")" class="form-control" />
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label text-muted small">To Date</label>
+                    <div class="input-group">
+                        <span class="input-group-text bg-light"><i class="far fa-calendar-alt"></i></span>
+                        <input type="date" name="toDate" value="@ViewBag.ToDate?.ToString("yyyy-MM-dd")" class="form-control" />
+                    </div>
+                </div>
+                <div class="col-md-4 d-flex align-items-end">
+                    <button type="submit" class="btn btn-primary me-2">
+                        <i class="fas fa-chart-simple me-1"></i> Update Statistics
+                    </button>
+                    <a asp-action="Statistics" class="btn btn-secondary">
+                        <i class="fas fa-undo-alt me-1"></i> Reset
+                    </a>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- KPI Cards -->
+    <div class="row mb-4">
+        <div class="col-xl-3 col-md-6 mb-4">
+            <div class="card border-left-primary shadow-sm h-100">
+                <div class="card-body">
+                    <div class="row no-gutters align-items-center">
+                        <div class="col mr-2">
+                            <div class="text-xs font-weight-bold text-primary text-uppercase mb-1">
+                                Total Deliveries
+                            </div>
+                            <div class="h5 mb-0 font-weight-bold text-gray-800">@Model.TotalDeliveryNotes</div>
+                        </div>
+                        <div class="col-auto">
+                            <i class="fas fa-truck fa-2x text-gray-300"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-xl-3 col-md-6 mb-4">
+            <div class="card border-left-success shadow-sm h-100">
+                <div class="card-body">
+                    <div class="row no-gutters align-items-center">
+                        <div class="col mr-2">
+                            <div class="text-xs font-weight-bold text-success text-uppercase mb-1">
+                                On-Time Deliveries
+                            </div>
+                            <div class="h5 mb-0 font-weight-bold text-gray-800">@Model.OnTimeDeliveries</div>
+                            <div class="small text-success">@Model.OnTimeDeliveryRate% rate</div>
+                        </div>
+                        <div class="col-auto">
+                            <i class="fas fa-clock fa-2x text-gray-300"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-xl-3 col-md-6 mb-4">
+            <div class="card border-left-danger shadow-sm h-100">
+                <div class="card-body">
+                    <div class="row no-gutters align-items-center">
+                        <div class="col mr-2">
+                            <div class="text-xs font-weight-bold text-danger text-uppercase mb-1">
+                                Late Deliveries
+                            </div>
+                            <div class="h5 mb-0 font-weight-bold text-gray-800">@Model.LateDeliveries</div>
+                        </div>
+                        <div class="col-auto">
+                            <i class="fas fa-hourglass-half fa-2x text-gray-300"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-xl-3 col-md-6 mb-4">
+            <div class="card border-left-info shadow-sm h-100">
+                <div class="card-body">
+                    <div class="row no-gutters align-items-center">
+                        <div class="col mr-2">
+                            <div class="text-xs font-weight-bold text-info text-uppercase mb-1">
+                                Avg. Delivery Time
+                            </div>
+                            <div class="h5 mb-0 font-weight-bold text-gray-800">@Model.AverageDeliveryTimeHours.ToString("F1")h</div>
+                        </div>
+                        <div class="col-auto">
+                            <i class="fas fa-hourglass-start fa-2x text-gray-300"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <!-- Status Distribution Chart -->
+        <div class="col-xl-6 col-lg-6 mb-4">
+            <div class="card shadow-sm">
+                <div class="card-header bg-light">
+                    <h5 class="mb-0">
+                        <i class="fas fa-chart-pie me-2"></i> Delivery Status Distribution
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <canvas id="statusChart" style="height: 300px;"></canvas>
+                    <div class="mt-4">
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="d-flex justify-content-between mb-2">
+                                    <span><i class="fas fa-circle text-warning me-2"></i> Pending:</span>
+                                    <span class="fw-bold">@Model.PendingCount</span>
+                                </div>
+                                <div class="d-flex justify-content-between mb-2">
+                                    <span><i class="fas fa-circle text-info me-2"></i> In Transit:</span>
+                                    <span class="fw-bold">@Model.InTransitCount</span>
+                                </div>
+                                <div class="d-flex justify-content-between mb-2">
+                                    <span><i class="fas fa-circle text-primary me-2"></i> Partially Delivered:</span>
+                                    <span class="fw-bold">@Model.PartiallyDeliveredCount</span>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="d-flex justify-content-between mb-2">
+                                    <span><i class="fas fa-circle text-success me-2"></i> Delivered:</span>
+                                    <span class="fw-bold">@Model.DeliveredCount</span>
+                                </div>
+                                <div class="d-flex justify-content-between mb-2">
+                                    <span><i class="fas fa-circle text-danger me-2"></i> Returned:</span>
+                                    <span class="fw-bold">@Model.ReturnedCount</span>
+                                </div>
+                                <div class="d-flex justify-content-between mb-2">
+                                    <span><i class="fas fa-circle text-secondary me-2"></i> Cancelled:</span>
+                                    <span class="fw-bold">@Model.CancelledCount</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- On-Time vs Late Chart -->
+        <div class="col-xl-6 col-lg-6 mb-4">
+            <div class="card shadow-sm">
+                <div class="card-header bg-light">
+                    <h5 class="mb-0">
+                        <i class="fas fa-chart-simple me-2"></i> Delivery Timeliness
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <canvas id="timelinessChart" style="height: 300px;"></canvas>
+                    <div class="mt-4 text-center">
+                        <div class="row">
+                            <div class="col-6">
+                                <div class="alert alert-success mb-0">
+                                    <strong>On-Time Rate</strong><br />
+                                    <span style="font-size: 28px;">@Model.OnTimeDeliveryRate%</span>
+                                </div>
+                            </div>
+                            <div class="col-6">
+                                <div class="alert alert-danger mb-0">
+                                    <strong>Late Rate</strong><br />
+                                    <span style="font-size: 28px;">@(100 - Model.OnTimeDeliveryRate)%</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Performance Metrics -->
+    <div class="card shadow-sm mb-4">
+        <div class="card-header bg-light">
+            <h5 class="mb-0">
+                <i class="fas fa-chart-line me-2"></i> Performance Metrics
+            </h5>
+        </div>
+        <div class="card-body">
+            <div class="row">
+                <div class="col-md-3 mb-3">
+                    <div class="text-center p-3 border rounded bg-light">
+                        <h2 class="mb-0 text-primary">
+                            @{
+                                var fullDeliveryRate = (Model.DeliveredCount + Model.PartiallyDeliveredCount) > 0
+                                ? Math.Round((decimal)Model.DeliveredCount / (Model.DeliveredCount + Model.PartiallyDeliveredCount) * 100, 1)
+                                : 0;
+                            }
+                            @fullDeliveryRate%
+                        </h2>
+                        <p class="text-muted mb-0">Full Delivery Rate</p>
+                        <small class="text-muted">Fully delivered vs partially delivered</small>
+                    </div>
+                </div>
+                <div class="col-md-3 mb-3">
+                    <div class="text-center p-3 border rounded bg-light">
+                        <h2 class="mb-0 text-success">
+                            @{
+                                var deliverySuccessRate = Model.TotalDeliveryNotes > 0
+                                ? Math.Round((decimal)(Model.DeliveredCount) / Model.TotalDeliveryNotes * 100, 1)
+                                : 0;
+                            }
+                            @deliverySuccessRate%
+                        </h2>
+                        <p class="text-muted mb-0">Delivery Success Rate</p>
+                        <small class="text-muted">Successfully delivered vs total</small>
+                    </div>
+                </div>
+                <div class="col-md-3 mb-3">
+                    <div class="text-center p-3 border rounded bg-light">
+                        <h2 class="mb-0 text-danger">
+                            @{
+                                var returnRate = Model.TotalDeliveryNotes > 0
+                                ? Math.Round((decimal)Model.ReturnedCount / Model.TotalDeliveryNotes * 100, 1)
+                                : 0;
+                            }
+                            @returnRate%
+                        </h2>
+                        <p class="text-muted mb-0">Return Rate</p>
+                        <small class="text-muted">Percentage of deliveries returned</small>
+                    </div>
+                </div>
+                <div class="col-md-3 mb-3">
+                    <div class="text-center p-3 border rounded bg-light">
+                        <h2 class="mb-0 text-warning">
+                            @{
+                                var cancellationRate = Model.TotalDeliveryNotes > 0
+                                ? Math.Round((decimal)Model.CancelledCount / Model.TotalDeliveryNotes * 100, 1)
+                                : 0;
+                            }
+                            @cancellationRate%
+                        </h2>
+                        <p class="text-muted mb-0">Cancellation Rate</p>
+                        <small class="text-muted">Deliveries that were cancelled</small>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Insights -->
+    <div class="card shadow-sm">
+        <div class="card-header bg-light">
+            <h5 class="mb-0">
+                <i class="fas fa-lightbulb me-2"></i> Key Insights
+            </h5>
+        </div>
+        <div class="card-body">
+            <div class="row">
+                <div class="col-md-4">
+                    <div class="alert alert-info mb-0">
+                        <i class="fas fa-trophy me-2"></i>
+                        <strong>Best Performance:</strong>
+                        <p class="mb-0 mt-1">@Model.OnTimeDeliveryRate% on-time delivery rate</p>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="alert alert-warning mb-0">
+                        <i class="fas fa-chart-line me-2"></i>
+                        <strong>Average Delivery Time:</strong>
+                        <p class="mb-0 mt-1">@Model.AverageDeliveryTimeHours.ToString("F1") hours from creation to delivery</p>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="alert alert-success mb-0">
+                        <i class="fas fa-check-circle me-2"></i>
+                        <strong>Completed Deliveries:</strong>
+                        <p class="mb-0 mt-1">@Model.DeliveredCount out of @Model.TotalDeliveryNotes total deliveries</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Styles {
+    <style>
+        .card-header {
+            padding: 1rem 1.25rem;
+        }
+
+        .border-left-primary {
+            border-left: 0.25rem solid #4e73df !important;
+        }
+
+        .border-left-success {
+            border-left: 0.25rem solid #1cc88a !important;
+        }
+
+        .border-left-danger {
+            border-left: 0.25rem solid #e74a3b !important;
+        }
+
+        .border-left-info {
+            border-left: 0.25rem solid #36b9cc !important;
+        }
+
+        .text-xs {
+            font-size: 0.7rem;
+        }
+
+        .text-gray-800 {
+            color: #5a5c69 !important;
+        }
+    </style>
+}
+
+@section Scripts {
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script>
+        // Status Distribution Chart
+        const statusCtx = document.getElementById('statusChart').getContext('2d');
+        new Chart(statusCtx, {
+            type: 'doughnut',
+            data: {
+                labels: ['Pending', 'In Transit', 'Partially Delivered', 'Delivered', 'Returned', 'Cancelled'],
+                datasets: [{
+                    data: [
+        @Model.PendingCount,
+        @Model.InTransitCount,
+        @Model.PartiallyDeliveredCount,
+        @Model.DeliveredCount,
+        @Model.ReturnedCount,
+        @Model.CancelledCount
+                    ],
+                    backgroundColor: ['#f6c23e', '#36b9cc', '#4e73df', '#1cc88a', '#e74a3b', '#858796']
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        position: 'bottom'
+                    }
+                }
+            }
+        });
+
+        // Timeliness Chart
+        const timelinessCtx = document.getElementById('timelinessChart').getContext('2d');
+        new Chart(timelinessCtx, {
+            type: 'pie',
+            data: {
+                labels: ['On-Time Deliveries', 'Late Deliveries'],
+                datasets: [{
+                    data: [@Model.OnTimeDeliveries, @Model.LateDeliveries],
+                    backgroundColor: ['#1cc88a', '#e74a3b']
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        position: 'bottom'
+                    }
+                }
+            }
+        });
+    </script>
+}

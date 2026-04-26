@@ -16,12 +16,12 @@
     };
 }
 
-<div class="page-header">
+<div class="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-4">
     <div>
-        <h1 class="page-title">Audit Log Statistics</h1>
-        <p class="page-description">Activity analytics for the last @days days</p>
+        <h1 class="page-title mb-0">Audit Log Statistics</h1>
+        <p class="page-description mb-0">Activity analytics for the last @days days</p>
     </div>
-    <div>
+    <div class="d-flex gap-2 flex-wrap">
         <a asp-action="Index" class="btn btn-outline-secondary">
             <i class="bi bi-arrow-left"></i> Back to Logs
         </a>
@@ -30,7 +30,6 @@
         </button>
     </div>
 </div>
-
 <!-- Stats Card -->
 <div class="card bg-primary text-white mb-4">
     <div class="card-body">

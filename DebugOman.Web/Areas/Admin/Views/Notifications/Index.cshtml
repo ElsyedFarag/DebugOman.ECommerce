@@ -1,0 +1,148 @@
+﻿@model IEnumerable<DebugOman.Domain.Entities.Notification>
+
+@{
+    ViewData["Title"] = "Notifications";
+}
+
+<div class="container-fluid py-4">
+    <div class="row">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0">
+                        <i class="bi bi-bell me-2"></i>
+                        All Notifications
+                    </h5>
+                    <div>
+                        <button class="btn btn-sm btn-outline-primary" id="markAllReadBtn">
+                            <i class="bi bi-check2-all"></i> Mark all as read
+                        </button>
+                        <a href="@Url.Action("Index", "Dashboard")" class="btn btn-sm btn-outline-secondary ms-2">
+                            <i class="bi bi-arrow-left"></i> Back to Dashboard
+                        </a>
+                    </div>
+                </div>
+                <div class="card-body">
+                    @if (!Model.Any())
+                    {
+                        <div class="text-center py-5">
+                            <i class="bi bi-bell-slash fs-1 text-muted"></i>
+                            <p class="text-muted mt-3 mb-0">No notifications found</p>
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="notification-list">
+                            @foreach (var notification in Model)
+                            {
+                                <div class="notification-item d-flex align-items-start p-3 border-bottom @(!notification.IsRead ? "bg-light" : "")"
+                                     data-id="@notification.Id"
+                                     data-link="@notification.Link">
+                                    <i class="bi @notification.Icon @GetIconColor(notification.Type) me-3 fs-4"></i>
+                                    <div class="flex-grow-1">
+                                        <div class="d-flex justify-content-between align-items-start">
+                                            <div>
+                                                <h6 class="mb-1 @(!notification.IsRead ? "fw-bold" : "")">@notification.Title</h6>
+                                                <p class="text-muted small mb-1">@notification.Message</p>
+                                                <small class="text-muted">@FormatTime(notification.CreatedAt)</small>
+                                            </div>
+                                            @if (!notification.IsRead)
+                                            {
+                                                <button class="btn btn-sm btn-link mark-read-btn" data-id="@notification.Id">
+                                                    <i class="bi bi-check-circle"></i>
+                                                </button>
+                                            }
+                                        </div>
+                                    </div>
+                                </div>
+                            }
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@functions {
+    string GetIconColor(NotificationType type)
+    {
+        return type switch
+        {
+            NotificationType.Success => "text-success",
+            NotificationType.Warning => "text-warning",
+            NotificationType.Danger => "text-danger",
+            NotificationType.Info => "text-info",
+            _ => "text-primary"
+        };
+    }
+
+    string FormatTime(DateTime dateTime)
+    {
+        var now = DateTime.UtcNow;
+        var diff = now - dateTime;
+
+        if (diff.TotalSeconds < 60) return "Just now";
+        if (diff.TotalMinutes < 60) return $"{Math.Floor(diff.TotalMinutes)} minute{(Math.Floor(diff.TotalMinutes) != 1 ? "s" : "")} ago";
+        if (diff.TotalHours < 24) return $"{Math.Floor(diff.TotalHours)} hour{(Math.Floor(diff.TotalHours) != 1 ? "s" : "")} ago";
+        if (diff.TotalDays < 7) return $"{Math.Floor(diff.TotalDays)} day{(Math.Floor(diff.TotalDays) != 1 ? "s" : "")} ago";
+
+        return dateTime.ToLocalTime().ToString("MMM dd, yyyy");
+    }
+}
+
+@section Scripts {
+    <script>
+        $(document).ready(function() {
+            // Mark single notification as read
+            $('.mark-read-btn').on('click', function(e) {
+                e.stopPropagation();
+                const id = $(this).data('id');
+                const $item = $(this).closest('.notification-item');
+
+                $.ajax({
+                    url: '@Url.Action("MarkAsRead", "Notifications", new { area = "Admin" })/' + id,
+                    method: 'POST',
+                    headers: {
+                        'RequestVerificationToken': $('input[name="__RequestVerificationToken"]').val()
+                    },
+                    success: function() {
+                        $item.removeClass('bg-light');
+                        $item.find('h6').removeClass('fw-bold');
+                        $(e.target).closest('.mark-read-btn').remove();
+
+                        // Update badge in header
+                        if (typeof loadUnreadCount === 'function') {
+                            loadUnreadCount();
+                        }
+                    }
+                });
+            });
+
+            // Mark all as read
+            $('#markAllReadBtn').on('click', function() {
+                $.ajax({
+                    url: '@Url.Action("MarkAllAsRead", "Notifications", new { area = "Admin" })',
+                    method: 'POST',
+                    headers: {
+                        'RequestVerificationToken': $('input[name="__RequestVerificationToken"]').val()
+                    },
+                    success: function() {
+                        $('.notification-item').removeClass('bg-light');
+                        $('.notification-item h6').removeClass('fw-bold');
+                        $('.mark-read-btn').remove();
+
+                        // Update badge in header
+                        if (typeof loadUnreadCount === 'function') {
+                            loadUnreadCount();
+                        }
+
+                        if (typeof toastr !== 'undefined') {
+                            toastr.success('All notifications marked as read');
+                        }
+                    }
+                });
+            });
+        });
+    </script>
+}

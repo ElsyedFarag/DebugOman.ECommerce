@@ -2,6 +2,10 @@
 using Microsoft.AspNetCore.Mvc.Rendering;
 using DebugOman.Application.Interfaces;
 using DebugOman.Domain.Entities;
+using DebugOman.Application.Helpers.Constants;
+using DebugOman.Application.Services;
+using DebugOman.Domain.Enums;
+using Microsoft.AspNetCore.Identity;
 
 namespace DebugOman.Web.Areas.Admin.Controllers
 {
@@ -9,10 +13,13 @@ namespace DebugOman.Web.Areas.Admin.Controllers
     public class CategoriesController : Controller
     {
         private readonly ICategoryService _categoryService;
-
-        public CategoriesController(ICategoryService categoryService)
+        private readonly INotificationService _notificationService;
+        private readonly UserManager<IdentityUser> _userManager;
+        public CategoriesController(ICategoryService categoryService, INotificationService notificationService, UserManager<IdentityUser> userManager)
         {
             _categoryService = categoryService;
+            _notificationService = notificationService;
+            _userManager = userManager;
         }
 
         // GET: Admin/Categories
@@ -50,24 +57,32 @@ namespace DebugOman.Web.Areas.Admin.Controllers
         {
             if (!ModelState.IsValid)
             {
-                var categories = await _categoryService.GetAllAsync();
-                ViewBag.ParentCategoryId = new SelectList(categories, "Id", "Name");
-
+                await LoadParentCategoriesAsync();
                 return View(category);
             }
 
             try
             {
                 await _categoryService.CreateAsync(category);
+
+                // لو محتاج ترسل إشعار (اختياري) بعد إنشاء التصنيف
+                var adminUsers = await _userManager.GetUsersInRoleAsync(RoleConst.Admin);
+                var adminIds = adminUsers.Select(u => u.Id).ToList();
+
+                await _notificationService.SendBulkNotificationAsync(
+                    userIds: adminIds,
+                    title: "New Category Created",
+                    message: $"Category '{category.Name}' was created by {User.Identity?.Name}",
+                    type: NotificationType.Info,
+                    link: "/Admin/Categories"
+                );
+
                 return RedirectToAction(nameof(Index));
             }
             catch (Exception ex)
             {
                 ModelState.AddModelError("", ex.Message);
-
-                var categories = await _categoryService.GetAllAsync();
-                ViewBag.ParentCategoryId = new SelectList(categories, "Id", "Name");
-
+                await LoadParentCategoriesAsync();
                 return View(category);
             }
         }
@@ -136,6 +151,12 @@ namespace DebugOman.Web.Areas.Admin.Controllers
         {
             await _categoryService.DeleteAsync(id);
             return RedirectToAction(nameof(Index));
+        }
+
+        private async Task LoadParentCategoriesAsync()
+        {
+            var categories = await _categoryService.GetAllAsync();
+            ViewBag.ParentCategoryId = new SelectList(categories, "Id", "Name");
         }
     }
 }

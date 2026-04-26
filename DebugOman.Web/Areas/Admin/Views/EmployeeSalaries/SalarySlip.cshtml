@@ -6,13 +6,12 @@
     var department = ViewBag.Department;
     var position = ViewBag.Position;
 }
-
-<div class="page-header">
+<div class="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-4">
     <div>
-        <h1 class="page-title">Salary Slip</h1>
-        <p class="page-description">@employeeName - @salary?.MonthName @salary?.Year</p>
+        <h1 class="page-title mb-0">Salary Slip</h1>
+        <p class="page-description mb-0">@employeeName - @salary?.MonthName @salary?.Year</p>
     </div>
-    <div>
+    <div class="d-flex gap-2 flex-wrap">
         <a asp-action="Index" asp-route-employeeId="@ViewBag.EmployeeId" class="btn btn-outline-secondary">
             <i class="bi bi-arrow-left"></i> Back
         </a>
@@ -21,7 +20,6 @@
         </button>
     </div>
 </div>
-
 <div class="row">
     <div class="col-md-8 mx-auto">
         <div class="card">

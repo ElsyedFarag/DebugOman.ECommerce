@@ -7,15 +7,14 @@
     var employeeId = Model.FirstOrDefault()?.EmployeeId;
 }
 
-<div class="page-header">
+<div class="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-4">
     <div>
-        <h1 class="page-title">Bonus Details</h1>
-        <p class="page-description">
+        <h1 class="page-title mb-0">Bonus Details</h1>
+        <p class="page-description mb-0">
             @employeeName - All Bonus Records
         </p>
     </div>
-
-    <div>
+    <div class="d-flex gap-2 flex-wrap">
         <a asp-action="Index"
            asp-route-employeeId="@employeeId"
            class="btn btn-outline-secondary">

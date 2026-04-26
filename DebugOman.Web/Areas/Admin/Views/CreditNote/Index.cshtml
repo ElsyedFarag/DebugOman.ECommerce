@@ -1,0 +1,352 @@
+﻿@model IEnumerable<DebugOman.Domain.Entities.CreditNote>
+@using DebugOman.Domain.Enums
+
+@{
+    ViewData["Title"] = "Credit Notes";
+    
+    ViewData["Breadcrumb"] = new List<(string Title, string Url)>
+    {
+        ("Dashboard", Url.Action("Index", "Dashboard", new { area = "Admin" })),
+        ("Credit Notes", null)
+    };
+}
+
+<div class="container-fluid">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h1 class="h3 mb-0 text-gray-800">
+                <i class="fas fa-credit-card me-2"></i> Credit Notes
+            </h1>
+            <p class="text-muted mt-2">Manage customer credit notes, returns, and discounts</p>
+        </div>
+        <div class="dropdown">
+            <button class="btn btn-primary dropdown-toggle" type="button" data-bs-toggle="dropdown">
+                <i class="fas fa-plus me-2"></i> Create New
+            </button>
+            <ul class="dropdown-menu">
+                <li><a class="dropdown-item" asp-action="Create">
+                    <i class="fas fa-file-alt me-2"></i> Standard Credit Note
+                </a></li>
+                <li><a class="dropdown-item" asp-action="CreateReturnFromDelivery">
+                    <i class="fas fa-undo-alt me-2"></i> Return from Delivery
+                </a></li>
+                <li><a class="dropdown-item" asp-action="CreateDiscount">
+                    <i class="fas fa-percent me-2"></i> Discount Credit Note
+                </a></li>
+            </ul>
+            <a asp-action="ExportExcel" asp-route-fromDate="@ViewBag.FromDate" asp-route-toDate="@ViewBag.ToDate" class="btn btn-success ms-2">
+                <i class="fas fa-file-excel me-2"></i> Export
+            </a>
+            <a asp-action="Statistics" class="btn btn-info ms-2">
+                <i class="fas fa-chart-bar me-2"></i> Statistics
+            </a>
+        </div>
+    </div>
+
+    <!-- Filter Card -->
+    <div class="card shadow-sm mb-4">
+        <div class="card-header bg-light">
+            <h5 class="mb-0"><i class="fas fa-filter me-2"></i> Filter Credit Notes</h5>
+        </div>
+        <div class="card-body">
+            <form method="get" class="row g-3">
+                <div class="col-md-3">
+                    <label class="form-label text-muted small">From Date</label>
+                    <input type="date" name="fromDate" value="@ViewBag.FromDate?.ToString("yyyy-MM-dd")" class="form-control" />
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label text-muted small">To Date</label>
+                    <input type="date" name="toDate" value="@ViewBag.ToDate?.ToString("yyyy-MM-dd")" class="form-control" />
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label text-muted small">Status</label>
+                    <select name="status" class="form-select">
+                        <option value="">All</option>
+                        @foreach (CreditNoteStatus status in Enum.GetValues(typeof(CreditNoteStatus)))
+                        {
+                            if (ViewBag.SelectedStatus != null && (CreditNoteStatus)ViewBag.SelectedStatus == status)
+                            {
+                                <option value="@status" selected>@status</option>
+                            }
+                            else
+                            {
+                                <option value="@status">@status</option>
+                            }
+                        }
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label text-muted small">Type</label>
+                    <select name="type" class="form-select">
+                        <option value="">All</option>
+                        @foreach (CreditNoteType type in Enum.GetValues(typeof(CreditNoteType)))
+                        {
+                            if (ViewBag.SelectedType != null && (CreditNoteType)ViewBag.SelectedType == type)
+                            {
+                                <option value="@type" selected>@type</option>
+                            }
+                            else
+                            {
+                                <option value="@type">@type</option>
+                            }
+                        }
+                    </select>
+                </div>
+                <div class="col-md-2 d-flex align-items-end">
+                    <button type="submit" class="btn btn-primary me-2"><i class="fas fa-search me-1"></i> Filter</button>
+                    <a asp-action="Index" class="btn btn-secondary"><i class="fas fa-undo me-1"></i> Reset</a>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Stats Cards -->
+    <div class="row mb-4">
+        <div class="col-md-3">
+            <div class="card border-left-primary shadow-sm h-100">
+                <div class="card-body">
+                    <div class="row align-items-center">
+                        <div class="col">
+                            <div class="text-xs fw-bold text-primary text-uppercase mb-1">Total Credit Notes</div>
+                            <div class="h5 mb-0 fw-bold">@Model.Count()</div>
+                        </div>
+                        <div class="col-auto"><i class="fas fa-credit-card fa-2x text-gray-300"></i></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card border-left-success shadow-sm h-100">
+                <div class="card-body">
+                    <div class="row align-items-center">
+                        <div class="col">
+                            <div class="text-xs fw-bold text-success text-uppercase mb-1">Total Amount</div>
+                            <div class="h5 mb-0 fw-bold">@Model.Sum(c => c.TotalCreditAmount).ToString("N3") OMR</div>
+                        </div>
+                        <div class="col-auto"><i class="fas fa-money-bill-wave fa-2x text-gray-300"></i></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card border-left-warning shadow-sm h-100">
+                <div class="card-body">
+                    <div class="row align-items-center">
+                        <div class="col">
+                            <div class="text-xs fw-bold text-warning text-uppercase mb-1">Pending Approval</div>
+                            <div class="h5 mb-0 fw-bold">@Model.Count(c => c.Status == CreditNoteStatus.Pending)</div>
+                        </div>
+                        <div class="col-auto"><i class="fas fa-clock fa-2x text-gray-300"></i></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card border-left-info shadow-sm h-100">
+                <div class="card-body">
+                    <div class="row align-items-center">
+                        <div class="col">
+                            <div class="text-xs fw-bold text-info text-uppercase mb-1">Applied</div>
+                            <div class="h5 mb-0 fw-bold">@Model.Count(c => c.Status == CreditNoteStatus.Applied)</div>
+                        </div>
+                        <div class="col-auto"><i class="fas fa-check-circle fa-2x text-gray-300"></i></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Credit Notes Table -->
+    <div class="card shadow-sm">
+        <div class="card-header bg-light">
+            <h5 class="mb-0"><i class="fas fa-list me-2"></i> Credit Notes List</h5>
+        </div>
+        <div class="card-body">
+            <div class="table-responsive">
+                <table class="table table-hover" id="creditNotesTable">
+                    <thead class="table-light">
+                        <tr>
+                            <th>ID</th>
+                            <th>Credit Note #</th>
+                            <th>Type</th>
+                            <th>Customer</th>
+                            <th>Date</th>
+                            <th>Amount</th>
+                            <th>Status</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var item in Model)
+                        {
+                            <tr>
+                                <td>@item.Id</td>
+                                <td>
+                                    <a asp-action="Details" asp-route-id="@item.Id" class="fw-bold text-decoration-none">
+                                        @item.CreditNoteNumber
+                                    </a>
+                                 </td>
+                                <td>
+                                    @{
+                                        var typeClass = item.CreditNoteType switch
+                                        {
+                                            CreditNoteType.Return => "danger",
+                                            CreditNoteType.Discount => "success",
+                                            CreditNoteType.WriteOff => "secondary",
+                                            _ => "secondary"
+                                        };
+                                        var typeIcon = item.CreditNoteType switch
+                                        {
+                                            CreditNoteType.Return => "fa-undo-alt",
+                                            CreditNoteType.Discount => "fa-percent",
+                                            CreditNoteType.WriteOff => "fa-trash-alt",
+                                            _ => "fa-tag"
+                                        };
+                                    }
+                                    <span class="badge bg-@typeClass"><i class="fas @typeIcon me-1"></i> @item.CreditNoteType</span>
+                                 </td>
+                                <td>@(item.Customer?.FullName ?? "N/A")</td>
+                                <td>@item.CreditNoteDate.ToString("yyyy-MM-dd")</td>
+                                <td class="text-end fw-bold">@item.TotalCreditAmount.ToString("N3")</td>
+                                <td>
+                                    @{
+                                        var statusClass = item.Status switch
+                                        {
+                                            CreditNoteStatus.Pending => "warning",
+                                            CreditNoteStatus.Approved => "info",
+                                            CreditNoteStatus.Applied => "success",
+                                            CreditNoteStatus.Rejected => "danger",
+                                            CreditNoteStatus.Cancelled => "secondary",
+                                            _ => "secondary"
+                                        };
+                                        var statusIcon = item.Status switch
+                                        {
+                                            CreditNoteStatus.Pending => "fa-hourglass-half",
+                                            CreditNoteStatus.Approved => "fa-check-circle",
+                                            CreditNoteStatus.Applied => "fa-check-double",
+                                            CreditNoteStatus.Rejected => "fa-times-circle",
+                                            CreditNoteStatus.Cancelled => "fa-ban",
+                                            _ => "fa-question"
+                                        };
+                                    }
+                                    <span class="badge bg-@statusClass"><i class="fas @statusIcon me-1"></i> @item.Status</span>
+                                 </td>
+                                <td>
+                                    <div class="btn-group btn-group-sm">
+                                        <a asp-action="Details" asp-route-id="@item.Id" class="btn btn-info" title="Details">
+                                            <i class="fas fa-eye"></i>
+                                        </a>
+                                        @if (item.Status == CreditNoteStatus.Approved)
+                                        {
+                                            <button type="button" class="btn btn-success" onclick="applyCreditNote(@item.Id)" title="Apply">
+                                                <i class="fas fa-check-double"></i>
+                                            </button>
+                                        }
+                                        @if (item.Status == CreditNoteStatus.Pending)
+                                        {
+                                            <button type="button" class="btn btn-danger" onclick="confirmDelete(@item.Id, '@item.CreditNoteNumber')" title="Delete">
+                                                <i class="fas fa-trash"></i>
+                                            </button>
+                                        }
+                                        <a asp-action="Print" asp-route-id="@item.Id" class="btn btn-secondary" title="Print" target="_blank">
+                                            <i class="fas fa-print"></i>
+                                        </a>
+                                    </div>
+                                 </td>
+                             </tr>
+                        }
+                    </tbody>
+                    <tfoot class="table-light">
+                        <tr class="fw-bold">
+                            <td colspan="5" class="text-end">Total:</td>
+                            <td class="text-end">@Model.Sum(m => m.TotalCreditAmount).ToString("N3") OMR</td>
+                            <td colspan="2"></td>
+                        </tr>
+                    </tfoot>
+                </table>
+            </div>
+            @if (!Model.Any())
+            {
+                <div class="text-center py-5">
+                    <i class="fas fa-credit-card fa-3x text-muted mb-3"></i>
+                    <h5 class="text-muted">No Credit Notes Found</h5>
+                    <a asp-action="Create" class="btn btn-primary mt-2"><i class="fas fa-plus me-2"></i> Create Credit Note</a>
+                </div>
+            }
+        </div>
+    </div>
+</div>
+
+<!-- Delete Modal -->
+<div class="modal fade" id="deleteModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header bg-danger text-white">
+                <h5 class="modal-title"><i class="fas fa-exclamation-triangle me-2"></i> Confirm Delete</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <p>Are you sure you want to delete credit note <strong id="deleteNumber"></strong>?</p>
+                <p class="text-danger small mb-0"><i class="fas fa-info-circle me-1"></i> This action cannot be undone.</p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <form asp-action="SoftDelete" method="post" class="d-inline">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="id" id="deleteId" />
+                    <button type="submit" class="btn btn-danger">Delete</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@Html.AntiForgeryToken()
+
+@section Styles {
+    <style>
+        .border-left-primary { border-left: 0.25rem solid #4e73df !important; }
+        .border-left-success { border-left: 0.25rem solid #1cc88a !important; }
+        .border-left-warning { border-left: 0.25rem solid #f6c23e !important; }
+        .border-left-info { border-left: 0.25rem solid #36b9cc !important; }
+        .text-xs { font-size: 0.7rem; }
+        .text-gray-300 { color: #dddfeb; }
+    </style>
+}
+
+@section Scripts {
+    <script>
+        $(document).ready(function() {
+            if ($.fn.DataTable) {
+                $('#creditNotesTable').DataTable({
+                    order: [[0, 'desc']],
+                    pageLength: 25,
+                    responsive: true,
+                    language: { search: "<i class='fas fa-search'></i> Search:", searchPlaceholder: "Search..." }
+                });
+            }
+        });
+
+        function confirmDelete(id, number) {
+            $('#deleteId').val(id);
+            $('#deleteNumber').text(number);
+            $('#deleteModal').modal('show');
+        }
+
+        function applyCreditNote(id) {
+            if (confirm('Apply this credit note? This will update the customer balance.')) {
+                $.ajax({
+                    url: '@Url.Action("UpdateStatus", "CreditNote")',
+                    type: 'POST',
+                    data: {
+                        Id: id,
+                        Status: '@CreditNoteStatus.Applied',
+                        __RequestVerificationToken: $('input[name="__RequestVerificationToken"]').val()
+                    },
+                    success: function() { location.reload(); },
+                    error: function(xhr) { alert('Error: ' + (xhr.responseText || 'Unknown error')); }
+                });
+            }
+        }
+    </script>
+}

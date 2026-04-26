@@ -1,0 +1,392 @@
+﻿@model IEnumerable<DeliveryNote>
+
+@{
+    ViewData["Title"] = "Delivery Notes";
+
+    // Breadcrumb implementation
+    ViewData["Breadcrumb"] = new List<(string Title, string Url)>
+    {
+        ("Dashboard", Url.Action("Index", "Dashboard", new { area = "Admin" })),
+        ("Logistics", Url.Action("Index", "DeliveryNote", new { area = "Admin" })),
+        ("Delivery Notes", null)
+    };
+}
+
+<div class="container-fluid">
+    <!-- Page Header -->
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h1 class="h3 mb-0 text-gray-800">
+                <i class="fas fa-truck me-2"></i> Delivery Notes
+            </h1>
+            <p class="text-muted mt-2">Manage and track all delivery notes</p>
+        </div>
+        <div class="btn-group">
+            <a asp-action="Create" class="btn btn-primary shadow-sm">
+                <i class="fas fa-plus-circle me-2"></i> Create Delivery Note
+            </a>
+            <a asp-action="ExportExcel" asp-route-fromDate="@ViewBag.FromDate" asp-route-toDate="@ViewBag.ToDate" class="btn btn-success shadow-sm">
+                <i class="fas fa-file-excel me-2"></i> Export
+            </a>
+            <a asp-action="Statistics" class="btn btn-info shadow-sm">
+                <i class="fas fa-chart-bar me-2"></i> Statistics
+            </a>
+        </div>
+    </div>
+
+    <!-- Filter Card -->
+    <div class="card shadow-sm mb-4">
+        <div class="card-header bg-light">
+            <h5 class="mb-0">
+                <i class="fas fa-filter me-2"></i> Filter Delivery Notes
+            </h5>
+        </div>
+        <div class="card-body">
+            <form method="get" class="row g-3">
+                <div class="col-md-3">
+                    <label class="form-label text-muted small">From Date</label>
+                    <div class="input-group">
+                        <span class="input-group-text bg-light"><i class="far fa-calendar-alt"></i></span>
+                        <input type="date" name="fromDate" value="@ViewBag.FromDate?.ToString("yyyy-MM-dd")" class="form-control" />
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label text-muted small">To Date</label>
+                    <div class="input-group">
+                        <span class="input-group-text bg-light"><i class="far fa-calendar-alt"></i></span>
+                        <input type="date" name="toDate" value="@ViewBag.ToDate?.ToString("yyyy-MM-dd")" class="form-control" />
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label text-muted small">Status</label>
+                    <select name="status" class="form-select">
+                        <option value="">All Statuses</option>
+                        @foreach (DeliveryNoteStatus status in Enum.GetValues(typeof(DeliveryNoteStatus)))
+                        {
+                            if (ViewBag.SelectedStatus != null && (DeliveryNoteStatus)ViewBag.SelectedStatus == status)
+                            {
+                                <option value="@status" selected>@status</option>
+                            }
+                            else
+                            {
+                                <option value="@status">@status</option>
+                            }
+                        }
+                    </select>
+                </div>
+                <div class="col-md-3 d-flex align-items-end">
+                    <button type="submit" class="btn btn-primary me-2">
+                        <i class="fas fa-search me-1"></i> Apply Filter
+                    </button>
+                    <a asp-action="Index" class="btn btn-secondary">
+                        <i class="fas fa-undo-alt me-1"></i> Reset
+                    </a>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Stats Cards -->
+    <div class="row mb-4">
+        <div class="col-md-3">
+            <div class="card border-left-primary shadow-sm h-100">
+                <div class="card-body">
+                    <div class="row no-gutters align-items-center">
+                        <div class="col mr-2">
+                            <div class="text-xs font-weight-bold text-primary text-uppercase mb-1">
+                                Total Delivery Notes
+                            </div>
+                            <div class="h5 mb-0 font-weight-bold text-gray-800">@Model.Count()</div>
+                        </div>
+                        <div class="col-auto">
+                            <i class="fas fa-truck fa-2x text-gray-300"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card border-left-warning shadow-sm h-100">
+                <div class="card-body">
+                    <div class="row no-gutters align-items-center">
+                        <div class="col mr-2">
+                            <div class="text-xs font-weight-bold text-warning text-uppercase mb-1">
+                                Pending / In Transit
+                            </div>
+                            <div class="h5 mb-0 font-weight-bold text-gray-800">
+                                @Model.Count(d => d.Status == DeliveryNoteStatus.Pending || d.Status == DeliveryNoteStatus.InTransit)
+                            </div>
+                        </div>
+                        <div class="col-auto">
+                            <i class="fas fa-hourglass-half fa-2x text-gray-300"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card border-left-success shadow-sm h-100">
+                <div class="card-body">
+                    <div class="row no-gutters align-items-center">
+                        <div class="col mr-2">
+                            <div class="text-xs font-weight-bold text-success text-uppercase mb-1">
+                                Delivered
+                            </div>
+                            <div class="h5 mb-0 font-weight-bold text-gray-800">
+                                @Model.Count(d => d.Status == DeliveryNoteStatus.Delivered)
+                            </div>
+                        </div>
+                        <div class="col-auto">
+                            <i class="fas fa-check-circle fa-2x text-gray-300"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card border-left-danger shadow-sm h-100">
+                <div class="card-body">
+                    <div class="row no-gutters align-items-center">
+                        <div class="col mr-2">
+                            <div class="text-xs font-weight-bold text-danger text-uppercase mb-1">
+                                Returned / Cancelled
+                            </div>
+                            <div class="h5 mb-0 font-weight-bold text-gray-800">
+                                @Model.Count(d => d.Status == DeliveryNoteStatus.Returned || d.Status == DeliveryNoteStatus.Cancelled)
+                            </div>
+                        </div>
+                        <div class="col-auto">
+                            <i class="fas fa-ban fa-2x text-gray-300"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Delivery Notes Table -->
+    <div class="card shadow-sm">
+        <div class="card-header bg-light">
+            <h5 class="mb-0">
+                <i class="fas fa-list me-2"></i> Delivery Notes List
+            </h5>
+        </div>
+        <div class="card-body">
+            <div class="table-responsive">
+                <table class="table table-hover table-striped" id="deliveryNotesTable">
+                    <thead class="table-light">
+                        <tr>
+                            <th>ID</th>
+                            <th>Delivery Note #</th>
+                            <th>Customer</th>
+                            <th>Delivery Date</th>
+                            <th>Expected Date</th>
+                            <th>Status</th>
+                            <th>Tracking #</th>
+                            <th>Received By</th>
+                            <th width="120px">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var item in Model)
+                        {
+                            <tr>
+                                <td>@item.Id</td>
+                                <td>
+                                    <strong>
+                                        <a asp-action="Details" asp-route-id="@item.Id" class="text-decoration-none">
+                                            @item.DeliveryNoteNumber
+                                        </a>
+                                    </strong>
+                                </td>
+                                <td>@(item.Customer?.FullName ?? "N/A")</td>
+                                <td>@item.DeliveryDate.ToString("yyyy-MM-dd HH:mm")</td>
+                                <td>@(item.ExpectedDeliveryDate?.ToString("yyyy-MM-dd") ?? "N/A")</td>
+                                <td>
+                                    @{
+                                        var statusClass = item.Status switch
+                                        {
+                                            DeliveryNoteStatus.Pending => "warning",
+                                            DeliveryNoteStatus.InTransit => "info",
+                                            DeliveryNoteStatus.PartiallyDelivered => "primary",
+                                            DeliveryNoteStatus.Delivered => "success",
+                                            DeliveryNoteStatus.Returned => "danger",
+                                            DeliveryNoteStatus.Cancelled => "secondary",
+                                            _ => "secondary"
+                                        };
+                                        var statusIcon = item.Status switch
+                                        {
+                                            DeliveryNoteStatus.Pending => "fa-hourglass-start",
+                                            DeliveryNoteStatus.InTransit => "fa-truck",
+                                            DeliveryNoteStatus.PartiallyDelivered => "fa-box-open",
+                                            DeliveryNoteStatus.Delivered => "fa-check-circle",
+                                            DeliveryNoteStatus.Returned => "fa-undo-alt",
+                                            DeliveryNoteStatus.Cancelled => "fa-ban",
+                                            _ => "fa-question-circle"
+                                        };
+                                    }
+                                    <span class="badge bg-@statusClass">
+                                        <i class="fas @statusIcon me-1"></i> @item.Status
+                                    </span>
+                                </td>
+                                <td>
+                                    @if (!string.IsNullOrEmpty(item.TrackingNumber))
+                                    {
+                                        <span class="badge bg-secondary">
+                                            <i class="fas fa-hashtag me-1"></i> @item.TrackingNumber
+                                        </span>
+                                    }
+                                    else
+                                    {
+                                        <span class="text-muted small">N/A</span>
+                                    }
+                                </td>
+                                <td>@(item.ReceivedBy ?? "N/A")</td>
+                                <td>
+                                    <div class="btn-group btn-group-sm">
+                                        <a asp-action="Details" asp-route-id="@item.Id" class="btn btn-info" title="View Details">
+                                            <i class="fas fa-eye"></i>
+                                        </a>
+                                        @if (item.Status == DeliveryNoteStatus.Pending || item.Status == DeliveryNoteStatus.InTransit)
+                                        {
+                                            <a asp-action="Edit" asp-route-id="@item.Id" class="btn btn-warning" title="Edit">
+                                                <i class="fas fa-edit"></i>
+                                            </a>
+                                        }
+                                        @if (item.Status == DeliveryNoteStatus.Delivered)
+                                        {
+                                            <a asp-action="Print" asp-route-id="@item.Id" class="btn btn-secondary" title="Print" target="_blank">
+                                                <i class="fas fa-print"></i>
+                                            </a>
+                                            <a asp-controller="CreditNote" asp-action="CreateReturnFromDelivery" asp-route-deliveryNoteId="@item.Id" class="btn btn-warning" title="Create Return">
+                                                <i class="fas fa-undo-alt"></i>
+                                            </a>
+                                        }
+                                        <button type="button" class="btn btn-danger" onclick="confirmDelete(@item.Id, '@item.DeliveryNoteNumber')" title="Delete">
+                                            <i class="fas fa-trash-alt"></i>
+                                        </button>
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+
+            @if (!Model.Any())
+            {
+                <div class="text-center py-5">
+                    <i class="fas fa-truck fa-3x text-muted mb-3"></i>
+                    <h5 class="text-muted">No Delivery Notes Found</h5>
+                    <p class="text-muted">Create your first delivery note using the button above.</p>
+                    <a asp-action="Create" class="btn btn-primary mt-2">
+                        <i class="fas fa-plus-circle me-2"></i> Create Delivery Note
+                    </a>
+                </div>
+            }
+        </div>
+    </div>
+</div>
+
+<!-- Delete Confirmation Modal -->
+<div class="modal fade" id="deleteModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header bg-danger text-white">
+                <h5 class="modal-title">
+                    <i class="fas fa-exclamation-triangle me-2"></i> Confirm Delete
+                </h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <p>Are you sure you want to delete delivery note <strong id="deleteNumber"></strong>?</p>
+                <p class="text-danger mb-0 small">
+                    <i class="fas fa-info-circle me-1"></i> This action cannot be undone.
+                </p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                    <i class="fas fa-times me-1"></i> Cancel
+                </button>
+                <form asp-action="SoftDelete" method="post" class="d-inline">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="id" id="deleteId" />
+                    <button type="submit" class="btn btn-danger">
+                        <i class="fas fa-trash-alt me-1"></i> Delete
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Styles {
+    <style>
+        .card-header {
+            padding: 1rem 1.25rem;
+        }
+
+        .border-left-primary {
+            border-left: 0.25rem solid #4e73df !important;
+        }
+
+        .border-left-warning {
+            border-left: 0.25rem solid #f6c23e !important;
+        }
+
+        .border-left-success {
+            border-left: 0.25rem solid #1cc88a !important;
+        }
+
+        .border-left-danger {
+            border-left: 0.25rem solid #e74a3b !important;
+        }
+
+        .text-xs {
+            font-size: 0.7rem;
+        }
+
+        .btn-group-sm > .btn {
+            padding: 0.25rem 0.5rem;
+        }
+
+        table.dataTable {
+            margin-top: 1rem !important;
+            margin-bottom: 1rem !important;
+        }
+    </style>
+}
+
+@section Scripts {
+    <script>
+        $(document).ready(function() {
+            if ($.fn.DataTable) {
+                $('#deliveryNotesTable').DataTable({
+                    order: [[0, 'desc']],
+                    pageLength: 25,
+                    responsive: true,
+                    language: {
+                        search: "<i class='fas fa-search'></i> Search:",
+                        searchPlaceholder: "Search delivery notes...",
+                        lengthMenu: "Show _MENU_ entries",
+                        info: "Showing _START_ to _END_ of _TOTAL_ entries",
+                        infoEmpty: "No entries found",
+                        infoFiltered: "(filtered from _MAX_ total entries)",
+                        paginate: {
+                            first: '<i class="fas fa-angle-double-left"></i>',
+                            previous: '<i class="fas fa-angle-left"></i>',
+                            next: '<i class="fas fa-angle-right"></i>',
+                            last: '<i class="fas fa-angle-double-right"></i>'
+                        }
+                    }
+                });
+            }
+        });
+
+        function confirmDelete(id, number) {
+            $('#deleteId').val(id);
+            $('#deleteNumber').text(number);
+            $('#deleteModal').modal('show');
+        }
+    </script>
+}

@@ -9,12 +9,12 @@
     var pendingAmount = ViewBag.PendingAmount;
 }
 
-<div class="page-header">
+<div class="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-4">
     <div>
-        <h1 class="page-title">Bonus Report</h1>
-        <p class="page-description">@employeeName - @fromDate to @toDate</p>
+        <h1 class="page-title mb-0">Bonus Report</h1>
+        <p class="page-description mb-0">@employeeName - @fromDate to @toDate</p>
     </div>
-    <div>
+    <div class="d-flex gap-2 flex-wrap">
         <a asp-action="Index"
            asp-route-employeeId="@Model.FirstOrDefault()?.EmployeeId"
            class="btn btn-outline-secondary">
@@ -34,7 +34,6 @@
         </a>
     </div>
 </div>
-
 <!-- Stats Cards -->
 <div class="row mb-4">
 

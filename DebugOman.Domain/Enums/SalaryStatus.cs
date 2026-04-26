@@ -2,9 +2,9 @@
 {
     public enum SalaryStatus
     {
-        Pending,
-        Approved,
-        Paid,
-        Cancelled
+        Pending = 1,
+        Approved = 2,
+        Paid = 3,
+        Cancelled = 4
     }
 }

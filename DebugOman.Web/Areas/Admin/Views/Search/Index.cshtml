@@ -1,0 +1,332 @@
+﻿@model SearchResultViewModel
+
+@{
+    ViewData["Title"] = $"بحث: {Model.Query}";
+}
+
+<div class="search-page">
+    <div class="container-fluid">
+        <!-- رأس البحث -->
+        <div class="search-header mb-4">
+            <div class="search-header-content">
+                <i class="bi bi-search fs-2 text-primary"></i>
+                <h2 class="mb-0">نتائج البحث عن: <span class="text-primary">"@Model.Query"</span></h2>
+                <p class="text-muted mt-2">تم العثور على <strong>@Model.TotalCount</strong> نتيجة</p>
+            </div>
+        </div>
+
+        @if (Model.TotalCount == 0 && !string.IsNullOrEmpty(Model.Query))
+        {
+            <div class="text-center py-5">
+                <i class="bi bi-inbox fs-1 text-muted"></i>
+                <h4 class="mt-3">لا توجد نتائج</h4>
+                <p class="text-muted">لم نتمكن من العثور على أي نتائج لـ "@Model.Query"</p>
+                <small class="text-muted text-secondary">تأكد من كتابة الكلمة بشكل صحيح أو جرب كلمة أخرى</small>
+            </div>
+        }
+
+        <div class="row g-4">
+            <!-- المنتجات -->
+            @if (Model.Products.Any())
+            {
+                <div class="col-md-6 col-lg-4">
+                    <div class="search-card">
+                        <div class="search-card-header">
+                            <i class="bi bi-box-seam text-primary fs-5"></i>
+                            <h5 class="mb-0">المنتجات</h5>
+                            <span class="badge bg-primary rounded-pill ms-auto">@Model.Products.Count</span>
+                        </div>
+                        <div class="search-card-body">
+                            @foreach (var item in Model.Products)
+                            {
+                                <a href="@item.Url" class="search-result-item">
+                                    <i class="bi @item.Icon"></i>
+                                    <div class="result-info flex-grow-1">
+                                        <div class="result-title fw-semibold">@item.Title</div>
+                                        <div class="result-subtitle small text-secondary">@item.Subtitle</div>
+                                    </div>
+                                    <span class="badge bg-@item.BadgeClass rounded-pill">@item.Badge</span>
+                                </a>
+                            }
+                        </div>
+                    </div>
+                </div>
+            }
+
+            <!-- الطلبات -->
+            @if (Model.Orders.Any())
+            {
+                <div class="col-md-6 col-lg-4">
+                    <div class="search-card">
+                        <div class="search-card-header">
+                            <i class="bi bi-bag text-success fs-5"></i>
+                            <h5 class="mb-0">الطلبات</h5>
+                            <span class="badge bg-success rounded-pill ms-auto">@Model.Orders.Count</span>
+                        </div>
+                        <div class="search-card-body">
+                            @foreach (var item in Model.Orders)
+                            {
+                                <a href="@item.Url" class="search-result-item">
+                                    <i class="bi @item.Icon"></i>
+                                    <div class="result-info flex-grow-1">
+                                        <div class="result-title fw-semibold">@item.Title</div>
+                                        <div class="result-subtitle small text-secondary">@item.Subtitle</div>
+                                    </div>
+                                    <span class="badge bg-@item.BadgeClass rounded-pill">@item.Badge</span>
+                                </a>
+                            }
+                        </div>
+                    </div>
+                </div>
+            }
+
+            <!-- الفواتير -->
+            @if (Model.Invoices.Any())
+            {
+                <div class="col-md-6 col-lg-4">
+                    <div class="search-card">
+                        <div class="search-card-header">
+                            <i class="bi bi-receipt text-info fs-5"></i>
+                            <h5 class="mb-0">الفواتير</h5>
+                            <span class="badge bg-info rounded-pill ms-auto">@Model.Invoices.Count</span>
+                        </div>
+                        <div class="search-card-body">
+                            @foreach (var item in Model.Invoices)
+                            {
+                                <a href="@item.Url" class="search-result-item">
+                                    <i class="bi @item.Icon"></i>
+                                    <div class="result-info flex-grow-1">
+                                        <div class="result-title fw-semibold">@item.Title</div>
+                                        <div class="result-subtitle small text-secondary">@item.Subtitle</div>
+                                    </div>
+                                    <span class="badge bg-@item.BadgeClass rounded-pill">@item.Badge</span>
+                                </a>
+                            }
+                        </div>
+                    </div>
+                </div>
+            }
+
+            <!-- العملاء -->
+            @if (Model.Customers.Any())
+            {
+                <div class="col-md-6 col-lg-4">
+                    <div class="search-card">
+                        <div class="search-card-header">
+                            <i class="bi bi-people text-secondary fs-5"></i>
+                            <h5 class="mb-0">العملاء</h5>
+                            <span class="badge bg-secondary rounded-pill ms-auto">@Model.Customers.Count</span>
+                        </div>
+                        <div class="search-card-body">
+                            @foreach (var item in Model.Customers)
+                            {
+                                <a href="@item.Url" class="search-result-item">
+                                    <i class="bi @item.Icon"></i>
+                                    <div class="result-info flex-grow-1">
+                                        <div class="result-title fw-semibold">@item.Title</div>
+                                        <div class="result-subtitle small text-secondary">@item.Subtitle</div>
+                                    </div>
+                                    <span class="badge bg-@item.BadgeClass rounded-pill">@item.Badge</span>
+                                </a>
+                            }
+                        </div>
+                    </div>
+                </div>
+            }
+
+            <!-- الموظفين -->
+            @if (Model.Employees.Any())
+            {
+                <div class="col-md-6 col-lg-4">
+                    <div class="search-card">
+                        <div class="search-card-header">
+                            <i class="bi bi-person-badge text-primary fs-5"></i>
+                            <h5 class="mb-0">الموظفين</h5>
+                            <span class="badge bg-primary rounded-pill ms-auto">@Model.Employees.Count</span>
+                        </div>
+                        <div class="search-card-body">
+                            @foreach (var item in Model.Employees)
+                            {
+                                <a href="@item.Url" class="search-result-item">
+                                    <i class="bi @item.Icon"></i>
+                                    <div class="result-info flex-grow-1">
+                                        <div class="result-title fw-semibold">@item.Title</div>
+                                        <div class="result-subtitle small text-secondary">@item.Subtitle</div>
+                                    </div>
+                                    <span class="badge bg-@item.BadgeClass rounded-pill">@item.Badge</span>
+                                </a>
+                            }
+                        </div>
+                    </div>
+                </div>
+            }
+
+            <!-- عروض الأسعار -->
+            @if (Model.Quotations.Any())
+            {
+                <div class="col-md-6 col-lg-4">
+                    <div class="search-card">
+                        <div class="search-card-header">
+                            <i class="bi bi-file-text text-warning fs-5"></i>
+                            <h5 class="mb-0">عروض الأسعار</h5>
+                            <span class="badge bg-warning rounded-pill ms-auto">@Model.Quotations.Count</span>
+                        </div>
+                        <div class="search-card-body">
+                            @foreach (var item in Model.Quotations)
+                            {
+                                <a href="@item.Url" class="search-result-item">
+                                    <i class="bi @item.Icon"></i>
+                                    <div class="result-info flex-grow-1">
+                                        <div class="result-title fw-semibold">@item.Title</div>
+                                        <div class="result-subtitle small text-secondary">@item.Subtitle</div>
+                                    </div>
+                                    <span class="badge bg-@item.BadgeClass rounded-pill">@item.Badge</span>
+                                </a>
+                            }
+                        </div>
+                    </div>
+                </div>
+            }
+
+            <!-- أوامر الشراء -->
+            @if (Model.PurchaseOrders.Any())
+            {
+                <div class="col-md-6 col-lg-4">
+                    <div class="search-card">
+                        <div class="search-card-header">
+                            <i class="bi bi-cart-check text-info fs-5"></i>
+                            <h5 class="mb-0">أوامر الشراء</h5>
+                            <span class="badge bg-info rounded-pill ms-auto">@Model.PurchaseOrders.Count</span>
+                        </div>
+                        <div class="search-card-body">
+                            @foreach (var item in Model.PurchaseOrders)
+                            {
+                                <a href="@item.Url" class="search-result-item">
+                                    <i class="bi @item.Icon"></i>
+                                    <div class="result-info flex-grow-1">
+                                        <div class="result-title fw-semibold">@item.Title</div>
+                                        <div class="result-subtitle small text-secondary">@item.Subtitle</div>
+                                    </div>
+                                    <span class="badge bg-@item.BadgeClass rounded-pill">@item.Badge</span>
+                                </a>
+                            }
+                        </div>
+                    </div>
+                </div>
+            }
+
+            <!-- الموردين -->
+            @if (Model.Suppliers.Any())
+            {
+                <div class="col-md-6 col-lg-4">
+                    <div class="search-card">
+                        <div class="search-card-header">
+                            <i class="bi bi-building text-success fs-5"></i>
+                            <h5 class="mb-0">الموردين</h5>
+                            <span class="badge bg-success rounded-pill ms-auto">@Model.Suppliers.Count</span>
+                        </div>
+                        <div class="search-card-body">
+                            @foreach (var item in Model.Suppliers)
+                            {
+                                <a href="@item.Url" class="search-result-item">
+                                    <i class="bi @item.Icon"></i>
+                                    <div class="result-info flex-grow-1">
+                                        <div class="result-title fw-semibold">@item.Title</div>
+                                        <div class="result-subtitle small text-secondary">@item.Subtitle</div>
+                                    </div>
+                                    <span class="badge bg-@item.BadgeClass rounded-pill">@item.Badge</span>
+                                </a>
+                            }
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+    </div>
+</div>
+
+<style>
+    .search-header {
+        background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+        padding: 2rem;
+        border-radius: 24px;
+        margin-bottom: 2rem;
+    }
+
+    .search-card {
+        background: white;
+        border-radius: 20px;
+        box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+        overflow: hidden;
+        transition: transform 0.2s, box-shadow 0.2s;
+        height: 100%;
+    }
+
+        .search-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 24px rgba(0,0,0,0.1);
+        }
+
+    .search-card-header {
+        padding: 1rem 1.25rem;
+        background: #f8f9fa;
+        border-bottom: 1px solid #e9ecef;
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+    }
+
+    .search-card-body {
+        padding: 0.5rem;
+        max-height: 400px;
+        overflow-y: auto;
+    }
+
+    .search-result-item {
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+        padding: 0.75rem;
+        border-radius: 12px;
+        text-decoration: none;
+        transition: all 0.2s;
+        margin-bottom: 0.25rem;
+    }
+
+        .search-result-item:hover {
+            background: #f8f9fa;
+            transform: translateX(4px);
+            text-decoration: none;
+        }
+
+        .search-result-item i {
+            font-size: 1.25rem;
+            color: #6366f1;
+            width: 2rem;
+        }
+
+    .result-title {
+        color: #1e293b;
+        margin-bottom: 0.25rem;
+    }
+
+    .result-subtitle {
+        font-size: 0.7rem;
+        color: #64748b;
+    }
+
+    /* تخصيص شريط التمرير */
+    .search-card-body::-webkit-scrollbar {
+        width: 4px;
+    }
+
+    .search-card-body::-webkit-scrollbar-track {
+        background: #f1f1f1;
+        border-radius: 4px;
+    }
+
+    .search-card-body::-webkit-scrollbar-thumb {
+        background: #cbd5e1;
+        border-radius: 4px;
+    }
+</style>

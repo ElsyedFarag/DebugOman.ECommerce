@@ -1,4 +1,5 @@
-﻿using DebugOman.Application.Interfaces;
+﻿using DebugOman.Application.DTOs;
+using DebugOman.Application.Interfaces;
 using DebugOman.Domain.Entities;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;

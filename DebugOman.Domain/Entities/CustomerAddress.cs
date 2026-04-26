@@ -1,8 +1,4 @@
-﻿using DebugOman.Domain.Enums;
-using System.ComponentModel.DataAnnotations;
-using System.ComponentModel.DataAnnotations.Schema;
-
-namespace DebugOman.Domain.Entities
+﻿namespace DebugOman.Domain.Entities
 {
     // عنوان إضافي للعميل
     public class CustomerAddress

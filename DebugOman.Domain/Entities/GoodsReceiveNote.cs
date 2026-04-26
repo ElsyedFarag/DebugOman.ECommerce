@@ -1,8 +1,4 @@
-﻿using System.ComponentModel.DataAnnotations.Schema;
-using System.ComponentModel.DataAnnotations;
-using DebugOman.Domain.Enums;
-
-namespace DebugOman.Domain.Entities
+﻿namespace DebugOman.Domain.Entities
 {
     public class GoodsReceiveNote
     {

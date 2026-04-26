@@ -1,0 +1,423 @@
+﻿@model DeliveryNoteViewModel
+
+@{
+    ViewData["Title"] = $"Delivery Note - {Model.DeliveryNoteNumber}";
+    
+    // Breadcrumb implementation
+    ViewData["Breadcrumb"] = new List<(string Title, string Url)>
+    {
+        ("Dashboard", Url.Action("Index", "Dashboard", new { area = "Admin" })),
+        ("Delivery Notes", Url.Action("Index", "DeliveryNote", new { area = "Admin" })),
+        (Model.DeliveryNoteNumber, null)
+    };
+}
+
+<div class="container-fluid">
+    <!-- Page Header -->
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h1 class="h3 mb-0 text-gray-800">
+                <i class="fas fa-truck me-2"></i> Delivery Note Details
+            </h1>
+            <p class="text-muted mt-2">#@Model.DeliveryNoteNumber</p>
+        </div>
+        <div>
+            <a asp-action="Print" asp-route-id="@Model.Id" class="btn btn-secondary shadow-sm" target="_blank">
+                <i class="fas fa-print me-2"></i> Print
+            </a>
+            <a asp-action="Index" class="btn btn-light border shadow-sm">
+                <i class="fas fa-arrow-left me-2"></i> Back to List
+            </a>
+        </div>
+    </div>
+
+    <!-- Status Alert -->
+    @if (Model.Status == DeliveryNoteStatus.Delivered)
+    {
+        <div class="alert alert-success border-0 shadow-sm mb-4">
+            <div class="d-flex align-items-center">
+                <i class="fas fa-check-circle fa-2x me-3"></i>
+                <div>
+                    <strong class="d-block">Delivery Completed</strong>
+                    This delivery note has been delivered successfully on @Model.ReceivedAt?.ToString("yyyy-MM-dd HH:mm") by <strong>@Model.ReceivedBy</strong>
+                </div>
+            </div>
+        </div>
+    }
+    else if (Model.Status == DeliveryNoteStatus.Returned)
+    {
+        <div class="alert alert-danger border-0 shadow-sm mb-4">
+            <div class="d-flex align-items-center">
+                <i class="fas fa-undo-alt fa-2x me-3"></i>
+                <div>
+                    <strong class="d-block">Delivery Returned</strong>
+                    This delivery has been returned.
+                </div>
+            </div>
+        </div>
+    }
+    else if (Model.Status == DeliveryNoteStatus.PartiallyDelivered)
+    {
+        <div class="alert alert-warning border-0 shadow-sm mb-4">
+            <div class="d-flex align-items-center">
+                <i class="fas fa-box-open fa-2x me-3"></i>
+                <div>
+                    <strong class="d-block">Partial Delivery</strong>
+                    This delivery note is partially delivered.
+                </div>
+            </div>
+        </div>
+    }
+
+    <div class="row">
+        <!-- Delivery Information -->
+        <div class="col-md-6">
+            <div class="card shadow-sm mb-4">
+                <div class="card-header bg-light">
+                    <h5 class="mb-0">
+                        <i class="fas fa-info-circle me-2"></i> Delivery Information
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="row mb-3">
+                        <div class="col-sm-4 text-muted">Delivery Note Number:</div>
+                        <div class="col-sm-8 fw-bold">@Model.DeliveryNoteNumber</div>
+                    </div>
+                    <div class="row mb-3">
+                        <div class="col-sm-4 text-muted">Quotation Reference:</div>
+                        <div class="col-sm-8">
+                            @if (!string.IsNullOrEmpty(Model.QuotationNumber))
+                            {
+                                <a asp-controller="Quotation" asp-action="Details" asp-route-id="@Model.QuotationId" class="text-decoration-none">
+                                    <i class="fas fa-file-text me-1"></i> @Model.QuotationNumber
+                                </a>
+                            }
+                            else
+                            {
+                                <span class="text-muted">N/A</span>
+                            }
+                        </div>
+                    </div>
+                    <div class="row mb-3">
+                        <div class="col-sm-4 text-muted">Delivery Date:</div>
+                        <div class="col-sm-8">@Model.DeliveryDate.ToString("yyyy-MM-dd HH:mm")</div>
+                    </div>
+                    <div class="row mb-3">
+                        <div class="col-sm-4 text-muted">Expected Delivery:</div>
+                        <div class="col-sm-8">@(Model.ExpectedDeliveryDate?.ToString("yyyy-MM-dd") ?? "Not specified")</div>
+                    </div>
+                    <div class="row mb-3">
+                        <div class="col-sm-4 text-muted">Status:</div>
+                        <div class="col-sm-8">
+                            @{
+                                var statusClass = Model.Status switch
+                                {
+                                    DeliveryNoteStatus.Pending => "warning",
+                                    DeliveryNoteStatus.InTransit => "info",
+                                    DeliveryNoteStatus.PartiallyDelivered => "primary",
+                                    DeliveryNoteStatus.Delivered => "success",
+                                    DeliveryNoteStatus.Returned => "danger",
+                                    _ => "secondary"
+                                };
+                            }
+                            <span class="badge bg-@statusClass fa-lg">@Model.Status</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Customer Information -->
+        <div class="col-md-6">
+            <div class="card shadow-sm mb-4">
+                <div class="card-header bg-light">
+                    <h5 class="mb-0">
+                        <i class="fas fa-user me-2"></i> Customer Information
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="row mb-3">
+                        <div class="col-sm-4 text-muted">Customer Name:</div>
+                        <div class="col-sm-8 fw-bold">@Model.CustomerName</div>
+                    </div>
+                    <div class="row mb-3">
+                        <div class="col-sm-4 text-muted">Prepared By:</div>
+                        <div class="col-sm-8">@(Model.PreparedByName ?? "N/A")</div>
+                    </div>
+                    <div class="row mb-3">
+                        <div class="col-sm-4 text-muted">Carrier:</div>
+                        <div class="col-sm-8">@(Model.Carrier ?? "N/A")</div>
+                    </div>
+                    <div class="row mb-3">
+                        <div class="col-sm-4 text-muted">Tracking Number:</div>
+                        <div class="col-sm-8">
+                            @if (!string.IsNullOrEmpty(Model.TrackingNumber))
+                            {
+                                <span class="badge bg-secondary">
+                                    <i class="fas fa-hashtag me-1"></i> @Model.TrackingNumber
+                                </span>
+                            }
+                            else
+                            {
+                                <span class="text-muted">N/A</span>
+                            }
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Shipping Address -->
+    @if (!string.IsNullOrEmpty(Model.ShippingAddress))
+    {
+        <div class="card shadow-sm mb-4">
+            <div class="card-header bg-light">
+                <h5 class="mb-0">
+                    <i class="fas fa-location-dot me-2"></i> Shipping Address
+                </h5>
+            </div>
+            <div class="card-body">
+                <p class="mb-0">@Model.ShippingAddress</p>
+            </div>
+        </div>
+    }
+
+    <!-- Items Table -->
+    <div class="card shadow-sm mb-4">
+        <div class="card-header bg-light">
+            <h5 class="mb-0">
+                <i class="fas fa-boxes me-2"></i> Delivery Items
+            </h5>
+        </div>
+        <div class="card-body">
+            <div class="table-responsive">
+                <table class="table table-bordered">
+                    <thead class="table-light">
+                        <tr>
+                            <th>#</th>
+                            <th>Product Name</th>
+                            <th>SKU</th>
+                            <th class="text-end">Quantity Delivered</th>
+                            <th class="text-end">Quantity Remaining</th>
+                            <th>Notes</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var item in Model.Items)
+                        {
+                            <tr>
+                                <td>@item.Id</td>
+                                <td>
+                                    <strong>@item.ProductName</strong>
+                                    @if (item.ProductId > 0)
+                                    {
+                                        <br />
+                                        <small class="text-muted">ID: @item.ProductId</small>
+                                    }
+                                 </td>
+                                <td>@(item.ProductSku ?? "-")</td>
+                                <td class="text-end">@item.QuantityDelivered</td>
+                                <td class="text-end">@item.QuantityRemaining</td>
+                                <td>@(item.Notes ?? "-")</td>
+                             </tr>
+                        }
+                    </tbody>
+                    <tfoot class="table-light">
+                        <tr>
+                            <td colspan="3" class="text-end fw-bold">Total Items:</td>
+                            <td class="text-end fw-bold">@Model.Items.Sum(i => i.QuantityDelivered)</td>
+                            <td class="text-end fw-bold">@Model.Items.Sum(i => i.QuantityRemaining)</td>
+                            <td></td>
+                        </tr>
+                    </tfoot>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Notes -->
+    @if (!string.IsNullOrEmpty(Model.Notes))
+    {
+        <div class="card shadow-sm mb-4">
+            <div class="card-header bg-light">
+                <h5 class="mb-0">
+                    <i class="fas fa-sticky-note me-2"></i> Additional Notes
+                </h5>
+            </div>
+            <div class="card-body">
+                <p class="mb-0">@Model.Notes</p>
+            </div>
+        </div>
+    }
+
+    <!-- Action Buttons Card -->
+    <div class="card shadow-sm mb-4">
+        <div class="card-header bg-light">
+            <h5 class="mb-0">
+                <i class="fas fa-cogs me-2"></i> Actions
+            </h5>
+        </div>
+        <div class="card-body">
+            <div class="row g-3">
+                @if (Model.Status == DeliveryNoteStatus.Pending || Model.Status == DeliveryNoteStatus.InTransit)
+                {
+                    <div class="col-md-3">
+                        <button type="button" class="btn btn-primary w-100" data-bs-toggle="modal" data-bs-target="#updateStatusModal">
+                            <i class="fas fa-exchange-alt me-2"></i> Update Status
+                        </button>
+                    </div>
+                }
+                @if (Model.Status == DeliveryNoteStatus.InTransit)
+                {
+                    <div class="col-md-3">
+                        <button type="button" class="btn btn-success w-100" data-bs-toggle="modal" data-bs-target="#confirmDeliveryModal">
+                            <i class="fas fa-check-circle me-2"></i> Confirm Delivery
+                        </button>
+                    </div>
+                }
+                @if (Model.Status == DeliveryNoteStatus.Delivered)
+                {
+                    <div class="col-md-3">
+                        <a asp-controller="CreditNote" asp-action="CreateReturnFromDelivery" asp-route-deliveryNoteId="@Model.Id" class="btn btn-warning w-100">
+                            <i class="fas fa-undo-alt me-2"></i> Create Return Credit Note
+                        </a>
+                    </div>
+                    <div class="col-md-3">
+                        <a asp-action="Print" asp-route-id="@Model.Id" class="btn btn-secondary w-100" target="_blank">
+                            <i class="fas fa-print me-2"></i> Print / PDF
+                        </a>
+                    </div>
+                }
+            </div>
+            <small class="text-muted mt-3 d-block">
+                <i class="fas fa-info-circle me-1"></i> 
+                @if (Model.Status == DeliveryNoteStatus.Delivered)
+                {
+                    <span>You can create a return credit note within 14 days of delivery.</span>
+                }
+                else if (Model.Status == DeliveryNoteStatus.Pending)
+                {
+                    <span>You can edit this delivery note or update its status to "In Transit" when shipped.</span>
+                }
+                else if (Model.Status == DeliveryNoteStatus.InTransit)
+                {
+                    <span>Confirm delivery when the items reach the customer.</span>
+                }
+            </small>
+        </div>
+    </div>
+</div>
+
+<!-- Update Status Modal -->
+<div class="modal fade" id="updateStatusModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <form asp-action="UpdateStatus" method="post">
+                <div class="modal-header bg-primary text-white">
+                    <h5 class="modal-title">
+                        <i class="fas fa-exchange-alt me-2"></i> Update Delivery Status
+                    </h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="Id" value="@Model.Id" />
+                    <div class="mb-3">
+                        <label class="form-label fw-bold">New Status</label>
+                        <select name="Status" class="form-select" required>
+                            <option value="">Select Status</option>
+                            <option value="@DeliveryNoteStatus.Pending">Pending</option>
+                            <option value="@DeliveryNoteStatus.InTransit">In Transit</option>
+                            <option value="@DeliveryNoteStatus.PartiallyDelivered">Partially Delivered</option>
+                            <option value="@DeliveryNoteStatus.Delivered">Delivered</option>
+                            <option value="@DeliveryNoteStatus.Cancelled">Cancelled</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-bold">Note (Optional)</label>
+                        <textarea name="Note" class="form-control" rows="3" placeholder="Add any comments about this status change..."></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                        <i class="fas fa-times me-1"></i> Cancel
+                    </button>
+                    <button type="submit" class="btn btn-primary">
+                        <i class="fas fa-save me-1"></i> Update Status
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Confirm Delivery Modal -->
+<div class="modal fade" id="confirmDeliveryModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <form asp-action="ConfirmDelivery" method="post">
+                <div class="modal-header bg-success text-white">
+                    <h5 class="modal-title">
+                        <i class="fas fa-check-circle me-2"></i> Confirm Delivery
+                    </h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="Id" value="@Model.Id" />
+                    <div class="mb-3">
+                        <label class="form-label fw-bold">Received By</label>
+                        <input type="text" name="ReceivedBy" class="form-control" required placeholder="Enter receiver name" />
+                        <small class="text-muted">Name of the person who received the delivery</small>
+                    </div>
+                    <div class="alert alert-info mb-0">
+                        <i class="fas fa-info-circle me-2"></i>
+                        Confirming delivery will mark this delivery note as delivered and record the delivery time.
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                        <i class="fas fa-times me-1"></i> Cancel
+                    </button>
+                    <button type="submit" class="btn btn-success">
+                        <i class="fas fa-check me-1"></i> Confirm Delivery
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Styles {
+    <style>
+        .card-header {
+            padding: 1rem 1.25rem;
+        }
+        
+        .badge.fa-lg {
+            font-size: 0.9rem;
+            padding: 0.4rem 0.8rem;
+        }
+        
+        .text-gray-800 {
+            color: #5a5c69;
+        }
+        
+        .alert {
+            border-left: 4px solid;
+        }
+        
+        .alert-success {
+            border-left-color: #1cc88a;
+        }
+        
+        .alert-danger {
+            border-left-color: #e74a3b;
+        }
+        
+        .alert-warning {
+            border-left-color: #f6c23e;
+        }
+    </style>
+}

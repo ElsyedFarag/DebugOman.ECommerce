@@ -1,0 +1,119 @@
+﻿@model DebugOman.Application.ViewModels.CreditNotes.CreateReturnFromDeliveryViewModel
+
+@{
+    ViewData["Title"] = "Create Return Credit Note";
+
+    ViewData["Breadcrumb"] = new List<(string Title, string Url)>
+    {
+        ("Dashboard", Url.Action("Index", "Dashboard", new { area = "Admin" })),
+        ("Credit Notes", Url.Action("Index", "CreditNote", new { area = "Admin" })),
+        ("Create Return", null)
+    };
+}
+
+<div class="container-fluid">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h1 class="h3 mb-0 text-gray-800"><i class="fas fa-undo-alt me-2"></i> Create Return Credit Note</h1>
+            <p class="text-muted mt-2">Create a credit note for returned items from a delivery</p>
+        </div>
+        <a asp-action="Index" class="btn btn-light border shadow-sm"><i class="fas fa-arrow-left me-2"></i> Back to List</a>
+    </div>
+
+    <form asp-action="CreateReturnFromDelivery" method="post">
+        @Html.AntiForgeryToken()
+        <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+
+        <div class="row">
+            <div class="col-md-6">
+                <div class="card shadow-sm mb-4">
+                    <div class="card-header bg-light"><h5 class="mb-0"><i class="fas fa-truck me-2"></i> Return Information</h5></div>
+                    <div class="card-body">
+                        <div class="mb-3">
+                            <label asp-for="DeliveryNoteId" class="form-label fw-bold">Delivery Note *</label>
+                            <select asp-for="DeliveryNoteId" class="form-select" asp-items="ViewBag.DeliveryNotes" required>
+                                <option value="">-- Select Delivery Note --</option>
+                            </select>
+                        </div>
+                        <div class="mb-3">
+                            <label asp-for="Reason" class="form-label fw-bold">Return Reason *</label>
+                            <textarea asp-for="Reason" class="form-control" rows="3" required></textarea>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-6">
+                <div class="card shadow-sm mb-4">
+                    <div class="card-header bg-light"><h5 class="mb-0"><i class="fas fa-info-circle me-2"></i> Policy Information</h5></div>
+                    <div class="card-body">
+                        <div class="alert alert-warning"><i class="fas fa-clock me-2"></i> Returns must be created within 14 days of delivery.</div>
+                        <div class="alert alert-info"><i class="fas fa-check-circle me-2"></i> Items will be automatically loaded from the selected delivery note.</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="card shadow-sm mb-4">
+            <div class="card-header bg-light"><h5 class="mb-0"><i class="fas fa-boxes me-2"></i> Items to Return</h5></div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-bordered" id="itemsTable">
+                        <thead class="table-light"><tr><th>#</th><th>Product</th><th>Available Qty</th><th>Return Qty</th><th>Unit Price</th><th>Total</th><th>Actions</th></tr></thead>
+                        <tbody>
+                            @for (int i = 0; i < Model.Items.Count; i++)
+                            {
+                                <tr>
+                                    <td class="text-center">@(i + 1)</td>
+                                    <td><input type="hidden" name="Items[@i].ProductId" value="@Model.Items[i].ProductId" /><strong>@Model.Items[i].ProductName</strong><input type="hidden" name="Items[@i].ProductName" value="@Model.Items[i].ProductName" /><input type="hidden" name="Items[@i].UnitPrice" value="@Model.Items[i].UnitPrice" /></td>
+                                    <td class="text-center">@Model.Items[i].Quantity</td>
+                                    <td><input type="number" name="Items[@i].Quantity" value="@Model.Items[i].Quantity" class="form-control quantity" min="1" max="@Model.Items[i].Quantity" required /></td>
+                                    <td class="text-end">@Model.Items[i].UnitPrice.ToString("N3")</td>
+                                    <td class="item-total text-end">0.000</td>
+                                    <td class="text-center"><button type="button" class="btn btn-danger btn-sm" onclick="removeItem(this)"><i class="fas fa-trash"></i></button></td>
+                                </tr>
+                            }
+                        </tbody>
+                        <tfoot><tr><td colspan="5" class="text-end fw-bold">Total Return Amount:</td><td class="fw-bold" id="totalAmount">0.000</td><td></td></tr></tfoot>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <div class="d-flex justify-content-end gap-2 mb-4">
+            <a asp-action="Index" class="btn btn-secondary"><i class="fas fa-times me-2"></i> Cancel</a>
+            <button type="submit" class="btn btn-danger"><i class="fas fa-save me-2"></i> Create Return Credit Note</button>
+        </div>
+    </form>
+</div>
+
+@section Scripts {
+    <script>
+        function calculateTotal() {
+            let total = 0;
+            $('.item-total').each(function() { total += parseFloat($(this).text()) || 0; });
+            $('#totalAmount').text(total.toFixed(3) + ' OMR');
+        }
+
+        function calculateRowTotal(row) {
+            let qty = parseFloat(row.find('.quantity').val()) || 0;
+            let price = parseFloat(row.find('td:eq(4)').text()) || 0;
+            let total = qty * price;
+            row.find('.item-total').text(total.toFixed(3));
+            calculateTotal();
+        }
+
+        function removeItem(btn) { btn.closest('tr').remove(); reindex(); calculateTotal(); }
+
+        function reindex() {
+            $('#itemsTable tbody tr').each((idx, row) => {
+                $(row).find('td:first').text(idx+1);
+                $(row).find('input').each((i, input) => { let name = $(input).attr('name'); if(name) $(input).attr('name', name.replace(/Items\[\d+\]/, `Items[${idx}]`)); });
+            });
+        }
+
+        $(document).ready(function() {
+            $('.quantity').on('change keyup', function() { calculateRowTotal($(this).closest('tr')); });
+            $('.quantity').each(function() { calculateRowTotal($(this).closest('tr')); });
+        });
+    </script>
+}

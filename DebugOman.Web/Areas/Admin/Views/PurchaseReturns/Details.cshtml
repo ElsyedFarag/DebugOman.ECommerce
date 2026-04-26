@@ -3,12 +3,12 @@
     ViewData["Title"] = "Return Details - RET-" + Model.Id;
 }
 
-<div class="page-header">
+<div class="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-4">
     <div>
-        <h1 class="page-title">Return Details</h1>
-        <p class="page-description">Return #RET-@Model.Id</p>
+        <h1 class="page-title mb-0">Return Details</h1>
+        <p class="page-description mb-0">Return #RET-@Model.Id</p>
     </div>
-    <div>
+    <div class="d-flex gap-2 flex-wrap">
         <a asp-action="Index" class="btn btn-outline-secondary">
             <i class="bi bi-arrow-left"></i> Back to List
         </a>

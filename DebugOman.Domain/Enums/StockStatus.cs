@@ -2,10 +2,10 @@
 {
     public enum StockStatus
     {
-        InStock,
-        OutOfStock,
-        LowStock,
-        PreOrder,
-        BackOrder
+        InStock = 0,
+        OutOfStock = 1,
+        LowStock = 2,
+        PreOrder = 3,
+        BackOrder = 4
     }
 }

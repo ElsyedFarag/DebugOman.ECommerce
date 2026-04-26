@@ -14,7 +14,8 @@ namespace DebugOman.Application.Interfaces
             Expression<Func<T, bool>>? predicate = null,
             Func<IQueryable<T>, IOrderedQueryable<T>>? orderBy = null,
             Func<IQueryable<T>, IQueryable<T>>? include = null,
-            bool asNoTracking = true);
+            bool asNoTracking = true,
+            int? take = null);
 
         Task<T?> FirstOrDefaultAsync(
             Expression<Func<T, bool>> predicate,
@@ -26,7 +27,8 @@ namespace DebugOman.Application.Interfaces
         Task<bool> ExistsAsync(Expression<Func<T, bool>>? predicate = null);
 
         Task<int> CountAsync(Expression<Func<T, bool>>? predicate = null);
-
+        Task<decimal> SumAsync(Expression<Func<T, decimal>> selector,
+                                         Expression<Func<T, bool>>? predicate = null);
         // ========================
         // Pagination
         // ========================
@@ -38,14 +40,16 @@ namespace DebugOman.Application.Interfaces
             Func<IQueryable<T>, IOrderedQueryable<T>>? orderBy = null,
             Func<IQueryable<T>, IQueryable<T>>? include = null,
             bool asNoTracking = true);
-
+        IQueryable<T> Where(Expression<Func<T, bool>> predicate);
         // ========================
         // Commands
         // ========================
 
         Task AddAsync(T entity);
         Task AddRangeAsync(IEnumerable<T> entities);
+
         void Update(T entity);
+        void UpdateRange(IEnumerable<T> entities); // ✅ الجديد
 
         void Delete(T entity);
         void DeleteRange(IEnumerable<T> entities);

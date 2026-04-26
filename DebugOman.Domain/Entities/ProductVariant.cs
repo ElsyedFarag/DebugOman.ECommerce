@@ -1,7 +1,4 @@
-﻿using System.ComponentModel.DataAnnotations;
-using System.ComponentModel.DataAnnotations.Schema;
-
-namespace DebugOman.Domain.Entities
+﻿namespace DebugOman.Domain.Entities
 {
     public class ProductVariant
     {

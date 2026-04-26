@@ -5,16 +5,15 @@
     var returns = ViewBag.Returns as IEnumerable<DebugOman.Domain.Entities.PurchaseReturn>;
     var canReceive = ViewBag.CanReceive as bool? ?? false;
 }
-
-<div class="page-header">
+<div class="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-4">
     <div>
-        <h1 class="page-title">Purchase Order Details</h1>
-        <p class="page-description">PO Number: <code>@Model.PONumber</code></p>
+        <h1 class="page-title mb-0">Purchase Order Details</h1>
+        <p class="page-description mb-0">PO Number: <code>@Model.PONumber</code></p>
     </div>
-    <div class="page-actions">
+    <div class="d-flex gap-2 flex-wrap">
         @if (Model.Status == DebugOman.Domain.Enums.PurchaseOrderStatus.Draft)
         {
-            <form asp-action="Submit" asp-route-id="@Model.Id" method="post" style="display: inline;">
+            <form asp-action="Submit" asp-route-id="@Model.Id" method="post" class="d-inline-block">
                 @Html.AntiForgeryToken()
                 <button type="submit" class="btn btn-success" onclick="return confirm('Submit this order?')">
                     <i class="bi bi-check2-circle"></i> Submit Order
@@ -49,7 +48,6 @@
         </a>
     </div>
 </div>
-
 @if (TempData["Success"] != null)
 {
     <div class="alert alert-success alert-dismissible fade show">

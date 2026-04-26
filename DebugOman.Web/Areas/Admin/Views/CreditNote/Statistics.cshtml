@@ -1,0 +1,38 @@
+﻿@model DebugOman.Application.Services.CreditNoteStatistics
+@{
+    ViewData["Title"] = "Credit Notes Statistics";
+
+    ViewData["Breadcrumb"] = new List<(string Title, string Url)>
+    {
+        ("Dashboard", Url.Action("Index", "Dashboard", new { area = "Admin" })),
+        ("Credit Notes", Url.Action("Index", "CreditNote", new { area = "Admin" })),
+        ("Statistics", null)
+    };
+}
+
+<div class="container-fluid">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div><h1 class="h3 mb-0"><i class="fas fa-chart-pie me-2"></i> Credit Notes Statistics</h1></div>
+        <a asp-action="Index" class="btn btn-light"><i class="fas fa-arrow-left me-2"></i> Back</a>
+    </div>
+
+    <div class="row mb-4">
+        <div class="col-md-3"><div class="card bg-primary text-white"><div class="card-body"><h6>Total Credit Notes</h6><h2>@Model.TotalCreditNotes</h2></div></div></div>
+        <div class="col-md-3"><div class="card bg-success text-white"><div class="card-body"><h6>Total Amount</h6><h2>@Model.TotalCreditAmount.ToString("N0") OMR</h2></div></div></div>
+        <div class="col-md-3"><div class="card bg-info text-white"><div class="card-body"><h6>Approval Rate</h6><h2>@Model.ApprovalRate%</h2></div></div></div>
+        <div class="col-md-3"><div class="card bg-warning text-dark"><div class="card-body"><h6>Application Rate</h6><h2>@Model.ApplicationRate%</h2></div></div></div>
+    </div>
+
+    <div class="row">
+        <div class="col-md-6"><div class="card shadow-sm"><div class="card-header bg-light"><h5>By Type</h5></div><div class="card-body"><canvas id="typeChart" height="250"></canvas><table class="table mt-3"><tr><th>Type</th><th>Count</th><th>Amount</th></tr><tr><td><span class="badge bg-danger">Return</span></td><td>@Model.ReturnCount</td><td>@Model.ReturnCreditAmount.ToString("N3")</td></tr><tr><td><span class="badge bg-success">Discount</span></td><td>@Model.DiscountCount</td><td>@Model.DiscountCreditAmount.ToString("N3")</td></tr><tr><td><span class="badge bg-secondary">Write-Off</span></td><td>@Model.WriteOffCount</td><td>@Model.WriteOffCreditAmount.ToString("N3")</td></tr></table></div></div></div>
+        <div class="col-md-6"><div class="card shadow-sm"><div class="card-header bg-light"><h5>By Status</h5></div><div class="card-body"><canvas id="statusChart" height="250"></canvas></div></div></div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script>
+        new Chart(document.getElementById('typeChart'), { type: 'bar', data: { labels: ['Return', 'Discount', 'Write-Off'], datasets: [{ label: 'Number', data: [@Model.ReturnCount, @Model.DiscountCount, @Model.WriteOffCount], backgroundColor: ['#dc3545', '#198754', '#6c757d'] }] } });
+        new Chart(document.getElementById('statusChart'), { type: 'doughnut', data: { labels: ['Pending', 'Approved', 'Applied', 'Rejected', 'Cancelled'], datasets: [{ data: [@Model.PendingCount, @Model.ApprovedCount, @Model.AppliedCount, @Model.RejectedCount, @Model.CancelledCount], backgroundColor: ['#ffc107', '#0dcaf0', '#198754', '#dc3545', '#6c757d'] }] } });
+    </script>
+}

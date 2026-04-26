@@ -14,18 +14,17 @@
     };
 }
 
-<div class="page-header">
+<div class="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-4">
     <div>
-        <h1 class="page-title">Edit System Setting</h1>
-        <p class="page-description">Update configuration setting: <code>@Model.Key</code></p>
+        <h1 class="page-title mb-0">Edit System Setting</h1>
+        <p class="page-description mb-0">Update configuration setting: <code>@Model.Key</code></p>
     </div>
-    <div>
+    <div class="d-flex gap-2 flex-wrap">
         <a asp-action="Index" class="btn btn-outline-secondary">
             <i class="bi bi-arrow-left"></i> Back to Settings
         </a>
     </div>
 </div>
-
 <div class="row">
     <div class="col-md-8">
         <div class="card">

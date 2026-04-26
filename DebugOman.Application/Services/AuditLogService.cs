@@ -1,6 +1,7 @@
 ﻿using System.Text;
 using System.Text.Json;
 using DebugOman.Application.Interfaces;
+using DebugOman.Application.ViewModels.AuditLogs;
 using DebugOman.Domain.Entities;
 using Microsoft.AspNetCore.Http;
 
@@ -265,5 +266,71 @@ namespace DebugOman.Application.Services
 
             await _unitOfWork.SaveChangesAsync();
         }
+
+
+        // أضف هذه الدوال إلى AuditLogService
+
+        public async Task<IEnumerable<AuditLog>> GetRecentLogsAsync(int count = 20)
+        {
+            return await _auditLogRepository.GetAllAsync(
+                orderBy: q => q.OrderByDescending(x => x.CreatedAt),
+                asNoTracking: true,
+                take: count
+            );
+        }
+
+        public async Task<long> GetLatestLogIdAsync()
+        {
+            var logs = await _auditLogRepository.GetAllAsync(
+                orderBy: q => q.OrderByDescending(x => x.Id),
+                asNoTracking: true,
+                take: 1
+            );
+            return logs.FirstOrDefault()?.Id ?? 0;
+        }
+
+        public async Task<IEnumerable<AuditLog>> GetNewerLogsAsync(int lastLogId, int count = 20)
+        {
+            return await _auditLogRepository.GetAllAsync(
+                predicate: x => x.Id > lastLogId,
+                orderBy: q => q.OrderByDescending(x => x.CreatedAt),
+                asNoTracking: true,
+                take: count
+            );
+        }
+
+        public async Task<ActivityFeedStats> GetActivityFeedStatsAsync()
+        {
+            var today = DateTime.UtcNow.Date;
+            var lastHour = DateTime.UtcNow.AddHours(-1);
+
+            return new ActivityFeedStats
+            {
+                TotalActivitiesToday = await _auditLogRepository.CountAsync(x => x.CreatedAt >= today),
+                ActivitiesLastHour = await _auditLogRepository.CountAsync(x => x.CreatedAt >= lastHour),
+                MostActiveUser = await GetMostActiveUserAsync(),
+                MostActiveEntity = await GetMostActiveEntityAsync()
+            };
+        }
+
+        private async Task<string> GetMostActiveUserAsync()
+        {
+            var logs = await _auditLogRepository.GetAllAsync(asNoTracking: true);
+            return logs.GroupBy(x => x.UserName)
+                .OrderByDescending(g => g.Count())
+                .Select(g => g.Key ?? "Unknown")
+                .FirstOrDefault() ?? "None";
+        }
+
+        private async Task<string> GetMostActiveEntityAsync()
+        {
+            var logs = await _auditLogRepository.GetAllAsync(asNoTracking: true);
+            return logs.GroupBy(x => x.Entity)
+                .OrderByDescending(g => g.Count())
+                .Select(g => g.Key)
+                .FirstOrDefault() ?? "None";
+        }
+
+
     }
 }

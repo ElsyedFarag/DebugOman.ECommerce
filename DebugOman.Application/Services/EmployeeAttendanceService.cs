@@ -1,4 +1,5 @@
 ﻿using DebugOman.Application.Interfaces;
+using DebugOman.Application.ViewModels.Attendances;
 using DebugOman.Domain.Entities;
 using DebugOman.Domain.Enums;
 using System.Text;

@@ -3,18 +3,17 @@
     ViewData["Title"] = "Edit Purchase Order - " + Model.PONumber;
 }
 
-<div class="page-header">
+<div class="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-4">
     <div>
-        <h1 class="page-title">Edit Purchase Order</h1>
-        <p class="page-description">PO Number: <code>@Model.PONumber</code></p>
+        <h1 class="page-title mb-0">Edit Purchase Order</h1>
+        <p class="page-description mb-0">PO Number: <code>@Model.PONumber</code></p>
     </div>
-    <div>
+    <div class="d-flex gap-2 flex-wrap">
         <a asp-action="Details" asp-route-id="@Model.Id" class="btn btn-outline-secondary">
             <i class="bi bi-arrow-left"></i> Back to Details
         </a>
     </div>
 </div>
-
 <div class="card">
     <div class="card-body">
         <form asp-action="Edit" method="post">

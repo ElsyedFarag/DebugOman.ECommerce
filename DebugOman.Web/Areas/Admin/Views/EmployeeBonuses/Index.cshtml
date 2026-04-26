@@ -6,13 +6,12 @@
     var currentFilter = ViewBag.CurrentFilter;
 }
 
-<div class="page-header">
+<div class="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-4">
     <div>
-        <h1 class="page-title">Bonuses</h1>
-        <p class="page-description">@employeeName - Bonus Management</p>
+        <h1 class="page-title mb-0">Bonuses</h1>
+        <p class="page-description mb-0">@employeeName - Bonus Management</p>
     </div>
-    <div>
-        <!-- تم إصلاح هذا الرابط -->
+    <div class="d-flex gap-2 flex-wrap">
         <a asp-action="Index" class="btn btn-outline-secondary">
             <i class="bi bi-people"></i> All Employees
         </a>

@@ -6,13 +6,12 @@
     var avg = Model.Any() ? Model.Average(x => x.TotalBonuses) : 0;
 }
 
-<div class="page-header">
+<div class="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-4">
     <div>
-        <h1 class="page-title">Employee Bonuses</h1>
-        <p class="page-description">Summary of all employee bonuses</p>
+        <h1 class="page-title mb-0">Employee Bonuses</h1>
+        <p class="page-description mb-0">Summary of all employee bonuses</p>
     </div>
-
-    <div>
+    <div class="d-flex gap-2 flex-wrap">
         <a asp-controller="Employees"
            asp-action="Index"
            class="btn btn-outline-secondary">

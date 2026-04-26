@@ -10,19 +10,19 @@
     var pendingAmount = ViewBag.PendingAmount;
 }
 
-<div class="page-header">
+<div class="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-4">
     <div>
-        <h1 class="page-title">Commission Report</h1>
-        <p class="page-description">@employeeName - @(fromDate ?? "All") to @(toDate ?? "All")</p>
+        <h1 class="page-title mb-0">Commission Report</h1>
+        <p class="page-description mb-0">@employeeName - @(fromDate ?? "All") to @(toDate ?? "All")</p>
     </div>
-    <div>
+    <div class="d-flex gap-2 flex-wrap">
         <a asp-action="Index" asp-route-employeeId="@employeeId" class="btn btn-outline-secondary">
             <i class="bi bi-arrow-left"></i> Back
         </a>
         <button onclick="window.print()" class="btn btn-secondary">
             <i class="bi bi-printer"></i> Print
         </button>
-        <form asp-action="Export" method="post" style="display: inline-block;">
+        <form asp-action="Export" method="post" class="d-inline-block">
             @Html.AntiForgeryToken()
             <input type="hidden" name="employeeId" value="@employeeId" />
             <input type="hidden" name="fromDate" value="@fromDate" />
@@ -33,7 +33,6 @@
         </form>
     </div>
 </div>
-
 <!-- Stats Cards -->
 <div class="row mb-4">
     <div class="col-md-4">

@@ -5,12 +5,12 @@
     var searchTerm = ViewBag.SearchTerm as string;
 }
 
-<div class="page-header">
+<div class="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-4">
     <div>
-        <h1 class="page-title">Purchase Orders</h1>
-        <p class="page-description">Manage all purchase orders</p>
+        <h1 class="page-title mb-0">Purchase Orders</h1>
+        <p class="page-description mb-0">Manage all purchase orders</p>
     </div>
-    <div>
+    <div class="d-flex gap-2 flex-wrap">
         <a asp-action="Create" class="btn btn-primary">
             <i class="bi bi-plus-lg"></i> Create Purchase Order
         </a>
