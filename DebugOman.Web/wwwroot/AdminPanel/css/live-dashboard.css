@@ -69,3 +69,37 @@
         opacity: 1;
     }
 }
+
+/* Activity Feed Styles */
+.activity-item.new {
+    background: rgba(13, 110, 253, 0.05);
+    border-left: 3px solid #0d6efd;
+    animation: slideIn 0.3s ease-out;
+}
+
+@keyframes slideIn {
+    from {
+        opacity: 0;
+        transform: translateX(-20px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateX(0);
+    }
+}
+
+/* Loading Spinner */
+.spinning i {
+    animation: spin 0.5s linear;
+}
+
+@keyframes spin {
+    from {
+        transform: rotate(0deg);
+    }
+
+    to {
+        transform: rotate(360deg);
+    }
+}

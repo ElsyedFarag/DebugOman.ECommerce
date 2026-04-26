@@ -1,14 +1,33 @@
 ﻿class LiveDashboard {
     constructor(options = {}) {
-        this.refreshInterval = options.refreshInterval || 10000;
+        this.refreshInterval = options.refreshInterval || 15000; // 15 seconds
         this.apiBase = options.apiBase || '/api/admin/DashboardApi';
         this.intervalId = null;
         this.chart = null;
         this.lastLogId = 0;
         this.isRefreshing = false;
         this.activityIntervalId = null;
+        this.isPageVisible = true;
 
         this.init();
+        this.setupPageVisibility();
+    }
+
+    setupPageVisibility() {
+        document.addEventListener('visibilitychange', () => {
+            this.isPageVisible = !document.hidden;
+            if (this.isPageVisible) {
+                console.log('Page visible - refreshing data');
+                this.refreshAll();
+            } else {
+                console.log('Page hidden - stopping refresh');
+            }
+        });
+    }
+
+    async refreshAll() {
+        await this.loadAllData();
+        await this.checkNewActivities();
     }
 
     async init() {
@@ -31,7 +50,11 @@
             const url = `${this.apiBase}/all-data`;
             console.log('Fetching data from:', url);
 
-            const response = await fetch(url);
+            const controller = new AbortController();
+            const timeoutId = setTimeout(() => controller.abort(), 15000);
+            
+            const response = await fetch(url, { signal: controller.signal });
+            clearTimeout(timeoutId);
 
             if (!response.ok) {
                 throw new Error(`HTTP error! status: ${response.status}`);
@@ -47,23 +70,25 @@
             this.updateInventoryAlerts(data.inventoryAlerts);
             this.updateActivityStats(data.activityStats);
 
-            // تحديث الـ Activity Feed
             if (data.recentActivities && data.recentActivities.length > 0) {
                 this.renderActivities(data.recentActivities);
-                // تحديث lastLogId بأكبر ID
                 const maxId = Math.max(...data.recentActivities.map(a => a.id));
                 if (maxId > this.lastLogId) {
                     this.lastLogId = maxId;
                     console.log('Last Log ID updated to:', this.lastLogId);
                 }
             } else {
-                // إذا لم تكن هناك أنشطة في البيانات، جلبها مباشرة
                 await this.refreshActivityFeed();
             }
 
             this.updateLastUpdateTime();
         } catch (error) {
-            console.error('Error loading dashboard data:', error);
+            if (error.name === 'AbortError') {
+                console.log('Request timeout - skipping');
+            } else {
+                console.error('Error loading dashboard data:', error);
+                this.showError('Failed to load dashboard data');
+            }
         } finally {
             this.isRefreshing = false;
             setTimeout(() => this.removeUpdatingEffect(), 500);
@@ -107,43 +132,56 @@
     }
 
     async checkNewActivities() {
+        if (!navigator.onLine) {
+            console.log('Offline mode - skipping activity check');
+            return;
+        }
+
+        if (!this.isPageVisible) {
+            return;
+        }
+
         if (this.lastLogId === 0) {
             console.log('Waiting for initial lastLogId...');
-            // حاول جلب الأنشطة مرة أخرى
             await this.refreshActivityFeed();
             return;
         }
 
         try {
-            const url = `${this.apiBase}/new-activities?lastLogId=${this.lastLogId}&count=20`;
-            console.log(`[${new Date().toLocaleTimeString()}] Checking new activities with lastLogId:`, this.lastLogId);
+            const controller = new AbortController();
+            const timeoutId = setTimeout(() => controller.abort(), 10000);
+            
+            const url = `${this.apiBase}/new-activities?lastLogId=${this.lastLogId}&count=15`;
+            const response = await fetch(url, { signal: controller.signal });
+            clearTimeout(timeoutId);
 
-            const response = await fetch(url);
-
-            if (!response.ok) {
-                console.error('API response not OK:', response.status);
-                return;
-            }
+            if (!response.ok) return;
 
             const newActivities = await response.json();
-            console.log(`Found ${newActivities.length} new activities`);
-
+            
             if (newActivities && newActivities.length > 0) {
-                // تحديث lastLogId
+                console.log(`Found ${newActivities.length} new activities`);
+                
                 const maxId = Math.max(...newActivities.map(a => a.id));
                 if (maxId > this.lastLogId) {
                     this.lastLogId = maxId;
                     console.log('LastLogId updated to:', this.lastLogId);
                 }
 
-                // إضافة الأنشطة الجديدة
                 this.prependActivities(newActivities);
-
-                // تحديث الإحصائيات
+                
+                if (this.isPageVisible) {
+                    this.showNotification(newActivities.length);
+                }
+                
                 await this.refreshActivityStats();
             }
         } catch (error) {
-            console.error('Error checking new activities:', error);
+            if (error.name === 'AbortError') {
+                console.log('Request timeout - skipping');
+            } else {
+                console.error('Error checking new activities:', error);
+            }
         }
     }
 
@@ -158,23 +196,28 @@
 
         console.log('Prepending', activities.length, 'new activities');
 
-        // عرض أول نشاط في الـ console للتأكد
-        console.log('First new activity:', activities[0]);
+        const fragment = document.createDocumentFragment();
+        const tempDiv = document.createElement('div');
+        
+        const newActivitiesHtml = activities
+            .slice(0, 15)
+            .map(activity => this.createActivityHtml(activity, true))
+            .join('');
+        
+        tempDiv.innerHTML = newActivitiesHtml;
+        
+        while (tempDiv.firstChild) {
+            fragment.appendChild(tempDiv.firstChild);
+        }
+        
+        container.insertBefore(fragment, container.firstChild);
 
-        // إنشاء HTML للأنشطة الجديدة (عكس الترتيب ليظهر الأحدث أولاً)
-        const newActivitiesHtml = activities.map(activity => this.createActivityHtml(activity, true)).join('');
-
-        // إضافة في البداية
-        container.insertAdjacentHTML('afterbegin', newActivitiesHtml);
-
-        // إزالة تأثير "new" بعد 3 ثواني
         setTimeout(() => {
             document.querySelectorAll('.activity-item.new').forEach(el => {
                 el.classList.remove('new');
             });
         }, 3000);
 
-        // الاحتفاظ فقط بآخر 50 نشاط
         const items = container.querySelectorAll('.activity-item');
         if (items.length > 50) {
             for (let i = 50; i < items.length; i++) {
@@ -348,7 +391,7 @@
                             mode: 'index',
                             intersect: false,
                             callbacks: {
-                                label: function (context) {
+                                label: function(context) {
                                     let label = context.dataset.label || '';
                                     let value = context.raw;
                                     if (context.dataset.label.includes('Revenue')) {
@@ -543,6 +586,45 @@
         return div.innerHTML;
     }
 
+    showNotification(count) {
+        const originalTitle = document.title;
+        document.title = `(${count}) New activity! ${originalTitle}`;
+        setTimeout(() => { document.title = originalTitle; }, 3000);
+
+        const notification = document.createElement('div');
+        notification.innerHTML = `<i class="bi bi-bell"></i> ${count} new ${count === 1 ? 'activity' : 'activities'}`;
+        notification.style.cssText = `
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: #198754;
+            color: white;
+            padding: 0.75rem 1rem;
+            border-radius: 0.5rem;
+            z-index: 9999;
+            animation: slideInRight 0.3s ease-out;
+        `;
+        document.body.appendChild(notification);
+        setTimeout(() => notification.remove(), 3000);
+    }
+
+    showError(message) {
+        console.error(message);
+        const notification = document.createElement('div');
+        notification.innerHTML = `<i class="bi bi-exclamation-triangle"></i> ${message}`;
+        notification.style.cssText = `
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: #dc3545;
+            color: white;
+            padding: 0.75rem 1rem;
+            border-radius: 0.5rem;
+            z-index: 9999;
+        `;
+        document.body.appendChild(notification);
+        setTimeout(() => notification.remove(), 5000);
+    }
 
     startAutoRefresh() {
         if (this.intervalId) clearInterval(this.intervalId);
@@ -553,10 +635,9 @@
 
     startActivityCheck() {
         if (this.activityIntervalId) clearInterval(this.activityIntervalId);
-        // التحقق كل 3 ثواني بدلاً من 5
         this.activityIntervalId = setInterval(() => {
             this.checkNewActivities();
-        }, 3000);
+        }, 10000);
     }
 
     stopAutoRefresh() {
@@ -586,17 +667,32 @@
             refreshBtn.addEventListener('click', () => this.manualRefresh());
         }
     }
+
+    destroy() {
+        this.stopAutoRefresh();
+        if (this.chart) {
+            this.chart.destroy();
+            this.chart = null;
+        }
+    }
 }
 
 // بدء التشغيل
 if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', function () {
+    document.addEventListener('DOMContentLoaded', function() {
         window.liveDashboard = new LiveDashboard({
-            refreshInterval: 10000
+            refreshInterval: 15000
         });
     });
 } else {
     window.liveDashboard = new LiveDashboard({
-        refreshInterval: 10000
+        refreshInterval: 15000
     });
 }
+
+// تنظيف عند مغادرة الصفحة
+window.addEventListener('beforeunload', () => {
+    if (window.liveDashboard) {
+        window.liveDashboard.destroy();
+    }
+});

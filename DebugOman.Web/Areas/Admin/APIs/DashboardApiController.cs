@@ -177,6 +177,25 @@ namespace DebugOman.Web.Areas.Admin.APIs
             var inventoryAlerts = await _dashboardService.GetInventoryAlertsAsync();
             var activityStats = await _auditLogService.GetActivityFeedStatsAsync();
 
+            // جلب الأنشطة الأخيرة
+            var recentActivities = await _auditLogService.GetRecentLogsAsync(30);
+            var formattedActivities = recentActivities.Select(a => new
+            {
+                a.Id,
+                a.UserName,
+                a.Action,
+                a.Entity,
+                a.EntityId,
+                a.Description,
+                a.IpAddress,
+                a.IsSuccess,
+                a.ErrorMessage,
+                CreatedAt = a.CreatedAt.ToString("yyyy-MM-dd HH:mm:ss"),
+                TimeAgo = GetTimeAgo(a.CreatedAt),
+                ActionIcon = GetActionIcon(a.Action),
+                ActionColor = GetActionColor(a.Action)
+            });
+
             return Ok(new
             {
                 stats = new
@@ -193,10 +212,10 @@ namespace DebugOman.Web.Areas.Admin.APIs
                 recentOrders,
                 recentCustomers,
                 inventoryAlerts,
-                activityStats
+                activityStats,
+                recentActivities = formattedActivities
             });
         }
-
         private string GetTimeAgo(DateTime dateTime)
         {
             var timeSpan = DateTime.UtcNow - dateTime;
