@@ -1,5 +1,6 @@
 ﻿using DebugOman.Application.DTOs;
 using DebugOman.Application.Interfaces;
+using DebugOman.Application.ViewModels.PurchaseOrders;
 using DebugOman.Domain.Entities;
 using DebugOman.Domain.Enums;
 using Microsoft.AspNetCore.Mvc;
@@ -494,32 +495,5 @@ namespace DebugOman.Web.Areas.Admin.Controllers
         }
     }
 
-    // ViewModels
-    public class OrderLineItem
-    {
-        public int ProductId { get; set; }
-        public int Quantity { get; set; }
-        public decimal UnitCost { get; set; }
-    }
-
-    public class ReceiveItemViewModel
-    {
-        public int ProductId { get; set; }
-        public string ProductName { get; set; }
-        public int OrderedQuantity { get; set; }
-        public int ReceivedSoFar { get; set; }
-        public int RemainingQuantity { get; set; }
-        public decimal UnitCost { get; set; }
-        public int QuantityToReceive { get; set; }
-    }
-
-    public class ReturnItemViewModel
-    {
-        public int ProductId { get; set; }
-        public string ProductName { get; set; }
-        public int ReceivedQuantity { get; set; }
-        public decimal UnitCost { get; set; }
-        public int MaxReturnQuantity { get; set; }
-        public int QuantityToReturn { get; set; }
-    }
+    
 }

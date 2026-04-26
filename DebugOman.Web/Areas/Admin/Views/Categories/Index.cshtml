@@ -1,4 +1,4 @@
-﻿@model IEnumerable<DebugOman.Domain.Entities.Category>
+﻿@model CategoriesManagementViewModel
 
 @{
     ViewData["Title"] = "Categories Management";
@@ -26,6 +26,19 @@
     .table > :not(caption) > * > * {
         padding: 1rem 0.75rem;
     }
+
+    .hover-shadow {
+        transition: all 0.2s ease;
+    }
+
+        .hover-shadow:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.08) !important;
+        }
+
+    .transition {
+        transition: all 0.2s ease;
+    }
 </style>
 
 <div class="container-fluid px-4">
@@ -52,7 +65,7 @@
                     <div class="d-flex justify-content-between align-items-center">
                         <div>
                             <span class="text-muted small text-uppercase">Total Categories</span>
-                            <h2 class="mb-0 fw-bold">@Model.Count()</h2>
+                            <h2 class="mb-0 fw-bold">@Model.Statistics.TotalCategories</h2>
                         </div>
                         <div class="bg-primary bg-opacity-10 rounded-circle p-3">
                             <i class="bi bi-folder2-open fs-1 text-primary"></i>
@@ -62,12 +75,12 @@
             </div>
         </div>
         <div class="col-md-4">
-            <div class="card border-0 shadow-sm">
+            <div class="card border-0 shadow-sm hover-shadow transition">
                 <div class="card-body">
                     <div class="d-flex justify-content-between align-items-center">
                         <div>
                             <span class="text-muted small text-uppercase">Parent Categories</span>
-                            <h2 class="mb-0 fw-bold">@Model.Count(x => x.ParentCategoryId == null)</h2>
+                            <h2 class="mb-0 fw-bold">@Model.Statistics.ParentCategoriesCount</h2>
                         </div>
                         <div class="bg-success bg-opacity-10 rounded-circle p-3">
                             <i class="bi bi-diagram-3 fs-1 text-success"></i>
@@ -77,12 +90,12 @@
             </div>
         </div>
         <div class="col-md-4">
-            <div class="card border-0 shadow-sm">
+            <div class="card border-0 shadow-sm hover-shadow transition">
                 <div class="card-body">
                     <div class="d-flex justify-content-between align-items-center">
                         <div>
                             <span class="text-muted small text-uppercase">Subcategories</span>
-                            <h2 class="mb-0 fw-bold">@Model.Sum(x => x.SubCategories.Count)</h2>
+                            <h2 class="mb-0 fw-bold">@Model.Statistics.SubCategoriesCount</h2>
                         </div>
                         <div class="bg-info bg-opacity-10 rounded-circle p-3">
                             <i class="bi bi-tree fs-1 text-info"></i>
@@ -122,7 +135,7 @@
                         </tr>
                     </thead>
                     <tbody>
-                        @foreach (var item in Model)
+                        @foreach (var item in Model.Categories)
                         {
                             <tr class="category-item">
                                 <td class="align-middle">
@@ -133,27 +146,27 @@
                                     <code class="small">@item.Slug</code>
                                 </td>
                                 <td class="align-middle">
-                                    @if (item.ParentCategory != null)
+                                    @if (item.HasParent)
                                     {
                                         <span class="badge bg-secondary bg-opacity-10 text-secondary rounded-pill px-3 py-1">
-                                            <i class="bi bi-arrow-return-right me-1"></i>@item.ParentCategory.Name
+                                            <i class="bi bi-arrow-return-right me-1"></i>@item.ParentCategoryName
                                         </span>
                                     }
                                     else
                                     {
                                         <span class="text-muted small">
-                                            <i class="bi bi-dash-circle me-1"></i>Root
+                                            <i class="bi bi-dash-circle me-1"></i>Root Category
                                         </span>
                                     }
                                 </td>
                                 <td class="align-middle text-center">
                                     <span class="badge bg-info bg-opacity-10 text-info rounded-pill px-3 py-1">
-                                        @item.SubCategories.Count
+                                        @item.SubCategoriesCount
                                     </span>
                                 </td>
                                 <td class="align-middle text-center">
                                     <span class="badge bg-primary bg-opacity-10 text-primary rounded-pill px-3 py-1">
-                                        @item.Products.Count
+                                        @item.ProductsCount
                                     </span>
                                 </td>
                                 <td class="align-middle text-end">
@@ -181,7 +194,7 @@
                 </table>
             </div>
         </div>
-        @if (!Model.Any())
+        @if (!Model.HasCategories)
         {
             <div class="card-body text-center py-5">
                 <i class="bi bi-folder-x fs-1 text-muted"></i>

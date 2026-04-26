@@ -1,5 +1,4 @@
-﻿@model IEnumerable<DebugOman.Domain.Entities.Quotation>
-@using DebugOman.Domain.Enums
+﻿@model IEnumerable<Quotation>
 @{
     ViewData["Title"] = "Quotations Management";
     var fromDate = ViewBag.FromDate as string;
@@ -70,7 +69,7 @@
                 <div class="d-flex justify-content-between align-items-center">
                     <div>
                         <h6 class="card-title mb-2 opacity-75">Total Value</h6>
-                        <h2 class="mb-0">@stats?.TotalValue.ToString("N3") OMR</h2>
+                        <h2 class="mb-0">@stats?.TotalValue.ToString("C")</h2>
                         <small class="opacity-75">All quotations value</small>
                     </div>
                     <i class="bi bi-cash-stack fs-1 opacity-50"></i>
@@ -225,7 +224,7 @@
                                     <span class="badge bg-dark"><i class="bi bi-pencil-square"></i> Manual</span>
                                 }
                             </td>
-                            <td class="text-end fw-bold text-success">@quotation.TotalAmount.ToString("N3") OMR</td>
+                            <td class="text-end fw-bold text-success">@quotation.TotalAmount.ToString("C")</td>
                             <td>
                                 <span class="badge bg-@statusColor">
                                     <i class="bi @GetStatusIcon(quotation.Status)"></i> @quotation.Status

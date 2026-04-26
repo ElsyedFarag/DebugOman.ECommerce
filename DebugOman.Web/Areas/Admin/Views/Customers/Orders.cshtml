@@ -1,4 +1,4 @@
-﻿@model IEnumerable<DebugOman.Domain.Entities.Order>
+﻿@model IEnumerable<CustomerOrderSummaryViewModel>
 @{
     ViewData["Title"] = "Customer Orders";
     var customerName = ViewBag.CustomerName;
@@ -41,7 +41,7 @@
                                 </td>
 
                                 <td>
-                                    @order.OrderLines.Count()
+                                    @order.ItemsCount
                                 </td>
 
                                 <td class="fw-bold">

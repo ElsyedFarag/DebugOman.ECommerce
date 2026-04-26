@@ -1,11 +1,11 @@
 ﻿using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using DebugOman.Application.Interfaces;
-using DebugOman.Domain.Entities;
 using DebugOman.Application.Helpers.Constants;
-using DebugOman.Application.Services;
 using DebugOman.Domain.Enums;
 using Microsoft.AspNetCore.Identity;
+using DebugOman.Application.ViewModels.Categories;
+using System.Text.Json;
 
 namespace DebugOman.Web.Areas.Admin.Controllers
 {
@@ -15,148 +15,623 @@ namespace DebugOman.Web.Areas.Admin.Controllers
         private readonly ICategoryService _categoryService;
         private readonly INotificationService _notificationService;
         private readonly UserManager<IdentityUser> _userManager;
-        public CategoriesController(ICategoryService categoryService, INotificationService notificationService, UserManager<IdentityUser> userManager)
+        private readonly IAuditLogService _auditLogService;
+        private readonly ILogger<CategoriesController> _logger;
+
+        public CategoriesController(
+            ICategoryService categoryService,
+            INotificationService notificationService,
+            UserManager<IdentityUser> userManager,
+            IAuditLogService auditLogService,
+            ILogger<CategoriesController> logger)
         {
             _categoryService = categoryService;
             _notificationService = notificationService;
             _userManager = userManager;
+            _auditLogService = auditLogService;
+            _logger = logger;
         }
 
-        // GET: Admin/Categories
+        // ================================
+        // Helpers
+        // ================================
+        private string GetUserId() => _userManager.GetUserId(User) ?? "Anonymous";
+        private string GetUserName() => User.Identity?.Name ?? "Anonymous";
+
+        private async Task LoadParentCategoriesAsync()
+        {
+            var categories = await _categoryService.GetCategoriesSelectList();
+            ViewBag.ParentCategoryId = new SelectList(categories, "Id", "Name");
+        }
+
+        // ================================
+        // Index
+        // ================================
         public async Task<IActionResult> Index()
         {
-            var categories = await _categoryService.GetAllAsync();
-            return View(categories);
+            try
+            {
+                var categories = await _categoryService.GetAllAsync();
+
+                await _auditLogService.LogViewAsync(
+                    GetUserId(),
+                    GetUserName(),
+                    "Category"
+                );
+
+                return View(categories);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error loading categories index");
+                await _auditLogService.LogAsync(
+                    GetUserId(),
+                    GetUserName(),
+                    "View",
+                    "Category",
+                    null,
+                    $"Failed to load categories list: {ex.Message}",
+                    null,
+                    null,
+                    "Categories",
+                    "Index",
+                    false,
+                    ex.Message
+                );
+                TempData["Error"] = "An error occurred while loading categories list.";
+                return View(new CategoriesManagementViewModel());
+            }
         }
 
-        // GET: Admin/Categories/Details/5
+        // ================================
+        // Details
+        // ================================
         public async Task<IActionResult> Details(int id)
         {
-            var category = await _categoryService.GetByIdAsync(id);
+            try
+            {
+                var category = await _categoryService.GetByIdAsync(id);
 
-            if (category == null)
-                return NotFound();
+                if (category == null)
+                {
+                    await _auditLogService.LogAsync(
+                        GetUserId(),
+                        GetUserName(),
+                        "View",
+                        "Category",
+                        id.ToString(),
+                        $"Category with ID {id} not found",
+                        null,
+                        null,
+                        "Categories",
+                        "Details",
+                        false,
+                        "Category not found"
+                    );
+                    TempData["Error"] = $"Category with ID {id} not found.";
+                    return NotFound();
+                }
 
-            return View(category);
+                await _auditLogService.LogViewAsync(
+                    GetUserId(),
+                    GetUserName(),
+                    "Category",
+                    id.ToString()
+                );
+
+                return View(category);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error viewing category details for ID {CategoryId}", id);
+                await _auditLogService.LogAsync(
+                    GetUserId(),
+                    GetUserName(),
+                    "View",
+                    "Category",
+                    id.ToString(),
+                    $"Failed to load category details: {ex.Message}",
+                    null,
+                    null,
+                    "Categories",
+                    "Details",
+                    false,
+                    ex.Message
+                );
+                TempData["Error"] = "An error occurred while loading category details.";
+                return RedirectToAction(nameof(Index));
+            }
         }
 
-        // GET: Admin/Categories/Create
+        // ================================
+        // Create
+        // ================================
         public async Task<IActionResult> Create()
         {
-            var categories = await _categoryService.GetAllAsync();
-
-            ViewBag.ParentCategoryId = new SelectList(categories, "Id", "Name");
-
-            return View();
+            try
+            {
+                await LoadParentCategoriesAsync();
+                return View();
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error loading create category form");
+                TempData["Error"] = "An error occurred while loading the create form.";
+                return RedirectToAction(nameof(Index));
+            }
         }
 
-        // POST: Admin/Categories/Create
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Create(Category category)
+        public async Task<IActionResult> Create(CreateCategoryViewModel model)
         {
             if (!ModelState.IsValid)
             {
+                TempData["Error"] = "Please correct the errors in the form.";
                 await LoadParentCategoriesAsync();
-                return View(category);
+                return View(model);
             }
 
             try
             {
-                await _categoryService.CreateAsync(category);
+                var createdCategory = await _categoryService.CreateAsync(model, GetUserId(), GetUserName());
 
-                // لو محتاج ترسل إشعار (اختياري) بعد إنشاء التصنيف
-                var adminUsers = await _userManager.GetUsersInRoleAsync(RoleConst.Admin);
-                var adminIds = adminUsers.Select(u => u.Id).ToList();
+                // Log create action in controller
+                await _auditLogService.LogCreateAsync(
+                    createdCategory,
+                    GetUserId(),
+                    GetUserName(),
+                    "Category",
+                    createdCategory.Id.ToString()
+                );
+
+                TempData["Success"] = $"Category '{model.Name}' created successfully!";
+
+                var admins = await _userManager.GetUsersInRoleAsync(RoleConst.Admin);
+                var adminIds = admins.Select(u => u.Id).ToList();
 
                 await _notificationService.SendBulkNotificationAsync(
-                    userIds: adminIds,
-                    title: "New Category Created",
-                    message: $"Category '{category.Name}' was created by {User.Identity?.Name}",
-                    type: NotificationType.Info,
-                    link: "/Admin/Categories"
+                    adminIds,
+                    "New Category Created",
+                    $"Category '{model.Name}' was created by {GetUserName()}",
+                    NotificationType.Info,
+                    "/Admin/Categories"
                 );
 
                 return RedirectToAction(nameof(Index));
             }
             catch (Exception ex)
             {
+                _logger.LogError(ex, "Error creating category");
+
+                // Log error
+                await _auditLogService.LogAsync(
+                    GetUserId(),
+                    GetUserName(),
+                    "Create",
+                    "Category",
+                    null,
+                    $"Failed to create category '{model.Name}': {ex.Message}",
+                    JsonSerializer.Serialize(model),
+                    null,
+                    "Categories",
+                    "Create",
+                    false,
+                    ex.Message
+                );
+
+                TempData["Error"] = $"Failed to create category: {ex.Message}";
                 ModelState.AddModelError("", ex.Message);
                 await LoadParentCategoriesAsync();
-                return View(category);
+                return View(model);
             }
         }
 
-        // GET: Admin/Categories/Edit/5
+        // ================================
+        // Edit
+        // ================================
         public async Task<IActionResult> Edit(int id)
         {
-            var category = await _categoryService.GetByIdAsync(id);
+            try
+            {
+                var category = await _categoryService.GetByIdAsync(id);
 
-            if (category == null)
-                return NotFound();
+                if (category == null)
+                {
+                    await _auditLogService.LogAsync(
+                        GetUserId(),
+                        GetUserName(),
+                        "View",
+                        "Category",
+                        id.ToString(),
+                        $"Attempted to edit non-existent category with ID {id}",
+                        null,
+                        null,
+                        "Categories",
+                        "Edit",
+                        false,
+                        "Category not found"
+                    );
+                    TempData["Error"] = $"Category with ID {id} not found.";
+                    return NotFound();
+                }
 
-            var categories = await _categoryService.GetAllAsync();
-            ViewBag.ParentCategoryId = new SelectList(categories, "Id", "Name", category.ParentCategoryId);
+                await LoadParentCategoriesAsync();
 
-            return View(category);
+                var vm = new EditCategoryViewModel
+                {
+                    Id = category.Id,
+                    Name = category.Name,
+                    Description = category.Description,
+                    Slug = category.Slug,
+                    ParentCategoryId = category.ParentCategoryId,
+                    ProductsCount = category.ProductsCount,
+                    SubCategoriesCount = category.SubCategoriesCount
+                };
+
+                return View(vm);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error loading edit form for category ID {CategoryId}", id);
+                await _auditLogService.LogAsync(
+                    GetUserId(),
+                    GetUserName(),
+                    "View",
+                    "Category",
+                    id.ToString(),
+                    $"Failed to load edit form: {ex.Message}",
+                    null,
+                    null,
+                    "Categories",
+                    "Edit",
+                    false,
+                    ex.Message
+                );
+                TempData["Error"] = "An error occurred while loading the edit form.";
+                return RedirectToAction(nameof(Index));
+            }
         }
 
-        // POST: Admin/Categories/Edit/5
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Edit(int id, Category category)
+        public async Task<IActionResult> Edit(int id, EditCategoryViewModel model)
         {
-            if (id != category.Id)
+            if (id != model.Id)
+            {
+                await _auditLogService.LogAsync(
+                    GetUserId(),
+                    GetUserName(),
+                    "Update",
+                    "Category",
+                    id.ToString(),
+                    $"ID mismatch: URL ID ({id}) != Model ID ({model.Id})",
+                    null,
+                    null,
+                    "Categories",
+                    "Edit",
+                    false,
+                    "ID mismatch"
+                );
+                TempData["Error"] = "ID mismatch occurred.";
                 return NotFound();
+            }
 
             if (!ModelState.IsValid)
             {
-                var categories = await _categoryService.GetAllAsync();
-                ViewBag.ParentCategoryId = new SelectList(categories, "Id", "Name", category.ParentCategoryId);
-
-                return View(category);
+                TempData["Error"] = "Please correct the errors in the form.";
+                await LoadParentCategoriesAsync();
+                return View(model);
             }
 
             try
             {
-                await _categoryService.UpdateAsync(category);
+                // Get old category before update for audit
+                var oldCategory = await _categoryService.GetByIdAsync(id);
+                if (oldCategory == null)
+                {
+                    TempData["Error"] = $"Category with ID {id} not found.";
+                    return NotFound();
+                }
+
+                await _categoryService.UpdateAsync(model, GetUserId(), GetUserName());
+
+                // Log update action in controller
+                var updatedCategory = await _categoryService.GetByIdAsync(id);
+                await _auditLogService.LogUpdateAsync(
+                    oldCategory,
+                    updatedCategory,
+                    GetUserId(),
+                    GetUserName(),
+                    "Category",
+                    id.ToString()
+                );
+
+                TempData["Success"] = $"Category '{model.Name}' updated successfully!";
                 return RedirectToAction(nameof(Index));
             }
             catch (Exception ex)
             {
+                _logger.LogError(ex, "Error updating category ID {CategoryId}", id);
+
+                // Log error
+                await _auditLogService.LogAsync(
+                    GetUserId(),
+                    GetUserName(),
+                    "Update",
+                    "Category",
+                    id.ToString(),
+                    $"Failed to update category: {ex.Message}",
+                    JsonSerializer.Serialize(model),
+                    null,
+                    "Categories",
+                    "Edit",
+                    false,
+                    ex.Message
+                );
+
+                TempData["Error"] = $"Failed to update category: {ex.Message}";
                 ModelState.AddModelError("", ex.Message);
-
-                var categories = await _categoryService.GetAllAsync();
-                ViewBag.ParentCategoryId = new SelectList(categories, "Id", "Name", category.ParentCategoryId);
-
-                return View(category);
+                await LoadParentCategoriesAsync();
+                return View(model);
             }
         }
 
-        // GET: Admin/Categories/Delete/5
+        // ================================
+        // Delete
+        // ================================
         public async Task<IActionResult> Delete(int id)
         {
-            var category = await _categoryService.GetByIdAsync(id);
+            try
+            {
+                var category = await _categoryService.GetByIdAsync(id);
 
-            if (category == null)
-                return NotFound();
+                if (category == null)
+                {
+                    await _auditLogService.LogAsync(
+                        GetUserId(),
+                        GetUserName(),
+                        "View",
+                        "Category",
+                        id.ToString(),
+                        $"Attempted to delete non-existent category with ID {id}",
+                        null,
+                        null,
+                        "Categories",
+                        "Delete",
+                        false,
+                        "Category not found"
+                    );
+                    TempData["Error"] = $"Category with ID {id} not found.";
+                    return NotFound();
+                }
 
-            return View(category);
+                // Check if category has subcategories or products
+                if (category.SubCategoriesCount > 0)
+                {
+                    TempData["Error"] = $"Cannot delete category '{category.Name}' because it has {category.SubCategoriesCount} sub-category(s). Please delete or move sub-categories first.";
+                    return RedirectToAction(nameof(Index));
+                }
+
+                if (category.ProductsCount > 0)
+                {
+                    TempData["Error"] = $"Cannot delete category '{category.Name}' because it has {category.ProductsCount} product(s). Please delete or move products first.";
+                    return RedirectToAction(nameof(Index));
+                }
+
+                return View(category);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error loading delete confirmation for category ID {CategoryId}", id);
+                await _auditLogService.LogAsync(
+                    GetUserId(),
+                    GetUserName(),
+                    "View",
+                    "Category",
+                    id.ToString(),
+                    $"Failed to load delete confirmation: {ex.Message}",
+                    null,
+                    null,
+                    "Categories",
+                    "Delete",
+                    false,
+                    ex.Message
+                );
+                TempData["Error"] = "An error occurred while loading delete confirmation.";
+                return RedirectToAction(nameof(Index));
+            }
         }
 
-        // POST: Admin/Categories/Delete/5
         [HttpPost, ActionName("Delete")]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> DeleteConfirmed(int id)
         {
-            await _categoryService.DeleteAsync(id);
+            try
+            {
+                // Get category before deletion for audit
+                var categoryToDelete = await _categoryService.GetByIdAsync(id);
+                if (categoryToDelete == null)
+                {
+                    await _auditLogService.LogAsync(
+                        GetUserId(),
+                        GetUserName(),
+                        "Delete",
+                        "Category",
+                        id.ToString(),
+                        $"Attempted to delete non-existent category with ID {id}",
+                        null,
+                        null,
+                        "Categories",
+                        "DeleteConfirmed",
+                        false,
+                        "Category not found"
+                    );
+                    TempData["Error"] = $"Category with ID {id} not found.";
+                    return RedirectToAction(nameof(Index));
+                }
+
+                // Check if category has subcategories or products
+                if (categoryToDelete.SubCategoriesCount > 0)
+                {
+                    var errorMsg = $"Cannot delete category '{categoryToDelete.Name}' because it has {categoryToDelete.SubCategoriesCount} sub-category(s).";
+                    await _auditLogService.LogAsync(
+                        GetUserId(),
+                        GetUserName(),
+                        "Delete",
+                        "Category",
+                        id.ToString(),
+                        errorMsg,
+                        null,
+                        null,
+                        "Categories",
+                        "DeleteConfirmed",
+                        false,
+                        errorMsg
+                    );
+                    TempData["Error"] = errorMsg;
+                    return RedirectToAction(nameof(Index));
+                }
+
+                if (categoryToDelete.ProductsCount > 0)
+                {
+                    var errorMsg = $"Cannot delete category '{categoryToDelete.Name}' because it has {categoryToDelete.ProductsCount} product(s).";
+                    await _auditLogService.LogAsync(
+                        GetUserId(),
+                        GetUserName(),
+                        "Delete",
+                        "Category",
+                        id.ToString(),
+                        errorMsg,
+                        null,
+                        null,
+                        "Categories",
+                        "DeleteConfirmed",
+                        false,
+                        errorMsg
+                    );
+                    TempData["Error"] = errorMsg;
+                    return RedirectToAction(nameof(Index));
+                }
+
+                await _categoryService.DeleteAsync(id, GetUserId(), GetUserName());
+
+                // Log delete action in controller
+                await _auditLogService.LogDeleteAsync(
+                    categoryToDelete,
+                    GetUserId(),
+                    GetUserName(),
+                    "Category",
+                    id.ToString()
+                );
+
+                TempData["Success"] = $"Category '{categoryToDelete.Name}' deleted successfully!";
+
+                // Send notification to admins
+                var admins = await _userManager.GetUsersInRoleAsync(RoleConst.Admin);
+                var adminIds = admins.Select(u => u.Id).ToList();
+
+                await _notificationService.SendBulkNotificationAsync(
+                    adminIds,
+                    "Category Deleted",
+                    $"Category '{categoryToDelete.Name}' was deleted by {GetUserName()}",
+                    NotificationType.Warning,
+                    "/Admin/Categories"
+                );
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error deleting category ID {CategoryId}", id);
+
+                // Log error
+                await _auditLogService.LogAsync(
+                    GetUserId(),
+                    GetUserName(),
+                    "Delete",
+                    "Category",
+                    id.ToString(),
+                    $"Failed to delete category: {ex.Message}",
+                    null,
+                    null,
+                    "Categories",
+                    "DeleteConfirmed",
+                    false,
+                    ex.Message
+                );
+
+                TempData["Error"] = $"Failed to delete category: {ex.Message}";
+            }
+
             return RedirectToAction(nameof(Index));
         }
 
-        private async Task LoadParentCategoriesAsync()
+        // ================================
+        // Export (Optional)
+        // ================================
+        [HttpPost]
+        public async Task<IActionResult> Export(string format = "CSV")
         {
-            var categories = await _categoryService.GetAllAsync();
-            ViewBag.ParentCategoryId = new SelectList(categories, "Id", "Name");
+            try
+            {
+                // Log export action
+                await _auditLogService.LogExportAsync(
+                    GetUserId(),
+                    GetUserName(),
+                    "Category",
+                    format
+                );
+
+                var categories = await _categoryService.GetAllAsync();
+
+                if (format.ToUpper() == "CSV")
+                {
+                    var csv = await ExportCategoriesToCsv(categories.Categories);
+                    TempData["Success"] = "Categories exported successfully!";
+                    return File(
+                        System.Text.Encoding.UTF8.GetBytes(csv),
+                        "text/csv",
+                        $"categories_{DateTime.Now:yyyyMMdd_HHmmss}.csv"
+                    );
+                }
+
+                return Json(new { success = false, message = "Unsupported format. Please use CSV." });
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error exporting categories");
+
+                await _auditLogService.LogAsync(
+                    GetUserId(),
+                    GetUserName(),
+                    "Export",
+                    "Category",
+                    null,
+                    $"Failed to export categories: {ex.Message}",
+                    null,
+                    null,
+                    "Categories",
+                    "Export",
+                    false,
+                    ex.Message
+                );
+
+                TempData["Error"] = $"Failed to export categories: {ex.Message}";
+                return RedirectToAction(nameof(Index));
+            }
+        }
+
+        private async Task<string> ExportCategoriesToCsv(IEnumerable<CategoryDisplayViewModel> categories)
+        {
+            var csv = new System.Text.StringBuilder();
+            csv.AppendLine("ID,Name,Slug,Parent Category,Sub Categories Count,Products Count");
+
+            foreach (var category in categories)
+            {
+                var parentName = category.ParentCategoryName ?? "None";
+                csv.AppendLine($"\"{category.Id}\",\"{category.Name}\",\"{category.Slug}\",\"{parentName}\",\"{category.SubCategoriesCount}\",\"{category.ProductsCount}\"");
+            }
+
+            return csv.ToString();
         }
     }
 }

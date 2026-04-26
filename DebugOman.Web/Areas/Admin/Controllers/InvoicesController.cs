@@ -212,7 +212,7 @@ namespace DebugOman.Web.Areas.Admin.Controllers
             if (invoice == null || invoice.Id == 0)
                 return NotFound();
 
-            var customers = await _customerService.GetAllAsync();
+            var customers = await _customerService.GetCategoriesSelectList();
             ViewBag.Customers = new SelectList(customers, "Id", "FullName", invoice.CustomerId);
             ViewBag.StatusList = Enum.GetValues(typeof(InvoiceStatus));
 
@@ -248,7 +248,7 @@ namespace DebugOman.Web.Areas.Admin.Controllers
                 }
             }
 
-            var customers = await _customerService.GetAllAsync();
+            var customers = await _customerService.GetCategoriesSelectList();
             ViewBag.Customers = new SelectList(customers, "Id", "FullName", invoice.CustomerId);
             ViewBag.StatusList = Enum.GetValues(typeof(InvoiceStatus));
 
@@ -527,7 +527,7 @@ namespace DebugOman.Web.Areas.Admin.Controllers
 
         private async Task LoadDropdowns()
         {
-            var customers = await _customerService.GetAllAsync();
+            var customers = await _customerService.GetCategoriesSelectList();
             ViewBag.Customers = new SelectList(customers, "Id", "FullName");
 
             var cashiers = await _employeeService.GetActiveEmployeesAsync();

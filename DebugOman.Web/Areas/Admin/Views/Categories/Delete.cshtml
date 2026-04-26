@@ -1,4 +1,4 @@
-﻿@model DebugOman.Domain.Entities.Category
+﻿@model CategoryDetailsViewModel
 
 @{
     ViewData["Title"] = $"Delete - {Model.Name}";
@@ -30,7 +30,7 @@
     <div class="row">
         <div class="col-lg-8">
             <!-- Warning Alerts -->
-            @if (Model.SubCategories.Any() || Model.Products.Any())
+            @if (Model.SubCategories.Any() || Model.ProductsCount > 0)
             {
                 <div class="alert alert-warning border-0 shadow-sm">
                     <i class="bi bi-exclamation-triangle-fill fs-4 float-start me-3"></i>
@@ -41,9 +41,9 @@
                             {
                                 <li><i class="bi bi-files me-1"></i> @Model.SubCategories.Count subcategor@(Model.SubCategories.Count == 1 ? "y" : "ies")</li>
                             }
-                            @if (Model.Products.Any())
+                            @if (Model.ProductsCount > 0)
                             {
-                                <li><i class="bi bi-box-seam me-1"></i> @Model.Products.Count product@(Model.Products.Count == 1 ? "" : "s")</li>
+                                <li><i class="bi bi-box-seam me-1"></i> @Model.ProductsCount product@(Model.ProductsCount == 1 ? "" : "s")</li>
                             }
                         </ul>
                     </div>
@@ -75,7 +75,7 @@
                             </div>
                             <div class="col-sm-4">
                                 <small class="text-muted d-block">Parent</small>
-                                @(Model.ParentCategory?.Name ?? "Root")
+                                @(Model.ParentCategoryName ?? "Root")
                             </div>
                         </div>
                     </div>

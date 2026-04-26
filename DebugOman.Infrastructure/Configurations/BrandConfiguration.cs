@@ -129,10 +129,6 @@ namespace DebugOman.Infrastructure.Configurations
                 .HasColumnName("BannerImage")
                 .HasColumnType("nvarchar(500)");
 
-            builder.Property(b => b.AdditionalData)
-                .HasColumnName("AdditionalData")
-                .HasColumnType("nvarchar(max)");
-
             // Indexes
             builder.HasIndex(b => b.Slug)
                 .IsUnique()

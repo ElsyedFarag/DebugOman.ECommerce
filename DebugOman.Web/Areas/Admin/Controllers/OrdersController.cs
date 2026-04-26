@@ -402,7 +402,7 @@ namespace DebugOman.Web.Areas.Admin.Controllers
 
         private async Task LoadCreateDropdowns(CreateOrderViewModel viewModel)
         {
-            var customers = await _customerService.GetAllAsync();
+            var customers = await _customerService.GetCategoriesSelectList();
             viewModel.Customers = customers.Select(c => new SelectListItem
             {
                 Value = c.Id.ToString(),

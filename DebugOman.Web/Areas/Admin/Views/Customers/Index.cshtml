@@ -1,8 +1,9 @@
-﻿@model IEnumerable<DebugOman.Domain.Entities.Customer>
+﻿@model CustomersListViewModel
 @{
     ViewData["Title"] = "Customers Management";
     var searchTerm = ViewBag.SearchTerm as string ?? "";
     var statusFilter = ViewBag.StatusFilter as string ?? "all";
+    var verifiedFilter = ViewBag.VerifiedFilter as string ?? "all";
 }
 
 <div class="page-header">
@@ -28,21 +29,93 @@
     </div>
 }
 
+@if (TempData["Error"] != null)
+{
+    <div class="alert alert-danger alert-dismissible fade show">
+        <i class="bi bi-exclamation-triangle-fill"></i> @TempData["Error"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+}
+
+<!-- Statistics Cards -->
+<div class="row mb-4">
+    <div class="col-md-3">
+        <div class="card bg-primary text-white">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="mb-0">Total Customers</h6>
+                        <h2 class="mb-0">@Model.TotalCustomers</h2>
+                    </div>
+                    <i class="bi bi-people fs-1 opacity-50"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card bg-success text-white">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="mb-0">Active Customers</h6>
+                        <h2 class="mb-0">@Model.ActiveCustomers</h2>
+                    </div>
+                    <i class="bi bi-check-circle fs-1 opacity-50"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card bg-info text-white">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="mb-0">Verified Customers</h6>
+                        <h2 class="mb-0">@Model.VerifiedCustomers</h2>
+                    </div>
+                    <i class="bi bi-patch-check fs-1 opacity-50"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card bg-warning text-white">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="mb-0">Total Revenue</h6>
+                        <h2 class="mb-0">@Model.TotalRevenue.ToString("C")</h2>
+                    </div>
+                    <i class="bi bi-currency-dollar fs-1 opacity-50"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
 <!-- Search and Filter Card -->
 <div class="card mb-4">
     <div class="card-body">
         <form method="get" asp-action="Index" class="row g-3">
-            <div class="col-md-5">
+            <div class="col-md-4">
                 <div class="input-group">
                     <span class="input-group-text"><i class="bi bi-search"></i></span>
-                    <input type="text" name="search" class="form-control" placeholder="Search by name, email, or phone..." 
+                    <input type="text" name="searchTerm" class="form-control" placeholder="Search by name, email, or phone..."
                            value="@searchTerm" />
                 </div>
             </div>
-            <div class="col-md-3">
-                <select name="status" class="form-select">
+            <div class="col-md-2">
+                <select name="statusFilter" class="form-select">
                     <option value="all" selected="@(statusFilter == "all")">All Customers</option>
                     <option value="active" selected="@(statusFilter == "active")">Active Only</option>
+                    <option value="inactive" selected="@(statusFilter == "inactive")">Inactive Only</option>
+                </select>
+            </div>
+            <div class="col-md-2">
+                <select name="verifiedFilter" class="form-select">
+                    <option value="all" selected="@(verifiedFilter == "all")">All Verification</option>
+                    <option value="verified" selected="@(verifiedFilter == "verified")">Verified Only</option>
+                    <option value="unverified" selected="@(verifiedFilter == "unverified")">Unverified Only</option>
                 </select>
             </div>
             <div class="col-md-2">
@@ -89,14 +162,14 @@
 <div class="card">
     <div class="card-header d-flex justify-content-between align-items-center">
         <span>
-            <i class="bi bi-people"></i> All Customers (@ViewBag.TotalCount)
+            <i class="bi bi-people"></i> All Customers (@Model.TotalCustomers)
         </span>
         <button class="btn btn-sm btn-outline-secondary" onclick="exportCustomers()">
             <i class="bi bi-download"></i> Export
         </button>
     </div>
     <div class="card-body p-0">
-        @if (Model.Any())
+        @if (Model.Customers.Any())
         {
             <div class="table-responsive">
                 <table class="table table-hover table-striped mb-0" id="customersTable">
@@ -112,37 +185,44 @@
                             <th>Orders</th>
                             <th>Total Spent</th>
                             <th>Status</th>
-                            <th style="width: 120px;">Actions</th>
+                            <th>Verified</th>
+                            <th style="width: 140px;">Actions</th>
                         </tr>
                     </thead>
-
                     <tbody>
-                        @foreach (var customer in Model)
+                        @foreach (var customer in Model.Customers)
                         {
                             <tr>
                                 <td>
                                     <input type="checkbox" class="customerCheckbox" data-customer-id="@customer.Id" />
                                 </td>
-
                                 <td>
                                     <div class="fw-bold">@customer.FullName</div>
-                                    <small class="text-muted">@customer.City</small>
+                                    <small class="text-muted">ID: #@customer.Id</small>
                                 </td>
-
-                                <td>@customer.Email</td>
-
+                                <td>
+                                    @customer.Email
+                                    @if (!string.IsNullOrEmpty(customer.AvatarUrl))
+                                    {
+                                        <div><small class="text-muted">Avatar available</small></div>
+                                    }
+                                </td>
                                 <td>
                                     @(!string.IsNullOrEmpty(customer.PhoneNumber) ? customer.PhoneNumber : "—")
                                 </td>
-
-                                <td>@customer.JoinDate.ToString("yyyy-MM-dd")</td>
-
+                                <td>
+                                    @customer.JoinDate.ToString("yyyy-MM-dd")
+                                    @if (!string.IsNullOrEmpty(customer.LastLoginDate))
+                                    {
+                                        <div><small class="text-muted">Last login: @customer.LastLoginDate</small></div>
+                                    }
+                                </td>
                                 <td>
                                     <span class="badge bg-info">@customer.TotalOrders</span>
                                 </td>
-
-                                <td>@customer.TotalSpent.ToString("C")</td>
-
+                                <td>
+                                    <strong>@customer.TotalSpent.ToString("C")</strong>
+                                </td>
                                 <td>
                                     <div class="form-check form-switch">
                                         <input class="form-check-input" type="checkbox"
@@ -150,25 +230,34 @@
                                         @(customer.IsActive ? "checked" : "") />
                                     </div>
                                 </td>
-
+                                <td>
+                                    @if (customer.IsVerified)
+                                    {
+                                        <span class="badge bg-success">
+                                            <i class="bi bi-patch-check"></i> Verified
+                                        </span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge bg-warning text-dark">
+                                            <i class="bi bi-patch-exclamation"></i> Unverified
+                                        </span>
+                                    }
+                                </td>
                                 <td>
                                     <div class="btn-group btn-group-sm" role="group">
                                         <a asp-action="Details" asp-route-id="@customer.Id" class="btn btn-outline-info" title="Details">
                                             <i class="bi bi-eye"></i>
                                         </a>
-
                                         <a asp-action="Edit" asp-route-id="@customer.Id" class="btn btn-outline-primary" title="Edit">
                                             <i class="bi bi-pencil"></i>
                                         </a>
-
                                         <a asp-action="Addresses" asp-route-id="@customer.Id" class="btn btn-outline-secondary" title="Addresses">
                                             <i class="bi bi-geo-alt"></i>
                                         </a>
-
                                         <a asp-action="Orders" asp-route-id="@customer.Id" class="btn btn-outline-success" title="Orders">
                                             <i class="bi bi-cart"></i>
                                         </a>
-
                                         <button type="button" class="btn btn-outline-danger"
                                                 title="Delete"
                                                 onclick="confirmDelete(@customer.Id, '@customer.FullName')">
@@ -179,7 +268,6 @@
                             </tr>
                         }
                     </tbody>
-
                 </table>
             </div>
         }
@@ -195,24 +283,6 @@
             </div>
         }
     </div>
-    @if (ViewBag.TotalPages > 1)
-    {
-        <div class="card-footer">
-            <nav>
-                <ul class="pagination justify-content-center mb-0">
-                    @for (int i = 1; i <= ViewBag.TotalPages; i++)
-                    {
-                        <li class="page-item @(i == ViewBag.CurrentPage ? "active" : "")">
-                            <a class="page-link" asp-action="Index" asp-route-page="@i" 
-                               asp-route-search="@ViewBag.SearchTerm" asp-route-status="@ViewBag.StatusFilter">
-                                @i
-                            </a>
-                        </li>
-                    }
-                </ul>
-            </nav>
-        </div>
-    }
 </div>
 
 <!-- Forms -->
@@ -235,45 +305,52 @@
 @section Scripts {
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
     <script>
+        // Get anti-forgery token
+        const token = $('input[name="__RequestVerificationToken"]').val();
+
         function toggleSelectAll() {
             const selectAll = document.getElementById('selectAll');
             document.querySelectorAll('.customerCheckbox').forEach(cb => cb.checked = selectAll.checked);
             updateBulkActionsVisibility();
         }
-        
+
         function updateBulkActionsVisibility() {
             const checkboxes = document.querySelectorAll('.customerCheckbox:checked');
             const bulkActions = document.getElementById('bulkActions');
             const selectedCount = document.getElementById('selectedCount');
-            
-            bulkActions.style.display = checkboxes.length > 0 ? 'block' : 'none';
-            selectedCount.textContent = checkboxes.length;
+
+            if (bulkActions) {
+                bulkActions.style.display = checkboxes.length > 0 ? 'block' : 'none';
+                selectedCount.textContent = checkboxes.length;
+            }
         }
-        
+
         function getSelectedIds() {
             return Array.from(document.querySelectorAll('.customerCheckbox:checked')).map(cb => cb.dataset.customerId);
         }
-        
+
         function clearSelection() {
             document.querySelectorAll('.customerCheckbox').forEach(cb => cb.checked = false);
-            document.getElementById('selectAll').checked = false;
+            const selectAllCheckbox = document.getElementById('selectAll');
+            if (selectAllCheckbox) selectAllCheckbox.checked = false;
             updateBulkActionsVisibility();
         }
-        
+
         function bulkDelete() {
             const ids = getSelectedIds();
             if (ids.length === 0) {
                 Swal.fire('No Selection', 'Please select customers to delete', 'warning');
                 return;
             }
-            
+
             Swal.fire({
                 title: 'Bulk Delete',
-                html: `Delete <strong>${ids.length}</strong> customers?`,
+                html: `Are you sure you want to delete <strong>${ids.length}</strong> customer(s)?<br><small class="text-muted">This action cannot be undone.</small>`,
                 icon: 'warning',
                 showCancelButton: true,
                 confirmButtonColor: '#d33',
-                confirmButtonText: 'Yes, delete them!'
+                confirmButtonText: 'Yes, delete them!',
+                cancelButtonText: 'Cancel'
             }).then((result) => {
                 if (result.isConfirmed) {
                     document.getElementById('bulkDeleteIds').value = ids.join(',');
@@ -281,20 +358,24 @@
                 }
             });
         }
-        
+
         function bulkUpdateStatus(isActive) {
             const ids = getSelectedIds();
+            const action = isActive ? 'activate' : 'deactivate';
+
             if (ids.length === 0) {
-                Swal.fire('No Selection', 'Please select customers to update', 'warning');
+                Swal.fire('No Selection', `Please select customers to ${action}`, 'warning');
                 return;
             }
-            
+
             Swal.fire({
                 title: `Bulk ${isActive ? 'Activate' : 'Deactivate'}`,
-                text: `Update ${ids.length} customer(s)?`,
+                text: `Are you sure you want to ${action} ${ids.length} customer(s)?`,
                 icon: 'question',
                 showCancelButton: true,
-                confirmButtonText: `Yes, ${isActive ? 'activate' : 'deactivate'} them!`
+                confirmButtonColor: isActive ? '#198754' : '#ffc107',
+                confirmButtonText: `Yes, ${action} them!`,
+                cancelButtonText: 'Cancel'
             }).then((result) => {
                 if (result.isConfirmed) {
                     document.getElementById('bulkStatusIds').value = ids.join(',');
@@ -303,25 +384,43 @@
                 }
             });
         }
-        
+
         function toggleStatus(id, element) {
             $.ajax({
                 url: '@Url.Action("ToggleStatus", "Customers")',
                 type: 'POST',
                 data: { id: id },
-                headers: { 'RequestVerificationToken': $('input[name="__RequestVerificationToken"]').val() },
-                error: () => element.checked = !element.checked
+                headers: { 'RequestVerificationToken': token },
+                success: function(response) {
+                    if (response.success) {
+                        Swal.fire({
+                            title: 'Success!',
+                            text: response.message,
+                            icon: 'success',
+                            timer: 1500,
+                            showConfirmButton: false
+                        });
+                    } else {
+                        element.checked = !element.checked;
+                        Swal.fire('Error', response.message || 'Failed to update status', 'error');
+                    }
+                },
+                error: function() {
+                    element.checked = !element.checked;
+                    Swal.fire('Error', 'An error occurred while updating status', 'error');
+                }
             });
         }
-        
+
         function confirmDelete(id, name) {
             Swal.fire({
                 title: 'Delete Customer',
-                html: `Delete <strong>${name}</strong>?`,
+                html: `Are you sure you want to delete <strong>${name}</strong>?<br><small class="text-muted">This action cannot be undone.</small>`,
                 icon: 'warning',
                 showCancelButton: true,
                 confirmButtonColor: '#d33',
-                confirmButtonText: 'Yes, delete it!'
+                confirmButtonText: 'Yes, delete it!',
+                cancelButtonText: 'Cancel'
             }).then((result) => {
                 if (result.isConfirmed) {
                     document.getElementById('deleteCustomerId').value = id;
@@ -329,12 +428,25 @@
                 }
             });
         }
-        
+
         function exportCustomers() {
             window.location.href = '@Url.Action("Export", "Customers")';
         }
-        
-        document.querySelectorAll('.customerCheckbox').forEach(cb => cb.addEventListener('change', updateBulkActionsVisibility));
+
+        // Initialize event listeners
+        document.addEventListener('DOMContentLoaded', function() {
+            document.querySelectorAll('.customerCheckbox').forEach(cb => {
+                cb.addEventListener('change', updateBulkActionsVisibility);
+            });
+        });
+
+        // Handle Enter key in search input
+        document.querySelector('input[name="searchTerm"]')?.addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                this.closest('form').submit();
+            }
+        });
     </script>
 }
 
@@ -347,6 +459,46 @@
         flex-wrap: wrap;
         gap: 1rem;
     }
-    .page-title { margin: 0; font-size: 1.75rem; font-weight: 600; }
-    .page-description { margin: 0; color: #6c757d; }
+
+    .page-title {
+        margin: 0;
+        font-size: 1.75rem;
+        font-weight: 600;
+    }
+
+    .page-description {
+        margin: 0;
+        color: #6c757d;
+    }
+
+    .table > :not(caption) > * > * {
+        vertical-align: middle;
+    }
+
+    .btn-group {
+        gap: 0.25rem;
+    }
+
+    .form-check-input {
+        cursor: pointer;
+    }
+
+    .bg-warning.text-dark .badge {
+        color: #000;
+    }
+
+    /* Hover effect for table rows */
+    .table tbody tr:hover {
+        background-color: rgba(0,0,0,.02);
+        cursor: pointer;
+    }
+
+    /* Card statistics animations */
+    .card.bg-primary, .card.bg-success, .card.bg-info, .card.bg-warning {
+        transition: transform 0.2s ease-in-out;
+    }
+
+        .card.bg-primary:hover, .card.bg-success:hover, .card.bg-info:hover, .card.bg-warning:hover {
+            transform: translateY(-5px);
+        }
 </style>

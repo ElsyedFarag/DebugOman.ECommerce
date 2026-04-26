@@ -1,0 +1,439 @@
+﻿@using Microsoft.AspNetCore.Identity
+@inject SignInManager<IdentityUser> SignInManager
+
+<aside class="app-sidebar" id="appSidebar">
+    <div class="sidebar-inner">
+        <div class="sidebar-logo">
+            <div class="logo-mark">
+                <svg width="28" height="28" viewBox="0 0 32 32" fill="none">
+                    <rect width="32" height="32" rx="8" fill="#6366f1" />
+                    <path d="M16 8L22 12V20L16 24L10 20V12L16 8Z" stroke="white" stroke-width="1.5" fill="none" />
+                    <path d="M16 16L22 20" stroke="white" stroke-width="1.5" />
+                    <path d="M16 16L10 20" stroke="white" stroke-width="1.5" />
+                </svg>
+            </div>
+            <span class="logo-text">Debug<span class="logo-highlight">Oman</span></span>
+        </div>
+
+        <nav class="sidebar-nav">
+            <!-- Dashboard -->
+            <div class="nav-group">
+                <a asp-area="Admin" asp-controller="Dashboard" asp-action="Index" class="nav-link">
+                    <i class="bi bi-speedometer2"></i>
+                    <span>Dashboard</span>
+                </a>
+            </div>
+
+            <!-- POS -->
+            <div class="nav-group">
+                <a asp-area="POS" asp-controller="Home" asp-action="Index" class="nav-link">
+                    <i class="bi bi-calculator-fill"></i>
+                    <span>Point of Sale (POS)</span>
+                    <span class="nav-badge danger">Live</span>
+                </a>
+            </div>
+
+            <!-- Store Front -->
+            <div class="nav-group">
+                <a asp-area="" asp-controller="Home" asp-action="Index" class="nav-link">
+                    <i class="bi bi-eye-fill"></i>
+                    <span>Store</span>
+                    <span class="nav-badge danger">Live</span>
+                </a>
+            </div>
+
+            <!-- ========== STORE MANAGEMENT ========== -->
+            <div class="nav-group">
+                <div class="nav-link-parent" data-dropdown="storeDropdown">
+                    <div class="link-content">
+                        <i class="bi bi-shop"></i>
+                        <span>Store Management</span>
+                    </div>
+                    <i class="bi bi-chevron-right dropdown-icon"></i>
+                </div>
+                <div class="nav-submenu" id="storeDropdown">
+                    <a asp-area="Admin" asp-controller="Products" asp-action="Index" class="nav-sub-link">
+                        <i class="bi bi-box-seam"></i>
+                        <span>Products</span>
+                    </a>
+                    <a asp-area="Admin" asp-controller="Categories" asp-action="Index" class="nav-sub-link">
+                        <i class="bi bi-collection"></i>
+                        <span>Categories</span>
+                    </a>
+                    <a asp-area="Admin" asp-controller="Brands" asp-action="Index" class="nav-sub-link">
+                        <i class="bi bi-building"></i>
+                        <span>Brands</span>
+                    </a>
+                    <a asp-area="Admin" asp-controller="Quotation" asp-action="Index" class="nav-sub-link">
+                        <i class="bi bi-file-text"></i>
+                        <span>Quotations</span>
+                        <span class="nav-badge warning">New</span>
+                    </a>
+                    <a asp-area="Admin" asp-controller="Orders" asp-action="Index" class="nav-sub-link">
+                        <i class="bi bi-bag"></i>
+                        <span>Orders</span>
+                        <span class="nav-badge">12</span>
+                    </a>
+                </div>
+            </div>
+
+            <!-- ========== INVENTORY & SUPPLIERS ========== -->
+            <div class="nav-group">
+                <div class="nav-link-parent" data-dropdown="inventoryDropdown">
+                    <div class="link-content">
+                        <i class="bi bi-boxes"></i>
+                        <span>Inventory & Suppliers</span>
+                    </div>
+                    <i class="bi bi-chevron-right dropdown-icon"></i>
+                </div>
+                <div class="nav-submenu" id="inventoryDropdown">
+                    <a asp-area="Admin" asp-controller="Stock" asp-action="Index" class="nav-sub-link">
+                        <i class="bi bi-box"></i>
+                        <span>Stock Management</span>
+                    </a>
+                    <a asp-area="Admin" asp-controller="Suppliers" asp-action="Index" class="nav-sub-link">
+                        <i class="bi bi-truck"></i>
+                        <span>Suppliers</span>
+                        <span class="nav-badge info">Manage</span>
+                    </a>
+                    <a asp-area="Admin" asp-controller="PurchaseOrders" asp-action="Index" class="nav-sub-link">
+                        <i class="bi bi-cart-check"></i>
+                        <span>Purchase Orders</span>
+                    </a>
+                    <a asp-area="Admin" asp-controller="PurchaseReturns" asp-action="Index" class="nav-sub-link">
+                        <i class="bi bi-arrow-return-left"></i>
+                        <span>Purchase Returns</span>
+                        <span class="nav-badge warning">New</span>
+                    </a>
+                </div>
+            </div>
+
+            <!-- ========== LOGISTICS ========== -->
+            <div class="nav-group">
+                <div class="nav-link-parent" data-dropdown="logisticsDropdown">
+                    <div class="link-content">
+                        <i class="bi bi-truck"></i>
+                        <span>Logistics</span>
+                    </div>
+                    <i class="bi bi-chevron-right dropdown-icon"></i>
+                </div>
+                <div class="nav-submenu" id="logisticsDropdown">
+                    <a asp-area="Admin" asp-controller="DeliveryNote" asp-action="Index" class="nav-sub-link">
+                        <i class="bi bi-truck"></i>
+                        <span>Delivery Notes</span>
+                        <span class="nav-badge info">New</span>
+                    </a>
+                    <a asp-area="Admin" asp-controller="DeliveryNote" asp-action="Statistics" class="nav-sub-link">
+                        <i class="bi bi-graph-up"></i>
+                        <span>Delivery Statistics</span>
+                    </a>
+                    <a asp-area="Admin" asp-controller="DeliveryNote" asp-action="Index" asp-route-status="Pending" class="nav-sub-link">
+                        <i class="bi bi-clock-history"></i>
+                        <span>Pending Deliveries</span>
+                    </a>
+                    <a asp-area="Admin" asp-controller="DeliveryNote" asp-action="Index" asp-route-status="InTransit" class="nav-sub-link">
+                        <i class="bi bi-truck-front"></i>
+                        <span>Out for Delivery</span>
+                    </a>
+                    <a asp-area="Admin" asp-controller="DeliveryNote" asp-action="Index" asp-route-status="Delivered" class="nav-sub-link">
+                        <i class="bi bi-check-circle"></i>
+                        <span>Completed Deliveries</span>
+                    </a>
+                </div>
+            </div>
+
+            <!-- ========== FINANCIAL ========== -->
+            <div class="nav-group">
+                <div class="nav-link-parent" data-dropdown="financialDropdown">
+                    <div class="link-content">
+                        <i class="bi bi-cash-stack"></i>
+                        <span>Financial</span>
+                    </div>
+                    <i class="bi bi-chevron-right dropdown-icon"></i>
+                </div>
+                <div class="nav-submenu" id="financialDropdown">
+                    <a asp-area="Admin" asp-controller="Quotations" asp-action="Index" class="nav-sub-link">
+                        <i class="bi bi-file-earmark-text"></i>
+                        <span>Quotations</span>
+                    </a>
+                    <a asp-area="Admin" asp-controller="Invoices" asp-action="Index" class="nav-sub-link">
+                        <i class="bi bi-receipt"></i>
+                        <span>Invoices</span>
+                        <span class="nav-badge info">New</span>
+                    </a>
+                    <a asp-area="Admin" asp-controller="Payments" asp-action="Index" class="nav-sub-link">
+                        <i class="bi bi-cash-stack"></i>
+                        <span>Payments</span>
+                    </a>
+                    <a asp-area="Admin" asp-controller="CreditNote" asp-action="Index" class="nav-sub-link">
+                        <i class="bi bi-credit-card"></i>
+                        <span>Credit Notes</span>
+                    </a>
+                    <a asp-area="Admin" asp-controller="Expenses" asp-action="Index" class="nav-sub-link">
+                        <i class="bi bi-receipt-cutoff"></i>
+                        <span>Expenses</span>
+                    </a>
+                    <a asp-area="Admin" asp-controller="BankAccounts" asp-action="Index" class="nav-sub-link">
+                        <i class="bi bi-bank"></i>
+                        <span>Bank Accounts</span>
+                    </a>
+                </div>
+            </div>
+
+            <!-- ========== CREDIT NOTES ========== -->
+            <div class="nav-group">
+                <div class="nav-link-parent" data-dropdown="creditDropdown">
+                    <div class="link-content">
+                        <i class="bi bi-card-list"></i>
+                        <span>Credit Management</span>
+                    </div>
+                    <i class="bi bi-chevron-right dropdown-icon"></i>
+                </div>
+                <div class="nav-submenu" id="creditDropdown">
+                    <a asp-area="Admin" asp-controller="CreditNote" asp-action="Index" class="nav-sub-link">
+                        <i class="bi bi-card-list"></i>
+                        <span>All Credit Notes</span>
+                        <span class="nav-badge warning">New</span>
+                    </a>
+                    <a asp-area="Admin" asp-controller="CreditNote" asp-action="CreateReturnFromDelivery" class="nav-sub-link">
+                        <i class="bi bi-arrow-return-left"></i>
+                        <span>Create Return</span>
+                    </a>
+                    <a asp-area="Admin" asp-controller="CreditNote" asp-action="CreateDiscount" class="nav-sub-link">
+                        <i class="bi bi-percent"></i>
+                        <span>Create Discount Credit</span>
+                    </a>
+                    <a asp-area="Admin" asp-controller="CreditNote" asp-action="Statistics" class="nav-sub-link">
+                        <i class="bi bi-pie-chart"></i>
+                        <span>Credit Statistics</span>
+                    </a>
+                    <a asp-area="Admin" asp-controller="CreditNote" asp-action="Index" asp-route-status="Pending" class="nav-sub-link">
+                        <i class="bi bi-hourglass-split"></i>
+                        <span>Pending Approval</span>
+                        <span class="nav-badge danger" id="pendingCreditBadge">0</span>
+                    </a>
+                    <a asp-area="Admin" asp-controller="CreditNote" asp-action="Index" asp-route-type="Return" class="nav-sub-link">
+                        <i class="bi bi-arrow-return-right"></i>
+                        <span>Returns Only</span>
+                    </a>
+                </div>
+            </div>
+
+            <!-- ========== HR MANAGEMENT ========== -->
+            <div class="nav-group">
+                <div class="nav-link-parent" data-dropdown="hrDropdown">
+                    <div class="link-content">
+                        <i class="bi bi-people"></i>
+                        <span>HR Management</span>
+                    </div>
+                    <i class="bi bi-chevron-right dropdown-icon"></i>
+                </div>
+                <div class="nav-submenu" id="hrDropdown">
+                    <a asp-area="Admin" asp-controller="Employees" asp-action="Index" class="nav-sub-link">
+                        <i class="bi bi-person-badge"></i>
+                        <span>Employees</span>
+                        <span class="nav-badge info">HR</span>
+                    </a>
+                    <a asp-area="Admin" asp-controller="EmployeeAttendance" asp-action="Index" class="nav-sub-link">
+                        <i class="bi bi-calendar-check"></i>
+                        <span>Attendance</span>
+                    </a>
+                    <a asp-area="Admin" asp-controller="EmployeeSalaries" asp-action="Index" class="nav-sub-link">
+                        <i class="bi bi-cash-stack"></i>
+                        <span>Salaries</span>
+                    </a>
+                    <a asp-area="Admin" asp-controller="EmployeeCommissions" asp-action="Index" class="nav-sub-link">
+                        <i class="bi bi-percent"></i>
+                        <span>Commissions</span>
+                    </a>
+                    <a asp-area="Admin" asp-controller="EmployeeBonuses" asp-action="Index" class="nav-sub-link">
+                        <i class="bi bi-gift"></i>
+                        <span>Bonuses</span>
+                    </a>
+                    <a asp-area="Admin" asp-controller="EmployeeDeductions" asp-action="Index" class="nav-sub-link">
+                        <i class="bi bi-dash-circle"></i>
+                        <span>Deductions</span>
+                    </a>
+                    <a asp-area="Admin" asp-controller="EmployeeSalaries" asp-action="Report" class="nav-sub-link">
+                        <i class="bi bi-file-text"></i>
+                        <span>Payroll Report</span>
+                    </a>
+                    <a asp-area="Admin" asp-controller="EmployeeSalaries" asp-action="Statistics" class="nav-sub-link">
+                        <i class="bi bi-graph-up"></i>
+                        <span>Statistics</span>
+                    </a>
+                    <a asp-area="Admin" asp-controller="Departments" asp-action="Index" class="nav-sub-link">
+                        <i class="bi bi-diagram-3"></i>
+                        <span>Departments</span>
+                    </a>
+                    <a asp-area="Admin" asp-controller="Shifts" asp-action="Index" class="nav-sub-link">
+                        <i class="bi bi-clock"></i>
+                        <span>Work Shifts</span>
+                    </a>
+                </div>
+            </div>
+
+            <!-- ========== REPORTS ========== -->
+            <div class="nav-group">
+                <div class="nav-link-parent" data-dropdown="reportsDropdown">
+                    <div class="link-content">
+                        <i class="bi bi-graph-up"></i>
+                        <span>Reports</span>
+                    </div>
+                    <i class="bi bi-chevron-right dropdown-icon"></i>
+                </div>
+                <div class="nav-submenu" id="reportsDropdown">
+                    <a asp-area="Admin" asp-controller="Quotation" asp-action="Statistics" class="nav-sub-link">
+                        <i class="bi bi-graph-up"></i>
+                        <span>Quotation Statistics</span>
+                    </a>
+                    <a asp-area="Admin" asp-controller="DeliveryNote" asp-action="Statistics" class="nav-sub-link">
+                        <i class="bi bi-truck"></i>
+                        <span>Delivery Reports</span>
+                    </a>
+                    <a asp-area="Admin" asp-controller="CreditNote" asp-action="Statistics" class="nav-sub-link">
+                        <i class="bi bi-credit-card"></i>
+                        <span>Credit Note Reports</span>
+                    </a>
+                    <a asp-area="Admin" asp-controller="SalesReport" asp-action="Index" class="nav-sub-link">
+                        <i class="bi bi-graph-up"></i>
+                        <span>Sales Report</span>
+                    </a>
+                    <a asp-area="Admin" asp-controller="CreditNote" asp-action="Index" asp-route-type="Return" class="nav-sub-link">
+                        <i class="bi bi-arrow-return-left"></i>
+                        <span>Returns Report</span>
+                    </a>
+                    <a asp-area="Admin" asp-controller="InventoryReport" asp-action="Index" class="nav-sub-link">
+                        <i class="bi bi-boxes"></i>
+                        <span>Inventory Report</span>
+                    </a>
+                    <a asp-area="Admin" asp-controller="FinancialReport" asp-action="Index" class="nav-sub-link">
+                        <i class="bi bi-cash-stack"></i>
+                        <span>Financial Report</span>
+                    </a>
+                    <a asp-area="Admin" asp-controller="SuppliersReport" asp-action="Index" class="nav-sub-link">
+                        <i class="bi bi-truck"></i>
+                        <span>Suppliers Report</span>
+                    </a>
+                </div>
+            </div>
+
+            <!-- ========== CUSTOMERS ========== -->
+            <div class="nav-group">
+                <div class="nav-link-parent" data-dropdown="customersDropdown">
+                    <div class="link-content">
+                        <i class="bi bi-people-fill"></i>
+                        <span>Customers</span>
+                    </div>
+                    <i class="bi bi-chevron-right dropdown-icon"></i>
+                </div>
+                <div class="nav-submenu" id="customersDropdown">
+                    <a asp-area="Admin" asp-controller="Customers" asp-action="Index" class="nav-sub-link">
+                        <i class="bi bi-person-badge"></i>
+                        <span>All Customers</span>
+                    </a>
+                    <a asp-area="Admin" asp-controller="CustomerGroups" asp-action="Index" class="nav-sub-link">
+                        <i class="bi bi-tags"></i>
+                        <span>Customer Groups</span>
+                    </a>
+                    <a asp-area="Admin" asp-controller="CustomerLedger" asp-action="Index" class="nav-sub-link">
+                        <i class="bi bi-journal"></i>
+                        <span>Customer Ledger</span>
+                    </a>
+                    <a asp-area="Admin" asp-controller="CustomerStatements" asp-action="Index" class="nav-sub-link">
+                        <i class="bi bi-file-text"></i>
+                        <span>Account Statements</span>
+                    </a>
+                </div>
+            </div>
+
+            <!-- ========== MARKETING ========== -->
+            <div class="nav-group">
+                <div class="nav-link-parent" data-dropdown="marketingDropdown">
+                    <div class="link-content">
+                        <i class="bi bi-megaphone"></i>
+                        <span>Marketing</span>
+                    </div>
+                    <i class="bi bi-chevron-right dropdown-icon"></i>
+                </div>
+                <div class="nav-submenu" id="marketingDropdown">
+                    <a asp-area="Admin" asp-controller="Campaigns" asp-action="Index" class="nav-sub-link">
+                        <i class="bi bi-megaphone"></i>
+                        <span>Campaigns</span>
+                    </a>
+                    <a asp-area="Admin" asp-controller="Coupons" asp-action="Index" class="nav-sub-link">
+                        <i class="bi bi-ticket-perforated"></i>
+                        <span>Coupons & Discounts</span>
+                    </a>
+                    <a asp-area="Admin" asp-controller="Newsletters" asp-action="Index" class="nav-sub-link">
+                        <i class="bi bi-envelope-paper"></i>
+                        <span>Newsletters</span>
+                    </a>
+                    <a asp-area="Admin" asp-controller="SMS" asp-action="Index" class="nav-sub-link">
+                        <i class="bi bi-chat-dots"></i>
+                        <span>SMS Campaigns</span>
+                    </a>
+                </div>
+            </div>
+
+            <!-- ========== SYSTEM SETTINGS ========== -->
+            <div class="nav-group">
+                <div class="nav-link-parent" data-dropdown="systemDropdown">
+                    <div class="link-content">
+                        <i class="bi bi-sliders2"></i>
+                        <span>System Settings</span>
+                    </div>
+                    <i class="bi bi-chevron-right dropdown-icon"></i>
+                </div>
+                <div class="nav-submenu" id="systemDropdown">
+                    <a asp-area="Admin" asp-controller="SystemSettings" asp-action="Index" class="nav-sub-link">
+                        <i class="bi bi-sliders2"></i>
+                        <span>General Settings</span>
+                    </a>
+                    <a asp-area="Admin" asp-controller="Users" asp-action="Index" class="nav-sub-link">
+                        <i class="bi bi-person-gear"></i>
+                        <span>Users</span>
+                    </a>
+                    <a asp-area="Admin" asp-controller="Roles" asp-action="Index" class="nav-sub-link">
+                        <i class="bi bi-shield-lock"></i>
+                        <span>Roles & Permissions</span>
+                    </a>
+                    <a asp-area="Admin" asp-controller="AuditLogs" asp-action="Index" class="nav-sub-link">
+                        <i class="bi bi-journal-bookmark-fill"></i>
+                        <span>Audit Logs</span>
+                    </a>
+                    <a asp-area="Admin" asp-controller="Backup" asp-action="Index" class="nav-sub-link">
+                        <i class="bi bi-database"></i>
+                        <span>Backup & Restore</span>
+                    </a>
+                    <a asp-area="Admin" asp-controller="EmailTemplates" asp-action="Index" class="nav-sub-link">
+                        <i class="bi bi-envelope"></i>
+                        <span>Email Templates</span>
+                    </a>
+                    <a asp-area="Admin" asp-controller="PrintTemplates" asp-action="Index" class="nav-sub-link">
+                        <i class="bi bi-printer"></i>
+                        <span>Print Templates</span>
+                    </a>
+                </div>
+            </div>
+
+            <div class="nav-divider"></div>
+
+            <!-- Logout -->
+            @if (SignInManager.IsSignedIn(User))
+            {
+                <form asp-area="Identity" asp-page="/Account/Logout" method="post" class="nav-link logout-form">
+                    <i class="bi bi-box-arrow-right"></i>
+                    <button type="submit" class="logout-btn">Logout</button>
+                </form>
+            }
+            else
+            {
+                <a class="nav-link" asp-area="Identity" asp-page="/Account/Login">
+                    <i class="bi bi-box-arrow-in-right"></i>
+                    <span>Login</span>
+                </a>
+            }
+        </nav>
+    </div>
+</aside>

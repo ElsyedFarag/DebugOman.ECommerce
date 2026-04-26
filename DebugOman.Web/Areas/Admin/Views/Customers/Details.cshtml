@@ -1,8 +1,7 @@
-﻿@model DebugOman.Domain.Entities.Customer
+﻿@model CustomerDetailsViewModel
+
 @{
     ViewData["Title"] = "Customer Details - " + Model.FullName;
-    var addresses = ViewBag.Addresses as IEnumerable<DebugOman.Domain.Entities.CustomerAddress> ?? new List<DebugOman.Domain.Entities.CustomerAddress>();
-    var orders = ViewBag.Orders as IEnumerable<DebugOman.Domain.Entities.Order> ?? new List<DebugOman.Domain.Entities.Order>();
 }
 
 <div class="page-header">
@@ -100,16 +99,16 @@
         <!-- Addresses Card -->
         <div class="card mt-3">
             <div class="card-header d-flex justify-content-between align-items-center">
-                <span><i class="bi bi-geo-alt"></i> Addresses (@addresses.Count())</span>
+                <span><i class="bi bi-geo-alt"></i> Addresses (@Model.Addresses.Count)</span>
                 <a asp-action="AddAddress" asp-route-customerId="@Model.Id" class="btn btn-sm btn-primary">
                     <i class="bi bi-plus"></i> Add Address
                 </a>
             </div>
             <div class="card-body">
-                @if (addresses.Any())
+                @if (Model.Addresses.Any())
                 {
                     <div class="row">
-                        @foreach (var address in addresses)
+                        @foreach (var address in Model.Addresses)
                         {
                             <div class="col-md-6 mb-3">
                                 <div class="border rounded p-3 @(address.IsDefault ? "border-primary bg-light" : "")">
@@ -169,10 +168,10 @@
                 <a asp-action="Orders" asp-route-id="@Model.Id" class="btn btn-sm btn-link">View All</a>
             </div>
             <div class="card-body p-0">
-                @if (orders.Take(5).Any())
+                @if (Model.RecentOrders.Any())
                 {
                     <div class="list-group list-group-flush">
-                        @foreach (var order in orders.Take(5))
+                        @foreach (var order in Model.RecentOrders)
                         {
                             <div class="list-group-item">
                                 <div class="d-flex justify-content-between">

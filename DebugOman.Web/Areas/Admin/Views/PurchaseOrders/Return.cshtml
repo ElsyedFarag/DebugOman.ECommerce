@@ -1,8 +1,7 @@
-﻿@using DebugOman.Web.Areas.Admin.Controllers
-@model List<ReturnItemViewModel>
+﻿@model List<ReturnItemViewModel>
 @{
     ViewData["Title"] = "Return Goods";
-    var order = ViewBag.Order as DebugOman.Domain.Entities.PurchaseOrder;
+    var order = ViewBag.Order as PurchaseOrder;
 }
 
 <div class="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-4">

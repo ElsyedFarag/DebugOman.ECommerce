@@ -1,11 +1,9 @@
-﻿@* DebugOman.Web/Areas/Admin/Views/Quotations/Details.cshtml *@
-@model DebugOman.Domain.Entities.Quotation
-@using DebugOman.Domain.Enums
+﻿@model Quotation
 
 @{
     ViewData["Title"] = $"Quotation Details - {Model.QuotationNumber}";
-    var items = ViewBag.Items as IEnumerable<DebugOman.Domain.Entities.QuotationItem> ?? new List<DebugOman.Domain.Entities.QuotationItem>();
-    var history = ViewBag.History as IEnumerable<DebugOman.Domain.Entities.QuotationHistory> ?? new List<DebugOman.Domain.Entities.QuotationHistory>();
+    var items = ViewBag.Items as IEnumerable<QuotationItem> ?? new List<QuotationItem>();
+    var history = ViewBag.History as IEnumerable<QuotationHistory> ?? new List<QuotationHistory>();
     var statusColors = ViewBag.StatusColors as Dictionary<QuotationStatus, string> ?? new Dictionary<QuotationStatus, string>();
     var allowedTransitions = ViewBag.AllowedTransitions as List<QuotationStatus> ?? new List<QuotationStatus>();
 }
@@ -150,18 +148,18 @@
                                             </td>
                                             <td><code>@item.ProductSku</code></td>
                                             <td class="text-end fw-semibold">@item.Quantity</td>
-                                            <td class="text-end">@item.UnitPrice.ToString("N3") OMR</td>
+                                            <td class="text-end">@item.UnitPrice.ToString("C")</td>
                                             <td class="text-end text-danger">
                                                 @if (item.DiscountPerUnit > 0)
                                                 {
-                                                    <span>-@item.DiscountPerUnit.ToString("N3") OMR</span>
+                                                    <span>-@item.DiscountPerUnit.ToString("C")</span>
                                                 }
                                                 else
                                                 {
                                                     <span class="text-muted">-</span>
                                                 }
                                             </td>
-                                            <td class="text-end fw-bold">@item.TotalPrice.ToString("N3") OMR</td>
+                                            <td class="text-end fw-bold">@item.TotalPrice.ToString("C")</td>
                                         </tr>
                                     }
                                 }
@@ -169,23 +167,23 @@
                             <tfoot class="table-active">
                                 <tr>
                                     <td colspan="6" class="text-end"><strong>Subtotal:</strong></td>
-                                    <td class="text-end"><strong>@Model.Subtotal.ToString("N3") OMR</strong></td>
+                                    <td class="text-end"><strong>@Model.Subtotal.ToString("C")</strong></td>
                                 </tr>
                                 <tr>
                                     <td colspan="6" class="text-end"><strong>Discount (@Model.DiscountPercentage%):</strong></td>
-                                    <td class="text-end text-danger"><strong>-@Model.DiscountAmount.ToString("N3") OMR</strong></td>
+                                    <td class="text-end text-danger"><strong>-@Model.DiscountAmount.ToString("C")</strong></td>
                                 </tr>
                                 <tr>
                                     <td colspan="6" class="text-end"><strong>Tax (@Model.TaxRate%):</strong></td>
-                                    <td class="text-end"><strong>@Model.TaxAmount.ToString("N3") OMR</strong></td>
+                                    <td class="text-end"><strong>@Model.TaxAmount.ToString("C")</strong></td>
                                 </tr>
                                 <tr>
                                     <td colspan="6" class="text-end"><strong>Shipping Cost:</strong></td>
-                                    <td class="text-end"><strong>@Model.ShippingCost.ToString("N3") OMR</strong></td>
+                                    <td class="text-end"><strong>@Model.ShippingCost.ToString("C")</strong></td>
                                 </tr>
                                 <tr class="table-primary">
                                     <td colspan="6" class="text-end"><strong class="fs-5">GRAND TOTAL:</strong></td>
-                                    <td class="text-end"><strong class="fs-5 text-primary">@Model.TotalAmount.ToString("N3") OMR</strong></td>
+                                    <td class="text-end"><strong class="fs-5 text-primary">@Model.TotalAmount.ToString("C")</strong></td>
                                 </tr>
                             </tfoot>
                         </table>

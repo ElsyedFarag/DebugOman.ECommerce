@@ -1,38 +1,44 @@
-﻿using DebugOman.Domain.Entities;
+﻿using DebugOman.Application.ViewModels.Customers;
 using DebugOman.Domain.Enums;
+using Microsoft.AspNetCore.Mvc.Rendering;
 
 namespace DebugOman.Application.Interfaces
 {
     public interface ICustomerService
     {
-        // Basic CRUD Operations
-        Task<Customer> GetByIdAsync(int id);
-        Task<IEnumerable<Customer>> GetAllAsync();
-        Task<Customer> CreateAsync(Customer customer);
-        Task UpdateAsync(Customer customer);
-        Task DeleteAsync(int id);
-        Task SoftDeleteAsync(int id);
+        // List/Index
+        Task<CustomersListViewModel> GetAllCustomersAsync(string searchTerm, string statusFilter, string verifiedFilter);
+        Task<IEnumerable<CustomerSelectListViewModel>> GetCategoriesSelectList();
+        // Details
+        Task<CustomerDetailsViewModel?> GetCustomerDetailsByIdAsync(int id);
 
-        // Query Operations
-        Task<IEnumerable<Customer>> GetActiveCustomersAsync();
-        Task<IEnumerable<Customer>> SearchCustomersAsync(string searchTerm);
-        Task<IEnumerable<Customer>> GetCustomersByJoinDateAsync(DateTime fromDate, DateTime toDate);
-        Task<Customer?> GetCustomerByEmailAsync(string email);
-        Task<Customer?> GetCustomerByPhoneAsync(string phone);
-        Task<Customer?> GetCustomerByUserIdAsync(string identityUserId);
+        // Edit
+        Task<EditCustomerViewModel?> GetCustomerForEditByIdAsync(int id);
+        Task UpdateCustomerAsync(EditCustomerViewModel model);
 
-        // Customer Address
-        Task<CustomerAddress> AddAddressAsync(int customerId, CustomerAddress address);
-        Task UpdateAddressAsync(CustomerAddress address);
-        Task DeleteAddressAsync(int addressId);
-        Task SetDefaultAddressAsync(int customerId, int addressId, AddressType type);
-        Task<IEnumerable<CustomerAddress>> GetCustomerAddressesAsync(int customerId);
+        // Create
+        Task<int> CreateCustomerAsync(CreateCustomerViewModel model);
 
-        // Customer Orders
-        Task<IEnumerable<Order>> GetCustomerOrdersAsync(int customerId);
-        Task<Order> GetOrderByIdAsync(int orderId);
-        Task<Order> CreateOrderAsync(Order order);
-        Task UpdateOrderStatusAsync(int orderId, OrderStatus status);
+        // Delete
+        Task SoftDeleteCustomerAsync(int id);
+        Task<bool> ToggleCustomerStatusAsync(int id);
+
+        // Address
+        Task<IEnumerable<CustomerAddressViewModel>> GetCustomerAddressesAsync(int customerId);
+        Task<UpdateCustomerAddressViewModel?> GetAddressForEditByIdAsync(int addressId, int customerId);
+        Task<CustomerAddressViewModel> AddAddressToCustomerAsync(AddCustomerAddressViewModel model);
+        Task<CustomerAddressViewModel> UpdateCustomerAddressAsync(UpdateCustomerAddressViewModel model);
+        Task DeleteCustomerAddressAsync(int addressId);
+        Task SetDefaultAddressForCustomerAsync(int customerId, int addressId, AddressType type);
+        Task<SelectList> GetAddressTypeSelectList(object? selectedValue = null);
+
+        // Orders
+        Task<IEnumerable<CustomerOrderSummaryViewModel>> GetCustomerOrdersAsync(int customerId);
+        Task<CustomerOrderDetailsViewModel?> GetCustomerOrderDetailsByIdAsync(int orderId);
+        Task UpdateCustomerOrderStatusAsync(int orderId, OrderStatus status);
+
+        // Reports
+        Task<CustomerReportsViewModel> GetCustomerReportsDataAsync(DateTime? dateFrom = null, DateTime? dateTo = null);
 
         // Statistics
         Task<int> GetTotalCustomersCountAsync();
@@ -45,11 +51,11 @@ namespace DebugOman.Application.Interfaces
         Task<bool> IsEmailUniqueAsync(string email, int? excludeId = null);
         Task<bool> IsPhoneUniqueAsync(string phone, int? excludeId = null);
 
-        // Bulk Operations
-        Task BulkUpdateStatusAsync(IEnumerable<int> customerIds, bool isActive);
-        Task BulkDeleteAsync(IEnumerable<int> customerIds);
+        // Bulk
+        Task BulkUpdateCustomerStatusAsync(IEnumerable<int> customerIds, bool isActive);
+        Task BulkDeleteCustomersAsync(IEnumerable<int> customerIds);
 
         // Export
-        Task<byte[]> ExportCustomersToExcelAsync();
+        Task<string> ExportCustomersToCsvAsync();
     }
 }

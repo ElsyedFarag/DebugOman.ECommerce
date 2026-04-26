@@ -1,7 +1,6 @@
-﻿@model DebugOman.Domain.Entities.CustomerAddress
+﻿@model UpdateCustomerAddressViewModel
 @{
     ViewData["Title"] = "Edit Customer Address";
-    var customerId = Model.CustomerId;
 }
 
 <div class="page-header">
@@ -10,7 +9,7 @@
         <p class="page-description">Update address information</p>
     </div>
     <div>
-        <a asp-action="Addresses" asp-route-id="@customerId" class="btn btn-outline-secondary">
+        <a asp-action="Addresses" asp-route-id="@Model.CustomerId" class="btn btn-outline-secondary">
             <i class="bi bi-arrow-left"></i> Back to Addresses
         </a>
     </div>
@@ -26,8 +25,6 @@
                 <form asp-action="EditAddress" method="post">
                     @Html.AntiForgeryToken()
                     <input type="hidden" asp-for="Id" />
-                    <input type="hidden" asp-for="CustomerId" />
-                    <input type="hidden" asp-for="CreatedAt" />
 
                     <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
 
@@ -104,7 +101,7 @@
                         <button type="submit" class="btn btn-primary">
                             <i class="bi bi-save"></i> Save Changes
                         </button>
-                        <a asp-action="Addresses" asp-route-id="@customerId" class="btn btn-secondary ms-2">
+                        <a asp-action="Addresses" asp-route-id="@Model.CustomerId" class="btn btn-secondary ms-2">
                             <i class="bi bi-x-circle"></i> Cancel
                         </a>
                     </div>

@@ -9,6 +9,7 @@
     <link rel="stylesheet" href="~/lib/bootstrap-icons/font/bootstrap-icons.min.css" />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/DebugOman.Web.styles.css" asp-append-version="true" />
+    <script src="https://unpkg.com/htmx.org@1.9.10"></script>
 </head>
 <body>
     <header>
@@ -28,7 +29,15 @@
                             <a class="nav-link text-dark" asp-area="" asp-controller="Home" asp-action="Privacy">Privacy</a>
                         </li>
                         <li class="nav-item">
-                            <a class="nav-link text-dark" asp-area="Admin" asp-controller="Home" asp-action="Index">Admin</a>
+                            <a class="nav-link text-dark"
+                               hx-get="/Products"
+                               hx-target="#app"
+                               hx-push-url="true">
+                                Products
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link text-dark" asp-area="Admin" asp-controller="Dashboard" asp-action="Index">Admin</a>
                         </li>
                     </ul>
                     <partial name="_LoginPartial" />
@@ -37,7 +46,7 @@
         </nav>
     </header>
     <div class="container">
-        <main role="main" class="pb-3">
+        <main id="app" role="main" class="pb-3">
             @RenderBody()
         </main>
     </div>
@@ -47,26 +56,22 @@
             &copy; 2026 - DebugOman.Web - <a asp-area="" asp-controller="Home" asp-action="Privacy">Privacy</a>
         </div>
     </footer>
+
     <script>
         document.addEventListener("DOMContentLoaded", function () {
-
             document.querySelectorAll(".utc-time").forEach(function (el) {
                 const utc = el.innerText;
-
                 if (!utc) return;
-
                 const date = new Date(utc);
-
                 el.innerText = date.toLocaleString();
             });
-
         });
     </script>
+
     <script src="~/lib/jquery/dist/jquery.min.js"></script>
     <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
     <script src="~/js/site.js" asp-append-version="true"></script>
     @await RenderSectionAsync("Scripts", required: false)
-    @await Html.PartialAsync("_SupportButton")  <!-- 👈 أضف هنا -->
-
+    @await Html.PartialAsync("_SupportButton")
 </body>
 </html>

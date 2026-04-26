@@ -1,4 +1,4 @@
-﻿@model DebugOman.Domain.Entities.Brand
+﻿@model BrandDetailsViewModel
 
 @{
     ViewData["Title"] = $"Brand Details - {Model.Name}";
@@ -62,7 +62,7 @@
 
                         <div class="col-12">
                             <label class="text-muted small text-uppercase fw-semibold">Description</label>
-                            <div class="p-3 bg-light rounded mt-1">
+                            <div class="p-3 bg-light rounded mt-1 card-body">
                                 @if (!string.IsNullOrEmpty(Model.Description))
                                 {
                                     <p class="mb-0">@Model.Description</p>
@@ -116,7 +116,7 @@
                         <div class="col-md-6">
                             <label class="text-muted small text-uppercase fw-semibold">Total Products</label>
                             <div class="mt-1">
-                                <span class="fs-2 fw-bold text-info">@(Model.Products?.Count ?? 0)</span>
+                                <span class="fs-2 fw-bold text-info">@Model.ProductsCount</span>
                             </div>
                         </div>
 
@@ -327,11 +327,39 @@
                         <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-outline-warning rounded-pill">
                             <i class="bi bi-pencil me-2"></i>Edit Brand
                         </a>
-                        <a asp-action="Delete" asp-route-id="@Model.Id" class="btn btn-outline-danger rounded-pill">
+                        <button type="button" class="btn btn-outline-danger rounded-pill" data-bs-toggle="modal" data-bs-target="#deleteModal">
                             <i class="bi bi-trash me-2"></i>Delete Brand
-                        </a>
+                        </button>
                     </div>
                 </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Delete Confirmation Modal -->
+<div class="modal fade" id="deleteModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Confirm Delete</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <p>Are you sure you want to delete brand <strong>@Model.Name</strong>?</p>
+                @if (Model.ProductsCount > 0)
+                {
+                    <div class="alert alert-warning">
+                        <i class="bi bi-exclamation-triangle me-2"></i>
+                        This brand has <strong>@Model.ProductsCount</strong> products. Deleting will affect these products.
+                    </div>
+                }
+            </div>
+            <div class="modal-footer">
+                <form asp-action="Delete" asp-route-id="@Model.Id" method="post">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-danger">Delete</button>
+                </form>
             </div>
         </div>
     </div>

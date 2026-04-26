@@ -1,5 +1,4 @@
 ﻿using DebugOman.Application.Interfaces;
-using DebugOman.Application.Services;
 using DebugOman.Domain.Entities;
 using DebugOman.Domain.Enums;
 using Microsoft.AspNetCore.Mvc;
@@ -821,8 +820,8 @@ namespace DebugOman.Web.Areas.Admin.Controllers
         // ========================
         private async Task LoadSelectLists(int? selectedCategoryId = null, int? selectedBrandId = null)
         {
-            var categories = await _categoryService.GetAllAsync();
-            var brands = await _brandService.GetAllAsync();
+            var categories = await _categoryService.GetCategoriesSelectList();
+            var brands = await _brandService.GetBrandsSelectList();
 
             ViewBag.CategoryId = new SelectList(categories, "Id", "Name", selectedCategoryId);
             ViewBag.BrandId = new SelectList(brands, "Id", "Name", selectedBrandId);

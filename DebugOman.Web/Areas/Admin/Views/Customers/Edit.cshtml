@@ -1,4 +1,5 @@
-﻿@model DebugOman.Domain.Entities.Customer
+﻿@model EditCustomerViewModel
+
 @{
     ViewData["Title"] = "Edit Customer - " + Model.FullName;
 }
@@ -6,116 +7,209 @@
 <div class="page-header">
     <div>
         <h1 class="page-title">Edit Customer</h1>
-        <p class="page-description">Update customer information</p>
+        <p class="page-description">Update customer information for @Model.FullName</p>
     </div>
     <div>
+        <a asp-action="Details" asp-route-id="@Model.Id" class="btn btn-outline-info">
+            <i class="bi bi-eye"></i> View Details
+        </a>
         <a asp-action="Index" class="btn btn-outline-secondary">
             <i class="bi bi-arrow-left"></i> Back to List
         </a>
     </div>
 </div>
 
-<div class="card">
-    <div class="card-body">
-        <form asp-action="Edit" method="post">
-            @Html.AntiForgeryToken()
-            <input type="hidden" asp-for="Id" />
-
-            <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
-
-            <div class="row">
-                <div class="col-md-6 mb-3">
-                    <label asp-for="FirstName" class="form-label fw-bold">First Name <span class="text-danger">*</span></label>
-                    <input asp-for="FirstName" class="form-control" />
-                    <span asp-validation-for="FirstName" class="text-danger"></span>
-                </div>
-                <div class="col-md-6 mb-3">
-                    <label asp-for="LastName" class="form-label fw-bold">Last Name <span class="text-danger">*</span></label>
-                    <input asp-for="LastName" class="form-control" />
-                    <span asp-validation-for="LastName" class="text-danger"></span>
-                </div>
+<div class="row">
+    <div class="col-md-7">
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-pencil-square"></i> Edit Customer Information
             </div>
+            <div class="card-body">
+                <form asp-action="Edit" method="post">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" asp-for="Id" />
+                    <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
 
-            <div class="row">
-                <div class="col-md-6 mb-3">
-                    <label asp-for="Email" class="form-label fw-bold">Email</label>
-                    <input asp-for="Email" class="form-control" type="email" />
-                    <span asp-validation-for="Email" class="text-danger"></span>
-                </div>
-                <div class="col-md-6 mb-3">
-                    <label asp-for="PhoneNumber" class="form-label fw-bold">Phone Number</label>
-                    <input asp-for="PhoneNumber" class="form-control" />
-                    <span asp-validation-for="PhoneNumber" class="text-danger"></span>
-                </div>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label asp-for="FirstName" class="form-label fw-bold">
+                                <i class="bi bi-person"></i> First Name <span class="text-danger">*</span>
+                            </label>
+                            <input asp-for="FirstName" class="form-control" />
+                            <span asp-validation-for="FirstName" class="text-danger"></span>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label asp-for="LastName" class="form-label fw-bold">
+                                <i class="bi bi-person"></i> Last Name <span class="text-danger">*</span>
+                            </label>
+                            <input asp-for="LastName" class="form-control" />
+                            <span asp-validation-for="LastName" class="text-danger"></span>
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="Email" class="form-label fw-bold">
+                            <i class="bi bi-envelope"></i> Email
+                        </label>
+                        <div class="input-group">
+                            <span class="input-group-text"><i class="bi bi-envelope"></i></span>
+                            <input asp-for="Email" class="form-control" type="email" />
+                        </div>
+                        <span asp-validation-for="Email" class="text-danger"></span>
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="PhoneNumber" class="form-label fw-bold">
+                            <i class="bi bi-telephone"></i> Phone Number
+                        </label>
+                        <div class="input-group">
+                            <span class="input-group-text"><i class="bi bi-telephone"></i></span>
+                            <input asp-for="PhoneNumber" class="form-control" />
+                        </div>
+                        <span asp-validation-for="PhoneNumber" class="text-danger"></span>
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="Address" class="form-label fw-bold">
+                            <i class="bi bi-geo-alt"></i> Address
+                        </label>
+                        <input asp-for="Address" class="form-control" />
+                        <span asp-validation-for="Address" class="text-danger"></span>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-4 mb-3">
+                            <label asp-for="City" class="form-label">City</label>
+                            <input asp-for="City" class="form-control" />
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <label asp-for="State" class="form-label">State</label>
+                            <input asp-for="State" class="form-control" />
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <label asp-for="ZipCode" class="form-label">Zip Code</label>
+                            <input asp-for="ZipCode" class="form-control" />
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="Country" class="form-label">Country</label>
+                        <select asp-for="Country" class="form-select">
+                            <option value="">Select Country</option>
+                            <option value="USA">United States</option>
+                            <option value="UK">United Kingdom</option>
+                            <option value="Canada">Canada</option>
+                            <option value="Australia">Australia</option>
+                            <option value="Egypt">Egypt</option>
+                            <option value="UAE">United Arab Emirates</option>
+                        </select>
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="Notes" class="form-label">Notes</label>
+                        <textarea asp-for="Notes" class="form-control" rows="3"></textarea>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="mb-3 form-check">
+                                <input asp-for="IsActive" class="form-check-input" />
+                                <label asp-for="IsActive" class="form-check-label">
+                                    <i class="bi bi-check-circle"></i> Active Customer
+                                </label>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-3 form-check">
+                                <input asp-for="IsVerified" class="form-check-input" disabled="@(!User.IsInRole("Admin"))" />
+                                <label asp-for="IsVerified" class="form-check-label">
+                                    <i class="bi bi-shield-check"></i> Verified Account
+                                </label>
+                                @if (!User.IsInRole("Admin"))
+                                {
+                                    <br />
+                                    <small class="text-muted">Only admins can verify accounts</small>
+                                }
+                            </div>
+                        </div>
+                    </div>
+
+                    <hr />
+                    <div class="d-flex justify-content-between">
+                        <button type="submit" class="btn btn-primary">
+                            <i class="bi bi-save"></i> Save Changes
+                        </button>
+                        <a asp-action="Index" class="btn btn-secondary">
+                            <i class="bi bi-x-circle"></i> Cancel
+                        </a>
+                    </div>
+                </form>
             </div>
+        </div>
+    </div>
 
-            <div class="mb-3">
-                <label asp-for="Address" class="form-label fw-bold">Address</label>
-                <input asp-for="Address" class="form-control" />
+    <div class="col-md-5">
+        <!-- Statistics Card (Read-only) -->
+        <div class="card">
+            <div class="card-header bg-info text-white">
+                <i class="bi bi-graph-up"></i> Customer Statistics
             </div>
-
-            <div class="row">
-                <div class="col-md-3 mb-3">
-                    <label asp-for="City" class="form-label">City</label>
-                    <input asp-for="City" class="form-control" />
-                </div>
-                <div class="col-md-3 mb-3">
-                    <label asp-for="State" class="form-label">State</label>
-                    <input asp-for="State" class="form-control" />
-                </div>
-                <div class="col-md-3 mb-3">
-                    <label asp-for="ZipCode" class="form-label">Zip Code</label>
-                    <input asp-for="ZipCode" class="form-control" />
-                </div>
-                <div class="col-md-3 mb-3">
-                    <label asp-for="Country" class="form-label">Country</label>
-                    <input asp-for="Country" class="form-control" />
-                </div>
-            </div>
-
-            <div class="row">
-                <div class="col-md-6 mb-3">
-                    <label asp-for="DateOfBirth" class="form-label">Date of Birth</label>
-                    <input asp-for="DateOfBirth" class="form-control" type="date" />
-                </div>
-                <div class="col-md-6 mb-3">
-                    <label asp-for="Gender" class="form-label">Gender</label>
-                    <select asp-for="Gender" class="form-select">
-                        <option value="">Select Gender</option>
-                        <option value="Male">Male</option>
-                        <option value="Female">Female</option>
-                        <option value="Other">Other</option>
-                    </select>
-                </div>
-            </div>
-
-            <div class="mb-3">
-                <label asp-for="Notes" class="form-label">Notes</label>
-                <textarea asp-for="Notes" class="form-control" rows="3"></textarea>
-            </div>
-
-            <div class="row">
-                <div class="col-md-6">
-                    <div class="form-check">
-                        <input asp-for="IsActive" class="form-check-input" />
-                        <label asp-for="IsActive" class="form-check-label">Active Customer</label>
+            <div class="card-body">
+                <div class="row text-center">
+                    <div class="col-6">
+                        <div class="info-group">
+                            <h3 class="text-primary">@Model.TotalOrders</h3>
+                            <small class="text-muted">Total Orders</small>
+                        </div>
+                    </div>
+                    <div class="col-6">
+                        <div class="info-group">
+                            <h3 class="text-success">@Model.TotalSpent.ToString("C")</h3>
+                            <small class="text-muted">Total Spent</small>
+                        </div>
                     </div>
                 </div>
-                <div class="col-md-6">
-                    <div class="form-check">
-                        <input asp-for="IsVerified" class="form-check-input" />
-                        <label asp-for="IsVerified" class="form-check-label">Verified Customer</label>
-                    </div>
+            </div>
+        </div>
+
+        <!-- System Information Card (Read-only) -->
+        <div class="card mt-3">
+            <div class="card-header bg-secondary text-white">
+                <i class="bi bi-info-circle"></i> System Information
+            </div>
+            <div class="card-body">
+                <div class="info-group">
+                    <label>Customer ID</label>
+                    <div><code>#@Model.Id</code></div>
+                </div>
+                <div class="info-group">
+                    <label>Join Date</label>
+                    <div>@Model.JoinDate.ToString("MMMM dd, yyyy")</div>
+                </div>
+                <div class="info-group">
+                    <label>Last Login</label>
+                    <div>@(Model.LastLoginDate?.ToString("MMMM dd, yyyy") ?? "Never")</div>
                 </div>
             </div>
+        </div>
 
-            <div class="mt-4">
-                <button type="submit" class="btn btn-primary">
-                    <i class="bi bi-save"></i> Save Changes
-                </button>
-                <a asp-action="Index" class="btn btn-secondary ms-2">Cancel</a>
+        <!-- Help Card -->
+        <div class="card mt-3">
+            <div class="card-header">
+                <i class="bi bi-question-circle"></i> Need Help?
             </div>
-        </form>
+            <div class="card-body">
+                <div class="alert alert-info">
+                    <i class="bi bi-lightbulb"></i>
+                    <strong>Tip:</strong> Make sure to save your changes before leaving this page.
+                </div>
+                <div class="alert alert-warning">
+                    <i class="bi bi-shield-lock"></i>
+                    <strong>Note:</strong> Join date and login history cannot be edited.
+                </div>
+            </div>
+        </div>
     </div>
 </div>
 
@@ -123,4 +217,67 @@
     @{
         await Html.RenderPartialAsync("_ValidationScriptsPartial");
     }
+
+    <script>
+        // Warn user before leaving if there are unsaved changes
+        let formChanged = false;
+
+        $(document).ready(function() {
+            // Track form changes
+            $('form input, form select, form textarea').on('change', function() {
+                formChanged = true;
+            });
+
+            // Warn on page leave
+            window.addEventListener('beforeunload', function(e) {
+                if (formChanged) {
+                    e.preventDefault();
+                    e.returnValue = 'You have unsaved changes. Are you sure you want to leave?';
+                    return e.returnValue;
+                }
+            });
+
+            // Reset flag on form submission
+            $('form').on('submit', function() {
+                formChanged = false;
+            });
+        });
+    </script>
 }
+
+<style>
+    .info-group {
+        margin-bottom: 1rem;
+        padding-bottom: 0.5rem;
+        border-bottom: 1px solid #e9ecef;
+    }
+
+        .info-group label {
+            font-weight: 600;
+            color: #6c757d;
+            margin-bottom: 0.25rem;
+            display: block;
+            font-size: 0.75rem;
+            text-transform: uppercase;
+        }
+
+    .page-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 1.5rem;
+        flex-wrap: wrap;
+        gap: 1rem;
+    }
+
+    .page-title {
+        margin: 0;
+        font-size: 1.75rem;
+        font-weight: 600;
+    }
+
+    .page-description {
+        margin: 0;
+        color: #6c757d;
+    }
+</style>

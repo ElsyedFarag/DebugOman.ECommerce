@@ -1,4 +1,4 @@
-﻿@model DebugOman.Domain.Entities.Category
+﻿@model CategoryDetailsViewModel
 
 @{
     ViewData["Title"] = $"Category Details - {Model.Name}";
@@ -84,7 +84,7 @@
                         <div class="col-6">
                             <div class="bg-primary bg-opacity-10 rounded p-3 text-center">
                                 <i class="bi bi-diagram-3 fs-2 text-primary"></i>
-                                <h3 class="mb-0 fw-bold mt-2">@(Model.ParentCategory?.Name ?? "Root")</h3>
+                                <h3 class="mb-0 fw-bold mt-2">@(Model.ParentCategoryName ?? "Root")</h3>
                                 <small class="text-muted">Parent Category</small>
                             </div>
                         </div>
@@ -98,7 +98,7 @@
                         <div class="col-12">
                             <div class="bg-warning bg-opacity-10 rounded p-3 text-center">
                                 <i class="bi bi-box-seam fs-2 text-warning"></i>
-                                <h3 class="mb-0 fw-bold mt-2">@Model.Products.Count</h3>
+                                <h3 class="mb-0 fw-bold mt-2">@Model.ProductsCount</h3>
                                 <small class="text-muted">Total Products</small>
                             </div>
                         </div>

@@ -1,6 +1,4 @@
-﻿@* DebugOman.Web/Areas/Admin/Views/Quotations/Create.cshtml *@
-@model CreateQuotationViewModel
-@using DebugOman.Domain.Enums
+﻿@model CreateQuotationViewModel
 
 @{
     ViewData["Title"] = "Create New Quotation";
@@ -125,7 +123,7 @@
                                     <tr>
                                         <td colspan="5" class="text-end"><strong>Total Amount:</strong></td>
                                         <td colspan="2">
-                                            <strong id="grandTotalDisplay" class="fs-5 text-success">0.000 OMR</strong>
+                                            <strong id="grandTotalDisplay" class="fs-5 text-success">@(0.000.ToString("C"))</strong>
                                             <input type="hidden" id="grandTotal" name="GrandTotal" value="0" />
                                         </td>
                                     </tr>
@@ -204,26 +202,26 @@
                         <hr class="my-3" />
                         <div class="mb-2 d-flex justify-content-between">
                             <span><i class="bi bi-receipt me-1"></i>Subtotal:</span>
-                            <strong id="subtotalDisplay">0.000 OMR</strong>
+                            <strong id="subtotalDisplay">@(0.00.ToString("C"))</strong>
                         </div>
                         <div class="mb-2 d-flex justify-content-between text-danger">
                             <span><i class="bi bi-tag me-1"></i>Discount:</span>
-                            <strong id="discountAmountDisplay">0.000 OMR</strong>
+                            <strong id="discountAmountDisplay">@(0.00.ToString("C"))</strong>
                         </div>
                         <div class="mb-2 d-flex justify-content-between">
                             <span><i class="bi bi-building me-1"></i>Tax:</span>
-                            <strong id="taxAmountDisplay">0.000 OMR</strong>
+                            <strong id="taxAmountDisplay">@(0.00.ToString("C"))</strong>
                         </div>
                         <div class="mb-2 d-flex justify-content-between">
                             <span><i class="bi bi-truck me-1"></i>Shipping:</span>
-                            <strong id="shippingDisplay">0.000 OMR</strong>
+                            <strong id="shippingDisplay">@(0.00.ToString("C"))</strong>
                         </div>
                         <hr class="my-3" />
                         <div class="d-flex justify-content-between fs-5">
                             <strong>
                                 <i class="bi bi-currency-dollar me-1"></i>GRAND TOTAL:
                             </strong>
-                            <strong id="grandTotalDisplaySide" class="text-primary">0.000 OMR</strong>
+                            <strong id="grandTotalDisplaySide" class="text-primary">@(0.00.ToString("C"))</strong>
                         </div>
                     </div>
                 </div>

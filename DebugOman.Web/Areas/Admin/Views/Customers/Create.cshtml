@@ -1,4 +1,5 @@
-﻿@model DebugOman.Domain.Entities.Customer
+﻿@model CreateCustomerViewModel
+
 @{
     ViewData["Title"] = "Add Customer";
 }
@@ -31,14 +32,14 @@
                             <label asp-for="FirstName" class="form-label fw-bold">
                                 <i class="bi bi-person"></i> First Name <span class="text-danger">*</span>
                             </label>
-                            <input asp-for="FirstName" class="form-control" />
+                            <input asp-for="FirstName" class="form-control" placeholder="Enter first name" />
                             <span asp-validation-for="FirstName" class="text-danger"></span>
                         </div>
                         <div class="col-md-6 mb-3">
                             <label asp-for="LastName" class="form-label fw-bold">
                                 <i class="bi bi-person"></i> Last Name <span class="text-danger">*</span>
                             </label>
-                            <input asp-for="LastName" class="form-control" />
+                            <input asp-for="LastName" class="form-control" placeholder="Enter last name" />
                             <span asp-validation-for="LastName" class="text-danger"></span>
                         </div>
                     </div>
@@ -47,15 +48,16 @@
                         <label asp-for="Email" class="form-label fw-bold">
                             <i class="bi bi-envelope"></i> Email
                         </label>
-                        <input asp-for="Email" class="form-control" type="email" />
+                        <input asp-for="Email" class="form-control" type="email" placeholder="customer@example.com" />
                         <span asp-validation-for="Email" class="text-danger"></span>
+                        <small class="form-text text-muted">We'll never share your email with anyone else.</small>
                     </div>
 
                     <div class="mb-3">
                         <label asp-for="PhoneNumber" class="form-label fw-bold">
                             <i class="bi bi-telephone"></i> Phone Number
                         </label>
-                        <input asp-for="PhoneNumber" class="form-control" />
+                        <input asp-for="PhoneNumber" class="form-control" placeholder="+1 234 567 8900" />
                         <span asp-validation-for="PhoneNumber" class="text-danger"></span>
                     </div>
 
@@ -63,44 +65,63 @@
                         <label asp-for="Address" class="form-label fw-bold">
                             <i class="bi bi-geo-alt"></i> Address
                         </label>
-                        <input asp-for="Address" class="form-control" />
+                        <input asp-for="Address" class="form-control" placeholder="Street address" />
                         <span asp-validation-for="Address" class="text-danger"></span>
                     </div>
 
                     <div class="row">
                         <div class="col-md-4 mb-3">
                             <label asp-for="City" class="form-label">City</label>
-                            <input asp-for="City" class="form-control" />
+                            <input asp-for="City" class="form-control" placeholder="City" />
                         </div>
                         <div class="col-md-4 mb-3">
                             <label asp-for="State" class="form-label">State</label>
-                            <input asp-for="State" class="form-control" />
+                            <input asp-for="State" class="form-control" placeholder="State" />
                         </div>
                         <div class="col-md-4 mb-3">
                             <label asp-for="ZipCode" class="form-label">Zip Code</label>
-                            <input asp-for="ZipCode" class="form-control" />
+                            <input asp-for="ZipCode" class="form-control" placeholder="Zip code" />
                         </div>
                     </div>
 
                     <div class="mb-3">
                         <label asp-for="Country" class="form-label">Country</label>
-                        <input asp-for="Country" class="form-control" />
+                        <select asp-for="Country" class="form-select">
+                            <option value="">Select Country</option>
+                            <option value="USA">United States</option>
+                            <option value="UK">United Kingdom</option>
+                            <option value="Canada">Canada</option>
+                            <option value="Australia">Australia</option>
+                            <option value="Egypt">Egypt</option>
+                            <option value="UAE">United Arab Emirates</option>
+                        </select>
                     </div>
 
                     <div class="mb-3">
                         <label asp-for="Notes" class="form-label">Notes</label>
-                        <textarea asp-for="Notes" class="form-control" rows="3"></textarea>
+                        <textarea asp-for="Notes" class="form-control" rows="3"
+                                  placeholder="Any additional information about the customer..."></textarea>
                     </div>
 
                     <div class="mb-3 form-check">
                         <input asp-for="IsActive" class="form-check-input" />
-                        <label asp-for="IsActive" class="form-check-label">Active Customer</label>
+                        <label asp-for="IsActive" class="form-check-label">
+                            <i class="bi bi-check-circle"></i> Active Customer
+                        </label>
+                        <br />
+                        <small class="text-muted">Inactive customers won't be able to place orders</small>
                     </div>
 
-                    <button type="submit" class="btn btn-primary">
-                        <i class="bi bi-save"></i> Create Customer
-                    </button>
-                    <a asp-action="Index" class="btn btn-secondary ms-2">Cancel</a>
+                    <hr />
+
+                    <div class="d-flex justify-content-between">
+                        <button type="submit" class="btn btn-primary">
+                            <i class="bi bi-save"></i> Create Customer
+                        </button>
+                        <a asp-action="Index" class="btn btn-secondary">
+                            <i class="bi bi-x-circle"></i> Cancel
+                        </a>
+                    </div>
                 </form>
             </div>
         </div>
@@ -119,6 +140,22 @@
                     <i class="bi bi-lightbulb"></i>
                     <strong>Tip:</strong> Fill in as much information as possible for better customer service.
                 </div>
+
+                <div class="alert alert-warning mt-2">
+                    <i class="bi bi-shield-lock"></i>
+                    <strong>Privacy:</strong> Customer data is protected according to GDPR guidelines.
+                </div>
+
+                <!-- Preview Card (Live Preview using JavaScript) -->
+                <div class="card mt-3 bg-light">
+                    <div class="card-header">
+                        <small><i class="bi bi-eye"></i> Live Preview</small>
+                    </div>
+                    <div class="card-body">
+                        <div id="previewFullName" class="fw-bold text-primary">—</div>
+                        <small class="text-muted">Customer name preview</small>
+                    </div>
+                </div>
             </div>
         </div>
     </div>
@@ -128,4 +165,24 @@
     @{
         await Html.RenderPartialAsync("_ValidationScriptsPartial");
     }
+
+    <script>
+        // Live preview functionality
+        $(document).ready(function() {
+            function updatePreview() {
+                var firstName = $('#FirstName').val() || '';
+                var lastName = $('#LastName').val() || '';
+                var fullName = firstName + ' ' + lastName;
+
+                if (fullName.trim() === '') {
+                    $('#previewFullName').html('—');
+                } else {
+                    $('#previewFullName').html(fullName.trim());
+                }
+            }
+
+            // Update preview on input changes
+            $('#FirstName, #LastName').on('input', updatePreview);
+        });
+    </script>
 }

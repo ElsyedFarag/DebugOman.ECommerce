@@ -1,5 +1,4 @@
-﻿@* DebugOman.Web/Areas/Admin/Views/Shared/_QuotationItemsPartial.cshtml *@
-@model IEnumerable<DebugOman.Domain.Entities.QuotationItem>
+﻿@model IEnumerable<QuotationItem>
 
 @{
     var showActions = ViewBag.ShowActions ?? false;
@@ -63,12 +62,12 @@
                         </td>
                         <td><code class="small">@item.ProductSku</code></td>
                         <td class="text-end fw-semibold">@item.Quantity</td>
-                        <td class="text-end">@item.UnitPrice.ToString("N3") OMR</td>
+                        <td class="text-end">@item.UnitPrice.ToString("C")</td>
                         <td class="text-end">
                             @if (item.DiscountPerUnit > 0)
                             {
                                 <span class="text-danger">
-                                    <i class="bi bi-dash-circle me-1"></i>-@item.DiscountPerUnit.ToString("N3") OMR
+                                    <i class="bi bi-dash-circle me-1"></i>-@item.DiscountPerUnit.ToString("C")
                                 </span>
                             }
                             else
@@ -76,7 +75,7 @@
                                 <span class="text-muted">-</span>
                             }
                         </td>
-                        <td class="text-end fw-bold text-primary">@item.TotalPrice.ToString("N3") OMR</td>
+                        <td class="text-end fw-bold text-primary">@item.TotalPrice.ToString("C")</td>
                         @if (showActions && quotationStatus == "Draft")
                         {
                             <td class="text-center">

@@ -41,8 +41,6 @@ public class ApplicationDbContext : IdentityDbContext
     public DbSet<Order> Orders { get; set; }
     public DbSet<OrderLine> OrderLines { get; set; }
 
-    public DbSet<SystemSetting> SystemSettings { get; set; }
-    public DbSet<SystemSettingGroup> SystemSettingGroups { get; set; }
     public DbSet<Employee> Employees { get; set; }
     public DbSet<CommissionTransaction> CommissionTransactions { get; set; }
     public DbSet<Attendance> Attendances { get; set; }

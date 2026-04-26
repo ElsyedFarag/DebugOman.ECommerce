@@ -512,7 +512,7 @@ namespace DebugOman.Web.Areas.Admin.Controllers
 
         private async Task LoadCreateDropdowns(CreateQuotationViewModel viewModel)
         {
-            var customers = await _customerService.GetAllAsync();
+            var customers = await _customerService.GetCategoriesSelectList();
             viewModel.Customers = customers.Select(c => new SelectListItem
             {
                 Value = c.Id.ToString(),
@@ -525,7 +525,7 @@ namespace DebugOman.Web.Areas.Admin.Controllers
             viewModel.Products = products.Select(p => new SelectListItem
             {
                 Value = p.Id.ToString(),
-                Text = $"{p.Name} - {p.Price:F3} OMR"
+                Text = $"{p.Name} - {p.Price.ToString("C")}"
             }).ToList();
 
             var salesPersons = await _employeeService.GetActiveEmployeesAsync();
@@ -543,7 +543,7 @@ namespace DebugOman.Web.Areas.Admin.Controllers
 
         private async Task LoadEditDropdowns(EditQuotationViewModel viewModel)
         {
-            var customers = await _customerService.GetAllAsync();
+            var customers = await _customerService.GetCategoriesSelectList();
             viewModel.Customers = customers.Select(c => new SelectListItem
             {
                 Value = c.Id.ToString(),

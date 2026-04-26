@@ -32,7 +32,6 @@ namespace DebugOman.Application
             services.AddScoped<IQuotationService, QuotationService>();
 
             services.AddScoped<ICustomerService, CustomerService>();
-            services.AddScoped<ISystemSettingService, SystemSettingService>();
 
             services.AddScoped<IUserService, UserService>();
             services.AddScoped<IEmployeeService, EmployeeService>();

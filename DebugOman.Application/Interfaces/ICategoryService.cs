@@ -1,17 +1,20 @@
-﻿using DebugOman.Domain.Entities;
+﻿using DebugOman.Application.ViewModels.Categories;
 
 namespace DebugOman.Application.Interfaces
 {
     public interface ICategoryService
     {
-        Task<IEnumerable<Category>> GetAllAsync();
-        Task<Category?> GetByIdAsync(int id);
-        Task<Category?> GetBySlugAsync(string slug);
+        Task<CategoriesManagementViewModel> GetAllAsync();
+        Task<IEnumerable<CategorySelectListViewModel>> GetCategoriesSelectList();
 
-        Task<Category> CreateAsync(Category category);
-        Task UpdateAsync(Category category);
-        Task DeleteAsync(int id);
+        Task<CategoryDetailsViewModel?> GetByIdAsync(int id);
+        Task<CategoryDetailsViewModel?> GetBySlugAsync(string slug);
+
+        Task<CategoryDetailsViewModel> CreateAsync(CreateCategoryViewModel model, string userId, string userName);
+        Task UpdateAsync(EditCategoryViewModel model, string userId, string userName);
+        Task DeleteAsync(int id, string userId, string userName);
 
         Task<bool> ExistsAsync(string name);
     }
+
 }

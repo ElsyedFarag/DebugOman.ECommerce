@@ -1,4 +1,4 @@
-﻿@model DebugOman.Domain.Entities.Brand
+﻿@model CreateBrandViewModel
 
 @{
     ViewData["Title"] = "Add New Brand";
@@ -201,14 +201,14 @@
                             <!-- Media Tab -->
                             <div class="tab-pane fade" id="media" role="tabpanel">
                                 <div class="mb-4">
-                                    <label class="form-label fw-semibold">Brand Logo</label>
+                                    <label asp-for="LogoFile" class="form-label fw-semibold">Brand Logo</label>
                                     <div class="card bg-light">
                                         <div class="card-body text-center">
                                             <div id="logoPreview" class="mb-3" style="display: none;">
                                                 <img id="previewImage" src="" alt="Preview" style="max-height: 100px; max-width: 200px;" />
                                             </div>
-                                            <input type="file" id="logoFile" name="logoFile" class="d-none" accept="image/*" />
-                                            <button type="button" class="btn btn-outline-primary rounded-pill" onclick="document.getElementById('logoFile').click()">
+                                            <input asp-for="LogoFile" type="file" class="d-none" accept="image/*" />
+                                            <button type="button" class="btn btn-outline-primary rounded-pill" onclick="document.getElementById('LogoFile').click()">
                                                 <i class="bi bi-cloud-upload me-2"></i>Upload Logo
                                             </button>
                                             <div class="form-text mt-2">Recommended: Square image, max 2MB (JPG, PNG, WebP)</div>
@@ -217,14 +217,14 @@
                                 </div>
 
                                 <div class="mb-3">
-                                    <label class="form-label fw-semibold">Banner Image</label>
+                                    <label asp-for="BannerFile" class="form-label fw-semibold">Banner Image</label>
                                     <div class="card bg-light">
                                         <div class="card-body text-center">
                                             <div id="bannerPreview" class="mb-3" style="display: none;">
                                                 <img id="bannerPreviewImage" src="" alt="Banner Preview" style="max-height: 150px; max-width: 100%;" />
                                             </div>
-                                            <input type="file" id="bannerFile" name="bannerFile" class="d-none" accept="image/*" />
-                                            <button type="button" class="btn btn-outline-primary rounded-pill" onclick="document.getElementById('bannerFile').click()">
+                                            <input asp-for="BannerFile" type="file" class="d-none" accept="image/*" />
+                                            <button type="button" class="btn btn-outline-primary rounded-pill" onclick="document.getElementById('BannerFile').click()">
                                                 <i class="bi bi-cloud-upload me-2"></i>Upload Banner
                                             </button>
                                             <div class="form-text mt-2">Recommended: 1200x400px, max 2MB</div>
@@ -327,29 +327,35 @@
         if (metaDesc) metaDesc.addEventListener('input', () => updateCounter(metaDesc, 'metaDescCounter', 320));
 
         // Logo preview
-        document.getElementById('logoFile')?.addEventListener('change', function(e) {
-            const file = e.target.files[0];
-            if (file) {
-                const reader = new FileReader();
-                reader.onload = function(e) {
-                    document.getElementById('previewImage').src = e.target.result;
-                    document.getElementById('logoPreview').style.display = 'block';
+        const logoFileInput = document.getElementById('LogoFile');
+        if (logoFileInput) {
+            logoFileInput.addEventListener('change', function(e) {
+                const file = e.target.files[0];
+                if (file) {
+                    const reader = new FileReader();
+                    reader.onload = function(e) {
+                        document.getElementById('previewImage').src = e.target.result;
+                        document.getElementById('logoPreview').style.display = 'block';
+                    }
+                    reader.readAsDataURL(file);
                 }
-                reader.readAsDataURL(file);
-            }
-        });
+            });
+        }
 
         // Banner preview
-        document.getElementById('bannerFile')?.addEventListener('change', function(e) {
-            const file = e.target.files[0];
-            if (file) {
-                const reader = new FileReader();
-                reader.onload = function(e) {
-                    document.getElementById('bannerPreviewImage').src = e.target.result;
-                    document.getElementById('bannerPreview').style.display = 'block';
+        const bannerFileInput = document.getElementById('BannerFile');
+        if (bannerFileInput) {
+            bannerFileInput.addEventListener('change', function(e) {
+                const file = e.target.files[0];
+                if (file) {
+                    const reader = new FileReader();
+                    reader.onload = function(e) {
+                        document.getElementById('bannerPreviewImage').src = e.target.result;
+                        document.getElementById('bannerPreview').style.display = 'block';
+                    }
+                    reader.readAsDataURL(file);
                 }
-                reader.readAsDataURL(file);
-            }
-        });
+            });
+        }
     </script>
 }

@@ -1,4 +1,4 @@
-﻿@model DebugOman.Domain.Entities.Category
+﻿@model EditCategoryViewModel
 
 @{
     ViewData["Title"] = $"Edit - {Model.Name}";
@@ -121,11 +121,11 @@
                     </div>
                     <div class="d-flex justify-content-between mb-2">
                         <span class="text-muted">Subcategories:</span>
-                        <span class="badge bg-info">@Model.SubCategories.Count</span>
+                        <span class="badge bg-info">@Model.SubCategoriesCount</span>
                     </div>
                     <div class="d-flex justify-content-between">
                         <span class="text-muted">Products:</span>
-                        <span class="badge bg-warning">@Model.Products.Count</span>
+                        <span class="badge bg-warning">@Model.ProductsCount</span>
                     </div>
                 </div>
             </div>

@@ -1,8 +1,8 @@
-﻿@model DebugOman.Domain.Entities.PurchaseOrder
+﻿@model PurchaseOrder
 @{
     ViewData["Title"] = "Purchase Order Details - " + Model.PONumber;
-    var receiveNotes = ViewBag.ReceiveNotes as IEnumerable<DebugOman.Domain.Entities.GoodsReceiveNote>;
-    var returns = ViewBag.Returns as IEnumerable<DebugOman.Domain.Entities.PurchaseReturn>;
+    var receiveNotes = ViewBag.ReceiveNotes as IEnumerable<GoodsReceiveNote>;
+    var returns = ViewBag.Returns as IEnumerable<PurchaseReturn>;
     var canReceive = ViewBag.CanReceive as bool? ?? false;
 }
 <div class="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-4">
@@ -11,7 +11,7 @@
         <p class="page-description mb-0">PO Number: <code>@Model.PONumber</code></p>
     </div>
     <div class="d-flex gap-2 flex-wrap">
-        @if (Model.Status == DebugOman.Domain.Enums.PurchaseOrderStatus.Draft)
+        @if (Model.Status == PurchaseOrderStatus.Draft)
         {
             <form asp-action="Submit" asp-route-id="@Model.Id" method="post" class="d-inline-block">
                 @Html.AntiForgeryToken()

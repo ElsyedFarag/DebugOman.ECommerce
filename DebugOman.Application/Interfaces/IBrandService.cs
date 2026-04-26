@@ -1,33 +1,36 @@
-﻿using DebugOman.Domain.Entities;
+﻿using DebugOman.Application.ViewModels.Brands;
 
 namespace DebugOman.Application.Interfaces
 {
     public interface IBrandService
     {
-        Task<IEnumerable<Brand>> GetAllAsync();
-        Task<IEnumerable<Brand>> GetActiveBrandsAsync();
-        Task<IEnumerable<Brand>> GetFeaturedBrandsAsync();
-        Task<Brand?> GetByIdAsync(int id);
-        Task<Brand?> GetBySlugAsync(string slug);
-        Task<Brand> CreateAsync(Brand brand);
-        Task UpdateAsync(Brand brand);
+        // LIST
+        Task<BrandsManagementViewModel> GetAllAsync();
+        Task<BrandsManagementViewModel> GetAllAsync(string searchTerm, string statusFilter, string featuredFilter);
+        Task<IEnumerable<BrandSelectListViewModel>> GetBrandsSelectList();
+        Task<IEnumerable<BrandListItemViewModel>> GetActiveBrandsAsync();
+        Task<IEnumerable<BrandListItemViewModel>> GetFeaturedBrandsAsync();
+
+        // DETAILS
+        Task<BrandDetailsViewModel?> GetByIdAsync(int id);
+        Task<BrandDetailsViewModel?> GetBySlugAsync(string slug);
+
+        // CREATE
+        Task<int> CreateAsync(CreateBrandViewModel model);
+
+        // UPDATE
+        Task UpdateAsync(EditBrandViewModel model);
+
+        // DELETE
         Task DeleteAsync(int id);
+
+        // VALIDATION
         Task<bool> ExistsAsync(string name);
         Task<bool> ExistsBySlugAsync(string slug);
+
+        // ACTIONS
         Task IncrementViewCountAsync(int id);
         Task ToggleStatusAsync(int id);
         Task UpdateDisplayOrderAsync(int id, int displayOrder);
-        Task<BrandStatistics> GetStatisticsAsync();
-    }
-    public class BrandStatistics
-    {
-        public int TotalBrands { get; set; }
-        public int ActiveBrands { get; set; }
-        public int InactiveBrands { get; set; }
-        public int FeaturedBrands { get; set; }
-        public int TotalProducts { get; set; }
-        public int TotalViews { get; set; }
-        public int BrandsWithLogos { get; set; }
-        public int BrandsWithBanners { get; set; }
     }
 }

@@ -4,7 +4,6 @@ using System.Text;
 using System.Text.Encodings.Web;
 using DebugOman.Application.Helpers.Constants;
 using DebugOman.Application.Interfaces;
-using DebugOman.Domain.Entities;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Identity.UI.Services;
@@ -108,16 +107,16 @@ namespace DebugOman.Web.Areas.Identity.Pages.Account
             // ✅ توليد اسم افتراضي من الإيميل
             var namePart = Input.Email.Split('@')[0];
 
-            // ✅ إنشاء Customer (مع احترام Required)
-            await _customerService.CreateAsync(new Customer
-            {
-                Email = Input.Email,
-                FirstName = namePart,
-                LastName = "Customer",
-                CreatedAt = DateTime.UtcNow,
-                IsActive = true,
-                IdentityUserId = user.Id
-            });
+            //// ✅ إنشاء Customer (مع احترام Required)
+            //await _customerService.CreateAsync(new Customer
+            //{
+            //    Email = Input.Email,
+            //    FirstName = namePart,
+            //    LastName = "Customer",
+            //    CreatedAt = DateTime.UtcNow,
+            //    IsActive = true,
+            //    IdentityUserId = user.Id
+            //});
 
             // ✅ Email Confirmation
             var userId = await _userManager.GetUserIdAsync(user);

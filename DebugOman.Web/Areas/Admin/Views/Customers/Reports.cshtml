@@ -1,0 +1,749 @@
+﻿@model CustomerReportsViewModel
+@{
+    ViewData["Title"] = "Customer Reports";
+}
+
+@section Styles {
+    <style>
+        .stat-card {
+            transition: transform 0.2s ease-in-out;
+            cursor: pointer;
+            border: none;
+            box-shadow: 0 0.125rem 0.25rem rgba(0, 0, 0, 0.075);
+        }
+
+            .stat-card:hover {
+                transform: translateY(-5px);
+                box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.15);
+            }
+
+        .stat-icon {
+            font-size: 2.5rem;
+            opacity: 0.8;
+        }
+
+        .revenue-growth {
+            font-size: 0.875rem;
+            font-weight: 500;
+        }
+
+        .chart-container {
+            position: relative;
+            height: 300px;
+            margin: 20px 0;
+        }
+
+        .top-customer-item {
+            transition: background-color 0.2s ease;
+            cursor: pointer;
+        }
+
+            .top-customer-item:hover {
+                background-color: #f8f9fa;
+            }
+
+        .customer-rank {
+            width: 30px;
+            height: 30px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 50%;
+            font-weight: bold;
+        }
+
+        .rank-1 {
+            background: linear-gradient(135deg, #ffd700, #ffed4a);
+            color: #856404;
+        }
+
+        .rank-2 {
+            background: linear-gradient(135deg, #c0c0c0, #e0e0e0);
+            color: #495057;
+        }
+
+        .rank-3 {
+            background: linear-gradient(135deg, #cd7f32, #e8a87c);
+            color: #fff;
+        }
+
+        .rank-other {
+            background: #e9ecef;
+            color: #6c757d;
+        }
+
+        .activity-timeline {
+            position: relative;
+            padding-left: 30px;
+        }
+
+            .activity-timeline::before {
+                content: '';
+                position: absolute;
+                left: 10px;
+                top: 0;
+                bottom: 0;
+                width: 2px;
+                background: #dee2e6;
+            }
+
+        .activity-item {
+            position: relative;
+            margin-bottom: 20px;
+        }
+
+        .activity-icon {
+            position: absolute;
+            left: -30px;
+            top: 0;
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 12px;
+        }
+
+            .activity-icon.login {
+                background: #0d6efd;
+                color: white;
+            }
+
+            .activity-icon.order {
+                background: #198754;
+                color: white;
+            }
+
+            .activity-icon.register {
+                background: #ffc107;
+                color: #000;
+            }
+
+        @@media (max-width: 768px) {
+            .stat-card {
+                margin-bottom: 15px;
+            }
+        }
+    </style>
+
+    <!-- Chart.js CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+}
+
+<div class="container-fluid px-4">
+    <!-- Page Header -->
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h1 class="h3 mb-0">
+                <i class="bi bi-graph-up me-2"></i>Customer Reports
+            </h1>
+            <p class="text-muted mt-2 mb-0">Comprehensive analytics and insights about your customers</p>
+        </div>
+        <div>
+            <button class="btn btn-outline-secondary" onclick="window.print()">
+                <i class="bi bi-printer"></i> Print Report
+            </button>
+            <button class="btn btn-primary ms-2" onclick="exportReport()">
+                <i class="bi bi-download"></i> Export
+            </button>
+        </div>
+    </div>
+
+    <!-- Date Range Filter -->
+    <div class="card mb-4">
+        <div class="card-body">
+            <form method="get" class="row g-3 align-items-end">
+                <div class="col-md-3">
+                    <label class="form-label">Date From</label>
+                    <input type="date" name="dateFrom" class="form-control" id="dateFrom" />
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">Date To</label>
+                    <input type="date" name="dateTo" class="form-control" id="dateTo" />
+                </div>
+                <div class="col-md-2">
+                    <button type="submit" class="btn btn-primary w-100">
+                        <i class="bi bi-funnel"></i> Apply Filter
+                    </button>
+                </div>
+                <div class="col-md-2">
+                    <button type="button" class="btn btn-outline-secondary w-100" onclick="resetFilters()">
+                        <i class="bi bi-arrow-clockwise"></i> Reset
+                    </button>
+                </div>
+                <div class="col-md-2">
+                    <select class="form-select" id="reportType" onchange="changeReportPeriod()">
+                        <option value="today">Today</option>
+                        <option value="week">This Week</option>
+                        <option value="month" selected>This Month</option>
+                        <option value="quarter">This Quarter</option>
+                        <option value="year">This Year</option>
+                    </select>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Statistics Cards -->
+    <div class="row mb-4">
+        <div class="col-md-3">
+            <div class="card stat-card bg-primary text-white">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <h6 class="mb-1">Total Customers</h6>
+                            <h2 class="mb-0">@Model.TotalCustomers.ToString("N0")</h2>
+                            <small class="opacity-75">Active: @Model.ActiveCustomers.ToString("N0")</small>
+                        </div>
+                        <i class="bi bi-people-fill stat-icon"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card stat-card bg-success text-white">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <h6 class="mb-1">Total Revenue</h6>
+                            <h2 class="mb-0">@Model.FormattedTotalRevenue</h2>
+                            <small class="opacity-75">Avg: @Model.FormattedAverageRevenue</small>
+                        </div>
+                        <i class="bi bi-currency-dollar stat-icon"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card stat-card bg-info text-white">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <h6 class="mb-1">Revenue Growth</h6>
+                            <h2 class="mb-0 @Model.RevenueGrowthClass">
+                                @Model.RevenueGrowth.ToString("F1")%
+                            </h2>
+                            <small class="opacity-75">
+                                <i class="bi @Model.RevenueGrowthIcon"></i> vs last month
+                            </small>
+                        </div>
+                        <i class="bi bi-graph-up-arrow stat-icon"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card stat-card bg-warning text-dark">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <h6 class="mb-1">New Customers</h6>
+                            <h2 class="mb-0">@Model.NewCustomersThisMonth.ToString("N0")</h2>
+                            <small class="opacity-75">
+                                <i class="bi @(Model.NewCustomersThisMonth > Model.NewCustomersLastMonth ? "bi-arrow-up" : "bi-arrow-down")"></i>
+                                vs last month
+                            </small>
+                        </div>
+                        <i class="bi bi-person-plus-fill stat-icon"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Charts Row -->
+    <div class="row mb-4">
+        <div class="col-md-8">
+            <div class="card h-100">
+                <div class="card-header">
+                    <h5 class="mb-0">
+                        <i class="bi bi-calendar-week me-2"></i>Monthly Customer Acquisition
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="chart-container">
+                        <canvas id="monthlyChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card h-100">
+                <div class="card-header">
+                    <h5 class="mb-0">
+                        <i class="bi bi-pie-chart me-2"></i>Customer Distribution
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="chart-container">
+                        <canvas id="statusChart"></canvas>
+                    </div>
+                    <div class="mt-3 text-center">
+                        <div class="row">
+                            <div class="col-6">
+                                <small class="text-muted">Active</small>
+                                <h6>@Model.ActiveCustomers.ToString("N0")</h6>
+                            </div>
+                            <div class="col-6">
+                                <small class="text-muted">Inactive</small>
+                                <h6>@Model.InactiveCustomers.ToString("N0")</h6>
+                            </div>
+                        </div>
+                        <div class="row mt-2">
+                            <div class="col-6">
+                                <small class="text-muted">Verified</small>
+                                <h6>@Model.VerifiedCustomers.ToString("N0")</h6>
+                            </div>
+                            <div class="col-6">
+                                <small class="text-muted">Unverified</small>
+                                <h6>@Model.UnverifiedCustomers.ToString("N0")</h6>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Top Customers & Geographic Distribution -->
+    <div class="row mb-4">
+        <div class="col-md-6">
+            <div class="card h-100">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0">
+                        <i class="bi bi-trophy me-2"></i>Top 10 Customers by Spending
+                    </h5>
+                    <button class="btn btn-sm btn-outline-primary" onclick="viewAllTopCustomers()">
+                        View All
+                    </button>
+                </div>
+                <div class="card-body p-0">
+                    @if (Model.TopCustomers.Any())
+                    {
+                        <div class="list-group list-group-flush">
+                            @{
+                                int rank = 1;
+                                foreach (var customer in Model.TopCustomers.Take(10))
+                                {
+                                    <div class="list-group-item top-customer-item" onclick="viewCustomerDetails(@customer.Key)">
+                                        <div class="d-flex justify-content-between align-items-center">
+                                            <div class="d-flex align-items-center gap-3">
+                                                <div class="customer-rank rank-@(rank <= 3 ? $"rank-{rank}" : "rank-other")">
+                                                    @rank
+                                                </div>
+                                                <div>
+                                                    <div class="fw-bold">@customer.Key</div>
+                                                    <small class="text-muted">Total spent across all orders</small>
+                                                </div>
+                                            </div>
+                                            <div class="text-end">
+                                                <span class="fw-bold text-success">@customer.Value.ToString("C")</span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    rank++;
+                                }
+                            }
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="text-center py-5">
+                            <i class="bi bi-trophy" style="font-size: 48px; color: #dee2e6;"></i>
+                            <p class="mt-3 text-muted">No customer data available</p>
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-6">
+            <div class="card h-100">
+                <div class="card-header">
+                    <h5 class="mb-0">
+                        <i class="bi bi-geo-alt me-2"></i>Customers by Country
+                    </h5>
+                </div>
+                <div class="card-body">
+                    @if (Model.CustomerByCountry.Any())
+                    {
+                        <div class="table-responsive">
+                            <table class="table table-sm">
+                                <thead>
+                                    <tr>
+                                        <th>Country</th>
+                                        <th class="text-end">Customers</th>
+                                        <th class="text-end">Percentage</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @foreach (var country in Model.CustomerByCountry.Take(5))
+                                    {
+                                        var percentage = (country.Value / (double)Model.TotalCustomers) * 100;
+                                        <tr>
+                                            <td>
+                                                <i class="bi bi-flag-fill me-2"></i>@country.Key
+                                            </td>
+                                            <td class="text-end fw-bold">@country.Value.ToString("N0")</td>
+                                            <td class="text-end">
+                                                <div class="progress" style="height: 20px;">
+                                                    <div class="progress-bar bg-info"
+                                                         style="width: @percentage.ToString("F0")%">
+                                                        @percentage.ToString("F0")%
+                                                    </div>
+                                                </div>
+                                            </td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="text-center py-5">
+                            <i class="bi bi-geo-alt" style="font-size: 48px; color: #dee2e6;"></i>
+                            <p class="mt-3 text-muted">No geographic data available</p>
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Recent Activities & Orders -->
+    <div class="row">
+        <div class="col-md-6">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0">
+                        <i class="bi bi-clock-history me-2"></i>Recent Customer Activities
+                    </h5>
+                </div>
+                <div class="card-body">
+                    @if (Model.RecentActivities.Any())
+                    {
+                        <div class="activity-timeline">
+                            @foreach (var activity in Model.RecentActivities.Take(10))
+                            {
+                                <div class="activity-item">
+                                    <div class="activity-icon @(activity.ActivityType.ToLower())">
+                                        @if (activity.ActivityType.ToLower() == "login")
+                                        {
+                                            <i class="bi bi-box-arrow-in-right"></i>
+                                        }
+                                        else if (activity.ActivityType.ToLower() == "order")
+                                        {
+                                            <i class="bi bi-cart-check"></i>
+                                        }
+                                        else
+                                        {
+                                            <i class="bi bi-person-plus"></i>
+                                        }
+                                    </div>
+                                    <div>
+                                        <div class="fw-bold">@activity.CustomerName</div>
+                                        <div class="text-muted small">@activity.Description</div>
+                                        <small class="text-muted">@activity.FormattedDate</small>
+                                    </div>
+                                </div>
+                            }
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="text-center py-5">
+                            <i class="bi bi-clock-history" style="font-size: 48px; color: #dee2e6;"></i>
+                            <p class="mt-3 text-muted">No recent activities</p>
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-6">
+            <div class="card">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0">
+                        <i class="bi bi-cart-check me-2"></i>Recent Orders
+                    </h5>
+                    <a asp-action="Index" asp-controller="Orders" class="btn btn-sm btn-outline-primary">
+                        View All Orders
+                    </a>
+                </div>
+                <div class="card-body p-0">
+                    @if (Model.RecentOrders.Any())
+                    {
+                        <div class="list-group list-group-flush">
+                            @foreach (var order in Model.RecentOrders.Take(10))
+                            {
+                                <div class="list-group-item" onclick="viewOrderDetails(@order.Id)">
+                                    <div class="d-flex justify-content-between align-items-center">
+                                        <div>
+                                            <div class="fw-bold">Order #@order.OrderNumber</div>
+                                            <small class="text-muted">
+                                                <i class="bi bi-calendar"></i> @order.FormattedOrderDate
+                                            </small>
+                                            @if (order.ItemsCount > 0)
+                                            {
+                                                <div>
+                                                    <small class="text-muted">
+                                                        <i class="bi bi-box"></i> @order.ItemsCount items
+                                                    </small>
+                                                </div>
+                                            }
+                                        </div>
+                                        <div class="text-end">
+                                            <div class="fw-bold text-success">@order.FormattedTotalAmount</div>
+                                            <span class="badge @order.StatusBadgeClass">@order.Status</span>
+                                        </div>
+                                    </div>
+                                </div>
+                            }
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="text-center py-5">
+                            <i class="bi bi-cart" style="font-size: 48px; color: #dee2e6;"></i>
+                            <p class="mt-3 text-muted">No orders found</p>
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        let monthlyChart = null;
+        let statusChart = null;
+
+        // Monthly Chart Data
+        const monthlyData = @Html.Raw(Json.Serialize(Model.MonthlyStats));
+        const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+        const monthlyValues = months.map(month => monthlyData[month] || 0);
+
+        // Initialize Charts
+        document.addEventListener('DOMContentLoaded', function() {
+            initMonthlyChart();
+            initStatusChart();
+        });
+
+        function initMonthlyChart() {
+            const ctx = document.getElementById('monthlyChart').getContext('2d');
+            monthlyChart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: months,
+                    datasets: [{
+                        label: 'New Customers',
+                        data: monthlyValues,
+                        borderColor: 'rgb(13, 110, 253)',
+                        backgroundColor: 'rgba(13, 110, 253, 0.1)',
+                        borderWidth: 2,
+                        fill: true,
+                        tension: 0.4,
+                        pointBackgroundColor: 'rgb(13, 110, 253)',
+                        pointBorderColor: '#fff',
+                        pointBorderWidth: 2,
+                        pointRadius: 4,
+                        pointHoverRadius: 6
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'top',
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    return `New Customers: ${context.raw}`;
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            title: {
+                                display: true,
+                                text: 'Number of Customers'
+                            },
+                            grid: {
+                                drawBorder: true,
+                                color: 'rgba(0, 0, 0, 0.05)'
+                            }
+                        },
+                        x: {
+                            title: {
+                                display: true,
+                                text: 'Month'
+                            },
+                            grid: {
+                                display: false
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        function initStatusChart() {
+            const ctx = document.getElementById('statusChart').getContext('2d');
+            statusChart = new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: ['Active', 'Inactive', 'Verified', 'Unverified'],
+                    datasets: [{
+                        data: [
+        @Model.ActiveCustomers,
+        @Model.InactiveCustomers,
+        @Model.VerifiedCustomers,
+        @Model.UnverifiedCustomers
+                        ],
+                        backgroundColor: [
+                            '#198754',
+                            '#dc3545',
+                            '#0d6efd',
+                            '#ffc107'
+                        ],
+                        borderWidth: 2,
+                        borderColor: '#fff'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                            labels: {
+                                padding: 10,
+                                usePointStyle: true,
+                                pointStyle: 'circle'
+                            }
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    const label = context.label || '';
+                                    const value = context.raw || 0;
+                                    const percentage = ((value / @Model.TotalCustomers) * 100).toFixed(1);
+                                    return `${label}: ${value.toLocaleString()} (${percentage}%)`;
+                                }
+                            }
+                        }
+                    },
+                    cutout: '60%'
+                }
+            });
+        }
+
+        // Filter Functions
+        function changeReportPeriod() {
+            const period = document.getElementById('reportType').value;
+            const today = new Date();
+            let dateFrom = new Date();
+            let dateTo = new Date();
+
+            switch(period) {
+                case 'today':
+                    dateFrom = today;
+                    dateTo = today;
+                    break;
+                case 'week':
+                    dateFrom.setDate(today.getDate() - 7);
+                    dateTo = today;
+                    break;
+                case 'month':
+                    dateFrom = new Date(today.getFullYear(), today.getMonth(), 1);
+                    dateTo = today;
+                    break;
+                case 'quarter':
+                    const quarter = Math.floor(today.getMonth() / 3);
+                    dateFrom = new Date(today.getFullYear(), quarter * 3, 1);
+                    dateTo = today;
+                    break;
+                case 'year':
+                    dateFrom = new Date(today.getFullYear(), 0, 1);
+                    dateTo = today;
+                    break;
+            }
+
+            document.getElementById('dateFrom').value = dateFrom.toISOString().split('T')[0];
+            document.getElementById('dateTo').value = dateTo.toISOString().split('T')[0];
+
+            // Auto-submit form
+            document.querySelector('form').submit();
+        }
+
+        function resetFilters() {
+            document.getElementById('dateFrom').value = '';
+            document.getElementById('dateTo').value = '';
+            document.getElementById('reportType').value = 'month';
+            document.querySelector('form').submit();
+        }
+
+        // Navigation Functions
+        function viewCustomerDetails(customerName) {
+            // Navigate to customer details or search for customer
+            window.location.href = `@Url.Action("Index", "Customers")?searchTerm=${encodeURIComponent(customerName)}`;
+        }
+
+        function viewOrderDetails(orderId) {
+            window.location.href = `@Url.Action("OrderDetails", "Customers")?id=${orderId}`;
+        }
+
+        function viewAllTopCustomers() {
+            window.location.href = `@Url.Action("Index", "Customers")?sortBy=totalSpent&sortDirection=desc`;
+        }
+
+        function exportReport() {
+            // Get current filter values
+            const dateFrom = document.getElementById('dateFrom').value;
+            const dateTo = document.getElementById('dateTo').value;
+
+            window.location.href = `@Url.Action("ExportReport", "Customers")?dateFrom=${dateFrom}&dateTo=${dateTo}`;
+        }
+
+        // Print optimization
+        window.onbeforeprint = function() {
+            // Enhance charts for printing
+            if (monthlyChart) {
+                monthlyChart.options.responsive = false;
+                monthlyChart.update();
+            }
+        };
+
+        window.onafterprint = function() {
+            if (monthlyChart) {
+                monthlyChart.options.responsive = true;
+                monthlyChart.update();
+            }
+        };
+
+        // Auto-refresh data every 5 minutes (optional)
+        let autoRefreshInterval = null;
+
+        function startAutoRefresh() {
+            autoRefreshInterval = setInterval(() => {
+                location.reload();
+            }, 300000); // 5 minutes
+        }
+
+        function stopAutoRefresh() {
+            if (autoRefreshInterval) {
+                clearInterval(autoRefreshInterval);
+            }
+        }
+
+        // Uncomment to enable auto-refresh
+        // startAutoRefresh();
+    </script>
+}

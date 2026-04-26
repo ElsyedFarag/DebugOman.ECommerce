@@ -545,7 +545,7 @@ namespace DebugOman.Web.Areas.Admin.Controllers
         {
             try
             {
-                var customers = await _customerService.GetAllAsync();
+                var customers = await _customerService.GetCategoriesSelectList();
                 ViewBag.Customers = new SelectList(customers, "Id", "FullName", selectedCustomerId);
 
                 var quotations = await _quotationService.GetAllQuotationsCanBeConvertedToOrderAsync();

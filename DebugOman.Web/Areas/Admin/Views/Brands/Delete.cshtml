@@ -1,4 +1,4 @@
-﻿@model DebugOman.Domain.Entities.Brand
+﻿@model BrandDetailsViewModel
 
 @{
     ViewData["Title"] = $"Delete - {Model.Name}";
@@ -30,13 +30,13 @@
     <div class="row">
         <div class="col-lg-8">
             <!-- Warning Alert -->
-            @if (Model.Products != null && Model.Products.Any())
+            @if (Model.ProductsCount > 0)
             {
                 <div class="alert alert-danger border-0 shadow-sm">
                     <i class="bi bi-exclamation-triangle-fill fs-4 float-start me-3"></i>
                     <div>
                         <strong>Warning!</strong> This brand has
-                        <strong>@Model.Products.Count</strong> product@(Model.Products.Count == 1 ? "" : "s") linked to it.
+                        <strong>@Model.ProductsCount </strong> product@(Model.ProductsCount == 1 ? "" : "s") linked to it.
                         Deleting this brand will affect these products!
                     </div>
                 </div>
@@ -96,7 +96,7 @@
                             </div>
                             <div class="col-sm-6">
                                 <small class="text-muted d-block">Products Count</small>
-                                <strong>@(Model.Products?.Count ?? 0)</strong>
+                                <strong>@(Model.ProductsCount )</strong>
                             </div>
                         </div>
                         @if (!string.IsNullOrEmpty(Model.Logo))

@@ -1,4 +1,4 @@
-﻿@model IEnumerable<DebugOman.Domain.Entities.Brand>
+﻿@model BrandsManagementViewModel
 
 @{
     ViewData["Title"] = "Brands Management";
@@ -34,7 +34,7 @@
                     <div class="d-flex justify-content-between align-items-center">
                         <div>
                             <span class="text-muted small text-uppercase">Total Brands</span>
-                            <h2 class="mb-0 fw-bold">@Model.Count()</h2>
+                            <h2 class="mb-0 fw-bold">@Model.TotalBrands</h2>
                         </div>
                         <div class="bg-primary bg-opacity-10 rounded-circle p-3">
                             <i class="bi bi-grid-3x3-gap-fill fs-1 text-primary"></i>
@@ -49,7 +49,7 @@
                     <div class="d-flex justify-content-between align-items-center">
                         <div>
                             <span class="text-muted small text-uppercase">Active</span>
-                            <h2 class="mb-0 fw-bold">@Model.Count(x => x.IsActive)</h2>
+                            <h2 class="mb-0 fw-bold">@Model.ActiveBrands</h2>
                         </div>
                         <div class="bg-success bg-opacity-10 rounded-circle p-3">
                             <i class="bi bi-check-circle-fill fs-1 text-success"></i>
@@ -64,7 +64,7 @@
                     <div class="d-flex justify-content-between align-items-center">
                         <div>
                             <span class="text-muted small text-uppercase">Featured</span>
-                            <h2 class="mb-0 fw-bold">@Model.Count(x => x.IsFeatured)</h2>
+                            <h2 class="mb-0 fw-bold">@Model.FeaturedBrands</h2>
                         </div>
                         <div class="bg-warning bg-opacity-10 rounded-circle p-3">
                             <i class="bi bi-star-fill fs-1 text-warning"></i>
@@ -79,7 +79,7 @@
                     <div class="d-flex justify-content-between align-items-center">
                         <div>
                             <span class="text-muted small text-uppercase">Total Products</span>
-                            <h2 class="mb-0 fw-bold">@Model.Sum(x => x.Products?.Count ?? 0)</h2>
+                            <h2 class="mb-0 fw-bold">@Model.TotalProducts</h2>
                         </div>
                         <div class="bg-info bg-opacity-10 rounded-circle p-3">
                             <i class="bi bi-box-seam fs-1 text-info"></i>
@@ -127,7 +127,7 @@
 
     <!-- Brands Grid -->
     <div class="row g-4" id="brandsGrid">
-        @foreach (var brand in Model.OrderBy(x => x.DisplayOrder))
+        @foreach (var brand in Model.Brands)
         {
             <div class="col-md-6 col-lg-4 col-xl-3 brand-item"
                  data-status="@(brand.IsActive ? "active" : "inactive")"
@@ -202,7 +202,7 @@
                         <div class="d-flex justify-content-center gap-3 mb-3 small">
                             <div>
                                 <i class="bi bi-box-seam text-info"></i>
-                                <span class="fw-semibold">@(brand.Products?.Count ?? 0)</span>
+                                <span class="fw-semibold">@(brand.ProductsCount)</span>
                                 <span class="text-muted">products</span>
                             </div>
                             <div>
@@ -230,7 +230,7 @@
         }
     </div>
 
-    @if (!Model.Any())
+    @if (!Model.Brands.Any())
     {
         <div class="card border-0 shadow-sm mt-4">
             <div class="card-body text-center py-5">

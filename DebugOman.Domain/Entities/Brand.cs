@@ -107,11 +107,6 @@
         [Display(Name = "Banner Image")]
         public string BannerImage { get; set; }
 
-        // JSON Data for extra fields (flexible)
-        [Display(Name = "Additional Data")]
-        [Column(TypeName = "nvarchar(max)")]
-        public string AdditionalData { get; set; } // Store JSON
-
         // Navigation Properties
         public virtual ICollection<Product> Products { get; set; } = new List<Product>();
     }
