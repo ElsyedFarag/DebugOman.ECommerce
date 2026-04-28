@@ -66,11 +66,12 @@ namespace DebugOman.Infrastructure.Data
 
         private async Task CreateDefaultUsersAsync()
         {
-            await CreateUserIfNotExists("admin@debugoman.com", RoleConst.Admin, "Admin@123");
-            await CreateUserIfNotExists("manager@debugoman.com", RoleConst.Manager, "Manager@123");
-            await CreateUserIfNotExists("employee@debugoman.com", RoleConst.Employee, "Employee@123");
-            await CreateUserIfNotExists("customer@debugoman.com", RoleConst.Customer, "Customer@123");
-            await CreateUserIfNotExists("supplier@debugoman.com", RoleConst.Supplier, "Supplier@123");
+            string password = "P@$$w0rd";
+            await CreateUserIfNotExists("admin@debugoman.com", RoleConst.Admin, password);
+            await CreateUserIfNotExists("manager@debugoman.com", RoleConst.Manager, password);
+            await CreateUserIfNotExists("employee@debugoman.com", RoleConst.Employee, password);
+            await CreateUserIfNotExists("customer@debugoman.com", RoleConst.Customer, password);
+            await CreateUserIfNotExists("supplier@debugoman.com", RoleConst.Supplier, password);
         }
 
         private async Task CreateUserIfNotExists(string email, string role, string password)

@@ -56,16 +56,6 @@
         border-bottom: 2px solid #e9ecef;
     }
 
-    .insight-card {
-        transition: transform 0.2s;
-        cursor: pointer;
-    }
-
-        .insight-card:hover {
-            transform: translateY(-3px);
-        }
-
-    /* Dark Mode Support */
     body.dark-mode .chart-container {
         background-color: #1e1e1e;
         border: 1px solid #333;
@@ -99,7 +89,6 @@
     }
 </style>
 
-<!-- Header Section -->
 <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 pb-2 border-bottom">
     <div>
         <h1 class="h2 mb-1">
@@ -117,7 +106,6 @@
     </div>
 </div>
 
-<!-- Summary Cards -->
 <div class="row g-4 mb-4">
     <div class="col-md-4">
         <div class="card stats-card bg-primary text-white h-100 shadow-sm position-relative">
@@ -158,7 +146,6 @@
 </div>
 
 <div class="row g-4">
-    <!-- Orders by Status Chart -->
     <div class="col-lg-6">
         <div class="chart-container">
             <h6 class="chart-title">
@@ -194,7 +181,6 @@
         </div>
     </div>
 
-    <!-- Daily Sales Chart -->
     <div class="col-lg-6">
         <div class="chart-container">
             <h6 class="chart-title">
@@ -205,7 +191,6 @@
     </div>
 </div>
 
-<!-- Key Insights Section -->
 <div class="row g-4 mt-2">
     <div class="col-12">
         <div class="chart-container">
@@ -242,7 +227,6 @@
                 </div>
             </div>
 
-            <!-- Additional Stats Row -->
             @if (ordersCount > 0)
             {
                 var completionRate = ordersByStatus.ContainsKey("Completed") ? (ordersByStatus["Completed"] * 100.0 / ordersCount) : 0;
@@ -275,7 +259,6 @@
 @section Scripts {
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <script>
-        // Status Chart - Pie Chart
         const statusCtx = document.getElementById('statusChart').getContext('2d');
         const statusLabels = @Html.Raw(Json.Serialize(ordersByStatus.Keys));
         const statusData = @Html.Raw(Json.Serialize(ordersByStatus.Values));
@@ -299,9 +282,7 @@
                     legend: {
                         position: 'bottom',
                         labels: {
-                            font: {
-                                size: 12
-                            },
+                            font: { size: 12 },
                             usePointStyle: true,
                             padding: 15
                         }
@@ -321,7 +302,6 @@
             }
         });
 
-        // Daily Sales Chart - Line Chart
         const salesCtx = document.getElementById('dailySalesChart').getContext('2d');
         const salesLabels = @Html.Raw(Json.Serialize(dailySales.Keys));
         const salesData = @Html.Raw(Json.Serialize(dailySales.Values));
@@ -370,9 +350,7 @@
                         title: {
                             display: true,
                             text: 'Sales Amount (OMR)',
-                            font: {
-                                weight: 'bold'
-                            }
+                            font: { weight: 'bold' }
                         },
                         ticks: {
                             callback: function(value) {
@@ -384,9 +362,7 @@
                         title: {
                             display: true,
                             text: 'Date',
-                            font: {
-                                weight: 'bold'
-                            }
+                            font: { weight: 'bold' }
                         },
                         ticks: {
                             maxRotation: 45,

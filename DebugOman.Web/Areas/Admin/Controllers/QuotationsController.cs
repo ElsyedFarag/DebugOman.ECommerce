@@ -512,7 +512,7 @@ namespace DebugOman.Web.Areas.Admin.Controllers
 
         private async Task LoadCreateDropdowns(CreateQuotationViewModel viewModel)
         {
-            var customers = await _customerService.GetCategoriesSelectList();
+            var customers = await _customerService.GetCustomersSelectList();
             viewModel.Customers = customers.Select(c => new SelectListItem
             {
                 Value = c.Id.ToString(),
@@ -543,7 +543,7 @@ namespace DebugOman.Web.Areas.Admin.Controllers
 
         private async Task LoadEditDropdowns(EditQuotationViewModel viewModel)
         {
-            var customers = await _customerService.GetCategoriesSelectList();
+            var customers = await _customerService.GetCustomersSelectList();
             viewModel.Customers = customers.Select(c => new SelectListItem
             {
                 Value = c.Id.ToString(),

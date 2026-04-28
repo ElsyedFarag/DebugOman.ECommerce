@@ -1,51 +1,42 @@
 ﻿// DebugOman.Application/Interfaces/IPaymentService.cs
+using DebugOman.Application.ViewModels.Payments;
 using DebugOman.Domain.Entities;
-using DebugOman.Domain.Enums;
 
-namespace DebugOman.Application.Interfaces
+public interface IPaymentService
 {
-    public interface IPaymentService
-    {
-        // Payment CRUD
-        Task<Payment> GetPaymentByIdAsync(int id);
-        Task<IEnumerable<Payment>> GetAllPaymentsAsync(DateTime? fromDate = null, DateTime? toDate = null);
-        Task<IEnumerable<Payment>> GetPaymentsByInvoiceAsync(int invoiceId);
-        Task<IEnumerable<Payment>> GetPaymentsByCustomerAsync(int customerId);
+    // Query Operations
+    Task<PaymentDetailsViewModel> GetPaymentDetailsAsync(int id);
+    Task<PaymentListViewModel> GetFilteredPaymentsAsync(PaymentFilterViewModel filter);
+    Task<IEnumerable<PaymentViewModel>> GetPaymentsByInvoiceAsync(int invoiceId);
+    Task<IEnumerable<PaymentViewModel>> GetPaymentsByCustomerAsync(int customerId);
 
-        // Process Payments
-        Task<Payment> ProcessPaymentAsync(int invoiceId, int paymentMethodId, decimal amount,
-            string? referenceNumber = null, string? transactionId = null, string? createdBy = null);
+    // Payment Processing
+    Task<PaymentViewModel> ProcessPaymentAsync(CreatePaymentViewModel model, string createdBy);
+    Task<PaymentViewModel> ProcessCashPaymentAsync(int invoiceId, decimal amount, string createdBy);
+    Task<PaymentViewModel> ProcessCardPaymentAsync(int invoiceId, decimal amount, string transactionId, string createdBy);
+    Task<PaymentViewModel> ProcessBankTransferAsync(int invoiceId, decimal amount, string referenceNumber, string createdBy);
 
-        Task<Payment> ProcessCashPaymentAsync(int invoiceId, decimal amount, string? createdBy = null);
-        Task<Payment> ProcessCardPaymentAsync(int invoiceId, decimal amount, string? transactionId, string? createdBy = null);
-        Task<Payment> ProcessBankTransferAsync(int invoiceId, decimal amount, string? referenceNumber, string? createdBy = null);
-        Task<Payment> ProcessMobileWalletAsync(int invoiceId, decimal amount, string? referenceNumber, string? createdBy = null);
+    // Gateway Integration Methods
+    Task<PaymentViewModel> ProcessOnlinePaymentAsync(CreatePaymentViewModel model, string createdBy, string? ipAddress = null, string? userAgent = null);
+    Task<PaymentTransaction> LogGatewayTransactionAsync(int paymentId, string transactionType, string? gatewayTransactionId, string? gatewayResponse, decimal amount, string? status, string? errorMessage = null);
+    Task<bool> CapturePaymentAsync(int paymentId, string? ipAddress = null);
+    Task<bool> VoidPaymentAsync(int paymentId, string reason, string? ipAddress = null);
+    Task<PaymentTransaction?> GetLastTransactionAsync(int paymentId);
 
-        // Refund Payments
-        Task<Payment> RefundPaymentAsync(int paymentId, decimal amount, string reason, string? createdBy = null);
-        Task<Payment> RefundFullPaymentAsync(int paymentId, string reason, string? createdBy = null);
+    // Refund Operations
+    Task<PaymentViewModel> ProcessRefundAsync(ProcessRefundViewModel model, string processedBy);
 
-        // Payment Validation
-        Task<bool> ValidatePaymentAmountAsync(int invoiceId, decimal amount);
-        Task<decimal> GetRemainingAmountAsync(int invoiceId);
+    // Validation
+    Task<decimal> GetRemainingAmountAsync(int invoiceId);
+    Task<bool> ValidatePaymentAmountAsync(int invoiceId, decimal amount);
+    Task<CreatePaymentViewModel> GetCreatePaymentViewModelAsync(int? invoiceId = null);
+    Task<ProcessRefundViewModel> GetProcessRefundViewModelAsync(int paymentId);
 
-        // Payment Methods
-        Task<IEnumerable<PaymentMethod>> GetAllPaymentMethodsAsync();
-        Task<PaymentMethod?> GetPaymentMethodByIdAsync(int id);
-        Task<PaymentMethod> CreatePaymentMethodAsync(PaymentMethod paymentMethod);
-        Task<PaymentMethod> UpdatePaymentMethodAsync(PaymentMethod paymentMethod);
-        Task<bool> DeletePaymentMethodAsync(int id);
+    // Statistics & Reports
+    Task<PaymentStatisticsViewModel> GetStatisticsAsync(DateTime? fromDate = null, DateTime? toDate = null);
+    Task<byte[]> ExportPaymentsToExcelAsync(PaymentFilterViewModel filter);
 
-        // Reports & Statistics
-        Task<decimal> GetTotalPaymentsAsync(DateTime? fromDate = null, DateTime? toDate = null);
-        Task<Dictionary<string, decimal>> GetPaymentsByMethodAsync(DateTime? fromDate = null, DateTime? toDate = null);
-        Task<Dictionary<string, int>> GetPaymentsStatusSummaryAsync(DateTime? fromDate = null, DateTime? toDate = null);
-        Task<byte[]> ExportPaymentsToExcelAsync(DateTime? fromDate = null, DateTime? toDate = null);
-
-        // Payment Gateway Integration (for future use)
-        Task<PaymentTransaction> LogGatewayTransactionAsync(int paymentId, string transactionType,
-            string? gatewayTransactionId, string? gatewayResponse, decimal amount, string? status);
-
-        Task<bool> VerifyPaymentAsync(int paymentId);
-    }
+    // AJAX Helpers
+    Task<decimal> GetInvoiceRemainingAmountAsync(int invoiceId);
+    Task<bool> VerifyPaymentAsync(int paymentId);
 }

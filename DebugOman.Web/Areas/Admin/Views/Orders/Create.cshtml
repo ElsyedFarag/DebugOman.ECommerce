@@ -1,5 +1,4 @@
-﻿@model DebugOman.Web.Areas.Admin.ViewModels.Orders.CreateOrderViewModel
-@using DebugOman.Domain.Enums
+﻿@model CreateOrderViewModel
 
 @{
     ViewData["Title"] = "Create Order";
@@ -73,7 +72,6 @@
             opacity: 0.65;
         }
 
-    /* Dark Mode Support */
     body.dark-mode .form-section {
         background: #2d2d2d;
     }
@@ -86,17 +84,8 @@
         background: #1e1e1e;
         border: 1px solid #333;
     }
-
-    body.dark-mode .bg-light {
-        background-color: #2d2d2d !important;
-    }
-
-    body.dark-mode .text-muted {
-        color: #aaa !important;
-    }
 </style>
 
-<!-- Header Section -->
 <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 pb-2 border-bottom">
     <div>
         <h1 class="h2 mb-1">
@@ -115,7 +104,6 @@
     @Html.AntiForgeryToken()
 
     <div class="row g-4">
-        <!-- Left Column - Order Information -->
         <div class="col-lg-4">
             <div class="form-section">
                 <h6 class="section-title">
@@ -199,7 +187,6 @@
             </div>
         </div>
 
-        <!-- Right Column - Order Items -->
         <div class="col-lg-8">
             <div class="form-section">
                 <h6 class="section-title">
@@ -249,7 +236,6 @@
                 </div>
             </div>
 
-            <!-- Order Summary -->
             <div class="summary-card">
                 <div class="row">
                     <div class="col-6">
@@ -283,7 +269,6 @@
 
 @section Scripts {
     <script>
-        // Product prices from ViewBag
         const productPrices = @Html.Raw(Json.Serialize(ViewBag.ProductPrices ?? new Dictionary<string, decimal>()));
 
         let productCount = 1;
@@ -311,22 +296,31 @@
         }
 
         function updateProductPrice(selectElement) {
-            const selectedOption = selectElement.options[selectElement.selectedIndex];
             const productId = selectElement.value;
 
-            let price = productPrices[productId] || 0;
+            let price = 0;
+            if (productId && productPrices[productId]) {
+                price = productPrices[productId];
+            }
 
             const row = selectElement.closest('.product-row');
             const unitPriceInput = row.querySelector('.unit-price');
             const productNameInput = row.querySelector('.product-name');
 
-            unitPriceInput.value = price.toFixed(3);
-
-            let productText = selectedOption.text;
-            if (productText.includes('-')) {
-                productText = productText.split('-')[0].trim();
+            if (unitPriceInput) {
+                unitPriceInput.value = price.toFixed(3);
             }
-            productNameInput.value = productText;
+
+            const selectedOption = selectElement.options[selectElement.selectedIndex];
+            if (selectedOption && productNameInput && productId) {
+                let productText = selectedOption.text;
+                if (productText.includes('-')) {
+                    productText = productText.split('-')[0].trim();
+                }
+                productNameInput.value = productText;
+            } else if (productNameInput) {
+                productNameInput.value = '';
+            }
 
             updateTotals();
         }
@@ -340,7 +334,7 @@
         @foreach (var product in Model.Products)
         {
             <text>
-                        optionsHtml += `<option value="@product.Value" data-product-id="@product.Value">@Html.Raw(product.Text)</option>`;
+                                optionsHtml += `<option value="@product.Value" data-product-id="@product.Value">@Html.Raw(product.Text)</option>`;
             </text>
         }
 
@@ -391,7 +385,6 @@
         }
 
         document.addEventListener('DOMContentLoaded', function() {
-            // Initialize first product
             const firstSelect = document.querySelector('.product-select');
             if (firstSelect) {
                 firstSelect.addEventListener('change', function() {
@@ -403,7 +396,6 @@
                 }
             }
 
-            // Initialize first quantity
             const firstQuantity = document.querySelector('.quantity');
             if (firstQuantity) {
                 firstQuantity.addEventListener('input', function() {
@@ -411,7 +403,6 @@
                 });
             }
 
-            // Financial fields listeners
             const discountInput = document.getElementById('Discount');
             const taxInput = document.getElementById('Tax');
             const shippingInput = document.getElementById('ShippingCost');
@@ -420,7 +411,6 @@
             if (taxInput) taxInput.addEventListener('input', function() { updateTotals(); });
             if (shippingInput) shippingInput.addEventListener('input', function() { updateTotals(); });
 
-            // Add product button
             const addBtn = document.getElementById('addProductBtn');
             if (addBtn) {
                 addBtn.addEventListener('click', function() {
@@ -428,13 +418,12 @@
                 });
             }
 
-            // Remove product
             document.addEventListener('click', function(e) {
-                if (e.target.classList.contains('remove-product-btn') || e.target.closest('.remove-product-btn')) {
-                    const btn = e.target.classList.contains('remove-product-btn') ? e.target : e.target.closest('.remove-product-btn');
+                const removeBtn = e.target.closest('.remove-product-btn');
+                if (removeBtn) {
                     const rows = document.querySelectorAll('.product-row');
                     if (rows.length > 1) {
-                        btn.closest('.product-row').remove();
+                        removeBtn.closest('.product-row').remove();
                         if (document.querySelectorAll('.product-row').length === 1) {
                             const firstRemoveBtn = document.querySelector('.remove-product-btn');
                             if (firstRemoveBtn) firstRemoveBtn.disabled = true;
@@ -444,7 +433,6 @@
                 }
             });
 
-            // Initial total calculation
             updateTotals();
         });
     </script>

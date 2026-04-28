@@ -1,8 +1,7 @@
-﻿@model DebugOman.Domain.Entities.Payment
-@using DebugOman.Domain.Enums
+﻿@model PaymentDetailsViewModel
+
 @{
     ViewData["Title"] = $"Payment Details - #{Model.Id}";
-    var statusColor = ViewBag.GetStatusColor(Model.Status);
 }
 
 <style>
@@ -42,6 +41,24 @@
     .info-value {
         font-size: 1rem;
     }
+
+    .amount-positive {
+        color: #198754;
+        font-size: 2rem;
+        font-weight: bold;
+    }
+
+    .amount-negative {
+        color: #dc3545;
+        font-size: 2rem;
+        font-weight: bold;
+    }
+
+    .detail-card {
+        border-radius: 0.5rem;
+        overflow: hidden;
+        box-shadow: 0 0.125rem 0.25rem rgba(0, 0, 0, 0.075);
+    }
 </style>
 
 <div class="container-fluid">
@@ -50,7 +67,7 @@
             <h1 class="page-title">
                 <i class="bi bi-credit-card"></i> Payment Details
             </h1>
-            <p class="page-description">View payment information</p>
+            <p class="page-description">View detailed payment information</p>
         </div>
         <div>
             <a asp-action="Index" class="btn btn-outline-secondary">
@@ -60,12 +77,20 @@
     </div>
 
     <div class="row">
+        <!-- Payment Information Column -->
         <div class="col-md-6">
-            <div class="card shadow-sm">
-                <div class="card-header bg-white">
+            <div class="card detail-card mb-3">
+                <div class="card-header bg-primary text-white">
                     <h5 class="mb-0"><i class="bi bi-info-circle"></i> Payment Information</h5>
                 </div>
                 <div class="card-body">
+                    <div class="text-center mb-4">
+                        <div class="@(Model.IsRefund ? "amount-negative" : "amount-positive")">
+                            @(Model.IsRefund ? "-" : "+")@Model.AbsoluteAmount.ToString("F3") OMR
+                        </div>
+                        <span class="badge bg-@Model.StatusColor fs-6 px-3 py-2">@Model.Status</span>
+                    </div>
+
                     <div class="info-card">
                         <div class="row">
                             <div class="col-6">
@@ -80,95 +105,237 @@
                         <hr />
                         <div class="row">
                             <div class="col-6">
-                                <div class="info-label">Amount</div>
-                                <div class="info-value fw-bold @(Model.Amount > 0 ? "text-success" : "text-danger")">
-                                    @(Model.Amount > 0 ? "+" : "")@Model.Amount.ToString("F3") OMR
-                                </div>
+                                <div class="info-label">Payment Method</div>
+                                <div class="info-value fw-bold">@Model.PaymentMethodName</div>
+                                @if (!string.IsNullOrEmpty(Model.PaymentMethodDescription))
+                                {
+                                    <small class="text-muted">@Model.PaymentMethodDescription</small>
+                                }
                             </div>
                             <div class="col-6">
-                                <div class="info-label">Status</div>
-                                <div class="info-value">
-                                    <span class="badge bg-@statusColor">@Model.Status</span>
-                                </div>
+                                <div class="info-label">Created By</div>
+                                <div class="info-value">@(Model.CreatedBy ?? "System")</div>
+                                <small class="text-muted">@Model.CreatedAt.ToString("yyyy-MM-dd HH:mm")</small>
                             </div>
                         </div>
+                        @if (Model.UpdatedAt.HasValue)
+                        {
+                            <hr />
+                            <div class="row">
+                                <div class="col-12">
+                                    <div class="info-label">Last Updated</div>
+                                    <div class="info-value">@Model.UpdatedAt.Value.ToString("yyyy-MM-dd HH:mm:ss")</div>
+                                </div>
+                            </div>
+                        }
                     </div>
                 </div>
             </div>
         </div>
 
+        <!-- Invoice Information Column -->
         <div class="col-md-6">
-            <div class="card shadow-sm">
-                <div class="card-header bg-white">
-                    <h5 class="mb-0"><i class="bi bi-receipt"></i> Related Information</h5>
+            <div class="card detail-card mb-3">
+                <div class="card-header bg-success text-white">
+                    <h5 class="mb-0"><i class="bi bi-receipt"></i> Invoice Information</h5>
                 </div>
                 <div class="card-body">
                     <div class="info-card">
-                        <div class="info-label">Invoice</div>
+                        <div class="info-label">Invoice Number</div>
                         <div class="info-value">
-                            <a asp-controller="Invoices" asp-action="Details" asp-route-id="@Model.InvoiceId" class="text-decoration-none">
-                                @(Model.Invoice?.InvoiceNumber ?? "N/A")
+                            <a asp-controller="Invoices" asp-action="Details" asp-route-id="@Model.InvoiceId" class="text-decoration-none fs-5 fw-bold">
+                                @Model.InvoiceNumber
                             </a>
                         </div>
 
-                        <div class="info-label mt-2">Payment Method</div>
-                        <div class="info-value">@(Model.PaymentMethod?.Name ?? "N/A")</div>
-
-                        @if (!string.IsNullOrEmpty(Model.ReferenceNumber))
+                        <div class="info-label mt-3">Customer</div>
+                        <div class="info-value fw-bold">@Model.CustomerName</div>
+                        @if (!string.IsNullOrEmpty(Model.CustomerEmail) || !string.IsNullOrEmpty(Model.CustomerPhone))
                         {
-                            <div class="info-label mt-2">Reference Number</div>
-                            <div class="info-value">@Model.ReferenceNumber</div>
+                            <small class="text-muted">
+                                @Model.CustomerEmail | @Model.CustomerPhone
+                            </small>
                         }
 
-                        @if (!string.IsNullOrEmpty(Model.TransactionId))
-                        {
-                            <div class="info-label mt-2">Transaction ID</div>
-                            <div class="info-value">@Model.TransactionId</div>
-                        }
-
-                        @if (!string.IsNullOrEmpty(Model.CreatedBy))
-                        {
-                            <div class="info-label mt-2">Created By</div>
-                            <div class="info-value">@Model.CreatedBy</div>
-                        }
-
-                        @if (!string.IsNullOrEmpty(Model.Notes))
-                        {
-                            <div class="info-label mt-2">Notes</div>
-                            <div class="info-value">@Model.Notes</div>
-                        }
-
-                        @if (Model.RefundedFromPaymentId.HasValue)
-                        {
-                            <div class="info-label mt-2">Refunded From Payment</div>
-                            <div class="info-value">
-                                <a asp-action="Details" asp-route-id="@Model.RefundedFromPaymentId" class="text-decoration-none">
-                                    Payment #@Model.RefundedFromPaymentId
-                                </a>
+                        <hr />
+                        <div class="row">
+                            <div class="col-4">
+                                <div class="info-label">Total Amount</div>
+                                <div class="info-value fw-bold">@Model.InvoiceTotalAmount.ToString("F3") OMR</div>
                             </div>
-                        }
+                            <div class="col-4">
+                                <div class="info-label">Paid Amount</div>
+                                <div class="info-value text-success fw-bold">@Model.InvoicePaidAmount.ToString("F3") OMR</div>
+                            </div>
+                            <div class="col-4">
+                                <div class="info-label">Remaining</div>
+                                <div class="info-value @(Model.InvoiceRemainingAmount > 0 ? "text-warning" : "text-success") fw-bold">
+                                    @Model.InvoiceRemainingAmount.ToString("F3") OMR
+                                </div>
+                            </div>
+                        </div>
+                        <div class="mt-2">
+                            <span class="badge bg-secondary">Invoice Status: @Model.InvoiceStatus</span>
+                        </div>
                     </div>
                 </div>
             </div>
         </div>
     </div>
 
-    @if (Model.Status == PaymentTransactionStatus.Success && Model.Amount > 0)
+    <!-- Additional Information -->
+    @if (!string.IsNullOrEmpty(Model.ReferenceNumber) || !string.IsNullOrEmpty(Model.TransactionId) || !string.IsNullOrEmpty(Model.Notes))
     {
-        <div class="row mt-3">
+        <div class="row">
             <div class="col-12">
-                <div class="card shadow-sm">
+                <div class="card detail-card mb-3">
+                    <div class="card-header bg-info text-white">
+                        <h5 class="mb-0"><i class="bi bi-file-text"></i> Additional Information</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="row">
+                            @if (!string.IsNullOrEmpty(Model.ReferenceNumber))
+                            {
+                                <div class="col-md-6 mb-2">
+                                    <strong><i class="bi bi-hash"></i> Reference Number:</strong>
+                                    <p class="mb-0 mt-1">@Model.ReferenceNumber</p>
+                                </div>
+                            }
+                            @if (!string.IsNullOrEmpty(Model.TransactionId))
+                            {
+                                <div class="col-md-6 mb-2">
+                                    <strong><i class="bi bi-arrow-left-right"></i> Transaction ID:</strong>
+                                    <p class="mb-0 mt-1"><code>@Model.TransactionId</code></p>
+                                </div>
+                            }
+                            @if (!string.IsNullOrEmpty(Model.Notes))
+                            {
+                                <div class="col-12">
+                                    <strong><i class="bi bi-sticky"></i> Notes:</strong>
+                                    <p class="mb-0 mt-1 alert alert-secondary">@Model.Notes</p>
+                                </div>
+                            }
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    }
+
+    <!-- Gateway Transactions -->
+    @if (Model.Transactions.Any())
+    {
+        <div class="row">
+            <div class="col-12">
+                <div class="card detail-card mb-3">
+                    <div class="card-header bg-dark text-white">
+                        <h5 class="mb-0"><i class="bi bi-router"></i> Gateway Transactions</h5>
+                    </div>
+                    <div class="card-body p-0">
+                        <div class="table-responsive">
+                            <table class="table table-bordered mb-0">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th>Type</th>
+                                        <th>Gateway Transaction ID</th>
+                                        <th>Amount</th>
+                                        <th>Status</th>
+                                        <th>Date & Time</th>
+                                        <th>Error Message</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @foreach (var transaction in Model.Transactions)
+                                    {
+                                        <tr>
+                                            <td>
+                                                <span class="badge @(transaction.TransactionType == "Authorize" ? "bg-primary" :
+                                                    transaction.TransactionType == "Capture" ? "bg-success" :
+                                                    transaction.TransactionType == "Void" ? "bg-warning" : "bg-secondary")">
+                                                    @transaction.TransactionType
+                                                </span>
+                                            </td>
+                                            <td><code>@transaction.GatewayTransactionId</code></td>
+                                            <td>@transaction.Amount.ToString("F3") OMR</td>
+                                            <td><span class="badge bg-@transaction.StatusBadgeClass">@transaction.Status</span></td>
+                                            <td>@transaction.CreatedAt.ToString("yyyy-MM-dd HH:mm:ss")</td>
+                                            <td class="text-danger">@transaction.ErrorMessage</td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    }
+
+    <!-- Refund History -->
+    @if (Model.Refunds.Any())
+    {
+        <div class="row">
+            <div class="col-12">
+                <div class="card detail-card mb-3">
+                    <div class="card-header bg-warning text-dark">
+                        <h5 class="mb-0"><i class="bi bi-arrow-return-left"></i> Refund History</h5>
+                    </div>
+                    <div class="card-body p-0">
+                        <div class="table-responsive">
+                            <table class="table table-bordered mb-0">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th>Refund ID</th>
+                                        <th>Amount</th>
+                                        <th>Date</th>
+                                        <th>Reason</th>
+                                        <th>Processed By</th>
+                                        <th>Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @foreach (var refund in Model.Refunds)
+                                    {
+                                        <tr>
+                                            <td class="fw-bold">#@refund.Id</td>
+                                            <td class="text-danger fw-bold">-@refund.RefundAmount.ToString("F3") OMR</td>
+                                            <td>@refund.RefundDate.ToString("yyyy-MM-dd HH:mm")</td>
+                                            <td>@refund.Reason</td>
+                                            <td>@refund.ProcessedBy</td>
+                                            <td>
+                                                <a asp-action="Details" asp-route-id="@refund.Id" class="btn btn-sm btn-outline-primary">
+                                                    <i class="bi bi-eye"></i> View
+                                                </a>
+                                            </td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    }
+
+    <!-- Refund Action -->
+    @if (Model.CanRefund)
+    {
+        <div class="row">
+            <div class="col-12">
+                <div class="card detail-card">
                     <div class="card-header bg-white">
                         <h5 class="mb-0"><i class="bi bi-arrow-return-left"></i> Refund Actions</h5>
                     </div>
                     <div class="card-body">
+                        <div class="alert alert-warning">
+                            <i class="bi bi-exclamation-triangle"></i>
+                            <strong>Refund Information:</strong> Maximum refundable amount is @Model.AbsoluteAmount.ToString("F3") OMR
+                        </div>
                         <a asp-action="Refund" asp-route-id="@Model.Id" class="btn btn-warning">
                             <i class="bi bi-arrow-return-left"></i> Process Refund
                         </a>
-                        <a asp-action="RefundFull" asp-route-id="@Model.Id" asp-route-reason="Full refund requested"
-                           class="btn btn-danger" onclick="return confirm('Are you sure you want to refund the full amount?')">
-                            <i class="bi bi-cash-stack"></i> Full Refund
-                        </a>
+                        <small class="text-muted ms-3">Only successful payments can be refunded</small>
                     </div>
                 </div>
             </div>

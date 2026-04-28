@@ -1,8 +1,7 @@
-﻿@model DebugOman.Domain.Entities.Payment
-@using DebugOman.Domain.Enums
+﻿@model ProcessRefundViewModel
+
 @{
-    ViewData["Title"] = $"Refund Payment - #{Model.Id}";
-    var maxRefundAmount = ViewBag.MaxRefundAmount ?? Math.Abs(Model.Amount);
+    ViewData["Title"] = "Refund Payment";
 }
 
 <style>
@@ -42,6 +41,17 @@
     .info-value {
         font-size: 1rem;
     }
+
+    .refund-amount-card {
+        background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+        color: white;
+    }
+
+    .required-field::after {
+        content: "*";
+        color: red;
+        margin-left: 4px;
+    }
 </style>
 
 <div class="container-fluid">
@@ -53,30 +63,38 @@
             <p class="page-description">Process a refund for an existing payment</p>
         </div>
         <div>
-            <a asp-action="Details" asp-route-id="@Model.Id" class="btn btn-outline-secondary">
+            <a asp-action="Details" asp-route-id="@Model.PaymentId" class="btn btn-outline-secondary">
                 <i class="bi bi-arrow-left"></i> Back to Payment
             </a>
         </div>
     </div>
 
     <div class="row">
-        <div class="col-md-8">
+        <div class="col-md-7">
             <div class="card shadow-sm">
-                <div class="card-header bg-warning text-white">
+                <div class="card-header bg-warning text-dark">
                     <h5 class="mb-0"><i class="bi bi-exclamation-triangle"></i> Refund Information</h5>
                 </div>
                 <div class="card-body">
                     <form asp-action="Refund" method="post" id="refundForm">
                         @Html.AntiForgeryToken()
-                        <input type="hidden" name="id" value="@Model.Id" />
+                        <input type="hidden" asp-for="PaymentId" />
 
-                        <!-- Payment Information -->
+                        @if (!ViewData.ModelState.IsValid)
+                        {
+                            <div class="alert alert-danger">
+                                <i class="bi bi-exclamation-triangle"></i> Please correct the errors below.
+                                <div asp-validation-summary="All" class="mt-2"></div>
+                            </div>
+                        }
+
+                        <!-- Original Payment Information -->
                         <div class="payment-info">
-                            <h6 class="mb-3">Original Payment Details</h6>
+                            <h6 class="mb-3"><i class="bi bi-receipt"></i> Original Payment Details</h6>
                             <div class="row">
                                 <div class="col-6">
                                     <div class="info-label">Payment ID</div>
-                                    <div class="info-value fw-bold">#@Model.Id</div>
+                                    <div class="info-value fw-bold">#@Model.PaymentId</div>
                                 </div>
                                 <div class="col-6">
                                     <div class="info-label">Payment Date</div>
@@ -86,19 +104,19 @@
                             <div class="row mt-2">
                                 <div class="col-6">
                                     <div class="info-label">Original Amount</div>
-                                    <div class="info-value fw-bold text-success">@Math.Abs(Model.Amount).ToString("F3") OMR</div>
+                                    <div class="info-value fw-bold text-success">@Model.OriginalAmount.ToString("F3") OMR</div>
                                 </div>
                                 <div class="col-6">
                                     <div class="info-label">Payment Method</div>
-                                    <div class="info-value">@(Model.PaymentMethod?.Name ?? "N/A")</div>
+                                    <div class="info-value">@Model.PaymentMethodName</div>
                                 </div>
                             </div>
                             <div class="row mt-2">
                                 <div class="col-12">
                                     <div class="info-label">Invoice</div>
                                     <div class="info-value">
-                                        <a asp-controller="Invoices" asp-action="Details" asp-route-id="@Model.InvoiceId" class="text-decoration-none">
-                                            @(Model.Invoice?.InvoiceNumber ?? "N/A")
+                                        <a asp-controller="Invoices" asp-action="Details" asp-route-id="@Model.InvoiceId" class="text-decoration-none fw-bold">
+                                            @Model.InvoiceNumber
                                         </a>
                                     </div>
                                 </div>
@@ -114,55 +132,60 @@
                             }
                         </div>
 
+                        <!-- Refund Details -->
                         <div class="mb-3">
-                            <label class="form-label fw-bold">Refund Amount</label>
+                            <label asp-for="Amount" class="form-label fw-bold required-field"></label>
                             <div class="input-group">
-                                <input type="number" id="refundAmount" name="amount" class="form-control"
-                                       step="0.001" min="0.001" max="@maxRefundAmount" required />
+                                <input asp-for="Amount" class="form-control" step="0.001" placeholder="0.000" id="refundAmount" />
                                 <span class="input-group-text">OMR</span>
                             </div>
-                            <small class="text-muted">Maximum refund amount: @maxRefundAmount.ToString("F3") OMR</small>
-                            <div class="form-text text-warning" id="amountWarning" style="display: none;">
+                            <span asp-validation-for="Amount" class="text-danger"></span>
+                            <div class="form-text">Maximum refundable amount: <strong class="text-warning">@Model.MaxRefundableAmount.ToString("F3") OMR</strong></div>
+                            <div class="form-text text-danger" id="amountWarning" style="display: none;">
                                 <i class="bi bi-exclamation-triangle"></i> Amount exceeds maximum refundable amount
                             </div>
                         </div>
 
                         <div class="mb-3">
-                            <label class="form-label fw-bold">Refund Reason <span class="text-danger">*</span></label>
-                            <textarea name="reason" class="form-control" rows="4" required
+                            <label asp-for="Reason" class="form-label fw-bold required-field"></label>
+                            <textarea asp-for="Reason" class="form-control" rows="4"
                                       placeholder="Please provide a detailed reason for this refund..."></textarea>
+                            <span asp-validation-for="Reason" class="text-danger"></span>
+                            <div class="form-text text-muted">Max 500 characters</div>
                         </div>
 
                         <div class="alert alert-warning">
                             <i class="bi bi-exclamation-triangle"></i>
                             <strong>Important Notes:</strong>
                             <ul class="mb-0 mt-2">
-                                <li>Refunds are irreversible once processed</li>
+                                <li>Refunds are <strong>irreversible</strong> once processed</li>
                                 <li>The invoice paid amount will be reduced accordingly</li>
                                 <li>A negative payment record will be created for tracking</li>
                                 <li>The original payment will be marked as refunded if fully refunded</li>
+                                <li>Refunds may take 3-7 business days to appear on customer's statement</li>
                             </ul>
                         </div>
 
                         <hr />
-                        <button type="submit" class="btn btn-warning" onclick="return validateAmount()">
+                        <button type="submit" class="btn btn-warning" id="submitBtn">
                             <i class="bi bi-arrow-return-left"></i> Process Refund
                         </button>
-                        <a asp-action="Details" asp-route-id="@Model.Id" class="btn btn-secondary">Cancel</a>
+                        <a asp-action="Details" asp-route-id="@Model.PaymentId" class="btn btn-secondary">Cancel</a>
                     </form>
                 </div>
             </div>
         </div>
 
-        <div class="col-md-4">
-            <div class="card shadow-sm">
+        <div class="col-md-5">
+            <!-- Quick Info Card -->
+            <div class="card shadow-sm mb-3">
                 <div class="card-header bg-white">
                     <h5 class="mb-0"><i class="bi bi-info-circle"></i> Refund Information</h5>
                 </div>
                 <div class="card-body">
                     <div class="alert alert-info">
                         <i class="bi bi-question-circle"></i>
-                        <strong>When to refund?</strong>
+                        <strong>Common refund reasons:</strong>
                         <ul class="mb-0 mt-2">
                             <li>Customer returns products</li>
                             <li>Wrong payment amount</li>
@@ -171,17 +194,41 @@
                             <li>Customer dispute</li>
                         </ul>
                     </div>
+                </div>
+            </div>
 
-                    <div class="alert alert-secondary">
-                        <i class="bi bi-clock-history"></i>
-                        <strong>Processing Time:</strong>
-                        <p class="mb-0 small">Refunds may take 3-7 business days to appear on customer's statement depending on the payment method.</p>
+            <!-- Warning Card -->
+            <div class="card shadow-sm border-danger">
+                <div class="card-header bg-danger text-white">
+                    <h5 class="mb-0"><i class="bi bi-shield-exclamation"></i> Important Warning</h5>
+                </div>
+                <div class="card-body">
+                    <div class="alert alert-danger mb-0">
+                        <i class="bi bi-exclamation-circle"></i>
+                        <strong>Legal Notice:</strong>
+                        <p class="mb-0 mt-2 small">
+                            This action <strong>cannot be undone</strong>. Once processed, the refund is final.
+                        </p>
                     </div>
+                </div>
+            </div>
 
-                    <div class="alert alert-danger">
-                        <i class="bi bi-shield-exclamation"></i>
-                        <strong>Warning:</strong>
-                        <p class="mb-0 small">Ensure you have verified the refund request before processing. This action cannot be undone.</p>
+            <!-- Refund Summary Card -->
+            <div class="card shadow-sm mt-3 refund-amount-card">
+                <div class="card-body">
+                    <h6 class="mb-2"><i class="bi bi-calculator"></i> Refund Summary</h6>
+                    <div class="d-flex justify-content-between">
+                        <span>Original Amount:</span>
+                        <strong>@Model.OriginalAmount.ToString("F3") OMR</strong>
+                    </div>
+                    <div class="d-flex justify-content-between mt-1">
+                        <span>Maximum Refund:</span>
+                        <strong class="text-warning">@Model.MaxRefundableAmount.ToString("F3") OMR</strong>
+                    </div>
+                    <hr class="my-2" />
+                    <div class="d-flex justify-content-between" id="refundSummary" style="display: none;">
+                        <span>Refund Amount:</span>
+                        <strong class="text-warning" id="summaryAmount">0.000 OMR</strong>
                     </div>
                 </div>
             </div>
@@ -189,41 +236,75 @@
     </div>
 </div>
 
-<script>
-    function validateAmount() {
-        var amount = parseFloat(document.getElementById('refundAmount').value);
-        var maxAmount = @maxRefundAmount;
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+        var maxAmount = @Model.MaxRefundableAmount;
 
-        if (isNaN(amount) || amount <= 0) {
-            alert('Please enter a valid refund amount');
-            return false;
-        }
+        $('#refundAmount').on('input', function() {
+            var amount = parseFloat($(this).val()) || 0;
+            var warning = $('#amountWarning');
+            var summaryDiv = $('#refundSummary');
+            var summaryAmount = $('#summaryAmount');
 
-        if (amount > maxAmount) {
-            alert('Refund amount cannot exceed the maximum refundable amount of ' + maxAmount.toFixed(3) + ' OMR');
-            return false;
-        }
+            if (amount > maxAmount) {
+                warning.show();
+                $(this).addClass('is-invalid');
+                summaryDiv.hide();
+            } else if (amount > 0) {
+                warning.hide();
+                $(this).removeClass('is-invalid');
+                summaryDiv.show();
+                summaryAmount.text(amount.toFixed(3) + ' OMR');
 
-        var reason = document.querySelector('textarea[name="reason"]').value;
-        if (!reason.trim()) {
-            alert('Please provide a reason for the refund');
-            return false;
-        }
+                var percentage = (amount / maxAmount) * 100;
+                if (percentage >= 100) {
+                    summaryAmount.css('color', '#dc3545');
+                } else if (percentage >= 50) {
+                    summaryAmount.css('color', '#ffc107');
+                } else {
+                    summaryAmount.css('color', '#28a745');
+                }
+            } else {
+                warning.hide();
+                $(this).removeClass('is-invalid');
+                summaryDiv.hide();
+            }
+        });
 
-        return confirm('Are you sure you want to process this refund? This action cannot be undone.');
-    }
+        $('#refundForm').on('submit', function(e) {
+            var amount = parseFloat($('#refundAmount').val());
 
-    document.getElementById('refundAmount').addEventListener('input', function() {
-        var amount = parseFloat(this.value);
-        var maxAmount = @maxRefundAmount;
-        var warning = document.getElementById('amountWarning');
+            if (isNaN(amount) || amount <= 0) {
+                e.preventDefault();
+                alert('Please enter a valid refund amount');
+                $('#refundAmount').focus();
+                return false;
+            }
 
-        if (amount > maxAmount) {
-            warning.style.display = 'block';
-            this.classList.add('is-invalid');
-        } else {
-            warning.style.display = 'none';
-            this.classList.remove('is-invalid');
-        }
-    });
-</script>
+            if (amount > maxAmount) {
+                e.preventDefault();
+                alert('Refund amount cannot exceed the maximum refundable amount of ' + maxAmount.toFixed(3) + ' OMR');
+                $('#refundAmount').focus();
+                return false;
+            }
+
+            var reason = $('#Reason').val();
+            if (!reason || !reason.trim()) {
+                e.preventDefault();
+                alert('Please provide a reason for the refund');
+                $('#Reason').focus();
+                return false;
+            }
+
+            return confirm('⚠️ CONFIRM REFUND ⚠️\n\nRefund Amount: ' + amount.toFixed(3) + ' OMR\nReason: ' + reason.trim() + '\n\nThis action cannot be undone!');
+        });
+
+        $('#refundAmount').on('blur', function() {
+            var value = parseFloat($(this).val());
+            if (!isNaN(value) && value > 0) {
+                $(this).val(value.toFixed(3));
+            }
+        });
+    </script>
+}

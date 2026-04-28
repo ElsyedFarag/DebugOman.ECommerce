@@ -8,7 +8,7 @@ namespace DebugOman.Application.Interfaces
     {
         // List/Index
         Task<CustomersListViewModel> GetAllCustomersAsync(string searchTerm, string statusFilter, string verifiedFilter);
-        Task<IEnumerable<CustomerSelectListViewModel>> GetCategoriesSelectList();
+        Task<IEnumerable<CustomerSelectListViewModel>> GetCustomersSelectList();
         // Details
         Task<CustomerDetailsViewModel?> GetCustomerDetailsByIdAsync(int id);
 

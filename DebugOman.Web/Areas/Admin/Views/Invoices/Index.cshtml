@@ -1,5 +1,4 @@
-﻿@model IEnumerable<DebugOman.Domain.Entities.Invoice>
-@using DebugOman.Domain.Enums
+﻿@model IEnumerable<Invoice>
 @{
     ViewData["Title"] = "Invoices Management";
     var fromDate = ViewBag.FromDate as string;
@@ -35,9 +34,9 @@
         cursor: pointer;
     }
 
-    .stats-card:hover {
-        transform: translateY(-5px);
-    }
+        .stats-card:hover {
+            transform: translateY(-5px);
+        }
 
     .status-badge {
         font-size: 0.875rem;
@@ -307,7 +306,6 @@
 
                                     <td class="text-center">
                                         <div class="btn-group btn-group-sm">
-
                                             <a asp-action="Details"
                                                asp-route-id="@invoice.Id"
                                                class="btn btn-outline-primary"
@@ -342,7 +340,6 @@
                                                     <i class="bi bi-x-circle"></i>
                                                 </button>
                                             }
-
                                         </div>
                                     </td>
                                 </tr>
@@ -361,7 +358,6 @@
                             </tr>
                         }
                     </tbody>
-
                 </table>
             </div>
         </div>

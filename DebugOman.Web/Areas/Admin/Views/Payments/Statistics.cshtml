@@ -1,5 +1,9 @@
-﻿@{
+﻿@model PaymentStatisticsViewModel
+
+@{
     ViewData["Title"] = "Payment Statistics";
+    var fromDate = ViewBag.FromDate as string;
+    var toDate = ViewBag.ToDate as string;
 }
 
 <style>
@@ -20,10 +24,30 @@
     .stats-card {
         transition: transform 0.2s;
         cursor: pointer;
+        border: none;
+        border-radius: 0.5rem;
     }
 
-    .stats-card:hover {
-        transform: translateY(-5px);
+        .stats-card:hover {
+            transform: translateY(-5px);
+        }
+
+    .chart-container {
+        position: relative;
+        height: 300px;
+        width: 100%;
+    }
+
+    .stat-number {
+        font-size: 1.75rem;
+        font-weight: bold;
+    }
+
+    .filter-section {
+        background: #f8f9fa;
+        border-radius: 0.5rem;
+        padding: 1rem;
+        margin-bottom: 1.5rem;
     }
 </style>
 
@@ -36,59 +60,85 @@
             <p class="page-description">View payment analytics and reports</p>
         </div>
         <div>
-            <a asp-action="Export" asp-route-fromDate="@DateTime.Now.AddDays(-30).ToString("yyyy-MM-dd")" 
-               asp-route-toDate="@DateTime.Now.ToString("yyyy-MM-dd")" class="btn btn-success">
-                <i class="bi bi-download"></i> Export Report
-            </a>
             <a asp-action="Index" class="btn btn-outline-secondary">
                 <i class="bi bi-arrow-left"></i> Back to List
             </a>
         </div>
     </div>
 
+    <!-- Date Filter -->
+    <div class="filter-section">
+        <form method="get" class="row g-3 align-items-end">
+            <div class="col-md-4">
+                <label class="form-label fw-bold"><i class="bi bi-calendar"></i> From Date</label>
+                <input type="date" name="fromDate" class="form-control" value="@fromDate" />
+            </div>
+            <div class="col-md-4">
+                <label class="form-label fw-bold"><i class="bi bi-calendar"></i> To Date</label>
+                <input type="date" name="toDate" class="form-control" value="@toDate" />
+            </div>
+            <div class="col-md-4">
+                <div class="d-grid">
+                    <button type="submit" class="btn btn-primary"><i class="bi bi-search"></i> Apply Filter</button>
+                </div>
+            </div>
+        </form>
+    </div>
+
     <!-- Summary Cards -->
     <div class="row mb-4">
-        <div class="col-md-4">
+        <div class="col-md-3">
             <div class="card stats-card bg-primary text-white">
                 <div class="card-body">
                     <div class="d-flex justify-content-between align-items-center">
                         <div>
                             <h6 class="mb-0">Total Payments</h6>
-                            <h2 class="mb-0">@(((decimal)ViewBag.TotalPayments).ToString("F3")) OMR</h2>
-                            <small>All time payments</small>
+                            <h2 class="mb-0">@Model.TotalPayments.ToString("F3") OMR</h2>
+                            <small>Total amount received</small>
                         </div>
                         <i class="bi bi-cash-stack fs-1 opacity-50"></i>
                     </div>
                 </div>
             </div>
         </div>
-        <div class="col-md-4">
+        <div class="col-md-3">
             <div class="card stats-card bg-success text-white">
                 <div class="card-body">
                     <div class="d-flex justify-content-between align-items-center">
                         <div>
-                            <h6 class="mb-0">Payment Methods</h6>
-                            <h2 class="mb-0">@(((Dictionary<string, decimal>)ViewBag.PaymentsByMethod)?.Count ?? 0)</h2>
-                            <small>Active methods</small>
+                            <h6 class="mb-0">Avg Payment Value</h6>
+                            <h2 class="mb-0">@Model.AveragePaymentValue.ToString("F3") OMR</h2>
+                            <small>Per transaction</small>
                         </div>
-                        <i class="bi bi-credit-card fs-1 opacity-50"></i>
+                        <i class="bi bi-calculator fs-1 opacity-50"></i>
                     </div>
                 </div>
             </div>
         </div>
-        <div class="col-md-4">
+        <div class="col-md-3">
             <div class="card stats-card bg-info text-white">
                 <div class="card-body">
                     <div class="d-flex justify-content-between align-items-center">
                         <div>
-                            <h6 class="mb-0">Avg Payment Value</h6>
-                            @{
-                                var avgPayment = ViewBag.PaymentsCount > 0 ? ViewBag.TotalPayments / ViewBag.PaymentsCount : 0;
-                            }
-                            <h2 class="mb-0">@avgPayment.ToString("F3") OMR</h2>
-                            <small>Average per transaction</small>
+                            <h6 class="mb-0">Transactions</h6>
+                            <h2 class="mb-0">@Model.TotalTransactions</h2>
+                            <small>Total transactions</small>
                         </div>
-                        <i class="bi bi-calculator fs-1 opacity-50"></i>
+                        <i class="bi bi-receipt fs-1 opacity-50"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card stats-card bg-secondary text-white">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <h6 class="mb-0">Payment Methods</h6>
+                            <h2 class="mb-0">@Model.PaymentMethodsCount</h2>
+                            <small>Active methods</small>
+                        </div>
+                        <i class="bi bi-credit-card fs-1 opacity-50"></i>
                     </div>
                 </div>
             </div>
@@ -103,7 +153,9 @@
                     <h5 class="mb-0"><i class="bi bi-pie-chart"></i> Payments by Method</h5>
                 </div>
                 <div class="card-body">
-                    <canvas id="paymentMethodChart" style="height: 300px; width: 100%;"></canvas>
+                    <div class="chart-container">
+                        <canvas id="paymentMethodChart"></canvas>
+                    </div>
                 </div>
             </div>
         </div>
@@ -113,11 +165,32 @@
                     <h5 class="mb-0"><i class="bi bi-bar-chart"></i> Payments by Status</h5>
                 </div>
                 <div class="card-body">
-                    <canvas id="statusChart" style="height: 300px; width: 100%;"></canvas>
+                    <div class="chart-container">
+                        <canvas id="statusChart"></canvas>
+                    </div>
                 </div>
             </div>
         </div>
     </div>
+
+    <!-- Monthly Trend -->
+    @if (Model.MonthlyTrend.Any())
+    {
+        <div class="row mt-4">
+            <div class="col-12">
+                <div class="card shadow-sm">
+                    <div class="card-header bg-white">
+                        <h5 class="mb-0"><i class="bi bi-graph-up"></i> Monthly Payment Trend</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="chart-container" style="height: 400px;">
+                            <canvas id="trendChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    }
 
     <!-- Data Tables -->
     <div class="row mt-4">
@@ -132,23 +205,22 @@
                             <thead class="table-light">
                                 <tr>
                                     <th>Payment Method</th>
-                                    <th class="text-right">Amount (OMR)</th>
-                                    <th class="text-right">Percentage</th>
+                                    <th class="text-end">Amount (OMR)</th>
+                                    <th class="text-end">Percentage</th>
                                 </tr>
                             </thead>
                             <tbody>
-                                @if (ViewBag.PaymentsByMethod != null)
+                                @if (Model.PaymentsByMethod.Any())
                                 {
-                                    var paymentsByMethod = ViewBag.PaymentsByMethod as Dictionary<string, decimal>;
-                                    var total = paymentsByMethod.Values.Sum();
-                                    foreach (var stat in paymentsByMethod)
+                                    var total = Model.PaymentsByMethod.Values.Sum();
+                                    foreach (var stat in Model.PaymentsByMethod.OrderByDescending(x => x.Value))
                                     {
                                         var percentage = total > 0 ? (stat.Value * 100.0m / total) : 0;
                                         <tr>
-                                            <td>@stat.Key</td>
-                                            <td class="text-right fw-bold">@stat.Value.ToString("F3")</td>
-                                            <td class="text-right">
-                                                <div class="progress" style="height: 20px;">
+                                            <td><strong>@stat.Key</strong></td>
+                                            <td class="text-end fw-bold">@stat.Value.ToString("F3")</td>
+                                            <td class="text-end">
+                                                <div class="progress" style="height: 25px;">
                                                     <div class="progress-bar bg-primary" style="width: @percentage.ToString("F0")%">
                                                         @percentage.ToString("F1")%
                                                     </div>
@@ -157,12 +229,18 @@
                                         </tr>
                                     }
                                 }
+                                else
+                                {
+                                    <tr>
+                                        <td colspan="3" class="text-center py-3">No data available</td>
+                                    </tr>
+                                }
                             </tbody>
                             <tfoot class="table-light">
                                 <tr>
                                     <th class="text-end">Total:</th>
-                                    <th class="text-right">@(((Dictionary<string, decimal>)ViewBag.PaymentsByMethod)?.Values.Sum().ToString("F3")) OMR</th>
-                                    <th class="text-right">100%</th>
+                                    <th class="text-end fw-bold">@Model.PaymentsByMethod.Values.Sum().ToString("F3") OMR</th>
+                                    <th class="text-end">100%</th>
                                 </tr>
                             </tfoot>
                         </table>
@@ -170,6 +248,7 @@
                 </div>
             </div>
         </div>
+
         <div class="col-md-6">
             <div class="card shadow-sm">
                 <div class="card-header bg-white">
@@ -181,29 +260,26 @@
                             <thead class="table-light">
                                 <tr>
                                     <th>Status</th>
-                                    <th class="text-right">Count</th>
-                                    <th class="text-right">Percentage</th>
+                                    <th class="text-end">Count</th>
+                                    <th class="text-end">Percentage</th>
                                 </tr>
                             </thead>
                             <tbody>
-                                @if (ViewBag.PaymentsByStatus != null)
+                                @if (Model.PaymentsByStatus.Any())
                                 {
-                                    var paymentsByStatus = ViewBag.PaymentsByStatus as Dictionary<string, int>;
-                                    var total = paymentsByStatus.Values.Sum();
-                                    foreach (var stat in paymentsByStatus)
+                                    var total = Model.PaymentsByStatus.Values.Sum();
+                                    foreach (var stat in Model.PaymentsByStatus)
                                     {
                                         var percentage = total > 0 ? (stat.Value * 100.0 / total) : 0;
+                                        var badgeClass = stat.Key == "Paid" ? "success" :
+                                        stat.Key == "Pending" ? "warning" :
+                                        stat.Key == "Failed" ? "danger" : "secondary";
                                         <tr>
-                                            <td>
-                                                <span class="badge @(stat.Key == "Success" ? "bg-success" : stat.Key == "Pending" ? "bg-warning" : stat.Key == "Failed" ? "bg-danger" : "bg-secondary")">
-                                                    @stat.Key
-                                                </span>
-                                            </td>
-                                            <td class="text-right fw-bold">@stat.Value</td>
-                                            <td class="text-right">
-                                                <div class="progress" style="height: 20px;">
-                                                    <div class="progress-bar @(stat.Key == "Success" ? "bg-success" : stat.Key == "Pending" ? "bg-warning" : stat.Key == "Failed" ? "bg-danger" : "bg-secondary")" 
-                                                         style="width: @percentage.ToString("F0")%">
+                                            <td><span class="badge bg-@badgeClass">@stat.Key</span></td>
+                                            <td class="text-end fw-bold">@stat.Value</td>
+                                            <td class="text-end">
+                                                <div class="progress" style="height: 25px;">
+                                                    <div class="progress-bar bg-@badgeClass" style="width: @percentage.ToString("F0")%">
                                                         @percentage.ToString("F1")%
                                                     </div>
                                                 </div>
@@ -211,12 +287,18 @@
                                         </tr>
                                     }
                                 }
+                                else
+                                {
+                                    <tr>
+                                        <td colspan="3" class="text-center py-3">No data available</td>
+                                    </tr>
+                                }
                             </tbody>
                             <tfoot class="table-light">
                                 <tr>
                                     <th class="text-end">Total:</th>
-                                    <th class="text-right">@(((Dictionary<string, int>)ViewBag.PaymentsByStatus)?.Values.Sum() ?? 0)</th>
-                                    <th class="text-right">100%</th>
+                                    <th class="text-end fw-bold">@Model.PaymentsByStatus.Values.Sum()</th>
+                                    <th class="text-end">100%</th>
                                 </tr>
                             </tfoot>
                         </table>
@@ -225,6 +307,55 @@
             </div>
         </div>
     </div>
+
+    <!-- Recent Payments -->
+    @if (Model.RecentPayments.Any())
+    {
+        <div class="row mt-4">
+            <div class="col-12">
+                <div class="card shadow-sm">
+                    <div class="card-header bg-white">
+                        <h5 class="mb-0"><i class="bi bi-clock-history"></i> Recent Payments</h5>
+                    </div>
+                    <div class="card-body p-0">
+                        <div class="table-responsive">
+                            <table class="table table-hover mb-0">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th>Date</th>
+                                        <th>Invoice #</th>
+                                        <th>Customer</th>
+                                        <th>Amount</th>
+                                        <th>Method</th>
+                                        <th>Status</th>
+                                        <th>Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @foreach (var payment in Model.RecentPayments)
+                                    {
+                                        <tr>
+                                            <td>@payment.PaymentDate.ToString("yyyy-MM-dd HH:mm")</td>
+                                            <td class="fw-bold">@payment.InvoiceNumber</td>
+                                            <td>@payment.CustomerName</td>
+                                            <td class="fw-bold text-success">@payment.Amount.ToString("F3") OMR</td>
+                                            <td>@payment.PaymentMethod</td>
+                                            <td><span class="badge bg-@payment.StatusColor">@payment.Status</span></td>
+                                            <td>
+                                                <a asp-action="Details" asp-route-id="@payment.Id" class="btn btn-sm btn-outline-primary">
+                                                    <i class="bi bi-eye"></i>
+                                                </a>
+                                            </td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    }
 </div>
 
 @section Scripts {
@@ -232,7 +363,7 @@
     <script>
         $(document).ready(function() {
             // Payment Method Chart
-            var paymentMethodData = @Html.Raw(Json.Serialize(ViewBag.PaymentsByMethod));
+            var paymentMethodData = @Html.Raw(Json.Serialize(Model.PaymentsByMethod));
             if (paymentMethodData && Object.keys(paymentMethodData).length > 0) {
                 var ctx = document.getElementById('paymentMethodChart').getContext('2d');
                 new Chart(ctx, {
@@ -241,7 +372,7 @@
                         labels: Object.keys(paymentMethodData),
                         datasets: [{
                             data: Object.values(paymentMethodData),
-                            backgroundColor: ['#3498db', '#2ecc71', '#f39c12', '#e74c3c', '#9b59b6', '#1abc9c', '#e67e22', '#1e8449'],
+                            backgroundColor: ['#3498db', '#2ecc71', '#f39c12', '#e74c3c', '#9b59b6', '#1abc9c', '#e67e22', '#1e8449', '#c0392b', '#2980b9'],
                             borderWidth: 2,
                             borderColor: '#fff'
                         }]
@@ -249,7 +380,7 @@
                     options: {
                         responsive: true,
                         maintainAspectRatio: true,
-                        plugins: { 
+                        plugins: {
                             legend: { position: 'bottom' },
                             tooltip: {
                                 callbacks: {
@@ -268,7 +399,7 @@
             }
 
             // Payment Status Chart
-            var paymentStatusData = @Html.Raw(Json.Serialize(ViewBag.PaymentsByStatus));
+            var paymentStatusData = @Html.Raw(Json.Serialize(Model.PaymentsByStatus));
             if (paymentStatusData && Object.keys(paymentStatusData).length > 0) {
                 var ctx2 = document.getElementById('statusChart').getContext('2d');
                 new Chart(ctx2, {
@@ -285,7 +416,7 @@
                     options: {
                         responsive: true,
                         maintainAspectRatio: true,
-                        plugins: { 
+                        plugins: {
                             legend: { position: 'bottom' },
                             tooltip: {
                                 callbacks: {
@@ -296,6 +427,58 @@
                                         var percentage = total > 0 ? ((value / total) * 100).toFixed(1) : 0;
                                         return `${label}: ${value} transactions (${percentage}%)`;
                                     }
+                                }
+                            }
+                        }
+                    }
+                });
+            }
+
+            // Monthly Trend Chart
+            var monthlyData = @Html.Raw(Json.Serialize(Model.MonthlyTrend));
+            if (monthlyData && Object.keys(monthlyData).length > 0) {
+                var ctx3 = document.getElementById('trendChart').getContext('2d');
+                new Chart(ctx3, {
+                    type: 'line',
+                    data: {
+                        labels: Object.keys(monthlyData),
+                        datasets: [{
+                            label: 'Payment Amount (OMR)',
+                            data: Object.values(monthlyData),
+                            borderColor: '#3498db',
+                            backgroundColor: 'rgba(52, 152, 219, 0.1)',
+                            borderWidth: 3,
+                            fill: true,
+                            tension: 0.4,
+                            pointRadius: 5,
+                            pointHoverRadius: 7,
+                            pointBackgroundColor: '#3498db'
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: true,
+                        plugins: {
+                            tooltip: {
+                                callbacks: {
+                                    label: function(context) {
+                                        return `Amount: ${context.raw.toFixed(3)} OMR`;
+                                    }
+                                }
+                            }
+                        },
+                        scales: {
+                            y: {
+                                beginAtZero: true,
+                                title: {
+                                    display: true,
+                                    text: 'Amount (OMR)'
+                                }
+                            },
+                            x: {
+                                title: {
+                                    display: true,
+                                    text: 'Month'
                                 }
                             }
                         }

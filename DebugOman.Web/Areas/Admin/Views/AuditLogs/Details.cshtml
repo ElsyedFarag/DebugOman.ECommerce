@@ -109,11 +109,11 @@
                             </tr>
                             <tr>
                                 <th>Controller</th>
-                                <td>@Model.Controller</td>
+                                <td>@(Model.Controller ?? "-")</td>
                             </tr>
                             <tr>
                                 <th>Action Method</th>
-                                <td>@Model.ActionMethod</td>
+                                <td>@(Model.ActionMethod ?? "-")</td>
                             </tr>
                             <tr>
                                 <th>Description</th>

@@ -1,96 +1,52 @@
-﻿@model DebugOman.Domain.Entities.Invoice
-@using DebugOman.Domain.Enums
+﻿@model InvoiceDetailsViewModel
 @{
-    ViewData["Title"] = $"Delete Invoice - {Model.InvoiceNumber}";
+    ViewData["Title"] = "Delete Invoice";
 }
 
-<style>
-    .page-header {
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        margin-bottom: 1.5rem;
-        flex-wrap: wrap;
-    }
-
-    .page-title {
-        font-size: 1.75rem;
-        font-weight: 600;
-        margin-bottom: 0.25rem;
-    }
-</style>
-
 <div class="container-fluid">
-    <div class="page-header">
-        <div>
-            <h1 class="page-title text-danger">
-                <i class="bi bi-trash"></i> Delete Invoice
-            </h1>
-        </div>
-        <div>
-            <a asp-action="Index" class="btn btn-outline-secondary">
-                <i class="bi bi-arrow-left"></i> Back to List
-            </a>
-        </div>
-    </div>
-
-    <div class="row">
-        <div class="col-md-8">
-            <div class="card shadow-sm border-danger">
+    <div class="row justify-content-center">
+        <div class="col-md-6">
+            <div class="card">
                 <div class="card-header bg-danger text-white">
-                    <h5 class="mb-0"><i class="bi bi-exclamation-triangle"></i> Confirm Deletion</h5>
+                    <h4 class="mb-0">
+                        <i class="bi bi-exclamation-triangle"></i> Delete Invoice
+                    </h4>
                 </div>
                 <div class="card-body">
                     <div class="alert alert-warning">
-                        <i class="bi bi-exclamation-triangle-fill"></i>
+                        <i class="bi bi-info-circle"></i>
                         Are you sure you want to delete this invoice? This action cannot be undone.
                     </div>
 
-                    <div class="info-card bg-light p-3 rounded mb-3">
-                        <div class="row">
-                            <div class="col-md-6">
-                                <div class="mb-2">
-                                    <strong>Invoice Number:</strong> @Model.InvoiceNumber
-                                </div>
-                                <div class="mb-2">
-                                    <strong>Invoice Date:</strong> @Model.InvoiceDate.ToString("yyyy-MM-dd HH:mm")
-                                </div>
-                                <div class="mb-2">
-                                    <strong>Customer:</strong> @(Model.Customer?.FullName ?? "Walk-in Customer")
-                                </div>
-                            </div>
-                            <div class="col-md-6">
-                                <div class="mb-2">
-                                    <strong>Total Amount:</strong> @Model.TotalAmount.ToString("F3") OMR
-                                </div>
-                                <div class="mb-2">
-                                    <strong>Status:</strong> @Model.Status
-                                </div>
-                                <div class="mb-2">
-                                    <strong>Payment Status:</strong> @Model.PaymentStatus
-                                </div>
-                            </div>
-                        </div>
-                    </div>
+                    <dl class="row">
+                        <dt class="col-sm-4">Invoice Number</dt>
+                        <dd class="col-sm-8">@Model.InvoiceNumber</dd>
 
-                    @if (Model.PaidAmount > 0)
-                    {
-                        <div class="alert alert-danger">
-                            <i class="bi bi-x-octagon"></i>
-                            <strong>Warning:</strong> This invoice has payments recorded. Please cancel the invoice instead of deleting it.
-                        </div>
-                    }
-                    else
-                    {
-                        <form asp-action="DeleteConfirmed" method="post">
-                            @Html.AntiForgeryToken()
-                            <input type="hidden" name="id" value="@Model.Id" />
+                        <dt class="col-sm-4">Date</dt>
+                        <dd class="col-sm-8">@Model.InvoiceDate.ToString("yyyy-MM-dd HH:mm")</dd>
+
+                        <dt class="col-sm-4">Customer</dt>
+                        <dd class="col-sm-8">@(Model.Customer?.FullName ?? "Walk-in Customer")</dd>
+
+                        <dt class="col-sm-4">Total Amount</dt>
+                        <dd class="col-sm-8">@Model.TotalAmount.ToString("F3") OMR</dd>
+
+                        <dt class="col-sm-4">Status</dt>
+                        <dd class="col-sm-8">@Model.Status</dd>
+                    </dl>
+
+                    <form asp-action="Delete" method="post">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="id" value="@Model.Id" />
+                        <div class="d-flex gap-2">
                             <button type="submit" class="btn btn-danger">
                                 <i class="bi bi-trash"></i> Confirm Delete
                             </button>
-                            <a asp-action="Index" class="btn btn-secondary">Cancel</a>
-                        </form>
-                    }
+                            <a asp-action="Details" asp-route-id="@Model.Id" class="btn btn-secondary">
+                                <i class="bi bi-x-circle"></i> Cancel
+                            </a>
+                        </div>
+                    </form>
                 </div>
             </div>
         </div>

@@ -66,6 +66,7 @@ namespace DebugOman.Infrastructure.Configurations
             builder.Property(e => e.Country).HasMaxLength(100);
 
             builder.Property(e => e.Gender).HasMaxLength(20);
+            builder.Property(e => e.CreatedBy).HasMaxLength(100);
 
             // =====================
             // STATUS

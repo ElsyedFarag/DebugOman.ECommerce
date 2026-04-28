@@ -1,7 +1,7 @@
-﻿@model DebugOman.Domain.Entities.Payment
+﻿@model CreatePaymentViewModel
+
 @{
     ViewData["Title"] = "Create Payment";
-    var invoiceId = ViewBag.InvoiceId as int?;
 }
 
 <style>
@@ -22,6 +22,27 @@
     .page-description {
         color: #6c757d;
         margin-bottom: 0;
+    }
+
+    .summary-card {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        border-radius: 0.5rem;
+        padding: 1rem;
+        margin-bottom: 1rem;
+    }
+
+    .info-card {
+        background: #f8f9fa;
+        border-radius: 0.5rem;
+        padding: 1rem;
+        margin-bottom: 1rem;
+    }
+
+    .required-field::after {
+        content: "*";
+        color: red;
+        margin-left: 4px;
     }
 </style>
 
@@ -47,64 +68,70 @@
                     <h5 class="mb-0"><i class="bi bi-info-circle"></i> Payment Information</h5>
                 </div>
                 <div class="card-body">
-                    <form asp-action="Create" method="post">
+                    <form asp-action="Create" method="post" id="paymentForm">
                         @Html.AntiForgeryToken()
 
+                        @if (!ViewData.ModelState.IsValid)
+                        {
+                            <div class="alert alert-danger">
+                                <i class="bi bi-exclamation-triangle"></i> Please correct the errors below.
+                                <div asp-validation-summary="All" class="mt-2"></div>
+                            </div>
+                        }
+
                         <div class="mb-3">
-                            <label class="form-label fw-bold">Invoice</label>
-                            <select name="invoiceId" class="form-select" id="invoiceSelect" required>
+                            <label asp-for="InvoiceId" class="form-label fw-bold required-field"></label>
+                            <select asp-for="InvoiceId" class="form-select" asp-items="Model.Invoices">
                                 <option value="">-- Select Invoice --</option>
-                                @if (ViewBag.Invoices != null)
-                                {
-                                    foreach (var invoice in ViewBag.Invoices as IEnumerable<SelectListItem>)
-                                    {
-                                        <option value="@invoice.Value" selected="@(invoiceId.HasValue && invoice.Value == invoiceId.Value.ToString())">
-                                            @invoice.Text
-                                        </option>
-                                    }
-                                }
                             </select>
+                            <span asp-validation-for="InvoiceId" class="text-danger"></span>
                         </div>
 
                         <div class="mb-3">
                             <label class="form-label fw-bold">Remaining Amount</label>
-                            <div class="form-control bg-light" id="remainingAmount">-- Select invoice --</div>
+                            <div class="form-control bg-light" id="remainingAmountDisplay">-- Select invoice --</div>
                         </div>
 
                         <div class="mb-3">
-                            <label class="form-label fw-bold">Payment Method</label>
-                            <select name="paymentMethodId" class="form-select" required>
+                            <label asp-for="PaymentMethodId" class="form-label fw-bold required-field"></label>
+                            <select asp-for="PaymentMethodId" class="form-select" asp-items="Model.PaymentMethods">
                                 <option value="">-- Select Payment Method --</option>
-                                @if (ViewBag.PaymentMethods != null)
-                                {
-                                    foreach (var method in ViewBag.PaymentMethods as IEnumerable<SelectListItem>)
-                                    {
-                                        <option value="@method.Value">@method.Text</option>
-                                    }
-                                }
                             </select>
+                            <span asp-validation-for="PaymentMethodId" class="text-danger"></span>
                         </div>
 
                         <div class="mb-3">
-                            <label class="form-label fw-bold">Amount</label>
+                            <label asp-for="Amount" class="form-label fw-bold required-field"></label>
                             <div class="input-group">
-                                <input type="number" name="amount" class="form-control" step="0.001" min="0.001" required />
+                                <input asp-for="Amount" class="form-control" step="0.001" placeholder="0.000" />
                                 <span class="input-group-text">OMR</span>
                             </div>
+                            <span asp-validation-for="Amount" class="text-danger"></span>
+                            <div class="form-text">Enter the payment amount (minimum 0.001 OMR)</div>
                         </div>
 
                         <div class="mb-3">
-                            <label class="form-label fw-bold">Reference Number (Optional)</label>
-                            <input type="text" name="referenceNumber" class="form-control" placeholder="Check number / Transaction reference" />
+                            <label asp-for="ReferenceNumber" class="form-label fw-bold"></label>
+                            <input asp-for="ReferenceNumber" class="form-control" placeholder="Check number / Transaction reference" />
+                            <span asp-validation-for="ReferenceNumber" class="text-danger"></span>
+                            <div class="form-text">Optional reference number for tracking</div>
                         </div>
 
                         <div class="mb-3">
-                            <label class="form-label fw-bold">Transaction ID (Optional)</label>
-                            <input type="text" name="transactionId" class="form-control" placeholder="Gateway transaction ID" />
+                            <label asp-for="TransactionId" class="form-label fw-bold"></label>
+                            <input asp-for="TransactionId" class="form-control" placeholder="Gateway transaction ID" />
+                            <span asp-validation-for="TransactionId" class="text-danger"></span>
+                            <div class="form-text">Optional transaction ID from payment gateway</div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label asp-for="Notes" class="form-label fw-bold"></label>
+                            <textarea asp-for="Notes" class="form-control" rows="3" placeholder="Additional notes about this payment..."></textarea>
+                            <span asp-validation-for="Notes" class="text-danger"></span>
                         </div>
 
                         <hr />
-                        <button type="submit" class="btn btn-primary">
+                        <button type="submit" class="btn btn-primary" id="submitBtn">
                             <i class="bi bi-check-circle"></i> Process Payment
                         </button>
                         <a asp-action="Index" class="btn btn-secondary">Cancel</a>
@@ -121,11 +148,21 @@
                 <div class="card-body">
                     <div class="alert alert-info">
                         <i class="bi bi-info-circle"></i>
-                        <strong>Note:</strong>
+                        <strong>Important Notes:</strong>
                         <ul class="mb-0 mt-2">
                             <li>Payment amount cannot exceed the remaining invoice amount</li>
                             <li>Reference number is optional but recommended for tracking</li>
                             <li>All payments are recorded in the audit log</li>
+                            <li>Payment status will be automatically set to "Paid"</li>
+                        </ul>
+                    </div>
+
+                    <div class="info-card">
+                        <h6><i class="bi bi-graph-up"></i> Quick Tips</h6>
+                        <ul class="mb-0">
+                            <li>Cash payments: use "CASH-YYYYMMDD" as reference</li>
+                            <li>Bank transfers: include transaction reference</li>
+                            <li>Card payments: include last 4 digits of card</li>
                         </ul>
                     </div>
                 </div>
@@ -135,20 +172,71 @@
 </div>
 
 @section Scripts {
+    <partial name="_ValidationScriptsPartial" />
     <script>
-        $('#invoiceSelect').change(function() {
+        let remainingAmount = 0;
+
+        $('#InvoiceId').change(function() {
             var invoiceId = $(this).val();
             if (invoiceId) {
-                $.get('/Admin/Payments/GetInvoiceRemainingAmount', { invoiceId: invoiceId }, function(response) {
-                    if (response.success) {
-                        $('#remainingAmount').text(response.remainingAmount.toFixed(3) + ' OMR');
-                        $('input[name="amount"]').attr('max', response.remainingAmount);
-                    } else {
-                        $('#remainingAmount').text('Error loading amount');
+                $.ajax({
+                    url: '/Admin/Payments/GetInvoiceRemainingAmount',
+                    type: 'GET',
+                    data: { invoiceId: invoiceId },
+                    success: function(response) {
+                        if (response.success) {
+                            remainingAmount = response.remainingAmount;
+                            $('#remainingAmountDisplay').text(remainingAmount.toFixed(3) + ' OMR');
+                            $('#remainingAmountDisplay').removeClass('text-danger').addClass('text-success');
+                            $('#Amount').attr('max', remainingAmount);
+                            $('#Amount').attr('placeholder', 'Enter amount (max ' + remainingAmount.toFixed(3) + ')');
+                        } else {
+                            $('#remainingAmountDisplay').text('Error loading amount');
+                            $('#remainingAmountDisplay').addClass('text-danger');
+                        }
+                    },
+                    error: function() {
+                        $('#remainingAmountDisplay').text('Error loading invoice data');
+                        $('#remainingAmountDisplay').addClass('text-danger');
                     }
                 });
             } else {
-                $('#remainingAmount').text('-- Select invoice --');
+                $('#remainingAmountDisplay').text('-- Select invoice --');
+                $('#remainingAmountDisplay').removeClass('text-success text-danger');
+                $('#Amount').removeAttr('max');
+                $('#Amount').attr('placeholder', '0.000');
+            }
+        });
+
+        $('#paymentForm').on('submit', function(e) {
+            var amount = parseFloat($('#Amount').val());
+            var invoiceId = $('#InvoiceId').val();
+
+            if (!invoiceId) {
+                e.preventDefault();
+                alert('Please select an invoice');
+                return false;
+            }
+
+            if (isNaN(amount) || amount <= 0) {
+                e.preventDefault();
+                alert('Please enter a valid payment amount greater than 0');
+                return false;
+            }
+
+            if (amount > remainingAmount + 0.001) {
+                e.preventDefault();
+                alert('Payment amount cannot exceed the remaining amount of ' + remainingAmount.toFixed(3) + ' OMR');
+                return false;
+            }
+
+            return confirm('Process payment of ' + amount.toFixed(3) + ' OMR?');
+        });
+
+        $('#Amount').on('blur', function() {
+            var value = parseFloat($(this).val());
+            if (!isNaN(value)) {
+                $(this).val(value.toFixed(3));
             }
         });
     </script>

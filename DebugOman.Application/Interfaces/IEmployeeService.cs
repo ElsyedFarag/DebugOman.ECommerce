@@ -1,26 +1,20 @@
-﻿using DebugOman.Domain.Entities;
-using Microsoft.AspNetCore.Identity;
-using System.Linq.Expressions;
+﻿using DebugOman.Application.ViewModels.Employees;
+using DebugOman.Domain.Entities;
 
 namespace DebugOman.Application.Interfaces
 {
     public interface IEmployeeService
     {
         // Basic CRUD Operations
-        Task<Employee> GetByIdAsync(int id);
         Task<IEnumerable<Employee>> GetAllAsync();
-        Task<Employee> CreateEmployeeWithUserAsync(Employee employee, string password, string role = "Employee");
-        Task UpdateAsync(Employee employee);
-        Task DeleteAsync(int id);
+        Task<EmployeeDetailsViewModel> GetByIdAsync(int id);
+        Task<CreateEmployeeViewModel> CreateEmployeeAsync(CreateEmployeeViewModel employee);
+        Task UpdateAsync(EditEmployeeViewModel employee);
+        Task<EmployeeDetailsViewModel> DeleteAsync(int id);
         Task SoftDeleteAsync(int id);
 
         // Query Operations
         Task<IEnumerable<Employee>> GetActiveEmployeesAsync();
-        Task<IEnumerable<Employee>> SearchEmployeesAsync(string searchTerm);
-        Task<IEnumerable<Employee>> GetEmployeesByJoinDateAsync(DateTime fromDate, DateTime toDate);
-        Task<Employee?> GetEmployeeByEmailAsync(string email);
-        Task<Employee?> GetEmployeeByPhoneAsync(string phone);
-        Task<Employee?> GetEmployeeByUserIdAsync(string identityUserId);
 
         // Statistics
         Task<int> GetTotalEmployeesCountAsync();
@@ -33,6 +27,11 @@ namespace DebugOman.Application.Interfaces
         Task<bool> IsEmailUniqueAsync(string email, int? excludeId = null);
         Task<bool> IsPhoneUniqueAsync(string phone, int? excludeId = null);
         Task<bool> IsUsernameUniqueAsync(string username);
+        Task<bool> IsEmployeeCodeUniqueAsync(string employeeCode, int? excludeId = null);
+
+        // Salary Management
+        Task UpdateSalaryAsync(int id, decimal baseSalary);
+        Task UpdateCommissionRateAsync(int id, decimal commissionRate);
 
         // Bulk Operations
         Task BulkUpdateStatusAsync(IEnumerable<int> employeeIds, bool isActive);
@@ -41,10 +40,6 @@ namespace DebugOman.Application.Interfaces
 
         // Export
         Task<byte[]> ExportEmployeesToExcelAsync();
-
-        // Salary Management
-        Task UpdateSalaryAsync(int employeeId, decimal newSalary);
-        Task UpdateCommissionRateAsync(int employeeId, decimal commissionRate);
 
         // User Management
         Task<bool> ResetUserPasswordAsync(string userId, string newPassword);

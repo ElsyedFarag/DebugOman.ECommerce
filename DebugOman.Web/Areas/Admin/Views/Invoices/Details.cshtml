@@ -1,73 +1,61 @@
-﻿@model DebugOman.Domain.Entities.Invoice
-@using DebugOman.Domain.Enums
+﻿@model InvoiceDetailsViewModel
 @{
-    ViewData["Title"] = $"Invoice Details - {Model.InvoiceNumber}";
-    var payments = ViewBag.Payments as IEnumerable<DebugOman.Domain.Entities.Payment> ?? new List<DebugOman.Domain.Entities.Payment>();
-    var remainingAmount = ViewBag.RemainingAmount ?? (Model.TotalAmount - payments.Sum(p => p.Amount));
-    var statusColor = Model.Status switch
-    {
-        InvoiceStatus.Draft => "secondary",
-        InvoiceStatus.Issued => "info",
-        InvoiceStatus.Paid => "success",
-        InvoiceStatus.PartiallyPaid => "warning",
-        InvoiceStatus.Overdue => "danger",
-        InvoiceStatus.Cancelled => "dark",
-        _ => "secondary"
-    };
-    var paymentStatusColor = Model.PaymentStatus switch
-    {
-        PaymentStatus.Pending => "warning",
-        PaymentStatus.Partial => "info",
-        PaymentStatus.Paid => "success",
-        _ => "secondary"
-    };
+    ViewData["Title"] = $"Invoice {Model.InvoiceNumber}";
+    var payments = ViewBag.Payments as IEnumerable<DebugOman.Domain.Entities.Payment>;
+    var remainingAmount = ViewBag.RemainingAmount as decimal? ?? 0;
+    var paymentMethods = ViewBag.PaymentMethods as SelectList;
 }
 
 <style>
-    .page-header {
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        margin-bottom: 1.5rem;
-        flex-wrap: wrap;
-    }
-
-    .page-title {
-        font-size: 1.75rem;
-        font-weight: 600;
-        margin-bottom: 0.25rem;
-    }
-
-    .page-description {
-        color: #6c757d;
-        margin-bottom: 0;
-    }
-
-    .info-card {
-        background: #f8f9fa;
+    .invoice-header {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        padding: 2rem;
         border-radius: 0.5rem;
-        padding: 1rem;
-        margin-bottom: 1rem;
-    }
-
-    .info-label {
-        font-weight: 600;
-        color: #6c757d;
-        margin-bottom: 0.25rem;
-        font-size: 0.875rem;
-    }
-
-    .info-value {
-        font-size: 1rem;
+        margin-bottom: 1.5rem;
     }
 
     .status-badge {
-        font-size: 0.875rem;
-        padding: 0.35rem 0.65rem;
+        font-size: 1rem;
+        padding: 0.5rem 1rem;
+    }
+
+    .info-card {
+        border: none;
+        box-shadow: 0 0.125rem 0.25rem rgba(0, 0, 0, 0.075);
+        margin-bottom: 1rem;
+    }
+
+        .info-card .card-header {
+            background-color: #f8f9fa;
+            border-bottom: 1px solid #dee2e6;
+            font-weight: 600;
+        }
+
+    .total-amount {
+        font-size: 2rem;
+        font-weight: bold;
+        color: #28a745;
+    }
+
+    .action-buttons {
+        display: flex;
+        gap: 0.5rem;
+        flex-wrap: wrap;
     }
 
     @@media print {
         .no-print {
+            display: none;
+        }
+
+        .invoice-header {
+            background: #f8f9fa;
+            color: #000;
+            border: 1px solid #dee2e6;
+        }
+
+        .btn, .action-buttons {
             display: none;
         }
     }
@@ -75,401 +63,353 @@
 
 <div class="container-fluid">
     <!-- Header -->
-    <div class="page-header no-print">
-        <div>
-            <h1 class="page-title">
-                <i class="bi bi-file-invoice"></i> Invoice Details
-            </h1>
-            <p class="page-description">View and manage invoice information</p>
-        </div>
-        <div class="btn-group">
-            <a asp-action="Print" asp-route-id="@Model.Id" class="btn btn-secondary" target="_blank">
-                <i class="bi bi-printer"></i> Print
-            </a>
-            @if (Model.Status != InvoiceStatus.Paid && Model.Status != InvoiceStatus.Cancelled)
-            {
-                <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-warning">
-                    <i class="bi bi-pencil"></i> Edit
+    <div class="invoice-header no-print">
+        <div class="d-flex justify-content-between align-items-center">
+            <div>
+                <h1 class="display-6 mb-0">Invoice @Model.InvoiceNumber</h1>
+                <p class="mb-0 opacity-75">Created on @Model.InvoiceDate.ToString("dd MMMM yyyy, HH:mm")</p>
+            </div>
+            <div class="action-buttons">
+                <a asp-action="Print" asp-route-id="@Model.Id" class="btn btn-light" target="_blank">
+                    <i class="bi bi-printer"></i> Print
                 </a>
-            }
-            <a asp-action="Index" class="btn btn-outline-secondary">
-                <i class="bi bi-arrow-left"></i> Back
-            </a>
+                <a asp-action="Index" class="btn btn-outline-light">
+                    <i class="bi bi-arrow-left"></i> Back
+                </a>
+            </div>
         </div>
     </div>
 
     <div class="row">
-        <!-- Invoice Information -->
-        <div class="col-md-6">
-            <div class="card shadow-sm mb-4">
-                <div class="card-header bg-white">
-                    <h5 class="mb-0"><i class="bi bi-info-circle"></i> Invoice Information</h5>
-                </div>
-                <div class="card-body">
-                    <div class="row">
-                        <div class="col-6">
-                            <div class="info-label">Invoice Number</div>
-                            <div class="info-value fw-bold">@Model.InvoiceNumber</div>
-                        </div>
-                        <div class="col-6">
-                            <div class="info-label">Invoice Date</div>
-                            <div class="info-value">@Model.InvoiceDate.ToString("yyyy-MM-dd HH:mm")</div>
+        <!-- Left Column -->
+        <div class="col-md-8">
+            <!-- Status Cards -->
+            <div class="row mb-4">
+                <div class="col-md-4">
+                    <div class="card info-card">
+                        <div class="card-body text-center">
+                            <h6 class="text-muted">Invoice Status</h6>
+                            <span class="badge bg-@ViewBag.GetStatusColor(Model.Status) status-badge">
+                                @Model.Status
+                            </span>
                         </div>
                     </div>
-                    <hr />
-                    <div class="row">
-                        <div class="col-6">
-                            <div class="info-label">Status</div>
-                            <div class="info-value">
-                                <span class="badge bg-@statusColor status-badge">@Model.Status</span>
-                            </div>
-                        </div>
-                        <div class="col-6">
-                            <div class="info-label">Payment Status</div>
-                            <div class="info-value">
-                                <span class="badge bg-@paymentStatusColor status-badge">@Model.PaymentStatus</span>
-                            </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="card info-card">
+                        <div class="card-body text-center">
+                            <h6 class="text-muted">Payment Status</h6>
+                            <span class="badge bg-@ViewBag.GetPaymentStatusColor(Model.PaymentStatus) status-badge">
+                                @Model.PaymentStatus
+                            </span>
                         </div>
                     </div>
-                    @if (Model.PaidAt.HasValue)
-                    {
-                        <hr />
-                        <div class="row">
-                            <div class="col-12">
-                                <div class="info-label">Paid Date</div>
-                                <div class="info-value">@Model.PaidAt.Value.ToString("yyyy-MM-dd HH:mm")</div>
-                            </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="card info-card">
+                        <div class="card-body text-center">
+                            <h6 class="text-muted">Total Amount</h6>
+                            <div class="total-amount">@Model.TotalAmount.ToString("F3") OMR</div>
                         </div>
-                    }
+                    </div>
                 </div>
             </div>
-        </div>
 
-        <!-- Customer Information -->
-        <div class="col-md-6">
-            <div class="card shadow-sm mb-4">
-                <div class="card-header bg-white">
-                    <h5 class="mb-0"><i class="bi bi-person"></i> Customer Information</h5>
-                </div>
-                <div class="card-body">
-                    <div class="info-label">Customer Name</div>
-                    <div class="info-value fw-bold">@(Model.Customer?.FullName ?? "Walk-in Customer")</div>
-                    
-                    @if (!string.IsNullOrEmpty(Model.Customer?.Email))
-                    {
-                        <div class="info-label mt-2">Email</div>
-                        <div class="info-value">@Model.Customer.Email</div>
-                    }
-                    
-                    @if (!string.IsNullOrEmpty(Model.Customer?.PhoneNumber))
-                    {
-                        <div class="info-label mt-2">Phone</div>
-                        <div class="info-value">@Model.Customer.PhoneNumber</div>
-                    }
-                    
-                    @if (Model.Cashier != null)
-                    {
-                        <div class="info-label mt-2">Cashier</div>
-                        <div class="info-value">@Model.Cashier.FullName</div>
-                    }
-                    
-                    @if (Model.OrderId.HasValue)
-                    {
-                        <div class="info-label mt-2">Related Order</div>
-                        <div class="info-value">
-                            <a asp-controller="Orders" asp-action="Details" asp-route-id="@Model.OrderId" class="btn btn-link p-0">
-                                View Order #@Model.OrderId
-                            </a>
+            <!-- Customer & Cashier Info -->
+            <div class="row">
+                <div class="col-md-6">
+                    <div class="card info-card">
+                        <div class="card-header">
+                            <i class="bi bi-person"></i> Customer Information
                         </div>
-                    }
+                        <div class="card-body">
+                            @if (Model.Customer != null)
+                            {
+                                <p class="mb-1"><strong>Name:</strong> @Model.Customer.FullName</p>
+                                <p class="mb-1"><strong>Email:</strong> @Model.Customer.Email</p>
+                                <p class="mb-0"><strong>Phone:</strong> @Model.Customer.PhoneNumber</p>
+                            }
+                            else
+                            {
+                                <p class="text-muted mb-0">Walk-in Customer</p>
+                            }
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="card info-card">
+                        <div class="card-header">
+                            <i class="bi bi-person-badge"></i> Cashier Information
+                        </div>
+                        <div class="card-body">
+                            @if (Model.Cashier != null)
+                            {
+                                <p class="mb-0"><strong>Name:</strong> @Model.Cashier.FullName</p>
+                            }
+                            else
+                            {
+                                <p class="text-muted mb-0">Not assigned</p>
+                            }
+                        </div>
+                    </div>
                 </div>
             </div>
-        </div>
-    </div>
-    <!-- Invoice Items -->
-    <div class="card shadow-sm mb-4">
-        <div class="card-header bg-white">
-            <h5 class="mb-0">
-                <i class="bi bi-list-ul"></i> Invoice Items
-            </h5>
-        </div>
 
-        <div class="card-body p-0">
-            <div class="table-responsive">
-                <table class="table table-bordered mb-0">
-
-                    <thead class="table-light">
-                        <tr>
-                            <th>#</th>
-                            <th>Product</th>
-                            <th class="text-end">Quantity</th>
-                            <th class="text-end">Unit Price (OMR)</th>
-                            <th class="text-end">Total (OMR)</th>
-                        </tr>
-                    </thead>
-
-                    <tbody>
-                        @{
-                            int counter = 1;
-                        }
-
-                        @foreach (var item in Model.InvoiceItems)
-                        {
-                            <tr>
-                                <td>@counter</td>
-                                <td>@(item.ProductNameSnapshot ?? item.Product?.Name ?? "N/A")</td>
-                                <td class="text-end">@item.Quantity</td>
-                                <td class="text-end">@item.UnitPrice.ToString("F3")</td>
-                                <td class="text-end">@item.TotalPrice.ToString("F3")</td>
-                            </tr>
-
-                            counter++;
-                        }
-                    </tbody>
-
-                    <tfoot class="table-light">
-                        <tr>
-                            <td colspan="4" class="text-end fw-bold">Subtotal:</td>
-                            <td class="text-end">@Model.SubTotal.ToString("F3") OMR</td>
-                        </tr>
-
-                        @if (Model.Discount > 0)
-                        {
-                            <tr>
-                                <td colspan="4" class="text-end fw-bold text-danger">Discount:</td>
-                                <td class="text-end text-danger">-@Model.Discount.ToString("F3") OMR</td>
-                            </tr>
-                        }
-
-                        @if (Model.Tax > 0)
-                        {
-                            <tr>
-                                <td colspan="4" class="text-end fw-bold">Tax:</td>
-                                <td class="text-end">+@Model.Tax.ToString("F3") OMR</td>
-                            </tr>
-                        }
-
-                        @if (Model.ShippingCost > 0)
-                        {
-                            <tr>
-                                <td colspan="4" class="text-end fw-bold">Shipping Cost:</td>
-                                <td class="text-end">+@Model.ShippingCost.ToString("F3") OMR</td>
-                            </tr>
-                        }
-
-                        <tr class="table-info">
-                            <td colspan="4" class="text-end fw-bold">Total Amount:</td>
-                            <td class="text-end fw-bold">@Model.TotalAmount.ToString("F3") OMR</td>
-                        </tr>
-                    </tfoot>
-
-                </table>
-            </div>
-        </div>
-    </div>
-
-    <!-- Payment + Add Payment -->
-    <div class="row">
-
-        <!-- Payment History -->
-        <div class="col-md-6">
-            <div class="card shadow-sm mb-4">
-                <div class="card-header bg-white">
-                    <h5 class="mb-0">
-                        <i class="bi bi-credit-card"></i> Payment History
-                    </h5>
+            <!-- Invoice Items -->
+            <div class="card info-card">
+                <div class="card-header">
+                    <i class="bi bi-list-ul"></i> Invoice Items
                 </div>
-
                 <div class="card-body p-0">
                     <div class="table-responsive">
-                        <table class="table table-sm mb-0">
-
+                        <table class="table table-bordered mb-0">
                             <thead class="table-light">
                                 <tr>
-                                    <th>Date</th>
-                                    <th>Method</th>
-                                    <th class="text-end">Amount</th>
-                                    <th>Reference</th>
+                                    <th>#</th>
+                                    <th>Product</th>
+                                    <th class="text-end">Quantity</th>
+                                    <th class="text-end">Unit Price (OMR)</th>
+                                    <th class="text-end">Total (OMR)</th>
                                 </tr>
                             </thead>
-
                             <tbody>
-                                @if (payments.Any())
+                                @if (Model.InvoiceItems != null && Model.InvoiceItems.Any())
                                 {
-                                    foreach (var payment in payments)
+                                    int counter = 1;
+                                    foreach (var item in Model.InvoiceItems)
                                     {
                                         <tr>
-                                            <td>@payment.PaymentDate.ToString("yyyy-MM-dd HH:mm")</td>
-                                            <td>@(payment.PaymentMethod?.Name ?? "N/A")</td>
-                                            <td class="text-end text-success">+@payment.Amount.ToString("F3") OMR</td>
-                                            <td>@payment.ReferenceNumber</td>
+                                            <td class="text-center">@counter++</td>
+                                            <td>
+                                                <strong>@item.ProductNameSnapshot</strong>
+                                                @if (!string.IsNullOrEmpty(item.ProductSku))
+                                                {
+                                                    <br />
+                                                    <small class="text-muted">SKU: @item.ProductSku</small>
+                                                }
+                                            </td>
+                                            <td class="text-end">@item.Quantity</td>
+                                            <td class="text-end">@item.UnitPrice.ToString("F3")</td>
+                                            <td class="text-end fw-bold">@item.TotalPrice.ToString("F3")</td>
                                         </tr>
                                     }
                                 }
                                 else
                                 {
                                     <tr>
-                                        <td colspan="4" class="text-center text-muted py-3">
-                                            No payments recorded yet
+                                        <td colspan="5" class="text-center text-muted py-4">
+                                            No items found
                                         </td>
                                     </tr>
                                 }
                             </tbody>
-
                             <tfoot class="table-light">
-                                <tr class="table-info">
-                                    <th colspan="2">Total Paid:</th>
-                                    <th class="text-end">
-                                        @payments.Sum(p => p.Amount).ToString("F3") OMR
-                                    </th>
-                                    <th></th>
+                                <tr>
+                                    <td colspan="4" class="text-end fw-bold">Subtotal:</td>
+                                    <td class="text-end fw-bold">@Model.SubTotal.ToString("F3") OMR</td>
                                 </tr>
-
-                                <tr class="table-warning">
-                                    <th colspan="2">Remaining Amount:</th>
-                                    <th class="text-end">
-                                        @remainingAmount.ToString("F3") OMR
-                                    </th>
-                                    <th></th>
+                                @if (Model.Discount > 0)
+                                {
+                                    <tr>
+                                        <td colspan="4" class="text-end">Discount:</td>
+                                        <td class="text-end text-danger">-@Model.Discount.ToString("F3") OMR</td>
+                                    </tr>
+                                }
+                                @if (Model.Tax > 0)
+                                {
+                                    <tr>
+                                        <td colspan="4" class="text-end">Tax:</td>
+                                        <td class="text-end">+@Model.Tax.ToString("F3") OMR</td>
+                                    </tr>
+                                }
+                                @if (Model.ShippingCost > 0)
+                                {
+                                    <tr>
+                                        <td colspan="4" class="text-end">Shipping:</td>
+                                        <td class="text-end">+@Model.ShippingCost.ToString("F3") OMR</td>
+                                    </tr>
+                                }
+                                <tr class="table-active">
+                                    <td colspan="4" class="text-end fw-bold fs-5">Total:</td>
+                                    <td class="text-end fw-bold fs-5 text-success">@Model.TotalAmount.ToString("F3") OMR</td>
                                 </tr>
                             </tfoot>
-
                         </table>
                     </div>
                 </div>
             </div>
+
+            <!-- Notes -->
+            @if (!string.IsNullOrEmpty(Model.Notes))
+            {
+                <div class="card info-card">
+                    <div class="card-header">
+                        <i class="bi bi-file-text"></i> Notes
+                    </div>
+                    <div class="card-body">
+                        <p class="mb-0">@Model.Notes</p>
+                    </div>
+                </div>
+            }
         </div>
 
-        <!-- Add Payment -->
-        <div class="col-md-6">
-            <div class="card shadow-sm mb-4">
-                <div class="card-header bg-white">
-                    <h5 class="mb-0">
-                        <i class="bi bi-plus-circle"></i> Add Payment
-                    </h5>
+        <!-- Right Column -->
+        <div class="col-md-4">
+            <!-- Payment Summary -->
+            <div class="card info-card">
+                <div class="card-header">
+                    <i class="bi bi-credit-card"></i> Payment Summary
                 </div>
-
                 <div class="card-body">
+                    <div class="d-flex justify-content-between mb-2">
+                        <span>Total Amount:</span>
+                        <strong>@Model.TotalAmount.ToString("F3") OMR</strong>
+                    </div>
+                    <div class="d-flex justify-content-between mb-2">
+                        <span>Paid Amount:</span>
+                        <strong class="text-success">@Model.PaidAmount.ToString("F3") OMR</strong>
+                    </div>
+                    <div class="d-flex justify-content-between mb-3">
+                        <span>Remaining:</span>
+                        <strong class="text-danger">@remainingAmount.ToString("F3") OMR</strong>
+                    </div>
 
-                    @if (Model.Status != InvoiceStatus.Paid &&
-                    Model.Status != InvoiceStatus.Cancelled &&
-                    remainingAmount > 0)
+                    @if (remainingAmount > 0 && Model.Status != InvoiceStatus.Cancelled)
                     {
-                        <form asp-action="AddPayment" method="post">
+                        <button type="button" class="btn btn-primary w-100" data-bs-toggle="modal" data-bs-target="#addPaymentModal">
+                            <i class="bi bi-plus-circle"></i> Add Payment
+                        </button>
+                    }
+                </div>
+            </div>
 
-                            <input type="hidden" name="invoiceId" value="@Model.Id" />
-
-                            <div class="mb-3">
-                                <label class="form-label fw-bold">Payment Method</label>
-
-                                <select name="paymentMethodId" class="form-select" required>
-                                    <option value="">-- Select Method --</option>
-
-                                    @if (ViewBag.PaymentMethods != null)
-                                    {
-                                        foreach (var method in (IEnumerable<SelectListItem>)ViewBag.PaymentMethods)
+            <!-- Payment History -->
+            @if (payments != null && payments.Any())
+            {
+                <div class="card info-card">
+                    <div class="card-header">
+                        <i class="bi bi-clock-history"></i> Payment History
+                    </div>
+                    <div class="card-body p-0">
+                        <div class="list-group list-group-flush">
+                            @foreach (var payment in payments.OrderByDescending(p => p.PaymentDate))
+                            {
+                                <div class="list-group-item">
+                                    <div class="d-flex justify-content-between align-items-center">
+                                        <div>
+                                            <small class="text-muted">@payment.PaymentDate.ToString("dd MMM yyyy HH:mm")</small>
+                                            <div>
+                                                <strong>@payment.Amount.ToString("F3") OMR</strong>
+                                                <br />
+                                                <small>@payment.PaymentMethod?.Name</small>
+                                            </div>
+                                        </div>
+                                        @if (!string.IsNullOrEmpty(payment.ReferenceNumber))
                                         {
-                                            <option value="@method.Value">@method.Text</option>
+                                            <span class="badge bg-secondary">Ref: @payment.ReferenceNumber</span>
                                         }
-                                    }
-                                </select>
-                            </div>
-
-                            <div class="mb-3">
-                                <label class="form-label fw-bold">Amount</label>
-
-                                <div class="input-group">
-                                    <input type="number"
-                                           name="amount"
-                                           class="form-control"
-                                           step="0.001"
-                                           min="0.001"
-                                           max="@remainingAmount"
-                                           required />
-
-                                    <span class="input-group-text">OMR</span>
+                                    </div>
                                 </div>
+                            }
+                        </div>
+                    </div>
+                </div>
+            }
 
-                                <small class="text-muted">
-                                    Max: @remainingAmount.ToString("F3") OMR
-                                </small>
-                            </div>
+            <!-- Actions -->
+            <div class="card info-card no-print">
+                <div class="card-header">
+                    <i class="bi bi-gear"></i> Actions
+                </div>
+                <div class="card-body">
+                    <div class="d-grid gap-2">
+                        @if (Model.Status != InvoiceStatus.Paid && Model.Status != InvoiceStatus.Cancelled)
+                        {
+                            <form asp-action="UpdateStatus" method="post" onsubmit="return confirm('Mark this invoice as paid?')">
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="id" value="@Model.Id" />
+                                <input type="hidden" name="status" value="@InvoiceStatus.Paid" />
+                                <button type="submit" class="btn btn-success w-100">
+                                    <i class="bi bi-check-circle"></i> Mark as Paid
+                                </button>
+                            </form>
+                        }
 
-                            <div class="mb-3">
-                                <label class="form-label fw-bold">
-                                    Reference Number (Optional)
-                                </label>
-
-                                <input type="text"
-                                       name="referenceNumber"
-                                       class="form-control"
-                                       placeholder="Transaction ID / Check Number" />
-                            </div>
-
-                            <button type="submit" class="btn btn-success w-100">
-                                <i class="bi bi-check-circle"></i> Process Payment
+                        @if (Model.Status != InvoiceStatus.Cancelled && Model.Status != InvoiceStatus.Paid)
+                        {
+                            <button type="button" class="btn btn-danger w-100" onclick="showCancelModal()">
+                                <i class="bi bi-x-circle"></i> Cancel Invoice
                             </button>
-
-                        </form>
-                    }
-                    else if (Model.Status == InvoiceStatus.Paid)
-                    {
-                        <div class="alert alert-success text-center mb-0">
-                            <i class="bi bi-check-circle-fill"></i>
-                            This invoice is fully paid
-                        </div>
-                    }
-                    else
-                    {
-                        <div class="alert alert-danger text-center mb-0">
-                            <i class="bi bi-x-circle-fill"></i>
-                            This invoice is cancelled
-                        </div>
-                    }
-
+                        }
+                    </div>
                 </div>
             </div>
         </div>
-
     </div>
-    <!-- Notes -->
-    @if (!string.IsNullOrEmpty(Model.Notes))
-    {
-        <div class="card shadow-sm mb-4">
-            <div class="card-header bg-white">
-                <h5 class="mb-0"><i class="bi bi-file-text"></i> Notes</h5>
-            </div>
-            <div class="card-body">
-                <p class="mb-0">@Model.Notes</p>
-            </div>
-        </div>
-    }
-
-    <!-- Action Buttons -->
-    @if (Model.Status != InvoiceStatus.Paid && Model.Status != InvoiceStatus.Cancelled)
-    {
-        <div class="mb-4 no-print">
-            <button type="button" class="btn btn-danger" data-bs-toggle="modal" data-bs-target="#cancelModal">
-                <i class="bi bi-x-circle"></i> Cancel Invoice
-            </button>
-        </div>
-    }
 </div>
 
-<!-- Cancel Modal -->
+<!-- Add Payment Modal -->
+<div class="modal fade" id="addPaymentModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header bg-primary text-white">
+                <h5 class="modal-title">
+                    <i class="bi bi-plus-circle"></i> Add Payment
+                </h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <form asp-action="AddPayment" method="post">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="invoiceId" value="@Model.Id" />
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label fw-bold">Amount (OMR)</label>
+                        <input type="number" name="amount" class="form-control" step="0.001" min="0.001" max="@remainingAmount" required />
+                        <small class="text-muted">Remaining: @remainingAmount.ToString("F3") OMR</small>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-bold">Payment Method</label>
+                        <select name="paymentMethodId" class="form-select" required>
+                            <option value="">-- Select --</option>
+                            @foreach (var method in ViewBag.PaymentMethods as SelectList)
+                            {
+                                <option value="@method.Value">@method.Text</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-bold">Reference Number (Optional)</label>
+                        <input type="text" name="referenceNumber" class="form-control" placeholder="Check #, Transaction ID, etc." />
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Process Payment</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Cancel Invoice Modal -->
 <div class="modal fade" id="cancelModal" tabindex="-1">
     <div class="modal-dialog">
         <div class="modal-content">
             <div class="modal-header bg-danger text-white">
-                <h5 class="modal-title"><i class="bi bi-exclamation-triangle"></i> Cancel Invoice</h5>
+                <h5 class="modal-title">
+                    <i class="bi bi-exclamation-triangle"></i> Cancel Invoice
+                </h5>
                 <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
             </div>
             <form asp-action="Cancel" method="post">
+                @Html.AntiForgeryToken()
                 <input type="hidden" name="id" value="@Model.Id" />
                 <div class="modal-body">
-                    <p>Are you sure you want to cancel invoice <strong>@Model.InvoiceNumber</strong>?</p>
-                    <label class="form-label">Reason for cancellation:</label>
-                    <textarea name="reason" class="form-control" rows="3" placeholder="Please provide a reason..." required></textarea>
+                    <p>Are you sure you want to cancel this invoice?</p>
+                    <div class="mb-3">
+                        <label class="form-label fw-bold">Reason for cancellation:</label>
+                        <textarea name="reason" class="form-control" rows="3" required placeholder="Please provide a reason..."></textarea>
+                    </div>
                 </div>
                 <div class="modal-footer">
                     <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
@@ -479,3 +419,15 @@
         </div>
     </div>
 </div>
+
+<script>
+    function showCancelModal() {
+        new bootstrap.Modal(document.getElementById('cancelModal')).show();
+    }
+</script>
+
+@section Scripts {
+    @{
+        await Html.RenderPartialAsync("_ValidationScriptsPartial");
+    }
+}

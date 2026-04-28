@@ -1,13 +1,7 @@
-﻿@using DebugOman.Domain.Enums
-@model IEnumerable<DebugOman.Domain.Entities.Payment>
+﻿@model PaymentListViewModel
 
 @{
     ViewData["Title"] = "Payments Management";
-    var fromDate = ViewBag.FromDate as string;
-    var toDate = ViewBag.ToDate as string;
-    var selectedStatus = ViewBag.SelectedStatus as PaymentTransactionStatus?;
-    var totalAmount = ViewBag.TotalAmount ?? 0m;
-    var paymentsCount = ViewBag.PaymentsCount ?? 0;
 }
 
 <style>
@@ -60,7 +54,7 @@
             <a asp-action="Create" class="btn btn-primary">
                 <i class="bi bi-plus-lg"></i> New Payment
             </a>
-            <a asp-action="Methods" class="btn btn-info">
+            <a asp-controller="PaymentMethods" asp-action="Index" class="btn btn-info">
                 <i class="bi bi-gear"></i> Payment Methods
             </a>
             <a asp-action="Statistics" class="btn btn-success">
@@ -74,42 +68,56 @@
 
     <!-- Statistics Cards -->
     <div class="row mb-4">
-        <div class="col-md-4">
+        <div class="col-md-3">
             <div class="card stats-card bg-primary text-white">
                 <div class="card-body">
                     <div class="d-flex justify-content-between align-items-center">
                         <div>
                             <h6 class="mb-0">Total Payments</h6>
-                            <h2 class="mb-0">@totalAmount.ToString("F3") OMR</h2>
-                            <small>All time payments</small>
+                            <h2 class="mb-0">@Model.Summary.TotalAmount.ToString("F3") OMR</h2>
+                            <small>Total amount received</small>
                         </div>
                         <i class="bi bi-cash-stack fs-1 opacity-50"></i>
                     </div>
                 </div>
             </div>
         </div>
-        <div class="col-md-4">
+        <div class="col-md-3">
             <div class="card stats-card bg-success text-white">
                 <div class="card-body">
                     <div class="d-flex justify-content-between align-items-center">
                         <div>
-                            <h6 class="mb-0">Successful Payments</h6>
-                            <h2 class="mb-0">@Model.Count(p => p.Status == PaymentTransactionStatus.Success)</h2>
-                            <small>Completed transactions</small>
+                            <h6 class="mb-0">Paid</h6>
+                            <h2 class="mb-0">@Model.Summary.PaidCount</h2>
+                            <small>@Model.Summary.PaidRate.ToString("F1")% paid rate</small>
                         </div>
                         <i class="bi bi-check-circle fs-1 opacity-50"></i>
                     </div>
                 </div>
             </div>
         </div>
-        <div class="col-md-4">
+        <div class="col-md-3">
             <div class="card stats-card bg-warning text-white">
                 <div class="card-body">
                     <div class="d-flex justify-content-between align-items-center">
                         <div>
-                            <h6 class="mb-0">Total Transactions</h6>
-                            <h2 class="mb-0">@paymentsCount</h2>
-                            <small>All transactions</small>
+                            <h6 class="mb-0">Pending</h6>
+                            <h2 class="mb-0">@Model.Summary.PendingCount</h2>
+                            <small>Awaiting confirmation</small>
+                        </div>
+                        <i class="bi bi-clock fs-1 opacity-50"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card stats-card bg-info text-white">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <h6 class="mb-0">Transactions</h6>
+                            <h2 class="mb-0">@Model.Summary.TotalCount</h2>
+                            <small>Total transactions</small>
                         </div>
                         <i class="bi bi-receipt fs-1 opacity-50"></i>
                     </div>
@@ -121,26 +129,36 @@
     <!-- Filter Section -->
     <div class="filter-section">
         <form method="get" class="row g-3 align-items-end">
-            <div class="col-md-3">
+            <div class="col-md-2">
                 <label class="form-label fw-bold"><i class="bi bi-calendar"></i> From Date</label>
-                <input type="date" name="fromDate" class="form-control" value="@fromDate" />
+                <input type="date" name="FromDate" class="form-control" value="@Model.Filter.FromDate?.ToString("yyyy-MM-dd")" />
             </div>
-            <div class="col-md-3">
+            <div class="col-md-2">
                 <label class="form-label fw-bold"><i class="bi bi-calendar"></i> To Date</label>
-                <input type="date" name="toDate" class="form-control" value="@toDate" />
+                <input type="date" name="ToDate" class="form-control" value="@Model.Filter.ToDate?.ToString("yyyy-MM-dd")" />
             </div>
-            <div class="col-md-3">
+            <div class="col-md-2">
                 <label class="form-label fw-bold"><i class="bi bi-funnel"></i> Status</label>
-                <select name="status" class="form-select">
+                <select name="Status" class="form-select">
                     <option value="">All</option>
-                    @foreach (PaymentTransactionStatus status in ViewBag.StatusList)
+                    @foreach (PaymentStatus status in ViewBag.StatusList)
                     {
-                        var isSelected = selectedStatus == status;
+                        var isSelected = Model.Filter.Status == status;
                         <option value="@status" selected="@isSelected">@status</option>
                     }
                 </select>
             </div>
-            <div class="col-md-3">
+            <div class="col-md-2">
+                <label class="form-label fw-bold"><i class="bi bi-credit-card"></i> Payment Method</label>
+                <select name="PaymentMethodId" class="form-select" asp-items="ViewBag.PaymentMethods">
+                    <option value="">All</option>
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label fw-bold"><i class="bi bi-receipt"></i> Invoice #</label>
+                <input type="text" name="InvoiceNumber" class="form-control" placeholder="Invoice number" value="@Model.Filter.InvoiceNumber" />
+            </div>
+            <div class="col-md-2">
                 <div class="d-grid gap-2 d-md-flex">
                     <button type="submit" class="btn btn-primary"><i class="bi bi-search"></i> Apply</button>
                     <a asp-action="Index" class="btn btn-outline-secondary"><i class="bi bi-x-circle"></i> Clear</a>
@@ -155,7 +173,7 @@
             <div class="d-flex justify-content-between align-items-center">
                 <div>
                     <i class="bi bi-table"></i> Payments List
-                    <span class="badge bg-secondary ms-2">@Model.Count() records</span>
+                    <span class="badge bg-secondary ms-2">@Model.Payments.Count records</span>
                 </div>
             </div>
         </div>
@@ -167,20 +185,19 @@
                             <th>ID</th>
                             <th>Date & Time</th>
                             <th>Invoice #</th>
+                            <th>Customer</th>
                             <th>Amount</th>
                             <th>Payment Method</th>
                             <th>Status</th>
                             <th>Reference</th>
-                            <th>Created By</th>
                             <th class="text-center">Actions</th>
                         </tr>
                     </thead>
                     <tbody>
-                        @if (Model.Any())
+                        @if (Model.Payments.Any())
                         {
-                            foreach (var payment in Model)
+                            foreach (var payment in Model.Payments)
                             {
-                                var statusColor = ViewBag.GetStatusColor(payment.Status);
                                 <tr>
                                     <td>@payment.Id</td>
                                     <td>
@@ -190,22 +207,22 @@
                                     </td>
                                     <td>
                                         <a asp-controller="Invoices" asp-action="Details" asp-route-id="@payment.InvoiceId" class="text-decoration-none">
-                                            @(payment.Invoice?.InvoiceNumber ?? "N/A")
+                                            @payment.InvoiceNumber
                                         </a>
                                     </td>
+                                    <td>@payment.CustomerName</td>
                                     <td class="fw-bold @(payment.Amount > 0 ? "text-success" : "text-danger")">
                                         @(payment.Amount > 0 ? "+" : "")@payment.Amount.ToString("F3") OMR
                                     </td>
-                                    <td>@(payment.PaymentMethod?.Name ?? "N/A")</td>
-                                    <td><span class="badge bg-@statusColor">@payment.Status</span></td>
+                                    <td>@payment.PaymentMethodName</td>
+                                    <td><span class="badge bg-@payment.StatusColor">@payment.PaymentStatus</span></td>
                                     <td><small>@payment.ReferenceNumber</small></td>
-                                    <td>@payment.CreatedBy</td>
                                     <td class="text-center">
                                         <div class="btn-group btn-group-sm">
                                             <a asp-action="Details" asp-route-id="@payment.Id" class="btn btn-outline-primary" title="Details">
                                                 <i class="bi bi-eye"></i>
                                             </a>
-                                            @if (payment.Status == PaymentTransactionStatus.Success && payment.Amount > 0)
+                                            @if (payment.PaymentStatus == "Paid" && payment.Amount > 0)
                                             {
                                                 <a asp-action="Refund" asp-route-id="@payment.Id" class="btn btn-outline-warning" title="Refund">
                                                     <i class="bi bi-arrow-return-left"></i>
@@ -238,8 +255,11 @@
 <!-- Export Form -->
 <form id="exportForm" asp-action="Export" method="post" style="display: none;">
     @Html.AntiForgeryToken()
-    <input type="hidden" name="fromDate" id="exportFromDate" />
-    <input type="hidden" name="toDate" id="exportToDate" />
+    <input type="hidden" name="FromDate" id="exportFromDate" />
+    <input type="hidden" name="ToDate" id="exportToDate" />
+    <input type="hidden" name="Status" id="exportStatus" />
+    <input type="hidden" name="PaymentMethodId" id="exportPaymentMethodId" />
+    <input type="hidden" name="InvoiceNumber" id="exportInvoiceNumber" />
 </form>
 
 @section Scripts {
@@ -257,10 +277,11 @@
         });
 
         function exportPayments() {
-            var fromDate = document.querySelector('input[name="fromDate"]')?.value || '';
-            var toDate = document.querySelector('input[name="toDate"]')?.value || '';
-            document.getElementById('exportFromDate').value = fromDate;
-            document.getElementById('exportToDate').value = toDate;
+            document.getElementById('exportFromDate').value = document.querySelector('input[name="FromDate"]')?.value || '';
+            document.getElementById('exportToDate').value = document.querySelector('input[name="ToDate"]')?.value || '';
+            document.getElementById('exportStatus').value = document.querySelector('select[name="Status"]')?.value || '';
+            document.getElementById('exportPaymentMethodId').value = document.querySelector('select[name="PaymentMethodId"]')?.value || '';
+            document.getElementById('exportInvoiceNumber').value = document.querySelector('input[name="InvoiceNumber"]')?.value || '';
             document.getElementById('exportForm').submit();
         }
     </script>

@@ -1,14 +1,6 @@
-﻿@model IEnumerable<DebugOman.Domain.Entities.Employee>
+﻿@model EmployeeIndexViewModel
 @{
     ViewData["Title"] = "Employees Management";
-    var searchTerm = ViewBag.SearchTerm as string ?? "";
-    var statusFilter = ViewBag.StatusFilter as string ?? "all";
-
-    ViewData["Breadcrumb"] = new List<(string Title, string Url)>
-    {
-        ("Dashboard", Url.Action("Index", "Dashboard", new { area = "Admin" })),
-        ("Employees", null)
-    };
 }
 
 <style>
@@ -32,13 +24,6 @@
         opacity: 0.2;
     }
 
-    .table-employee th {
-        font-weight: 600;
-        font-size: 0.85rem;
-        text-transform: uppercase;
-        letter-spacing: 0.5px;
-    }
-
     .employee-avatar {
         width: 40px;
         height: 40px;
@@ -52,32 +37,15 @@
         font-size: 1rem;
     }
 
-    /* Dark Mode Support */
-    body.dark-mode .card {
-        background-color: #1e1e1e;
-        border-color: #333;
+    .pagination {
+        margin-bottom: 0;
     }
 
-    body.dark-mode .card-header,
-    body.dark-mode .card-footer {
-        background-color: #1e1e1e;
-        border-color: #333;
-    }
-
-    body.dark-mode .table-light {
-        background-color: #2d2d2d;
-    }
-
-    body.dark-mode .table-hover tbody tr:hover {
-        background-color: #2d2d2d;
-    }
-
-    body.dark-mode .text-muted {
-        color: #aaa !important;
+    .page-link {
+        cursor: pointer;
     }
 </style>
-
-<!-- Header Section -->
+<!-- Header -->
 <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 pb-2 border-bottom">
     <div>
         <h1 class="h2 mb-1">
@@ -85,27 +53,26 @@
         </h1>
         <p class="text-muted mb-0">Manage your employee database</p>
     </div>
-    <div class="d-flex gap-2 mt-2 mt-sm-0">
+    <div class="d-flex gap-2">
+        <a asp-action="Statistics" class="btn btn-outline-info shadow-sm" title="View Statistics">
+            <i class="bi bi-graph-up me-2"></i>Statistics
+        </a>
         <a asp-action="Create" class="btn btn-primary shadow-sm">
             <i class="bi bi-plus-lg me-2"></i>Add Employee
         </a>
-        <a asp-controller="EmployeeSalaries" asp-action="Statistics" class="btn btn-outline-info">
-            <i class="bi bi-graph-up me-2"></i>Reports
-        </a>
+        <button onclick="exportEmployees()" class="btn btn-outline-success">
+            <i class="bi bi-download me-2"></i>Export
+        </button>
     </div>
 </div>
-
-
 <!-- Stats Cards -->
 <div class="row g-4 mb-4">
     <div class="col-md-3">
         <div class="card stats-card bg-primary bg-opacity-10 h-100 position-relative">
             <div class="card-body">
-                <div>
-                    <h6 class="text-primary mb-2 fw-semibold">Total Employees</h6>
-                    <h2 class="mb-0 fw-bold">@ViewBag.TotalEmployees</h2>
-                    <small class="text-muted">All employees</small>
-                </div>
+                <h6 class="text-primary mb-2 fw-semibold">Total Employees</h6>
+                <h2 class="mb-0 fw-bold">@Model.TotalEmployees</h2>
+                <small class="text-muted">All employees</small>
                 <i class="bi bi-people stats-icon text-primary"></i>
             </div>
         </div>
@@ -113,11 +80,9 @@
     <div class="col-md-3">
         <div class="card stats-card bg-success bg-opacity-10 h-100 position-relative">
             <div class="card-body">
-                <div>
-                    <h6 class="text-success mb-2 fw-semibold">Active</h6>
-                    <h2 class="mb-0 fw-bold">@ViewBag.ActiveCount</h2>
-                    <small class="text-muted">Currently active</small>
-                </div>
+                <h6 class="text-success mb-2 fw-semibold">Active</h6>
+                <h2 class="mb-0 fw-bold">@Model.ActiveCount</h2>
+                <small class="text-muted">Currently active</small>
                 <i class="bi bi-person-check stats-icon text-success"></i>
             </div>
         </div>
@@ -125,11 +90,9 @@
     <div class="col-md-3">
         <div class="card stats-card bg-warning bg-opacity-10 h-100 position-relative">
             <div class="card-body">
-                <div>
-                    <h6 class="text-warning mb-2 fw-semibold">Verified</h6>
-                    <h2 class="mb-0 fw-bold">@ViewBag.VerifiedCount</h2>
-                    <small class="text-muted">Verified accounts</small>
-                </div>
+                <h6 class="text-warning mb-2 fw-semibold">Verified</h6>
+                <h2 class="mb-0 fw-bold">@Model.VerifiedCount</h2>
+                <small class="text-muted">Verified accounts</small>
                 <i class="bi bi-patch-check stats-icon text-warning"></i>
             </div>
         </div>
@@ -137,32 +100,30 @@
     <div class="col-md-3">
         <div class="card stats-card bg-secondary bg-opacity-10 h-100 position-relative">
             <div class="card-body">
-                <div>
-                    <h6 class="text-secondary mb-2 fw-semibold">Inactive</h6>
-                    <h2 class="mb-0 fw-bold">@(ViewBag.TotalEmployees - ViewBag.ActiveCount)</h2>
-                    <small class="text-muted">Inactive employees</small>
-                </div>
+                <h6 class="text-secondary mb-2 fw-semibold">Inactive</h6>
+                <h2 class="mb-0 fw-bold">@Model.InactiveCount</h2>
+                <small class="text-muted">Inactive employees</small>
                 <i class="bi bi-person-x stats-icon text-secondary"></i>
             </div>
         </div>
     </div>
 </div>
 
-<!-- Search and Filter Card -->
+<!-- Search and Filter -->
 <div class="card shadow-sm mb-4">
     <div class="card-body">
-        <form method="get" asp-action="Index" class="row g-3">
+        <form method="get" asp-action="Index" class="row g-3" id="filterForm">
             <div class="col-md-5">
                 <div class="input-group">
                     <span class="input-group-text bg-white"><i class="bi bi-search text-muted"></i></span>
                     <input type="text" name="search" class="form-control" placeholder="Search by name, email, or phone..."
-                           value="@searchTerm" />
+                           value="@Model.SearchTerm" />
                 </div>
             </div>
             <div class="col-md-3">
-                <select name="status" class="form-select">
-                    <option value="all" selected="@(statusFilter == "all")">All Employees</option>
-                    <option value="active" selected="@(statusFilter == "active")">Active Only</option>
+                <select name="status" class="form-select" id="statusFilter">
+                    <option value="all" selected="@(Model.StatusFilter == "all")">All Employees</option>
+                    <option value="active" selected="@(Model.StatusFilter == "active")">Active Only</option>
                 </select>
             </div>
             <div class="col-md-2">
@@ -210,47 +171,47 @@
 
 <!-- Employees Table -->
 <div class="card shadow-sm">
-    <div class="card-header bg-white d-flex flex-wrap justify-content-between align-items-center">
-        <div>
-            <i class="bi bi-people text-primary me-1"></i>
-            <span class="fw-semibold">All Employees</span>
-            <span class="badge bg-secondary ms-2">@ViewBag.TotalCount records</span>
+    <div class="card-header bg-white">
+        <div class="d-flex justify-content-between align-items-center">
+            <div>
+                <i class="bi bi-people text-primary me-1"></i>
+                <span class="fw-semibold">All Employees</span>
+                <span class="badge bg-secondary ms-2">@Model.TotalCount records</span>
+            </div>
         </div>
-        <button class="btn btn-sm btn-outline-secondary" onclick="exportEmployees()">
-            <i class="bi bi-download me-1"></i> Export
-        </button>
     </div>
     <div class="card-body p-0">
         <div class="table-responsive">
-            <table class="table table-hover table-employee mb-0">
+            <table class="table table-hover mb-0">
                 <thead class="table-light">
                     <tr>
                         <th style="width: 40px;"><input type="checkbox" id="selectAll" onclick="toggleSelectAll()" /></th>
-                        <th>Employee Code</th>
+                        <th>Code</th>
                         <th>Employee</th>
                         <th>Contact</th>
                         <th>Department</th>
-                        <th class="text-end">Base Salary</th>
-                        <th class="text-center">Status</th>
+                        <th class="text-end">Salary</th>
+                        <th class="text-center">Active</th>
                         <th class="text-center">Verified</th>
-                        <th class="text-center" style="width: 200px;">Actions</th>
+                        <th class="text-center">Actions</th>
                     </tr>
                 </thead>
                 <tbody>
-                    @if (Model.Any())
+                    @if (Model.Employees.Any())
                     {
-                        foreach (var employee in Model)
+                        foreach (var employee in Model.Employees)
                         {
-                            var initials = employee.FirstName?.Length > 0 && employee.LastName?.Length > 0
-                            ? $"{employee.FirstName[0]}{employee.LastName[0]}"
-                            : employee.FirstName?.Substring(0, 1) ?? "?";
                             <tr>
-                                <td class="align-middle"><input type="checkbox" class="employeeCheckbox" data-employee-id="@employee.Id" /></td>
-                                <td class="align-middle"><span class="badge bg-secondary">@employee.EmployeeCode</span></td>
+                                <td class="align-middle">
+                                    <input type="checkbox" class="employeeCheckbox" data-employee-id="@employee.Id" />
+                                </td>
+                                <td class="align-middle">
+                                    <span class="badge bg-secondary">@employee.EmployeeCode</span>
+                                </td>
                                 <td class="align-middle">
                                     <div class="d-flex align-items-center gap-2">
                                         <div class="employee-avatar">
-                                            <span>@initials</span>
+                                            <span>@employee.Initials</span>
                                         </div>
                                         <div>
                                             <div class="fw-bold">@employee.FullName</div>
@@ -259,11 +220,11 @@
                                     </div>
                                 </td>
                                 <td class="align-middle">
-                                    <div><i class="bi bi-envelope text-muted me-1 small"></i> @(employee.Email ?? "—")</div>
-                                    <div><i class="bi bi-telephone text-muted me-1 small"></i> @(employee.PhoneNumber ?? "—")</div>
+                                    <div><i class="bi bi-envelope me-1 small"></i> @(employee.Email ?? "—")</div>
+                                    <div><i class="bi bi-telephone me-1 small"></i> @(employee.PhoneNumber ?? "—")</div>
                                 </td>
                                 <td class="align-middle">@(employee.Department ?? "—")</td>
-                                <td class="text-end align-middle fw-semibold text-success">@employee.BaseSalary.ToString("C")</td>
+                                <td class="text-end align-middle fw-semibold text-success">@employee.FormattedSalary</td>
                                 <td class="text-center align-middle">
                                     <div class="form-check form-switch d-inline-block">
                                         <input class="form-check-input" type="checkbox"
@@ -279,20 +240,15 @@
                                     </div>
                                 </td>
                                 <td class="text-center align-middle">
-                                    <div class="btn-group btn-group-sm" role="group">
+                                    <div class="btn-group btn-group-sm">
                                         <a asp-action="Details" asp-route-id="@employee.Id" class="btn btn-outline-info" title="Details">
                                             <i class="bi bi-eye"></i>
                                         </a>
                                         <a asp-action="Edit" asp-route-id="@employee.Id" class="btn btn-outline-primary" title="Edit">
                                             <i class="bi bi-pencil"></i>
                                         </a>
-                                        <a asp-controller="EmployeeAttendance" asp-action="Index" asp-route-employeeId="@employee.Id" class="btn btn-outline-success" title="Attendance">
-                                            <i class="bi bi-calendar-check"></i>
-                                        </a>
-                                        <a asp-controller="EmployeeSalaries" asp-action="Index" asp-route-employeeId="@employee.Id" class="btn btn-outline-warning" title="Salaries">
-                                            <i class="bi bi-cash-stack"></i>
-                                        </a>
-                                        <button type="button" class="btn btn-outline-danger" title="Delete" onclick="confirmDelete(@employee.Id, '@employee.FullName')">
+                                        <button type="button" class="btn btn-outline-danger" title="Delete"
+                                                onclick="confirmDelete(@employee.Id, '@employee.FullName')">
                                             <i class="bi bi-trash"></i>
                                         </button>
                                     </div>
@@ -316,17 +272,73 @@
             </table>
         </div>
     </div>
-    @if (ViewBag.TotalPages > 1)
+
+    @if (Model.TotalPages > 1)
     {
         <div class="card-footer bg-white">
             <nav>
                 <ul class="pagination justify-content-center mb-0">
-                    @for (int i = 1; i <= ViewBag.TotalPages; i++)
+                    @if (Model.CurrentPage > 1)
                     {
-                        <li class="page-item @(i == ViewBag.CurrentPage ? "active" : "")">
+                        <li class="page-item">
+                            <a class="page-link" asp-action="Index"
+                               asp-route-page="@(Model.CurrentPage - 1)"
+                               asp-route-search="@Model.SearchTerm"
+                               asp-route-status="@Model.StatusFilter">
+                                <i class="bi bi-chevron-left"></i> Previous
+                            </a>
+                        </li>
+                    }
+
+                    @{
+                        int startPage = Math.Max(1, Model.CurrentPage - 2);
+                        int endPage = Math.Min(Model.TotalPages, Model.CurrentPage + 2);
+                    }
+
+                    @if (startPage > 1)
+                    {
+                        <li class="page-item">
+                            <a class="page-link" asp-action="Index" asp-route-page="1"
+                               asp-route-search="@Model.SearchTerm" asp-route-status="@Model.StatusFilter">1</a>
+                        </li>
+                        @if (startPage > 2)
+                        {
+                            <li class="page-item disabled"><span class="page-link">...</span></li>
+                        }
+                    }
+
+                    @for (int i = startPage; i <= endPage; i++)
+                    {
+                        <li class="page-item @(i == Model.CurrentPage ? "active" : "")">
                             <a class="page-link" asp-action="Index" asp-route-page="@i"
-                               asp-route-search="@ViewBag.SearchTerm" asp-route-status="@ViewBag.StatusFilter">
+                               asp-route-search="@Model.SearchTerm" asp-route-status="@Model.StatusFilter">
                                 @i
+                            </a>
+                        </li>
+                    }
+
+                    @if (endPage < Model.TotalPages)
+                    {
+                        @if (endPage < Model.TotalPages - 1)
+                        {
+                            <li class="page-item disabled"><span class="page-link">...</span></li>
+                        }
+                        <li class="page-item">
+                            <a class="page-link" asp-action="Index" asp-route-page="@Model.TotalPages"
+                               asp-route-search="@Model.SearchTerm" asp-route-status="@Model.StatusFilter">
+                                @Model.TotalPages
+                            </a>
+                        </li>
+                    }
+
+                    @if (Model.CurrentPage < Model.TotalPages)
+                    {
+                        <li class="page-item">
+                            <a class="page-link" asp-action="Index"
+                               asp-route-page="@(Model.CurrentPage + 1)"
+                               asp-route-search="@Model.SearchTerm"
+                               asp-route-status="@Model.StatusFilter">
+                                Next <i class="bi bi-chevron-right"></i>
                             </a>
                         </li>
                     }
@@ -359,6 +371,10 @@
     <input type="hidden" name="id" id="deleteEmployeeId" />
 </form>
 
+<form id="exportForm" asp-action="Export" method="post" style="display: none;">
+    @Html.AntiForgeryToken()
+</form>
+
 @section Scripts {
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
     <script>
@@ -372,7 +388,6 @@
             const checkboxes = document.querySelectorAll('.employeeCheckbox:checked');
             const bulkActions = document.getElementById('bulkActions');
             const selectedCount = document.getElementById('selectedCount');
-
             if (bulkActions) {
                 bulkActions.style.display = checkboxes.length > 0 ? 'block' : 'none';
                 selectedCount.textContent = checkboxes.length;
@@ -396,7 +411,6 @@
                 Swal.fire('No Selection', 'Please select employees to delete', 'warning');
                 return;
             }
-
             Swal.fire({
                 title: 'Bulk Delete',
                 html: `Are you sure you want to delete <strong>${ids.length}</strong> employee(s)?`,
@@ -418,7 +432,6 @@
                 Swal.fire('No Selection', 'Please select employees to update', 'warning');
                 return;
             }
-
             Swal.fire({
                 title: `Bulk ${isActive ? 'Activate' : 'Deactivate'}`,
                 text: `Update ${ids.length} employee(s)?`,
@@ -440,7 +453,6 @@
                 Swal.fire('No Selection', 'Please select employees to verify', 'warning');
                 return;
             }
-
             Swal.fire({
                 title: `Bulk ${isVerified ? 'Verify' : 'Unverify'}`,
                 text: `Update ${ids.length} employee(s)?`,
@@ -493,10 +505,9 @@
         }
 
         function exportEmployees() {
-            window.location.href = '@Url.Action("Export", "Employees")';
+            document.getElementById('exportForm').submit();
         }
 
-        // Initialize event listeners
         document.addEventListener('DOMContentLoaded', function() {
             document.querySelectorAll('.employeeCheckbox').forEach(cb => {
                 cb.addEventListener('change', updateBulkActionsVisibility);

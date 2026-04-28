@@ -1,6 +1,7 @@
-﻿using System.Linq.Expressions;
-using System.Text;
+﻿using System.Text;
+using DebugOman.Application.Helpers.Constants;
 using DebugOman.Application.Interfaces;
+using DebugOman.Application.ViewModels.Employees;
 using DebugOman.Domain.Entities;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
@@ -9,143 +10,144 @@ namespace DebugOman.Application.Services
 {
     public class EmployeeService : IEmployeeService
     {
-        private readonly IRepository<Employee> _employeeRepository;
         private readonly IUnitOfWork _unitOfWork;
         private readonly UserManager<IdentityUser> _userManager;
-        private readonly RoleManager<IdentityRole> _roleManager;
 
         public EmployeeService(
-            IRepository<Employee> employeeRepository,
             IUnitOfWork unitOfWork,
-            UserManager<IdentityUser> userManager,
-            RoleManager<IdentityRole> roleManager)
+            UserManager<IdentityUser> userManager)
         {
-            _employeeRepository = employeeRepository;
             _unitOfWork = unitOfWork;
             _userManager = userManager;
-            _roleManager = roleManager;
         }
 
         // ========================
         // Basic CRUD Operations
         // ========================
 
-        public async Task<Employee> GetByIdAsync(int id)
+        public async Task<EmployeeDetailsViewModel> GetByIdAsync(int id)
         {
-            var employee = await _employeeRepository.FirstOrDefaultAsync(
+            var employee = await _unitOfWork.Repository<Employee>().FirstOrDefaultAsync(
                 predicate: e => e.Id == id,
                 include: q => q.Include(e => e.IdentityUser),
                 asNoTracking: true);
 
-            return employee ?? new Employee();
+            if (employee == null)
+                return null;
+
+            return MapToDetailsViewModel(employee);
         }
 
         public async Task<IEnumerable<Employee>> GetAllAsync()
         {
-            return await _employeeRepository.GetAllAsync(
+            var employees = await _unitOfWork.Repository<Employee>().GetAllAsync(
                 predicate: e => true,
                 include: q => q.Include(e => e.IdentityUser),
                 orderBy: q => q.OrderBy(e => e.FirstName).ThenBy(e => e.LastName),
                 asNoTracking: true);
+
+            return employees;
         }
 
-        public async Task<Employee> CreateEmployeeWithUserAsync(Employee employee, string password, string role = "Employee")
+        public async Task<IEnumerable<Employee>> GetActiveEmployeesAsync()
         {
-            // 1. Generate Employee Code if not provided
-            if (string.IsNullOrWhiteSpace(employee.EmployeeCode))
-            {
-                employee.EmployeeCode = await GenerateEmployeeCodeAsync();
-            }
-
-            // 2. Validate unique email
-            if (!string.IsNullOrWhiteSpace(employee.Email) && !await IsEmailUniqueAsync(employee.Email))
-                throw new Exception($"Employee with email '{employee.Email}' already exists");
-
-            // 3. Validate unique phone
-            if (!string.IsNullOrWhiteSpace(employee.PhoneNumber) && !await IsPhoneUniqueAsync(employee.PhoneNumber))
-                throw new Exception($"Employee with phone '{employee.PhoneNumber}' already exists");
-
-            // 4. Validate unique employee code
-            if (!await IsEmployeeCodeUniqueAsync(employee.EmployeeCode))
-                throw new Exception($"Employee with code '{employee.EmployeeCode}' already exists");
-
-            // 5. Create Identity User
-            var identityUser = new IdentityUser
-            {
-                UserName = employee.Email,
-                Email = employee.Email,
-                PhoneNumber = employee.PhoneNumber,
-                EmailConfirmed = true,
-                PhoneNumberConfirmed = true
-            };
-
-            // 6. Create user in Identity
-            var createUserResult = await _userManager.CreateAsync(identityUser, password);
-
-            if (!createUserResult.Succeeded)
-            {
-                var errors = string.Join(", ", createUserResult.Errors.Select(e => e.Description));
-                throw new Exception($"Failed to create user account: {errors}");
-            }
-
-            // 7. Assign role to user
-            if (!await _roleManager.RoleExistsAsync(role))
-            {
-                await _roleManager.CreateAsync(new IdentityRole(role));
-            }
-
-            var roleResult = await _userManager.AddToRoleAsync(identityUser, role);
-            if (!roleResult.Succeeded)
-            {
-                // Rollback: Delete the user if role assignment fails
-                await _userManager.DeleteAsync(identityUser);
-                var errors = string.Join(", ", roleResult.Errors.Select(e => e.Description));
-                throw new Exception($"Failed to assign role: {errors}");
-            }
-
-            // 8. Calculate HourlyRate from BaseSalary if not set
-            if (employee.HourlyRate == 0 && employee.BaseSalary > 0)
-            {
-                // Assuming 20 working days per month, 8 hours per day
-                employee.HourlyRate = employee.BaseSalary / (20 * 8);
-            }
-
-            // 9. Link IdentityUser to Employee
-            employee.IdentityUserId = identityUser.Id;
-            employee.IdentityUser = identityUser;
-            employee.CreatedAt = DateTime.UtcNow;
-            employee.IsActive = true;
-            employee.IsVerified = true;
-
-            // 10. Save Employee
-            await _employeeRepository.AddAsync(employee);
-            await _unitOfWork.SaveChangesAsync();
-
-            return employee;
-        }
-
-        private async Task<string> GenerateEmployeeCodeAsync()
-        {
-            var lastEmployee = await _employeeRepository.GetAllAsync(
-                orderBy: q => q.OrderByDescending(e => e.Id),
+            return await _unitOfWork.Repository<Employee>().GetAllAsync(
+                predicate: e => e.IsActive,
+                include: q => q.Include(e => e.IdentityUser),
+                orderBy: q => q.OrderBy(e => e.FirstName),
                 asNoTracking: true);
-
-            var lastCode = lastEmployee.FirstOrDefault()?.EmployeeCode;
-
-            if (string.IsNullOrEmpty(lastCode))
-            {
-                return "EMP001";
-            }
-
-            var lastNumber = int.Parse(lastCode.Substring(3));
-            var newNumber = lastNumber + 1;
-
-            return $"EMP{newNumber:D3}";
         }
 
-        public async Task UpdateAsync(Employee employee)
+        public async Task<CreateEmployeeViewModel> CreateEmployeeAsync(CreateEmployeeViewModel employee)
         {
-            var existing = await _employeeRepository.FirstOrDefaultAsync(
+            // 1. Generate Employee Code
+            var employeeCode = await GenerateEmployeeCodeAsync();
+
+            // 2. Validate Employee Code
+            if (!await IsEmployeeCodeUniqueAsync(employeeCode))
+                throw new ApplicationException($"Code '{employeeCode}' already exists");
+
+            // 3. Validate Email
+            if (!string.IsNullOrWhiteSpace(employee.Email) && !await IsEmailUniqueAsync(employee.Email))
+                throw new ApplicationException($"Email '{employee.Email}' already exists");
+
+            // 4. Validate Phone
+            if (!string.IsNullOrWhiteSpace(employee.PhoneNumber) && !await IsPhoneUniqueAsync(employee.PhoneNumber))
+                throw new ApplicationException($"Phone '{employee.PhoneNumber}' already exists");
+
+            // 5. Calculate Hourly Rate
+            if ((employee.HourlyRate ?? 0) <= 0 && (employee.BaseSalary ?? 0) > 0)
+                employee.HourlyRate = employee.BaseSalary.Value / 160;
+
+            using var transaction = await _unitOfWork.BeginTransactionAsync();
+
+            try
+            {
+                // 6. Create Identity User
+                var user = new IdentityUser
+                {
+                    UserName = employee.Email,
+                    Email = employee.Email,
+                    EmailConfirmed = true
+                };
+
+                var password = string.IsNullOrWhiteSpace(employee.Password) ? "P@$$w0rd" : employee.Password;
+                var result = await _userManager.CreateAsync(user, password);
+
+                if (!result.Succeeded)
+                    throw new ApplicationException(string.Join(", ", result.Errors.Select(e => e.Description)));
+
+                // 7. Assign Role
+                await _userManager.AddToRoleAsync(user, RoleConst.Employee);
+
+                // 8. Create Employee Entity
+                var model = new Employee
+                {
+                    FirstName = employee.FirstName,
+                    LastName = employee.LastName,
+                    EmployeeCode = employeeCode,
+                    Email = employee.Email,
+                    PhoneNumber = employee.PhoneNumber,
+                    Department = employee.Department,
+                    Position = employee.Position,
+                    Address = employee.Address,
+                    City = employee.City,
+                    State = employee.State,
+                    ZipCode = employee.ZipCode,
+                    Country = employee.Country,
+                    Gender = employee.Gender,
+                    DateOfBirth = employee.DateOfBirth,
+                    HireDate = employee.HireDate,
+                    BaseSalary = employee.BaseSalary ?? 0,
+                    CommissionRate = employee.CommissionRate ?? 0,
+                    HourlyRate = employee.HourlyRate ?? 0,
+                    BankName = employee.BankName,
+                    BankAccountNumber = employee.BankAccountNumber,
+                    TaxNumber = employee.TaxNumber,
+                    CreatedAt = DateTime.UtcNow,
+                    IsActive = true,
+                    IsVerified = true,
+                    IdentityUserId = user.Id
+                };
+
+                await _unitOfWork.Repository<Employee>().AddAsync(model);
+                await _unitOfWork.SaveChangesAsync();
+                await transaction.CommitAsync();
+
+                employee.Id = model.Id;
+                employee.EmployeeCode = model.EmployeeCode;
+                return employee;
+            }
+            catch
+            {
+                await transaction.RollbackAsync();
+                throw;
+            }
+        }
+
+        public async Task UpdateAsync(EditEmployeeViewModel employee)
+        {
+            var existing = await _unitOfWork.Repository<Employee>().FirstOrDefaultAsync(
                 e => e.Id == employee.Id,
                 include: q => q.Include(e => e.IdentityUser),
                 asNoTracking: false);
@@ -187,7 +189,7 @@ namespace DebugOman.Application.Services
             // Recalculate HourlyRate if BaseSalary changed
             if (existing.BaseSalary != employee.BaseSalary && employee.BaseSalary > 0)
             {
-                employee.HourlyRate = employee.BaseSalary / (20 * 8);
+                employee.HourlyRate = employee.BaseSalary / 160;
             }
 
             // Update Employee
@@ -204,24 +206,24 @@ namespace DebugOman.Application.Services
             existing.Gender = employee.Gender;
             existing.IsActive = employee.IsActive;
             existing.IsVerified = employee.IsVerified;
-            existing.BaseSalary = employee.BaseSalary;
+            existing.BaseSalary = employee.BaseSalary ?? 0;
             existing.BankName = employee.BankName;
             existing.BankAccountNumber = employee.BankAccountNumber;
             existing.Department = employee.Department;
             existing.HireDate = employee.HireDate;
-            existing.HourlyRate = employee.HourlyRate;
+            existing.HourlyRate = employee.HourlyRate ?? 0;
             existing.Position = employee.Position;
             existing.TaxNumber = employee.TaxNumber;
-            existing.CommissionRate = employee.CommissionRate;
+            existing.CommissionRate = employee.CommissionRate ?? 0;
             existing.UpdatedAt = DateTime.UtcNow;
 
-            _employeeRepository.Update(existing);
+            _unitOfWork.Repository<Employee>().Update(existing);
             await _unitOfWork.SaveChangesAsync();
         }
 
-        public async Task DeleteAsync(int id)
+        public async Task<EmployeeDetailsViewModel> DeleteAsync(int id)
         {
-            var employee = await _employeeRepository.FirstOrDefaultAsync(
+            var employee = await _unitOfWork.Repository<Employee>().FirstOrDefaultAsync(
                 e => e.Id == id,
                 include: q => q.Include(e => e.IdentityUser),
                 asNoTracking: false);
@@ -229,31 +231,35 @@ namespace DebugOman.Application.Services
             if (employee == null)
                 throw new Exception("Employee not found");
 
+            var vm = MapToDetailsViewModel(employee);
+
             // Delete Identity User if exists
             if (!string.IsNullOrEmpty(employee.IdentityUserId))
             {
                 var identityUser = await _userManager.FindByIdAsync(employee.IdentityUserId);
                 if (identityUser != null)
                 {
-                    await _userManager.DeleteAsync(identityUser);
+                    var result = await _userManager.DeleteAsync(identityUser);
+                    if (!result.Succeeded)
+                        throw new Exception("Failed to delete identity user");
                 }
             }
 
-            // Delete Employee
-            _employeeRepository.Delete(employee);
+            _unitOfWork.Repository<Employee>().Delete(employee);
             await _unitOfWork.SaveChangesAsync();
+
+            return vm;
         }
 
         public async Task SoftDeleteAsync(int id)
         {
-            var employee = await _employeeRepository.GetByIdAsync(id);
+            var employee = await _unitOfWork.Repository<Employee>().GetByIdAsync(id);
             if (employee == null)
                 throw new Exception("Employee not found");
 
             employee.IsActive = false;
             employee.UpdatedAt = DateTime.UtcNow;
 
-            // Lock the Identity User account
             if (!string.IsNullOrEmpty(employee.IdentityUserId))
             {
                 var identityUser = await _userManager.FindByIdAsync(employee.IdentityUserId);
@@ -264,80 +270,39 @@ namespace DebugOman.Application.Services
                 }
             }
 
-            _employeeRepository.Update(employee);
+            _unitOfWork.Repository<Employee>().Update(employee);
             await _unitOfWork.SaveChangesAsync();
         }
 
         // ========================
-        // Query Operations
+        // Salary Management
         // ========================
 
-        public async Task<IEnumerable<Employee>> GetActiveEmployeesAsync()
+        public async Task UpdateSalaryAsync(int id, decimal baseSalary)
         {
-            return await _employeeRepository.GetAllAsync(
-                predicate: e => e.IsActive,
-                include: q => q.Include(e => e.IdentityUser),
-                orderBy: q => q.OrderBy(e => e.FirstName),
-                asNoTracking: true);
+            var employee = await _unitOfWork.Repository<Employee>().GetByIdAsync(id);
+            if (employee == null)
+                throw new Exception("Employee not found");
+
+            employee.BaseSalary = baseSalary;
+            employee.HourlyRate = baseSalary / 160;
+            employee.UpdatedAt = DateTime.UtcNow;
+
+            _unitOfWork.Repository<Employee>().Update(employee);
+            await _unitOfWork.SaveChangesAsync();
         }
 
-        public async Task<IEnumerable<Employee>> SearchEmployeesAsync(string searchTerm)
+        public async Task UpdateCommissionRateAsync(int id, decimal commissionRate)
         {
-            if (string.IsNullOrWhiteSpace(searchTerm))
-                return await GetAllAsync();
+            var employee = await _unitOfWork.Repository<Employee>().GetByIdAsync(id);
+            if (employee == null)
+                throw new Exception("Employee not found");
 
-            return await _employeeRepository.GetAllAsync(
-                predicate: e =>
-                    e.FirstName.Contains(searchTerm) ||
-                    e.LastName.Contains(searchTerm) ||
-                    e.EmployeeCode.Contains(searchTerm) ||
-                    (e.Email != null && e.Email.Contains(searchTerm)) ||
-                    (e.PhoneNumber != null && e.PhoneNumber.Contains(searchTerm)) ||
-                    (e.Address != null && e.Address.Contains(searchTerm)),
-                include: q => q.Include(e => e.IdentityUser),
-                orderBy: q => q.OrderBy(e => e.FirstName),
-                asNoTracking: true);
-        }
+            employee.CommissionRate = commissionRate;
+            employee.UpdatedAt = DateTime.UtcNow;
 
-        public async Task<IEnumerable<Employee>> GetEmployeesByJoinDateAsync(DateTime fromDate, DateTime toDate)
-        {
-            return await _employeeRepository.GetAllAsync(
-                predicate: e => e.CreatedAt >= fromDate && e.CreatedAt <= toDate,
-                include: q => q.Include(e => e.IdentityUser),
-                orderBy: q => q.OrderByDescending(e => e.CreatedAt),
-                asNoTracking: true);
-        }
-
-        public async Task<Employee?> GetEmployeeByEmailAsync(string email)
-        {
-            return await _employeeRepository.FirstOrDefaultAsync(
-                predicate: e => e.Email == email,
-                include: q => q.Include(e => e.IdentityUser),
-                asNoTracking: true);
-        }
-
-        public async Task<Employee?> GetEmployeeByPhoneAsync(string phone)
-        {
-            return await _employeeRepository.FirstOrDefaultAsync(
-                predicate: e => e.PhoneNumber == phone,
-                include: q => q.Include(e => e.IdentityUser),
-                asNoTracking: true);
-        }
-
-        public async Task<Employee?> GetEmployeeByUserIdAsync(string identityUserId)
-        {
-            return await _employeeRepository.FirstOrDefaultAsync(
-                predicate: e => e.IdentityUserId == identityUserId,
-                include: q => q.Include(e => e.IdentityUser),
-                asNoTracking: true);
-        }
-
-        public async Task<Employee?> GetEmployeeByCodeAsync(string employeeCode)
-        {
-            return await _employeeRepository.FirstOrDefaultAsync(
-                predicate: e => e.EmployeeCode == employeeCode,
-                include: q => q.Include(e => e.IdentityUser),
-                asNoTracking: true);
+            _unitOfWork.Repository<Employee>().Update(employee);
+            await _unitOfWork.SaveChangesAsync();
         }
 
         // ========================
@@ -346,22 +311,22 @@ namespace DebugOman.Application.Services
 
         public async Task<int> GetTotalEmployeesCountAsync()
         {
-            return await _employeeRepository.CountAsync(e => true);
+            return await _unitOfWork.Repository<Employee>().CountAsync(e => true);
         }
 
         public async Task<int> GetActiveEmployeesCountAsync()
         {
-            return await _employeeRepository.CountAsync(e => e.IsActive);
+            return await _unitOfWork.Repository<Employee>().CountAsync(e => e.IsActive);
         }
 
         public async Task<int> GetVerifiedEmployeesCountAsync()
         {
-            return await _employeeRepository.CountAsync(e => e.IsVerified);
+            return await _unitOfWork.Repository<Employee>().CountAsync(e => e.IsVerified);
         }
 
         public async Task<Dictionary<string, int>> GetEmployeesByJoinMonthAsync(int year)
         {
-            var employees = await _employeeRepository.GetAllAsync(
+            var employees = await _unitOfWork.Repository<Employee>().GetAllAsync(
                 predicate: e => e.CreatedAt.Year == year,
                 asNoTracking: true);
 
@@ -378,7 +343,7 @@ namespace DebugOman.Application.Services
 
         public async Task<Dictionary<string, decimal>> GetTopEarnersAsync(int count = 10)
         {
-            var employees = await _employeeRepository.GetAllAsync(
+            var employees = await _unitOfWork.Repository<Employee>().GetAllAsync(
                 predicate: e => e.BaseSalary > 0,
                 orderBy: q => q.OrderByDescending(e => e.BaseSalary),
                 asNoTracking: true);
@@ -399,9 +364,9 @@ namespace DebugOman.Application.Services
 
             if (excludeId.HasValue)
             {
-                return !await _employeeRepository.ExistsAsync(e => e.Email == email && e.Id != excludeId.Value);
+                return !await _unitOfWork.Repository<Employee>().ExistsAsync(e => e.Email == email && e.Id != excludeId.Value);
             }
-            return !await _employeeRepository.ExistsAsync(e => e.Email == email);
+            return !await _unitOfWork.Repository<Employee>().ExistsAsync(e => e.Email == email);
         }
 
         public async Task<bool> IsPhoneUniqueAsync(string phone, int? excludeId = null)
@@ -411,9 +376,9 @@ namespace DebugOman.Application.Services
 
             if (excludeId.HasValue)
             {
-                return !await _employeeRepository.ExistsAsync(e => e.PhoneNumber == phone && e.Id != excludeId.Value);
+                return !await _unitOfWork.Repository<Employee>().ExistsAsync(e => e.PhoneNumber == phone && e.Id != excludeId.Value);
             }
-            return !await _employeeRepository.ExistsAsync(e => e.PhoneNumber == phone);
+            return !await _unitOfWork.Repository<Employee>().ExistsAsync(e => e.PhoneNumber == phone);
         }
 
         public async Task<bool> IsUsernameUniqueAsync(string username)
@@ -432,9 +397,9 @@ namespace DebugOman.Application.Services
 
             if (excludeId.HasValue)
             {
-                return !await _employeeRepository.ExistsAsync(e => e.EmployeeCode == employeeCode && e.Id != excludeId.Value);
+                return !await _unitOfWork.Repository<Employee>().ExistsAsync(e => e.EmployeeCode == employeeCode && e.Id != excludeId.Value);
             }
-            return !await _employeeRepository.ExistsAsync(e => e.EmployeeCode == employeeCode);
+            return !await _unitOfWork.Repository<Employee>().ExistsAsync(e => e.EmployeeCode == employeeCode);
         }
 
         // ========================
@@ -445,13 +410,12 @@ namespace DebugOman.Application.Services
         {
             foreach (var id in employeeIds)
             {
-                var employee = await _employeeRepository.GetByIdAsync(id);
+                var employee = await _unitOfWork.Repository<Employee>().GetByIdAsync(id);
                 if (employee != null)
                 {
                     employee.IsActive = isActive;
                     employee.UpdatedAt = DateTime.UtcNow;
 
-                    // Lock/Unlock user account based on status
                     if (!string.IsNullOrEmpty(employee.IdentityUserId))
                     {
                         var identityUser = await _userManager.FindByIdAsync(employee.IdentityUserId);
@@ -469,7 +433,7 @@ namespace DebugOman.Application.Services
                         }
                     }
 
-                    _employeeRepository.Update(employee);
+                    _unitOfWork.Repository<Employee>().Update(employee);
                 }
             }
             await _unitOfWork.SaveChangesAsync();
@@ -479,12 +443,12 @@ namespace DebugOman.Application.Services
         {
             foreach (var id in employeeIds)
             {
-                var employee = await _employeeRepository.GetByIdAsync(id);
+                var employee = await _unitOfWork.Repository<Employee>().GetByIdAsync(id);
                 if (employee != null)
                 {
                     employee.IsVerified = isVerified;
                     employee.UpdatedAt = DateTime.UtcNow;
-                    _employeeRepository.Update(employee);
+                    _unitOfWork.Repository<Employee>().Update(employee);
                 }
             }
             await _unitOfWork.SaveChangesAsync();
@@ -494,14 +458,13 @@ namespace DebugOman.Application.Services
         {
             foreach (var id in employeeIds)
             {
-                var employee = await _employeeRepository.FirstOrDefaultAsync(
+                var employee = await _unitOfWork.Repository<Employee>().FirstOrDefaultAsync(
                     e => e.Id == id,
                     include: q => q.Include(e => e.IdentityUser),
                     asNoTracking: false);
 
                 if (employee != null)
                 {
-                    // Delete Identity User if exists
                     if (!string.IsNullOrEmpty(employee.IdentityUserId))
                     {
                         var identityUser = await _userManager.FindByIdAsync(employee.IdentityUserId);
@@ -511,40 +474,9 @@ namespace DebugOman.Application.Services
                         }
                     }
 
-                    _employeeRepository.Delete(employee);
+                    _unitOfWork.Repository<Employee>().Delete(employee);
                 }
             }
-            await _unitOfWork.SaveChangesAsync();
-        }
-
-        // ========================
-        // Salary Management
-        // ========================
-
-        public async Task UpdateSalaryAsync(int employeeId, decimal newSalary)
-        {
-            var employee = await _employeeRepository.GetByIdAsync(employeeId);
-            if (employee == null)
-                throw new Exception("Employee not found");
-
-            employee.BaseSalary = newSalary;
-            employee.HourlyRate = newSalary / (20 * 8); // Recalculate hourly rate
-            employee.UpdatedAt = DateTime.UtcNow;
-
-            _employeeRepository.Update(employee);
-            await _unitOfWork.SaveChangesAsync();
-        }
-
-        public async Task UpdateCommissionRateAsync(int employeeId, decimal commissionRate)
-        {
-            var employee = await _employeeRepository.GetByIdAsync(employeeId);
-            if (employee == null)
-                throw new Exception("Employee not found");
-
-            employee.CommissionRate = commissionRate;
-            employee.UpdatedAt = DateTime.UtcNow;
-
-            _employeeRepository.Update(employee);
             await _unitOfWork.SaveChangesAsync();
         }
 
@@ -560,7 +492,6 @@ namespace DebugOman.Application.Services
 
             var token = await _userManager.GeneratePasswordResetTokenAsync(user);
             var result = await _userManager.ResetPasswordAsync(user, token, newPassword);
-
             return result.Succeeded;
         }
 
@@ -583,7 +514,6 @@ namespace DebugOman.Application.Services
                 return false;
 
             await _userManager.SetLockoutEndDateAsync(user, null);
-
             return true;
         }
 
@@ -604,6 +534,64 @@ namespace DebugOman.Application.Services
             }
 
             return Encoding.UTF8.GetBytes(csv.ToString());
+        }
+
+        // ========================
+        // Private Helpers
+        // ========================
+
+        private async Task<string> GenerateEmployeeCodeAsync()
+        {
+            var employees = await _unitOfWork.Repository<Employee>().GetAllAsync(
+                orderBy: q => q.OrderByDescending(e => e.Id),
+                asNoTracking: true);
+
+            var lastEmployee = employees.FirstOrDefault();
+
+            if (lastEmployee == null || string.IsNullOrEmpty(lastEmployee.EmployeeCode))
+            {
+                return "EMP001";
+            }
+
+            var lastNumber = int.Parse(lastEmployee.EmployeeCode.Substring(3));
+            var newNumber = lastNumber + 1;
+
+            return $"EMP{newNumber:D3}";
+        }
+
+        private EmployeeDetailsViewModel MapToDetailsViewModel(Employee employee)
+        {
+            return new EmployeeDetailsViewModel
+            {
+                Id = employee.Id,
+                FirstName = employee.FirstName,
+                LastName = employee.LastName,
+                IdentityUserId = employee.IdentityUserId,
+                EmployeeCode = employee.EmployeeCode,
+                IsActive = employee.IsActive,
+                IsVerified = employee.IsVerified,
+                DateOfBirth = employee.DateOfBirth,
+                Gender = employee.Gender,
+                Department = employee.Department,
+                Position = employee.Position,
+                HireDate = employee.HireDate,
+                Email = employee.Email ?? employee.IdentityUser?.Email,
+                PhoneNumber = employee.PhoneNumber ?? employee.IdentityUser?.PhoneNumber,
+                Address = employee.Address,
+                City = employee.City,
+                State = employee.State,
+                ZipCode = employee.ZipCode,
+                Country = employee.Country,
+                BaseSalary = employee.BaseSalary,
+                CommissionRate = employee.CommissionRate,
+                HourlyRate = employee.HourlyRate,
+                BankName = employee.BankName,
+                BankAccountNumber = employee.BankAccountNumber,
+                TaxNumber = employee.TaxNumber,
+                CreatedAt = employee.CreatedAt,
+                UpdatedAt = employee.UpdatedAt,
+                LastLoginAt = employee.LastLoginAt
+            };
         }
     }
 }

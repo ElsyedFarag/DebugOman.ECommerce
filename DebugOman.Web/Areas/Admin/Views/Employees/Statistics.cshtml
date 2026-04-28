@@ -1,0 +1,483 @@
+﻿@model DebugOman.Application.ViewModels.Employees.EmployeeStatisticsViewModel
+@{
+    ViewData["Title"] = "Employee Statistics";
+}
+
+<style>
+    .stat-card {
+        transition: transform 0.2s, box-shadow 0.2s;
+        border: none;
+        overflow: hidden;
+    }
+
+        .stat-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 0.5rem 1rem rgba(0,0,0,0.15) !important;
+        }
+
+    .stat-icon {
+        position: absolute;
+        right: 1rem;
+        bottom: 0.5rem;
+        font-size: 3rem;
+        opacity: 0.2;
+    }
+
+    .chart-container {
+        min-height: 300px;
+        position: relative;
+    }
+
+    .top-earner-item {
+        transition: background-color 0.2s;
+        cursor: pointer;
+    }
+
+        .top-earner-item:hover {
+            background-color: #f8f9fa;
+        }
+
+    body.dark-mode .top-earner-item:hover {
+        background-color: #2d2d2d;
+    }
+
+    .progress-bar-custom {
+        transition: width 1s ease-in-out;
+    }
+</style>
+
+<!-- Header -->
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-4 pb-2 border-bottom">
+    <div>
+        <h1 class="h2 mb-1">
+            <i class="bi bi-graph-up text-primary me-2"></i>Employee Statistics
+        </h1>
+        <p class="text-muted mb-0">Comprehensive analytics and insights about your workforce</p>
+    </div>
+    <div class="d-flex gap-2">
+        <button onclick="exportStatistics()" class="btn btn-outline-success">
+            <i class="bi bi-download me-2"></i>Export Report
+        </button>
+        <a asp-action="Index" class="btn btn-outline-secondary">
+            <i class="bi bi-arrow-left me-2"></i>Back to List
+        </a>
+    </div>
+</div>
+
+<!-- Stats Overview Cards -->
+<div class="row g-4 mb-4">
+    <div class="col-md-3">
+        <div class="card stat-card bg-primary bg-opacity-10 h-100 position-relative">
+            <div class="card-body">
+                <h6 class="text-primary mb-2 fw-semibold">Total Employees</h6>
+                <h2 class="mb-0 fw-bold display-6" id="totalEmployees">@Model.TotalEmployees</h2>
+                <small class="text-muted">Active workforce</small>
+                <i class="bi bi-people stat-icon text-primary"></i>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card stat-card bg-success bg-opacity-10 h-100 position-relative">
+            <div class="card-body">
+                <h6 class="text-success mb-2 fw-semibold">Active Employees</h6>
+                <h2 class="mb-0 fw-bold display-6" id="activeEmployees">@Model.ActiveEmployees</h2>
+                <small class="text-muted">Currently working</small>
+                <i class="bi bi-person-check stat-icon text-success"></i>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card stat-card bg-warning bg-opacity-10 h-100 position-relative">
+            <div class="card-body">
+                <h6 class="text-warning mb-2 fw-semibold">Inactive Employees</h6>
+                <h2 class="mb-0 fw-bold display-6" id="inactiveEmployees">@Model.InactiveEmployees</h2>
+                <small class="text-muted">Not currently working</small>
+                <i class="bi bi-person-x stat-icon text-warning"></i>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card stat-card bg-info bg-opacity-10 h-100 position-relative">
+            <div class="card-body">
+                <h6 class="text-info mb-2 fw-semibold">Verification Rate</h6>
+                <div class="d-flex align-items-baseline">
+                    <h2 class="mb-0 fw-bold display-6" id="verificationPercent">
+                        @(Model.TotalEmployees > 0 ? ((Model.VerifiedEmployees * 100) / Model.TotalEmployees).ToString("F0") : "0")%
+                    </h2>
+                </div>
+                <small class="text-muted">
+                    <i class="bi bi-patch-check"></i> @Model.VerifiedEmployees / @Model.TotalEmployees verified
+                </small>
+                <i class="bi bi-shield-check stat-icon text-info"></i>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Charts Row -->
+<div class="row g-4 mb-4">
+    <!-- Hiring Trends Chart -->
+    <div class="col-lg-6">
+        <div class="card shadow-sm">
+            <div class="card-header bg-white">
+                <h5 class="mb-0 fw-semibold">
+                    <i class="bi bi-calendar-week text-primary me-2"></i>Hiring Trends @DateTime.Now.Year
+                </h5>
+            </div>
+            <div class="card-body">
+                <div class="chart-container">
+                    <canvas id="hiringChart" style="max-height: 300px; width: 100%;"></canvas>
+                </div>
+                <div class="text-center mt-3 small text-muted">
+                    <i class="bi bi-info-circle me-1"></i> Employees joined per month
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Status Distribution Chart -->
+    <div class="col-lg-6">
+        <div class="card shadow-sm">
+            <div class="card-header bg-white">
+                <h5 class="mb-0 fw-semibold">
+                    <i class="bi bi-pie-chart text-success me-2"></i>Workforce Distribution
+                </h5>
+            </div>
+            <div class="card-body">
+                <div class="chart-container">
+                    <canvas id="statusChart" style="max-height: 300px; width: 100%;"></canvas>
+                </div>
+                <div class="row mt-3 text-center">
+                    <div class="col-6">
+                        <div class="d-flex align-items-center justify-content-center gap-2">
+                            <div style="width: 12px; height: 12px; background-color: #198754; border-radius: 50%;"></div>
+                            <span class="small">Active: @Model.ActiveEmployees</span>
+                        </div>
+                    </div>
+                    <div class="col-6">
+                        <div class="d-flex align-items-center justify-content-center gap-2">
+                            <div style="width: 12px; height: 12px; background-color: #dc3545; border-radius: 50%;"></div>
+                            <span class="small">Inactive: @Model.InactiveEmployees</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Top Earners Row -->
+<div class="row g-4">
+    <div class="col-lg-6">
+        <div class="card shadow-sm">
+            <div class="card-header bg-white">
+                <h5 class="mb-0 fw-semibold">
+                    <i class="bi bi-trophy text-warning me-2"></i>Top 10 Highest Paid Employees
+                </h5>
+            </div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-hover mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th>#</th>
+                                <th>Employee Name</th>
+                                <th class="text-end">Salary</th>
+                                <th class="text-center">Progress</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @if (Model.TopEarners != null && Model.TopEarners.Any())
+                            {
+                                var maxSalary = Model.TopEarners.Max(x => x.Value);
+                                var rank = 1;
+                                foreach (var earner in Model.TopEarners)
+                                {
+                                    var percentage = maxSalary > 0 ? (earner.Value / maxSalary) * 100 : 0;
+                                    var medalColor = rank == 1 ? "🥇" : (rank == 2 ? "🥈" : (rank == 3 ? "🥉" : $"{rank}"));
+                                    <tr>
+                                        <td class="align-middle text-center" style="width: 50px;">
+                                            <span class="fw-bold fs-5">@medalColor</span>
+                                        </td>
+                                        <td class="align-middle">
+                                            <div class="fw-semibold">@earner.Key</div>
+                                        </td>
+                                        <td class="align-middle text-end fw-bold text-success">
+                                            @earner.Value.ToString("C")
+                                        </td>
+                                        <td class="align-middle" style="width: 150px;">
+                                            <div class="progress" style="height: 8px;">
+                                                <div class="progress-bar bg-success progress-bar-custom"
+                                                     style="width: @percentage.ToString("F0")%"
+                                                     aria-valuenow="@percentage"
+                                                     aria-valuemin="0"
+                                                     aria-valuemax="100">
+                                                </div>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                    rank++;
+                                }
+                            }
+                            else
+                            {
+                                <tr>
+                                    <td colspan="4" class="text-center py-4">
+                                        <i class="bi bi-bar-chart fs-1 text-muted"></i>
+                                        <p class="text-muted mt-2 mb-0">No salary data available</p>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Quick Insights Card -->
+    <div class="col-lg-6">
+        <div class="card shadow-sm">
+            <div class="card-header bg-white">
+                <h5 class="mb-0 fw-semibold">
+                    <i class="bi bi-lightbulb text-warning me-2"></i>Quick Insights
+                </h5>
+            </div>
+            <div class="card-body">
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <div class="bg-primary bg-opacity-10 rounded-3 p-3 text-center">
+                            <i class="bi bi-people fs-1 text-primary"></i>
+                            <h3 class="mb-0 mt-2 fw-bold">@Model.TotalEmployees</h3>
+                            <small class="text-muted">Total Workforce</small>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="bg-success bg-opacity-10 rounded-3 p-3 text-center">
+                            <i class="bi bi-person-check fs-1 text-success"></i>
+                            <h3 class="mb-0 mt-2 fw-bold">@Model.ActiveEmployees</h3>
+                            <small class="text-muted">Active Employees</small>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="bg-info bg-opacity-10 rounded-3 p-3 text-center">
+                            <i class="bi bi-patch-check fs-1 text-info"></i>
+                            <h3 class="mb-0 mt-2 fw-bold">@Model.VerifiedEmployees</h3>
+                            <small class="text-muted">Verified Accounts</small>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="bg-warning bg-opacity-10 rounded-3 p-3 text-center">
+                            <i class="bi bi-person-x fs-1 text-warning"></i>
+                            <h3 class="mb-0 mt-2 fw-bold">@Model.InactiveEmployees</h3>
+                            <small class="text-muted">Inactive Employees</small>
+                        </div>
+                    </div>
+                </div>
+
+                @if (Model.InactiveEmployees > 0)
+                {
+                    <div class="alert alert-warning mt-3 mb-0">
+                        <i class="bi bi-exclamation-triangle me-2"></i>
+                        <strong>Note:</strong> There are @Model.InactiveEmployees inactive employee(s). You may want to review their status.
+                    </div>
+                }
+
+                @if (Model.UnverifiedEmployees > 0)
+                {
+                    <div class="alert alert-info mt-3 mb-0">
+                        <i class="bi bi-info-circle me-2"></i>
+                        <strong>Info:</strong> @Model.UnverifiedEmployees employee(s) are awaiting verification.
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Hidden form for export -->
+<form id="exportForm" asp-action="ExportStatistics" method="post" style="display: none;">
+    @Html.AntiForgeryToken()
+    <input type="hidden" name="format" value="CSV" id="exportFormat" />
+</form>
+
+@section Scripts {
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script>
+        // Hiring Trends Chart Data
+        const hiringData = @Html.Raw(Json.Serialize(Model.EmployeesByJoinMonth ?? new Dictionary<string, int>()));
+
+        const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+        const hiringCounts = months.map(m => hiringData[m] || 0);
+
+        // Initialize Hiring Chart
+        const hiringCtx = document.getElementById('hiringChart')?.getContext('2d');
+        if (hiringCtx) {
+            new Chart(hiringCtx, {
+                type: 'bar',
+                data: {
+                    labels: months,
+                    datasets: [{
+                        label: 'New Hires',
+                        data: hiringCounts,
+                        backgroundColor: 'rgba(13, 110, 253, 0.7)',
+                        borderColor: 'rgba(13, 110, 253, 1)',
+                        borderWidth: 2,
+                        borderRadius: 8,
+                        barPercentage: 0.65,
+                        categoryPercentage: 0.8
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: true,
+                    plugins: {
+                        legend: {
+                            position: 'top',
+                            labels: {
+                                usePointStyle: true,
+                                boxWidth: 10
+                            }
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    return `Joined: ${context.raw} employee${context.raw !== 1 ? 's' : ''}`;
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            title: {
+                                display: true,
+                                text: 'Number of Employees',
+                                font: { weight: 'bold' }
+                            },
+                            ticks: {
+                                stepSize: 1,
+                                precision: 0
+                            },
+                            grid: {
+                                dashArray: [5, 5]
+                            }
+                        },
+                        x: {
+                            title: {
+                                display: true,
+                                text: 'Month',
+                                font: { weight: 'bold' }
+                            },
+                            grid: {
+                                display: false
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        // Initialize Status Distribution Chart
+        const statusCtx = document.getElementById('statusChart')?.getContext('2d');
+        if (statusCtx) {
+            new Chart(statusCtx, {
+                type: 'doughnut',
+                data: {
+                    labels: ['Active Employees', 'Inactive Employees'],
+                    datasets: [{
+                        data: [@Model.ActiveEmployees, @Model.InactiveEmployees],
+                        backgroundColor: ['#198754', '#dc3545'],
+                        borderWidth: 0,
+                        hoverOffset: 15
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: true,
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                            labels: {
+                                usePointStyle: true,
+                                padding: 15,
+                                font: { size: 12 }
+                            }
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    const total = @Model.TotalEmployees;
+                                    const percentage = ((context.raw / total) * 100).toFixed(1);
+                                    return `${context.label}: ${context.raw} (${percentage}%)`;
+                                }
+                            }
+                        }
+                    },
+                    cutout: '60%'
+                }
+            });
+        }
+
+        // Animate progress bars on load
+        document.addEventListener('DOMContentLoaded', function() {
+            const progressBars = document.querySelectorAll('.progress-bar-custom');
+            progressBars.forEach(bar => {
+                const width = bar.style.width;
+                bar.style.width = '0%';
+                setTimeout(() => {
+                    bar.style.width = width;
+                }, 100);
+            });
+        });
+
+        // Count up animation for numbers
+        function animateNumber(element, start, end, duration) {
+            if (!element) return;
+            let startTime = null;
+            const step = (timestamp) => {
+                if (!startTime) startTime = timestamp;
+                const progress = Math.min((timestamp - startTime) / duration, 1);
+                const value = Math.floor(progress * (end - start) + start);
+                element.textContent = value.toLocaleString();
+                if (progress < 1) {
+                    requestAnimationFrame(step);
+                }
+            };
+            requestAnimationFrame(step);
+        }
+
+        // Start animations when page loads
+        document.addEventListener('DOMContentLoaded', function() {
+            const totalEl = document.getElementById('totalEmployees');
+            const activeEl = document.getElementById('activeEmployees');
+            const inactiveEl = document.getElementById('inactiveEmployees');
+
+            if (totalEl) animateNumber(totalEl, 0, @Model.TotalEmployees, 1000);
+            if (activeEl) animateNumber(activeEl, 0, @Model.ActiveEmployees, 1000);
+            if (inactiveEl) animateNumber(inactiveEl, 0, @Model.InactiveEmployees, 1000);
+        });
+
+        // Export function
+        function exportStatistics() {
+            Swal.fire({
+                title: 'Export Report',
+                text: 'Choose export format',
+                icon: 'question',
+                showCancelButton: true,
+                confirmButtonText: 'CSV',
+                cancelButtonText: 'Cancel',
+                showDenyButton: true,
+                denyButtonText: 'PDF'
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    document.getElementById('exportFormat').value = 'CSV';
+                    document.getElementById('exportForm').submit();
+                } else if (result.isDenied) {
+                    document.getElementById('exportFormat').value = 'PDF';
+                    document.getElementById('exportForm').submit();
+                }
+            });
+        }
+    </script>
+}

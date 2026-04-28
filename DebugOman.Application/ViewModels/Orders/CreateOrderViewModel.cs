@@ -1,62 +1,28 @@
 ﻿using DebugOman.Domain.Enums;
 using Microsoft.AspNetCore.Mvc.Rendering;
-using System.ComponentModel.DataAnnotations;
 
 namespace DebugOman.Web.Areas.Admin.ViewModels.Orders
 {
     public class CreateOrderViewModel
     {
-        public int Id { get; set; }
-
-        [Display(Name = "Order Number")]
-        public string? OrderNumber { get; set; }
-
-        [Required]
-        [Display(Name = "Order Date")]
-        [DataType(DataType.DateTime)]
-        public DateTime OrderDate { get; set; } = DateTime.Now;
-
-        [Required]
-        [Display(Name = "Order Source")]
-        public OrderSource Source { get; set; } = OrderSource.POS;
-
-        [Display(Name = "Customer")]
         public int? CustomerId { get; set; }
-
-        [Display(Name = "Cashier")]
         public int? CashierId { get; set; }
-
-        [Display(Name = "Discount")]
-        [DataType(DataType.Currency)]
-        [Range(0, 999999.99)]
-        public decimal Discount { get; set; }
-
-        [Display(Name = "Tax")]
-        [DataType(DataType.Currency)]
-        [Range(0, 999999.99)]
-        public decimal Tax { get; set; }
-
-        [Display(Name = "Shipping Cost")]
-        [DataType(DataType.Currency)]
-        [Range(0, 999999.99)]
-        public decimal ShippingCost { get; set; }  
-        
-        [Display(Name = "Total Amount")]
-        [DataType(DataType.Currency)]
-        [Range(0, 999999.99)]
-        public decimal TotalAmount { get; set; }
-
-        [Display(Name = "Notes")]
-        [DataType(DataType.MultilineText)]
-        [MaxLength(500)]
+        public DateTime OrderDate { get; set; }
+        public OrderSource Source { get; set; }
+        public OrderStatus Status { get; set; }
+        public decimal Discount { get; set; } = 0;
+        public decimal Tax { get; set; } = 0;
+        public decimal ShippingCost { get; set; } = 0;
         public string? Notes { get; set; }
 
-        // Order Items
-        public List<OrderItemViewModel> OrderItems { get; set; } = new List<OrderItemViewModel>();
+        public List<OrderItemViewModel> OrderItems { get; set; } = new();
 
         // Dropdowns
-        public List<SelectListItem> Customers { get; set; } = new List<SelectListItem>();
-        public List<SelectListItem> Cashiers { get; set; } = new List<SelectListItem>();
-        public List<SelectListItem> Products { get; set; } = new List<SelectListItem>();
+        public List<SelectListItem> Customers { get; set; } = new();
+        public List<SelectListItem> Cashiers { get; set; } = new();
+        public List<SelectListItem> Products { get; set; } = new();
+        public Dictionary<string, decimal> ProductPrices { get; set; } = new();
     }
+
+    
 }

@@ -1,14 +1,6 @@
-﻿@model DebugOman.Domain.Entities.Employee
+﻿@model EditEmployeeViewModel
 @{
     ViewData["Title"] = "Edit Employee";
-
-    ViewData["Breadcrumb"] = new List<(string Title, string Url)>
-    {
-        ("Dashboard", Url.Action("Index", "Dashboard", new { area = "Admin" })),
-        ("Employees", Url.Action("Index", "Employees", new { area = "Admin" })),
-        ($"{Model.FirstName} {Model.LastName}", Url.Action("Details", "Employees", new { id = Model.Id, area = "Admin" })),
-        ("Edit", null)
-    };
 }
 
 <style>
@@ -43,37 +35,9 @@
         .info-card:hover {
             transform: translateY(-3px);
         }
-
-    /* Dark Mode Support */
-    body.dark-mode .nav-tabs .nav-link {
-        color: #aaa;
-    }
-
-        body.dark-mode .nav-tabs .nav-link.active {
-            color: #0dcaf0;
-            border-bottom-color: #0dcaf0;
-        }
-
-    body.dark-mode .card {
-        background-color: #1e1e1e;
-        border-color: #333;
-    }
-
-    body.dark-mode .card-header {
-        background-color: #1e1e1e;
-        border-bottom-color: #333;
-    }
-
-    body.dark-mode .text-muted {
-        color: #aaa !important;
-    }
-
-    body.dark-mode .table {
-        color: #ddd;
-    }
 </style>
 
-<!-- Header Section -->
+<!-- Header -->
 <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 pb-2 border-bottom">
     <div>
         <h1 class="h2 mb-1">
@@ -108,23 +72,23 @@
 
                     <!-- Tabs Navigation -->
                     <ul class="nav nav-tabs mb-4" id="employeeTabs" role="tablist">
-                        <li class="nav-item" role="presentation">
-                            <button class="nav-link active" data-bs-toggle="tab" data-bs-target="#personal" type="button" role="tab">
+                        <li class="nav-item">
+                            <button class="nav-link active" data-bs-toggle="tab" data-bs-target="#personal" type="button">
                                 <i class="bi bi-person"></i> Personal
                             </button>
                         </li>
-                        <li class="nav-item" role="presentation">
-                            <button class="nav-link" data-bs-toggle="tab" data-bs-target="#contact" type="button" role="tab">
+                        <li class="nav-item">
+                            <button class="nav-link" data-bs-toggle="tab" data-bs-target="#contact" type="button">
                                 <i class="bi bi-envelope"></i> Contact
                             </button>
                         </li>
-                        <li class="nav-item" role="presentation">
-                            <button class="nav-link" data-bs-toggle="tab" data-bs-target="#employment" type="button" role="tab">
+                        <li class="nav-item">
+                            <button class="nav-link" data-bs-toggle="tab" data-bs-target="#employment" type="button">
                                 <i class="bi bi-briefcase"></i> Employment
                             </button>
                         </li>
-                        <li class="nav-item" role="presentation">
-                            <button class="nav-link" data-bs-toggle="tab" data-bs-target="#bank" type="button" role="tab">
+                        <li class="nav-item">
+                            <button class="nav-link" data-bs-toggle="tab" data-bs-target="#bank" type="button">
                                 <i class="bi bi-bank"></i> Bank Info
                             </button>
                         </li>
@@ -139,43 +103,31 @@
                                     <label asp-for="FirstName" class="form-label fw-semibold">
                                         First Name <span class="text-danger">*</span>
                                     </label>
-                                    <div class="input-group">
-                                        <span class="input-group-text"><i class="bi bi-person"></i></span>
-                                        <input asp-for="FirstName" class="form-control" placeholder="Enter first name" />
-                                    </div>
+                                    <input asp-for="FirstName" class="form-control" />
                                     <span asp-validation-for="FirstName" class="text-danger small"></span>
                                 </div>
                                 <div class="col-md-6">
                                     <label asp-for="LastName" class="form-label fw-semibold">
                                         Last Name <span class="text-danger">*</span>
                                     </label>
-                                    <div class="input-group">
-                                        <span class="input-group-text"><i class="bi bi-person"></i></span>
-                                        <input asp-for="LastName" class="form-control" placeholder="Enter last name" />
-                                    </div>
+                                    <input asp-for="LastName" class="form-control" />
                                     <span asp-validation-for="LastName" class="text-danger small"></span>
                                 </div>
                             </div>
                             <div class="row g-3 mt-2">
                                 <div class="col-md-6">
-                                    <label asp-for="DateOfBirth" class="form-label fw-semibold">Date of Birth</label>
-                                    <div class="input-group">
-                                        <span class="input-group-text"><i class="bi bi-calendar"></i></span>
-                                        <input asp-for="DateOfBirth" class="form-control" type="date" />
-                                    </div>
+                                    <label asp-for="DateOfBirth" class="form-label">Date of Birth</label>
+                                    <input asp-for="DateOfBirth" class="form-control" type="date" />
                                     <span asp-validation-for="DateOfBirth" class="text-danger small"></span>
                                 </div>
                                 <div class="col-md-6">
-                                    <label asp-for="Gender" class="form-label fw-semibold">Gender</label>
-                                    <div class="input-group">
-                                        <span class="input-group-text"><i class="bi bi-gender-ambiguous"></i></span>
-                                        <select asp-for="Gender" class="form-select">
-                                            <option value="">Select Gender</option>
-                                            <option value="Male">Male</option>
-                                            <option value="Female">Female</option>
-                                            <option value="Other">Other</option>
-                                        </select>
-                                    </div>
+                                    <label asp-for="Gender" class="form-label">Gender</label>
+                                    <select asp-for="Gender" class="form-select">
+                                        <option value="">Select Gender</option>
+                                        <option value="Male">Male</option>
+                                        <option value="Female">Female</option>
+                                        <option value="Other">Other</option>
+                                    </select>
                                     <span asp-validation-for="Gender" class="text-danger small"></span>
                                 </div>
                             </div>
@@ -185,46 +137,37 @@
                         <div class="tab-pane fade" id="contact" role="tabpanel">
                             <div class="row g-3">
                                 <div class="col-md-6">
-                                    <label asp-for="Email" class="form-label fw-semibold">Email</label>
-                                    <div class="input-group">
-                                        <span class="input-group-text"><i class="bi bi-envelope"></i></span>
-                                        <input asp-for="Email" class="form-control" type="email" placeholder="employee@example.com" />
-                                    </div>
+                                    <label asp-for="Email" class="form-label">Email</label>
+                                    <input asp-for="Email" class="form-control" type="email" />
                                     <span asp-validation-for="Email" class="text-danger small"></span>
                                 </div>
                                 <div class="col-md-6">
-                                    <label asp-for="PhoneNumber" class="form-label fw-semibold">Phone Number</label>
-                                    <div class="input-group">
-                                        <span class="input-group-text"><i class="bi bi-telephone"></i></span>
-                                        <input asp-for="PhoneNumber" class="form-control" placeholder="+968 XXXX XXXX" />
-                                    </div>
+                                    <label asp-for="PhoneNumber" class="form-label">Phone Number</label>
+                                    <input asp-for="PhoneNumber" class="form-control" />
                                     <span asp-validation-for="PhoneNumber" class="text-danger small"></span>
                                 </div>
                             </div>
                             <div class="mb-3 mt-3">
-                                <label asp-for="Address" class="form-label fw-semibold">Address</label>
-                                <div class="input-group">
-                                    <span class="input-group-text"><i class="bi bi-house"></i></span>
-                                    <input asp-for="Address" class="form-control" placeholder="Street address" />
-                                </div>
+                                <label asp-for="Address" class="form-label">Address</label>
+                                <input asp-for="Address" class="form-control" />
                                 <span asp-validation-for="Address" class="text-danger small"></span>
                             </div>
                             <div class="row g-3">
                                 <div class="col-md-3">
                                     <label asp-for="City" class="form-label">City</label>
-                                    <input asp-for="City" class="form-control" placeholder="City" />
+                                    <input asp-for="City" class="form-control" />
                                 </div>
                                 <div class="col-md-3">
                                     <label asp-for="State" class="form-label">State</label>
-                                    <input asp-for="State" class="form-control" placeholder="State" />
+                                    <input asp-for="State" class="form-control" />
                                 </div>
                                 <div class="col-md-3">
                                     <label asp-for="ZipCode" class="form-label">Zip Code</label>
-                                    <input asp-for="ZipCode" class="form-control" placeholder="Zip code" />
+                                    <input asp-for="ZipCode" class="form-control" />
                                 </div>
                                 <div class="col-md-3">
                                     <label asp-for="Country" class="form-label">Country</label>
-                                    <input asp-for="Country" class="form-control" placeholder="Country" />
+                                    <input asp-for="Country" class="form-control" />
                                 </div>
                             </div>
                         </div>
@@ -233,73 +176,51 @@
                         <div class="tab-pane fade" id="employment" role="tabpanel">
                             <div class="row g-3">
                                 <div class="col-md-6">
-                                    <label asp-for="Department" class="form-label fw-semibold">Department</label>
-                                    <div class="input-group">
-                                        <span class="input-group-text"><i class="bi bi-building"></i></span>
-                                        <input asp-for="Department" class="form-control" placeholder="Department" />
-                                    </div>
+                                    <label asp-for="Department" class="form-label">Department</label>
+                                    <input asp-for="Department" class="form-control" />
                                     <span asp-validation-for="Department" class="text-danger small"></span>
                                 </div>
                                 <div class="col-md-6">
-                                    <label asp-for="Position" class="form-label fw-semibold">Position</label>
-                                    <div class="input-group">
-                                        <span class="input-group-text"><i class="bi bi-briefcase"></i></span>
-                                        <input asp-for="Position" class="form-control" placeholder="Position" />
-                                    </div>
+                                    <label asp-for="Position" class="form-label">Position</label>
+                                    <input asp-for="Position" class="form-control" />
                                     <span asp-validation-for="Position" class="text-danger small"></span>
                                 </div>
                             </div>
                             <div class="row g-3 mt-2">
                                 <div class="col-md-6">
-                                    <label asp-for="BaseSalary" class="form-label fw-semibold">Base Salary</label>
-                                    <div class="input-group">
-                                        <span class="input-group-text">$</span>
-                                        <input asp-for="BaseSalary" class="form-control" type="number" step="0.01" placeholder="0.00" />
-                                    </div>
+                                    <label asp-for="BaseSalary" class="form-label">Base Salary</label>
+                                    <input asp-for="BaseSalary" class="form-control" type="number" step="0.01" />
                                     <span asp-validation-for="BaseSalary" class="text-danger small"></span>
                                 </div>
                                 <div class="col-md-6">
-                                    <label asp-for="CommissionRate" class="form-label fw-semibold">Commission Rate</label>
-                                    <div class="input-group">
-                                        <input asp-for="CommissionRate" class="form-control" type="number" step="0.01" placeholder="0" />
-                                        <span class="input-group-text">%</span>
-                                    </div>
+                                    <label asp-for="CommissionRate" class="form-label">Commission Rate (%)</label>
+                                    <input asp-for="CommissionRate" class="form-control" type="number" step="0.01" />
                                     <span asp-validation-for="CommissionRate" class="text-danger small"></span>
                                 </div>
                             </div>
                             <div class="row g-3 mt-2">
                                 <div class="col-md-6">
-                                    <label asp-for="HireDate" class="form-label fw-semibold">Hire Date</label>
-                                    <div class="input-group">
-                                        <span class="input-group-text"><i class="bi bi-calendar-plus"></i></span>
-                                        <input asp-for="HireDate" class="form-control" type="date" />
-                                    </div>
+                                    <label asp-for="HireDate" class="form-label">Hire Date</label>
+                                    <input asp-for="HireDate" class="form-control" type="date" />
                                     <span asp-validation-for="HireDate" class="text-danger small"></span>
                                 </div>
                                 <div class="col-md-6">
-                                    <label asp-for="HourlyRate" class="form-label fw-semibold">Hourly Rate</label>
-                                    <div class="input-group">
-                                        <span class="input-group-text">$</span>
-                                        <input asp-for="HourlyRate" class="form-control" type="number" step="0.01" placeholder="0.00" />
-                                    </div>
+                                    <label asp-for="HourlyRate" class="form-label">Hourly Rate</label>
+                                    <input asp-for="HourlyRate" class="form-control" type="number" step="0.01" />
                                     <span asp-validation-for="HourlyRate" class="text-danger small"></span>
                                 </div>
                             </div>
-                            <div class="row g-3 mt-2">
+                            <div class="row g-3 mt-3">
                                 <div class="col-md-6">
                                     <div class="form-check">
                                         <input asp-for="IsActive" class="form-check-input" />
-                                        <label asp-for="IsActive" class="form-check-label fw-semibold">
-                                            <i class="bi bi-check-circle text-success"></i> Active Employee
-                                        </label>
+                                        <label asp-for="IsActive" class="form-check-label">Active Employee</label>
                                     </div>
                                 </div>
                                 <div class="col-md-6">
                                     <div class="form-check">
                                         <input asp-for="IsVerified" class="form-check-input" />
-                                        <label asp-for="IsVerified" class="form-check-label fw-semibold">
-                                            <i class="bi bi-patch-check text-info"></i> Verified Employee
-                                        </label>
+                                        <label asp-for="IsVerified" class="form-check-label">Verified Employee</label>
                                     </div>
                                 </div>
                             </div>
@@ -308,27 +229,18 @@
                         <!-- Bank Info Tab -->
                         <div class="tab-pane fade" id="bank" role="tabpanel">
                             <div class="mb-3">
-                                <label asp-for="BankName" class="form-label fw-semibold">Bank Name</label>
-                                <div class="input-group">
-                                    <span class="input-group-text"><i class="bi bi-bank"></i></span>
-                                    <input asp-for="BankName" class="form-control" placeholder="Enter bank name" />
-                                </div>
+                                <label asp-for="BankName" class="form-label">Bank Name</label>
+                                <input asp-for="BankName" class="form-control" />
                                 <span asp-validation-for="BankName" class="text-danger small"></span>
                             </div>
                             <div class="mb-3">
-                                <label asp-for="BankAccountNumber" class="form-label fw-semibold">Bank Account Number</label>
-                                <div class="input-group">
-                                    <span class="input-group-text"><i class="bi bi-credit-card"></i></span>
-                                    <input asp-for="BankAccountNumber" class="form-control" placeholder="Enter account number" />
-                                </div>
+                                <label asp-for="BankAccountNumber" class="form-label">Bank Account Number</label>
+                                <input asp-for="BankAccountNumber" class="form-control" />
                                 <span asp-validation-for="BankAccountNumber" class="text-danger small"></span>
                             </div>
                             <div class="mb-3">
-                                <label asp-for="TaxNumber" class="form-label fw-semibold">Tax Number</label>
-                                <div class="input-group">
-                                    <span class="input-group-text"><i class="bi bi-receipt"></i></span>
-                                    <input asp-for="TaxNumber" class="form-control" placeholder="Enter tax number" />
-                                </div>
+                                <label asp-for="TaxNumber" class="form-label">Tax Number</label>
+                                <input asp-for="TaxNumber" class="form-control" />
                                 <span asp-validation-for="TaxNumber" class="text-danger small"></span>
                             </div>
                         </div>
@@ -336,12 +248,8 @@
 
                     <hr class="my-4" />
                     <div class="d-flex gap-2 justify-content-end">
-                        <a asp-action="Index" class="btn btn-outline-secondary px-4">
-                            <i class="bi bi-x-circle me-2"></i>Cancel
-                        </a>
-                        <button type="submit" class="btn btn-primary px-4">
-                            <i class="bi bi-save me-2"></i>Update Employee
-                        </button>
+                        <a asp-action="Index" class="btn btn-outline-secondary px-4">Cancel</a>
+                        <button type="submit" class="btn btn-primary px-4">Update Employee</button>
                     </div>
                 </form>
             </div>
@@ -349,7 +257,7 @@
     </div>
 
     <div class="col-lg-4">
-        <!-- Employee History Card -->
+        <!-- Employee History -->
         <div class="card shadow-sm info-card">
             <div class="card-header bg-white">
                 <h5 class="mb-0 fw-semibold">
@@ -360,11 +268,11 @@
                 <table class="table table-sm table-borderless">
                     <tr>
                         <th class="text-muted">Employee Code:</th>
-                        <td><span class="badge bg-secondary px-3 py-2">@Model.EmployeeCode</span></td>
+                        <td><span class="badge bg-secondary">@Model.EmployeeCode</span></td>
                     </tr>
                     <tr>
                         <th class="text-muted">Created At:</th>
-                        <td class="fw-semibold">@Model.CreatedAt.ToString("yyyy-MM-dd HH:mm:ss")</td>
+                        <td>@Model.CreatedAt.ToString("yyyy-MM-dd HH:mm:ss")</td>
                     </tr>
                     <tr>
                         <th class="text-muted">Last Updated:</th>
@@ -378,7 +286,7 @@
             </div>
         </div>
 
-        <!-- Quick Actions Card -->
+        <!-- Quick Actions -->
         <div class="card shadow-sm mt-4 info-card">
             <div class="card-header bg-white">
                 <h5 class="mb-0 fw-semibold">
@@ -387,20 +295,19 @@
             </div>
             <div class="card-body">
                 <div class="d-grid gap-2">
-                    <a asp-controller="EmployeeAttendance" asp-action="Index" asp-route-employeeId="@Model.Id" class="btn btn-outline-success">
+                    <a asp-controller="EmployeeAttendance" asp-action="Index" asp-route-employeeId="@Model.Id"
+                       class="btn btn-outline-success">
                         <i class="bi bi-calendar-check me-2"></i>View Attendance
                     </a>
-                    <a asp-controller="EmployeeSalaries" asp-action="Index" asp-route-employeeId="@Model.Id" class="btn btn-outline-primary">
+                    <a asp-controller="EmployeeSalaries" asp-action="Index" asp-route-employeeId="@Model.Id"
+                       class="btn btn-outline-primary">
                         <i class="bi bi-cash-stack me-2"></i>View Salaries
-                    </a>
-                    <a asp-controller="EmployeeCommissions" asp-action="Index" asp-route-employeeId="@Model.Id" class="btn btn-outline-info">
-                        <i class="bi bi-percent me-2"></i>View Commissions
                     </a>
                 </div>
             </div>
         </div>
 
-        <!-- Status Card -->
+        <!-- Account Status -->
         <div class="card shadow-sm mt-4">
             <div class="card-header bg-white">
                 <h5 class="mb-0 fw-semibold">
@@ -429,11 +336,4 @@
     @{
         await Html.RenderPartialAsync("_ValidationScriptsPartial");
     }
-    <script>
-        // Optional: Add confirmation before save if needed
-        document.getElementById('editEmployeeForm')?.addEventListener('submit', function(e) {
-            // You can add custom validation here if needed
-            console.log('Submitting employee edit form...');
-        });
-    </script>
 }

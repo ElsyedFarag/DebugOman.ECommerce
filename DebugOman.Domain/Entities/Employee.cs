@@ -39,6 +39,9 @@
 
         // Dates
         public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+
+        [MaxLength(100)]
+        public string? CreatedBy { get; set; }
         public DateTime? LastLoginAt { get; set; }
         public DateTime? UpdatedAt { get; set; }
         public DateTime? DateOfBirth { get; set; }

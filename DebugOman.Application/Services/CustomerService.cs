@@ -80,7 +80,7 @@ namespace DebugOman.Application.Services
             };
         }
 
-        public async Task<IEnumerable<CustomerSelectListViewModel>> GetCategoriesSelectList()
+        public async Task<IEnumerable<CustomerSelectListViewModel>> GetCustomersSelectList()
         {
             return await _unitOfWork.Repository<Customer>()
                 .Query()

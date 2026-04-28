@@ -1,19 +1,18 @@
-﻿@model DebugOman.Domain.Entities.Employee
+﻿@model EmployeeDetailsViewModel
 @{
     ViewData["Title"] = "Employee Details";
-
-    ViewData["Breadcrumb"] = new List<(string Title, string Url)>
-    {
-        ("Dashboard", Url.Action("Index", "Dashboard", new { area = "Admin" })),
-        ("Employees", Url.Action("Index", "Employees", new { area = "Admin" })),
-        ($"{Model.FullName}", null)
-    };
 }
 
 <style>
     .profile-avatar {
         background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
         transition: transform 0.2s;
+        width: 90px;
+        height: 90px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 50%;
     }
 
         .profile-avatar:hover {
@@ -33,49 +32,9 @@
         padding: 0.75rem;
         vertical-align: middle;
     }
-
-    /* Dark Mode Support */
-    body.dark-mode .profile-avatar {
-        background: linear-gradient(135deg, #4a5fc1 0%, #5a3a8a 100%);
-    }
-
-    body.dark-mode .card {
-        background-color: #1e1e1e;
-        border-color: #333;
-    }
-
-    body.dark-mode .card-header {
-        background-color: #1e1e1e;
-        border-bottom-color: #333;
-    }
-
-    body.dark-mode .table-bordered {
-        border-color: #444;
-    }
-
-        body.dark-mode .table-bordered th,
-        body.dark-mode .table-bordered td {
-            border-color: #444;
-        }
-
-    body.dark-mode .text-muted {
-        color: #aaa !important;
-    }
-
-    body.dark-mode .bg-light {
-        background-color: #2d2d2d !important;
-    }
-
-    body.dark-mode .btn-outline-success,
-    body.dark-mode .btn-outline-info,
-    body.dark-mode .btn-outline-warning,
-    body.dark-mode .btn-outline-danger,
-    body.dark-mode .btn-outline-primary {
-        color: #ddd;
-    }
 </style>
 
-<!-- Header Section -->
+<!-- Header -->
 <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 pb-2 border-bottom">
     <div>
         <h1 class="h2 mb-1">
@@ -83,7 +42,7 @@
         </h1>
         <p class="text-muted mb-0">Complete employee information</p>
     </div>
-    <div class="d-flex gap-2 mt-2 mt-sm-0">
+    <div class="d-flex gap-2">
         <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-warning shadow-sm">
             <i class="bi bi-pencil me-2"></i>Edit
         </a>
@@ -95,13 +54,12 @@
 
 <div class="row g-4">
     <div class="col-12">
-        <!-- Profile Header Card -->
+        <!-- Profile Header -->
         <div class="card shadow-sm mb-4 info-card">
             <div class="card-body">
                 <div class="d-flex flex-wrap align-items-center">
                     <div class="flex-shrink-0">
-                        <div class="profile-avatar rounded-circle d-flex align-items-center justify-content-center"
-                             style="width: 90px; height: 90px;">
+                        <div class="profile-avatar">
                             <i class="bi bi-person-badge fs-1 text-white"></i>
                         </div>
                     </div>
@@ -133,7 +91,7 @@
         <div class="row g-4">
             <!-- Left Column -->
             <div class="col-lg-6">
-                <!-- Personal Information Card -->
+                <!-- Personal Information -->
                 <div class="card shadow-sm mb-4 info-card">
                     <div class="card-header bg-white">
                         <h5 class="mb-0 fw-semibold">
@@ -178,7 +136,7 @@
                     </div>
                 </div>
 
-                <!-- Contact Information Card -->
+                <!-- Contact Information -->
                 <div class="card shadow-sm mb-4 info-card">
                     <div class="card-header bg-white">
                         <h5 class="mb-0 fw-semibold">
@@ -248,7 +206,7 @@
 
             <!-- Right Column -->
             <div class="col-lg-6">
-                <!-- Compensation Card -->
+                <!-- Compensation -->
                 <div class="card shadow-sm mb-4 info-card">
                     <div class="card-header bg-white">
                         <h5 class="mb-0 fw-semibold">
@@ -283,7 +241,7 @@
                     </div>
                 </div>
 
-                <!-- Bank Information Card -->
+                <!-- Bank Information -->
                 <div class="card shadow-sm mb-4 info-card">
                     <div class="card-header bg-white">
                         <h5 class="mb-0 fw-semibold">
@@ -312,7 +270,7 @@
                     </div>
                 </div>
 
-                <!-- Account Information Card -->
+                <!-- Account Information -->
                 <div class="card shadow-sm mb-4 info-card">
                     <div class="card-header bg-white">
                         <h5 class="mb-0 fw-semibold">
@@ -364,7 +322,7 @@
                     </div>
                 </div>
 
-                <!-- Related Records Card -->
+                <!-- Related Records -->
                 <div class="card shadow-sm info-card">
                     <div class="card-header bg-white">
                         <h5 class="mb-0 fw-semibold">
@@ -380,24 +338,6 @@
                                 </a>
                             </div>
                             <div class="col-6">
-                                <a asp-controller="EmployeeCommissions" asp-action="Index" asp-route-employeeId="@Model.Id"
-                                   class="btn btn-outline-info w-100">
-                                    <i class="bi bi-percent me-1"></i> Commissions
-                                </a>
-                            </div>
-                            <div class="col-6">
-                                <a asp-controller="EmployeeBonuses" asp-action="Index" asp-route-employeeId="@Model.Id"
-                                   class="btn btn-outline-warning w-100">
-                                    <i class="bi bi-gift me-1"></i> Bonuses
-                                </a>
-                            </div>
-                            <div class="col-6">
-                                <a asp-controller="EmployeeDeductions" asp-action="Index" asp-route-employeeId="@Model.Id"
-                                   class="btn btn-outline-danger w-100">
-                                    <i class="bi bi-dash-circle me-1"></i> Deductions
-                                </a>
-                            </div>
-                            <div class="col-12 mt-2">
                                 <a asp-controller="EmployeeSalaries" asp-action="Index" asp-route-employeeId="@Model.Id"
                                    class="btn btn-outline-primary w-100">
                                     <i class="bi bi-cash-stack me-1"></i> Salaries

@@ -1296,6 +1296,10 @@ namespace DebugOman.Infrastructure.Migrations
                         .HasColumnType("datetime2")
                         .HasDefaultValueSql("GETUTCDATE()");
 
+                    b.Property<string>("CreatedBy")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
                     b.Property<DateTime?>("DateOfBirth")
                         .HasColumnType("datetime2");
 
@@ -2036,7 +2040,9 @@ namespace DebugOman.Infrastructure.Migrations
                         .HasColumnType("decimal(18,2)");
 
                     b.Property<DateTime>("CreatedAt")
-                        .HasColumnType("datetime2");
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("datetime2")
+                        .HasDefaultValueSql("GETUTCDATE()");
 
                     b.Property<string>("ErrorMessage")
                         .HasMaxLength(500)
@@ -2072,9 +2078,13 @@ namespace DebugOman.Infrastructure.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("CreatedAt");
+
                     b.HasIndex("PaymentId");
 
-                    b.ToTable("PaymentTransactions");
+                    b.HasIndex("TransactionType");
+
+                    b.ToTable("PaymentTransactions", (string)null);
                 });
 
             modelBuilder.Entity("DebugOman.Domain.Entities.Product", b =>
@@ -3698,7 +3708,7 @@ namespace DebugOman.Infrastructure.Migrations
             modelBuilder.Entity("DebugOman.Domain.Entities.PaymentTransaction", b =>
                 {
                     b.HasOne("DebugOman.Domain.Entities.Payment", "Payment")
-                        .WithMany()
+                        .WithMany("Transactions")
                         .HasForeignKey("PaymentId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
@@ -4026,6 +4036,11 @@ namespace DebugOman.Infrastructure.Migrations
                     b.Navigation("Invoices");
 
                     b.Navigation("OrderLines");
+                });
+
+            modelBuilder.Entity("DebugOman.Domain.Entities.Payment", b =>
+                {
+                    b.Navigation("Transactions");
                 });
 
             modelBuilder.Entity("DebugOman.Domain.Entities.PaymentMethod", b =>

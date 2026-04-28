@@ -1,251 +1,459 @@
 ﻿using DebugOman.Application.Interfaces;
-using DebugOman.Domain.Entities;
+using DebugOman.Application.ViewModels.Employees;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using System.Security.Claims;
+using System.Text.Json;
 
 namespace DebugOman.Web.Areas.Admin.Controllers
 {
     [Area("Admin")]
+    [Authorize]
     public class EmployeesController : Controller
     {
         private readonly IEmployeeService _employeeService;
         private readonly IAuditLogService _auditLogService;
+        private readonly ILogger<EmployeesController> _logger;
 
         public EmployeesController(
             IEmployeeService employeeService,
-            IAuditLogService auditLogService)
+            IAuditLogService auditLogService,
+            ILogger<EmployeesController> logger)
         {
             _employeeService = employeeService;
             _auditLogService = auditLogService;
+            _logger = logger;
         }
 
-        // Helper method to get current user info
-        private (string userId, string userName) GetCurrentUser()
+        // Helper methods
+        private string GetCurrentUserId()
         {
-            var userId = User.FindFirstValue(ClaimTypes.NameIdentifier) ?? "System";
-            var userName = User.Identity?.Name ?? "System";
-            return (userId, userName);
+            return User.FindFirstValue(ClaimTypes.NameIdentifier) ?? "Unknown";
+        }
+
+        private string GetCurrentUserName()
+        {
+            return User.Identity?.Name ?? "System";
         }
 
         // ========================
-        // Employee Management
+        // Index / List
         // ========================
-
         public async Task<IActionResult> Index(string search = "", string status = "all", int page = 1)
         {
-            var (userId, userName) = GetCurrentUser();
-
-            int pageSize = 10;
-            IEnumerable<Employee> employees;
-
-            if (!string.IsNullOrWhiteSpace(search))
+            try
             {
-                employees = await _employeeService.SearchEmployeesAsync(search);
+                var employees = await _employeeService.GetAllAsync();
+                var employeeList = employees.ToList();
+
+                // Apply search filter
+                if (!string.IsNullOrWhiteSpace(search))
+                {
+                    employeeList = employeeList.Where(e =>
+                        (e.FirstName?.Contains(search, StringComparison.OrdinalIgnoreCase) ?? false) ||
+                        (e.LastName?.Contains(search, StringComparison.OrdinalIgnoreCase) ?? false) ||
+                        (e.Email?.Contains(search, StringComparison.OrdinalIgnoreCase) ?? false) ||
+                        (e.PhoneNumber?.Contains(search, StringComparison.OrdinalIgnoreCase) ?? false) ||
+                        (e.EmployeeCode?.Contains(search, StringComparison.OrdinalIgnoreCase) ?? false)).ToList();
+                }
+
+                // Apply status filter
+                if (status == "active")
+                {
+                    employeeList = employeeList.Where(e => e.IsActive).ToList();
+                }
+
+                // Pagination
+                int pageSize = 10;
+                var totalCount = employeeList.Count;
+                var totalPages = (int)Math.Ceiling(totalCount / (double)pageSize);
+                var pagedEmployees = employeeList.Skip((page - 1) * pageSize).Take(pageSize).ToList();
+
+                // Map to ViewModel
+                var viewModel = new EmployeeIndexViewModel
+                {
+                    TotalEmployees = await _employeeService.GetTotalEmployeesCountAsync(),
+                    ActiveCount = await _employeeService.GetActiveEmployeesCountAsync(),
+                    VerifiedCount = await _employeeService.GetVerifiedEmployeesCountAsync(),
+                    SearchTerm = search,
+                    StatusFilter = status,
+                    CurrentPage = page,
+                    TotalPages = totalPages,
+                    TotalCount = totalCount,
+                    PageSize = pageSize,
+                    Employees = pagedEmployees.Select(e => new EmployeeListItemViewModel
+                    {
+                        Id = e.Id,
+                        EmployeeCode = e.EmployeeCode,
+                        FirstName = e.FirstName,
+                        LastName = e.LastName,
+                        Email = e.Email,
+                        PhoneNumber = e.PhoneNumber,
+                        Department = e.Department,
+                        Position = e.Position,
+                        BaseSalary = e.BaseSalary,
+                        IsActive = e.IsActive,
+                        IsVerified = e.IsVerified
+                    }).ToList()
+                };
+
+                await _auditLogService.LogViewAsync(
+                    GetCurrentUserId(),
+                    GetCurrentUserName(),
+                    "Employee",
+                    null
+                );
+
+                return View(viewModel);
             }
-            else if (status == "active")
+            catch (Exception ex)
             {
-                employees = await _employeeService.GetActiveEmployeesAsync();
+                _logger.LogError(ex, "Error loading employees index");
+                await _auditLogService.LogAsync(
+                    GetCurrentUserId(), GetCurrentUserName(), "View", "Employee", null,
+                    $"Failed to load employees list: {ex.Message}", null, null,
+                    "Employees", "Index", false, ex.Message
+                );
+                TempData["Error"] = "An error occurred while loading employees list.";
+                return View(new EmployeeIndexViewModel());
             }
-            else
-            {
-                employees = await _employeeService.GetAllAsync();
-            }
-
-            var totalCount = employees.Count();
-            var pagedEmployees = employees.Skip((page - 1) * pageSize).Take(pageSize);
-
-            ViewBag.CurrentPage = page;
-            ViewBag.TotalPages = (int)Math.Ceiling(totalCount / (double)pageSize);
-            ViewBag.SearchTerm = search;
-            ViewBag.StatusFilter = status;
-            ViewBag.TotalCount = totalCount;
-            ViewBag.ActiveCount = await _employeeService.GetActiveEmployeesCountAsync();
-            ViewBag.TotalEmployees = await _employeeService.GetTotalEmployeesCountAsync();
-            ViewBag.VerifiedCount = await _employeeService.GetVerifiedEmployeesCountAsync();
-
-            // Log view action
-            await _auditLogService.LogViewAsync(userId, userName, "Employees", null);
-
-            return View(pagedEmployees);
         }
 
+        // ========================
+        // Details
+        // ========================
         public async Task<IActionResult> Details(int id)
         {
-            var (userId, userName) = GetCurrentUser();
+            try
+            {
+                var employee = await _employeeService.GetByIdAsync(id);
+                if (employee == null || employee.Id == 0)
+                {
+                    await _auditLogService.LogAsync(
+                        GetCurrentUserId(), GetCurrentUserName(), "View", "Employee", id.ToString(),
+                        $"Employee with ID {id} not found", null, null,
+                        "Employees", "Details", false, "Employee not found"
+                    );
+                    TempData["Error"] = $"Employee with ID {id} not found.";
+                    return NotFound();
+                }
 
-            var employee = await _employeeService.GetByIdAsync(id);
-            if (employee == null || employee.Id == 0)
-                return NotFound();
+                await _auditLogService.LogViewAsync(
+                    GetCurrentUserId(),
+                    GetCurrentUserName(),
+                    "Employee",
+                    id.ToString()
+                );
 
-            // Log view details
-            await _auditLogService.LogViewAsync(userId, userName, "Employee", id.ToString());
-
-            return View(employee);
+                return View(employee);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error viewing employee details for ID {EmployeeId}", id);
+                await _auditLogService.LogAsync(
+                    GetCurrentUserId(), GetCurrentUserName(), "View", "Employee", id.ToString(),
+                    $"Failed to load employee details: {ex.Message}", null, null,
+                    "Employees", "Details", false, ex.Message
+                );
+                TempData["Error"] = "An error occurred while loading employee details.";
+                return RedirectToAction(nameof(Index));
+            }
         }
 
+        // ========================
+        // Create
+        // ========================
         public IActionResult Create()
         {
+            var model = new CreateEmployeeViewModel
+            {
+                IsActive = true,
+                HireDate = DateTime.Now.Date,
+                CommissionRate = 0
+            };
+
             ViewBag.Departments = new SelectList(new[] { "IT", "HR", "Sales", "Marketing", "Finance", "Operations", "Customer Service" });
             ViewBag.Positions = new SelectList(new[] { "Manager", "Supervisor", "Senior Staff", "Junior Staff", "Intern", "Consultant" });
-            return View();
+            ViewBag.Genders = new SelectList(new[] { "Male", "Female", "Other" });
+
+            return View(model);
         }
 
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Create(Employee employee, string password, string confirmPassword)
+        public async Task<IActionResult> Create(CreateEmployeeViewModel model)
         {
-            var (userId, userName) = GetCurrentUser();
-
-            ModelState.Remove(nameof(employee.IdentityUser));
-            ModelState.Remove(nameof(employee.IdentityUserId));
-            ModelState.Remove(nameof(employee.EmployeeCode));
-
-            if (string.IsNullOrWhiteSpace(password))
+            if (!ModelState.IsValid)
             {
-                ModelState.AddModelError("password", "Password is required");
-            }
-            else if (password != confirmPassword)
-            {
-                ModelState.AddModelError("confirmPassword", "Passwords do not match");
-            }
-            else if (password.Length < 6)
-            {
-                ModelState.AddModelError("password", "Password must be at least 6 characters");
+                TempData["Error"] = "Please correct the errors in the form.";
+                return View(model);
             }
 
-            if (ModelState.IsValid)
+            try
             {
-                try
-                {
-                    var newEmployee = await _employeeService.CreateEmployeeWithUserAsync(employee, password, "Employee");
+                var newEmployee = await _employeeService.CreateEmployeeAsync(model);
 
-                    // Log create action
-                    await _auditLogService.LogCreateAsync(newEmployee, userId, userName, "Employee", newEmployee.Id.ToString());
+                // Get the created employee for audit log
+                var createdEmployee = await _employeeService.GetByIdAsync(newEmployee.Id);
 
-                    TempData["Success"] = $"Employee '{newEmployee.FullName}' created successfully with user account!";
-                    return RedirectToAction(nameof(Index));
-                }
-                catch (Exception ex)
-                {
-                    // Log error
-                    await _auditLogService.LogAsync(userId, userName, "Create", "Employee", null, null, null, null, "Employees", "Create", false, ex.Message);
-                    ModelState.AddModelError("", ex.Message);
-                }
+                await _auditLogService.LogCreateAsync(
+                    createdEmployee,
+                    GetCurrentUserId(),
+                    GetCurrentUserName(),
+                    "Employee",
+                    newEmployee.Id.ToString()
+                );
+
+                TempData["Success"] = $"Employee '{newEmployee.FullName}' created successfully!";
+                return RedirectToAction(nameof(Index));
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error creating employee");
+                await _auditLogService.LogAsync(
+                    GetCurrentUserId(), GetCurrentUserName(), "Create", "Employee", null,
+                    $"Failed to create employee: {ex.Message}",
+                    JsonSerializer.Serialize(model), null,
+                    "Employees", "Create", false, ex.Message
+                );
+                TempData["Error"] = $"Failed to create employee: {ex.Message}";
+                ModelState.AddModelError("", ex.Message);
             }
 
-            ViewBag.Departments = new SelectList(new[] { "IT", "HR", "Sales", "Marketing", "Finance", "Operations", "Customer Service" }, employee.Department);
-            ViewBag.Positions = new SelectList(new[] { "Manager", "Supervisor", "Senior Staff", "Junior Staff", "Intern", "Consultant" }, employee.Position);
-            return View(employee);
+            ViewBag.Departments = new SelectList(new[] { "IT", "HR", "Sales", "Marketing", "Finance", "Operations", "Customer Service" }, model.Department);
+            ViewBag.Positions = new SelectList(new[] { "Manager", "Supervisor", "Senior Staff", "Junior Staff", "Intern", "Consultant" }, model.Position);
+            ViewBag.Genders = new SelectList(new[] { "Male", "Female", "Other" }, model.Gender);
+            return View(model);
         }
 
+        // ========================
+        // Edit
+        // ========================
         public async Task<IActionResult> Edit(int id)
         {
-            var employee = await _employeeService.GetByIdAsync(id);
-            if (employee == null || employee.Id == 0)
-                return NotFound();
+            try
+            {
+                var employee = await _employeeService.GetByIdAsync(id);
+                if (employee == null || employee.Id == 0)
+                {
+                    await _auditLogService.LogAsync(
+                        GetCurrentUserId(), GetCurrentUserName(), "View", "Employee", id.ToString(),
+                        $"Attempted to edit non-existent employee with ID {id}", null, null,
+                        "Employees", "Edit", false, "Employee not found"
+                    );
+                    TempData["Error"] = $"Employee with ID {id} not found.";
+                    return NotFound();
+                }
 
-            return View(employee);
+                var viewModel = new EditEmployeeViewModel
+                {
+                    Id = employee.Id,
+                    FirstName = employee.FirstName,
+                    LastName = employee.LastName,
+                    EmployeeCode = employee.EmployeeCode,
+                    IdentityUserId = employee.IdentityUserId,
+                    Department = employee.Department,
+                    Position = employee.Position,
+                    Email = employee.Email,
+                    PhoneNumber = employee.PhoneNumber,
+                    DateOfBirth = employee.DateOfBirth,
+                    Gender = employee.Gender,
+                    Address = employee.Address,
+                    City = employee.City,
+                    State = employee.State,
+                    ZipCode = employee.ZipCode,
+                    Country = employee.Country,
+                    BaseSalary = employee.BaseSalary,
+                    CommissionRate = employee.CommissionRate,
+                    HireDate = employee.HireDate,
+                    HourlyRate = employee.HourlyRate,
+                    IsActive = employee.IsActive,
+                    IsVerified = employee.IsVerified,
+                    BankName = employee.BankName,
+                    BankAccountNumber = employee.BankAccountNumber,
+                    TaxNumber = employee.TaxNumber,
+                    CreatedAt = employee.CreatedAt,
+                    LastLoginAt = employee.LastLoginAt,
+                    UpdatedAt = employee.UpdatedAt
+                };
+
+                return View(viewModel);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error loading edit form for employee ID {EmployeeId}", id);
+                await _auditLogService.LogAsync(
+                    GetCurrentUserId(), GetCurrentUserName(), "View", "Employee", id.ToString(),
+                    $"Failed to load edit form: {ex.Message}", null, null,
+                    "Employees", "Edit", false, ex.Message
+                );
+                TempData["Error"] = "An error occurred while loading the edit form.";
+                return RedirectToAction(nameof(Index));
+            }
         }
 
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Edit(int id, Employee employee)
+        public async Task<IActionResult> Edit(int id, EditEmployeeViewModel model)
         {
-            var (userId, userName) = GetCurrentUser();
-
-            if (id != employee.Id)
-                return NotFound();
-
-            if (ModelState.IsValid)
+            if (id != model.Id)
             {
-                try
-                {
-                    // Get old values for audit
-                    var oldEmployee = await _employeeService.GetByIdAsync(id);
-
-                    await _employeeService.UpdateAsync(employee);
-
-                    // Log update action with old and new values
-                    await _auditLogService.LogUpdateAsync(oldEmployee, employee, userId, userName, "Employee", id.ToString());
-
-                    TempData["Success"] = "Employee updated successfully!";
-                    return RedirectToAction(nameof(Index));
-                }
-                catch (Exception ex)
-                {
-                    // Log error
-                    await _auditLogService.LogAsync(userId, userName, "Update", "Employee", id.ToString(), null, null, null, "Employees", "Edit", false, ex.Message);
-                    ModelState.AddModelError("", ex.Message);
-                }
+                await _auditLogService.LogAsync(
+                    GetCurrentUserId(), GetCurrentUserName(), "Update", "Employee", id.ToString(),
+                    $"ID mismatch: URL ID ({id}) != Model ID ({model.Id})", null, null,
+                    "Employees", "Edit", false, "ID mismatch"
+                );
+                TempData["Error"] = "ID mismatch occurred.";
+                return NotFound();
             }
-            return View(employee);
+
+            if (!ModelState.IsValid)
+            {
+                TempData["Error"] = "Please correct the errors in the form.";
+                return View(model);
+            }
+
+            try
+            {
+                var oldEmployee = await _employeeService.GetByIdAsync(id);
+                if (oldEmployee == null)
+                {
+                    TempData["Error"] = $"Employee with ID {id} not found.";
+                    return NotFound();
+                }
+
+                await _employeeService.UpdateAsync(model);
+
+                var newEmployee = await _employeeService.GetByIdAsync(id);
+                await _auditLogService.LogUpdateAsync(
+                    oldEmployee,
+                    newEmployee,
+                    GetCurrentUserId(),
+                    GetCurrentUserName(),
+                    "Employee",
+                    id.ToString()
+                );
+
+                TempData["Success"] = $"Employee '{model.FullName}' updated successfully!";
+                return RedirectToAction(nameof(Details), new { id = model.Id });
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error updating employee {EmployeeId}", id);
+                await _auditLogService.LogAsync(
+                    GetCurrentUserId(), GetCurrentUserName(), "Update", "Employee", id.ToString(),
+                    $"Failed to update employee: {ex.Message}",
+                    JsonSerializer.Serialize(model), null,
+                    "Employees", "Edit", false, ex.Message
+                );
+                TempData["Error"] = $"Failed to update employee: {ex.Message}";
+                ModelState.AddModelError("", ex.Message);
+                return View(model);
+            }
         }
 
+        // ========================
+        // Delete
+        // ========================
         public async Task<IActionResult> Delete(int id)
         {
-            var employee = await _employeeService.GetByIdAsync(id);
-            if (employee == null || employee.Id == 0)
-                return NotFound();
+            try
+            {
+                var employee = await _employeeService.GetByIdAsync(id);
+                if (employee == null || employee.Id == 0)
+                {
+                    await _auditLogService.LogAsync(
+                        GetCurrentUserId(), GetCurrentUserName(), "View", "Employee", id.ToString(),
+                        $"Attempted to delete non-existent employee with ID {id}", null, null,
+                        "Employees", "Delete", false, "Employee not found"
+                    );
+                    TempData["Error"] = $"Employee with ID {id} not found.";
+                    return NotFound();
+                }
 
-            return View(employee);
+                return View(employee);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error loading delete confirmation for employee ID {EmployeeId}", id);
+                await _auditLogService.LogAsync(
+                    GetCurrentUserId(), GetCurrentUserName(), "View", "Employee", id.ToString(),
+                    $"Failed to load delete confirmation: {ex.Message}", null, null,
+                    "Employees", "Delete", false, ex.Message
+                );
+                TempData["Error"] = "An error occurred while loading delete confirmation.";
+                return RedirectToAction(nameof(Index));
+            }
         }
 
         [HttpPost, ActionName("Delete")]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> DeleteConfirmed(int id)
         {
-            var (userId, userName) = GetCurrentUser();
-
             try
             {
                 var employee = await _employeeService.GetByIdAsync(id);
-                await _employeeService.SoftDeleteAsync(id);
+                if (employee == null || employee.Id == 0)
+                {
+                    await _auditLogService.LogAsync(
+                        GetCurrentUserId(), GetCurrentUserName(), "Delete", "Employee", id.ToString(),
+                        $"Attempted to delete non-existent employee with ID {id}", null, null,
+                        "Employees", "DeleteConfirmed", false, "Employee not found"
+                    );
+                    TempData["Error"] = $"Employee with ID {id} not found.";
+                    return RedirectToAction(nameof(Index));
+                }
 
-                // Log delete action
-                await _auditLogService.LogDeleteAsync(employee, userId, userName, "Employee", id.ToString());
+                await _auditLogService.LogDeleteAsync(
+                    employee,
+                    GetCurrentUserId(),
+                    GetCurrentUserName(),
+                    "Employee",
+                    id.ToString()
+                );
 
-                TempData["Success"] = "Employee deleted successfully!";
-                return RedirectToAction(nameof(Index));
+                await _employeeService.DeleteAsync(id);
+                TempData["Success"] = $"Employee '{employee.FullName}' deleted successfully!";
             }
             catch (Exception ex)
             {
-                // Log error
-                await _auditLogService.LogAsync(userId, userName, "Delete", "Employee", id.ToString(), null, null, null, "Employees", "Delete", false, ex.Message);
-                TempData["Error"] = ex.Message;
-                return RedirectToAction(nameof(Delete), new { id });
+                _logger.LogError(ex, "Error deleting employee {EmployeeId}", id);
+                await _auditLogService.LogAsync(
+                    GetCurrentUserId(), GetCurrentUserName(), "Delete", "Employee", id.ToString(),
+                    $"Failed to delete employee: {ex.Message}", null, null,
+                    "Employees", "DeleteConfirmed", false, ex.Message
+                );
+                TempData["Error"] = $"Failed to delete employee: {ex.Message}";
             }
+
+            return RedirectToAction(nameof(Index));
         }
 
         // ========================
-        // Salary & Commission Management
+        // Salary Management
         // ========================
-
         [HttpPost]
-        public async Task<IActionResult> UpdateSalary(int id, decimal salaryBase)
+        public async Task<IActionResult> UpdateSalary(int id, decimal baseSalary)
         {
-            var (userId, userName) = GetCurrentUser();
-
             try
             {
                 var oldEmployee = await _employeeService.GetByIdAsync(id);
-                var oldSalary = oldEmployee?.BaseSalary ?? 0;
+                if (oldEmployee == null)
+                {
+                    return Json(new { success = false, error = "Employee not found" });
+                }
 
-                await _employeeService.UpdateSalaryAsync(id, salaryBase);
+                await _employeeService.UpdateSalaryAsync(id, baseSalary);
 
-                // Log salary update
-                await _auditLogService.LogAsync(userId, userName, "Update", "Employee", id.ToString(),
-                    $"Salary updated from {oldSalary:C} to {salaryBase:C}",
-                    $"{{\"BaseSalary\": {oldSalary}}}",
-                    $"{{\"BaseSalary\": {salaryBase}}}",
-                    "Employees", "UpdateSalary", true, null);
+                var newEmployee = await _employeeService.GetByIdAsync(id);
+               
 
                 return Json(new { success = true });
             }
             catch (Exception ex)
             {
-                await _auditLogService.LogAsync(userId, userName, "Update", "Employee", id.ToString(),
-                    "Failed to update salary", null, null, "Employees", "UpdateSalary", false, ex.Message);
+                _logger.LogError(ex, "Error updating salary for employee {EmployeeId}", id);
                 return Json(new { success = false, error = ex.Message });
             }
         }
@@ -253,28 +461,21 @@ namespace DebugOman.Web.Areas.Admin.Controllers
         [HttpPost]
         public async Task<IActionResult> UpdateCommissionRate(int id, decimal commissionRate)
         {
-            var (userId, userName) = GetCurrentUser();
-
             try
             {
                 var oldEmployee = await _employeeService.GetByIdAsync(id);
-                var oldRate = oldEmployee?.CommissionRate ?? 0;
+                if (oldEmployee == null)
+                {
+                    return Json(new { success = false, error = "Employee not found" });
+                }
 
                 await _employeeService.UpdateCommissionRateAsync(id, commissionRate);
-
-                // Log commission rate update
-                await _auditLogService.LogAsync(userId, userName, "Update", "Employee", id.ToString(),
-                    $"Commission rate updated from {oldRate}% to {commissionRate}%",
-                    $"{{\"CommissionRate\": {oldRate}}}",
-                    $"{{\"CommissionRate\": {commissionRate}}}",
-                    "Employees", "UpdateCommissionRate", true, null);
 
                 return Json(new { success = true });
             }
             catch (Exception ex)
             {
-                await _auditLogService.LogAsync(userId, userName, "Update", "Employee", id.ToString(),
-                    "Failed to update commission rate", null, null, "Employees", "UpdateCommissionRate", false, ex.Message);
+                _logger.LogError(ex, "Error updating commission rate for employee {EmployeeId}", id);
                 return Json(new { success = false, error = ex.Message });
             }
         }
@@ -282,33 +483,42 @@ namespace DebugOman.Web.Areas.Admin.Controllers
         // ========================
         // Bulk Operations
         // ========================
-
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> BulkDelete(int[] employeeIds)
+        public async Task<IActionResult> BulkDelete(string employeeIds)
         {
-            var (userId, userName) = GetCurrentUser();
-
-            if (employeeIds != null && employeeIds.Any())
+            if (!string.IsNullOrEmpty(employeeIds))
             {
                 try
                 {
-                    await _employeeService.BulkDeleteAsync(employeeIds);
+                    var ids = employeeIds.Split(',').Select(int.Parse);
 
-                    // Log bulk delete
-                    await _auditLogService.LogAsync(userId, userName, "Delete", "Employees",
-                        string.Join(",", employeeIds),
-                        $"Bulk deleted {employeeIds.Length} employees",
-                        null, null, "Employees", "BulkDelete", true, null);
+                    var employeesToDelete = new List<EmployeeDetailsViewModel>();
+                    foreach (var id in ids)
+                    {
+                        var emp = await _employeeService.GetByIdAsync(id);
+                        if (emp != null)
+                            employeesToDelete.Add(emp);
+                    }
 
-                    TempData["Success"] = $"{employeeIds.Length} employees deleted successfully!";
+                    await _employeeService.BulkDeleteAsync(ids);
+
+                    foreach (var employee in employeesToDelete)
+                    {
+                        await _auditLogService.LogDeleteAsync(
+                            employee,
+                            GetCurrentUserId(),
+                            GetCurrentUserName(),
+                            "Employee",
+                            employee.Id.ToString()
+                        );
+                    }
+
+                    TempData["Success"] = $"{ids.Count()} employees deleted successfully!";
                 }
                 catch (Exception ex)
                 {
-                    await _auditLogService.LogAsync(userId, userName, "Delete", "Employees",
-                        string.Join(",", employeeIds),
-                        $"Failed to bulk delete employees",
-                        null, null, "Employees", "BulkDelete", false, ex.Message);
+                    _logger.LogError(ex, "Error in bulk delete");
                     TempData["Error"] = ex.Message;
                 }
             }
@@ -317,30 +527,35 @@ namespace DebugOman.Web.Areas.Admin.Controllers
 
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> BulkUpdateStatus(int[] employeeIds, bool isActive)
+        public async Task<IActionResult> BulkUpdateStatus(string employeeIds, bool isActive)
         {
-            var (userId, userName) = GetCurrentUser();
-
-            if (employeeIds != null && employeeIds.Any())
+            if (!string.IsNullOrEmpty(employeeIds))
             {
                 try
                 {
-                    await _employeeService.BulkUpdateStatusAsync(employeeIds, isActive);
+                    var ids = employeeIds.Split(',').Select(int.Parse);
+                    await _employeeService.BulkUpdateStatusAsync(ids, isActive);
 
-                    // Log bulk status update
-                    await _auditLogService.LogAsync(userId, userName, "Update", "Employees",
-                        string.Join(",", employeeIds),
-                        $"Bulk updated status to {(isActive ? "Active" : "Inactive")} for {employeeIds.Length} employees",
-                        null, null, "Employees", "BulkUpdateStatus", true, null);
+                    await _auditLogService.LogAsync(
+                        GetCurrentUserId(),
+                        GetCurrentUserName(),
+                        "BulkUpdate",
+                        "Employee",
+                        string.Join(",", ids),
+                        $"Bulk status update: {ids.Count()} employees set to {(isActive ? "Active" : "Inactive")}",
+                        null,
+                        null,
+                        "Employees",
+                        "BulkUpdateStatus",
+                        true,
+                        null
+                    );
 
-                    TempData["Success"] = $"{employeeIds.Length} employees updated successfully!";
+                    TempData["Success"] = $"{ids.Count()} employees updated successfully!";
                 }
                 catch (Exception ex)
                 {
-                    await _auditLogService.LogAsync(userId, userName, "Update", "Employees",
-                        string.Join(",", employeeIds),
-                        $"Failed to bulk update status",
-                        null, null, "Employees", "BulkUpdateStatus", false, ex.Message);
+                    _logger.LogError(ex, "Error in bulk status update");
                     TempData["Error"] = ex.Message;
                 }
             }
@@ -349,30 +564,35 @@ namespace DebugOman.Web.Areas.Admin.Controllers
 
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> BulkVerify(int[] employeeIds, bool isVerified)
+        public async Task<IActionResult> BulkVerify(string employeeIds, bool isVerified)
         {
-            var (userId, userName) = GetCurrentUser();
-
-            if (employeeIds != null && employeeIds.Any())
+            if (!string.IsNullOrEmpty(employeeIds))
             {
                 try
                 {
-                    await _employeeService.BulkUpdateVerificationAsync(employeeIds, isVerified);
+                    var ids = employeeIds.Split(',').Select(int.Parse);
+                    await _employeeService.BulkUpdateVerificationAsync(ids, isVerified);
 
-                    // Log bulk verification update
-                    await _auditLogService.LogAsync(userId, userName, "Update", "Employees",
-                        string.Join(",", employeeIds),
-                        $"Bulk updated verification to {(isVerified ? "Verified" : "Unverified")} for {employeeIds.Length} employees",
-                        null, null, "Employees", "BulkVerify", true, null);
+                    await _auditLogService.LogAsync(
+                        GetCurrentUserId(),
+                        GetCurrentUserName(),
+                        "BulkUpdate",
+                        "Employee",
+                        string.Join(",", ids),
+                        $"Bulk verification update: {ids.Count()} employees set to {(isVerified ? "Verified" : "Unverified")}",
+                        null,
+                        null,
+                        "Employees",
+                        "BulkVerify",
+                        true,
+                        null
+                    );
 
-                    TempData["Success"] = $"{employeeIds.Length} employees verified status updated!";
+                    TempData["Success"] = $"{ids.Count()} employees verified status updated!";
                 }
                 catch (Exception ex)
                 {
-                    await _auditLogService.LogAsync(userId, userName, "Update", "Employees",
-                        string.Join(",", employeeIds),
-                        $"Failed to bulk update verification",
-                        null, null, "Employees", "BulkVerify", false, ex.Message);
+                    _logger.LogError(ex, "Error in bulk verification");
                     TempData["Error"] = ex.Message;
                 }
             }
@@ -380,98 +600,141 @@ namespace DebugOman.Web.Areas.Admin.Controllers
         }
 
         // ========================
-        // AJAX Actions
+        // Toggle Operations
         // ========================
-
         [HttpPost]
         public async Task<IActionResult> ToggleStatus(int id)
         {
-            var (userId, userName) = GetCurrentUser();
+            if (id <= 0)
+                return Json(new { success = false, message = "Invalid employee id" });
 
             try
             {
                 var employee = await _employeeService.GetByIdAsync(id);
-                if (employee != null && employee.Id != 0)
-                {
-                    var oldStatus = employee.IsActive;
-                    employee.IsActive = !employee.IsActive;
-                    await _employeeService.UpdateAsync(employee);
+                if (employee == null)
+                    return Json(new { success = false, message = "Employee not found" });
 
-                    // Log status toggle
-                    await _auditLogService.LogAsync(userId, userName, "Update", "Employee", id.ToString(),
-                        $"Status changed from {(oldStatus ? "Active" : "Inactive")} to {(employee.IsActive ? "Active" : "Inactive")}",
-                        $"{{\"IsActive\": {oldStatus.ToString().ToLower()}}}",
-                        $"{{\"IsActive\": {employee.IsActive.ToString().ToLower()}}}",
-                        "Employees", "ToggleStatus", true, null);
+                var oldStatus = employee.IsActive;
+                await _employeeService.BulkUpdateStatusAsync(new[] { id }, !oldStatus);
 
-                    return Json(new { success = true, isActive = employee.IsActive });
-                }
-                return Json(new { success = false });
+                await _auditLogService.LogUpdateAsync(
+                    new { IsActive = oldStatus },
+                    new { IsActive = !oldStatus },
+                    GetCurrentUserId(),
+                    GetCurrentUserName(),
+                    "Employee",
+                    id.ToString()
+                );
+
+                return Json(new { success = true, isActive = !oldStatus });
             }
             catch (Exception ex)
             {
-                await _auditLogService.LogAsync(userId, userName, "Update", "Employee", id.ToString(),
-                    "Failed to toggle status", null, null, "Employees", "ToggleStatus", false, ex.Message);
-                return Json(new { success = false });
+                _logger.LogError(ex, "Error toggling employee status {EmployeeId}", id);
+                return Json(new { success = false, message = ex.Message });
             }
         }
 
         [HttpPost]
         public async Task<IActionResult> ToggleVerification(int id)
         {
-            var (userId, userName) = GetCurrentUser();
+            if (id <= 0)
+                return Json(new { success = false, message = "Invalid employee id" });
 
             try
             {
                 var employee = await _employeeService.GetByIdAsync(id);
-                if (employee != null && employee.Id != 0)
-                {
-                    var oldStatus = employee.IsVerified;
-                    employee.IsVerified = !employee.IsVerified;
-                    await _employeeService.UpdateAsync(employee);
+                if (employee == null)
+                    return Json(new { success = false, message = "Employee not found" });
 
-                    // Log verification toggle
-                    await _auditLogService.LogAsync(userId, userName, "Update", "Employee", id.ToString(),
-                        $"Verification changed from {(oldStatus ? "Verified" : "Unverified")} to {(employee.IsVerified ? "Verified" : "Unverified")}",
-                        $"{{\"IsVerified\": {oldStatus.ToString().ToLower()}}}",
-                        $"{{\"IsVerified\": {employee.IsVerified.ToString().ToLower()}}}",
-                        "Employees", "ToggleVerification", true, null);
+                var oldStatus = employee.IsVerified;
+                await _employeeService.BulkUpdateVerificationAsync(new[] { id }, !oldStatus);
 
-                    return Json(new { success = true, isVerified = employee.IsVerified });
-                }
-                return Json(new { success = false });
+                await _auditLogService.LogUpdateAsync(
+                    new { IsVerified = oldStatus },
+                    new { IsVerified = !oldStatus },
+                    GetCurrentUserId(),
+                    GetCurrentUserName(),
+                    "Employee",
+                    id.ToString()
+                );
+
+                return Json(new { success = true, isVerified = !oldStatus });
             }
             catch (Exception ex)
             {
-                await _auditLogService.LogAsync(userId, userName, "Update", "Employee", id.ToString(),
-                    "Failed to toggle verification", null, null, "Employees", "ToggleVerification", false, ex.Message);
-                return Json(new { success = false });
+                _logger.LogError(ex, "Error toggling employee verification {EmployeeId}", id);
+                return Json(new { success = false, message = ex.Message });
             }
         }
 
         // ========================
         // Export
         // ========================
-
         [HttpPost]
-        public async Task<IActionResult> Export()
+        public async Task<IActionResult> Export(string format = "CSV")
         {
-            var (userId, userName) = GetCurrentUser();
-
             try
             {
+                await _auditLogService.LogExportAsync(
+                    GetCurrentUserId(),
+                    GetCurrentUserName(),
+                    "Employee",
+                    format
+                );
+
                 var excelData = await _employeeService.ExportEmployeesToExcelAsync();
-
-                // Log export action
-                await _auditLogService.LogExportAsync(userId, userName, "Employees", "CSV");
-
-                return File(excelData, "text/csv", $"Employees_{DateTime.Now:yyyyMMdd}.csv");
+                TempData["Success"] = "Employees exported successfully!";
+                return File(excelData, "text/csv", $"Employees_{DateTime.Now:yyyyMMdd_HHmmss}.csv");
             }
             catch (Exception ex)
             {
-                await _auditLogService.LogAsync(userId, userName, "Export", "Employees", null,
-                    "Failed to export employees", null, null, "Employees", "Export", false, ex.Message);
-                TempData["Error"] = "Failed to export employees";
+                _logger.LogError(ex, "Error exporting employees");
+                await _auditLogService.LogAsync(
+                    GetCurrentUserId(), GetCurrentUserName(), "Export", "Employee", null,
+                    $"Failed to export employees: {ex.Message}", null, null,
+                    "Employees", "Export", false, ex.Message
+                );
+                TempData["Error"] = $"Failed to export employees: {ex.Message}";
+                return RedirectToAction(nameof(Index));
+            }
+        }
+
+        // ========================
+        // Reports / Statistics
+        // ========================
+        public async Task<IActionResult> Statistics()
+        {
+            try
+            {
+                var totalEmployees = await _employeeService.GetTotalEmployeesCountAsync();
+                var activeCount = await _employeeService.GetActiveEmployeesCountAsync();
+                var verifiedCount = await _employeeService.GetVerifiedEmployeesCountAsync();
+                var topEarners = await _employeeService.GetTopEarnersAsync(10);
+                var employeesByMonth = await _employeeService.GetEmployeesByJoinMonthAsync(DateTime.Now.Year);
+
+                var viewModel = new EmployeeStatisticsViewModel
+                {
+                    TotalEmployees = totalEmployees,
+                    ActiveEmployees = activeCount,
+                    VerifiedEmployees = verifiedCount,
+                    TopEarners = topEarners,
+                    EmployeesByJoinMonth = employeesByMonth
+                };
+
+                await _auditLogService.LogViewAsync(
+                    GetCurrentUserId(),
+                    GetCurrentUserName(),
+                    "EmployeeStatistics",
+                    null
+                );
+
+                return View(viewModel);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error loading employee statistics");
+                TempData["Error"] = "An error occurred while loading statistics.";
                 return RedirectToAction(nameof(Index));
             }
         }

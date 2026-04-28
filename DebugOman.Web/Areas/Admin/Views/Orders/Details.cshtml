@@ -1,10 +1,24 @@
-﻿@model DebugOman.Domain.Entities.Order
+﻿@model DebugOman.Web.Areas.Admin.ViewModels.Orders.OrderDetailsViewModel
 @using DebugOman.Domain.Enums
 @{
     ViewData["Title"] = $"Order {Model.OrderNumber}";
-    var orderLines = ViewBag.OrderLines as IEnumerable<DebugOman.Domain.Entities.OrderLine> ?? new List<DebugOman.Domain.Entities.OrderLine>();
-    var statusColor = ViewBag.StatusColors?[Model.Status] ?? "secondary";
-    var allowedTransitions = ViewBag.AllowedStatusTransitions as List<OrderStatus> ?? new List<OrderStatus>();
+
+    string GetStatusColor(OrderStatus status)
+    {
+        return status switch
+        {
+            OrderStatus.Draft => "secondary",
+            OrderStatus.Pending => "warning",
+            OrderStatus.Confirmed => "info",
+            OrderStatus.Processing => "primary",
+            OrderStatus.ReadyToShip => "dark",
+            OrderStatus.Shipped => "info",
+            OrderStatus.Delivered => "success",
+            OrderStatus.Completed => "success",
+            OrderStatus.Cancelled => "danger",
+            _ => "secondary"
+        };
+    }
 
     ViewData["Breadcrumb"] = new List<(string Title, string Url)>
     {
@@ -43,53 +57,21 @@
         }
 
     @@media print {
-        .no-print
+        .no-print {
+            display: none;
+        }
 
-    {
-        display: none;
-    }
+        .card {
+            border: 1px solid #ddd;
+            break-inside: avoid;
+        }
 
-    .card {
-        border: 1px solid #ddd;
-        break-inside: avoid;
-    }
-
-    .btn, .btn-group, .modal {
-        display: none !important;
-    }
-
-    }
-
-    /* Dark Mode Support */
-    body.dark-mode .bg-white,
-    body.dark-mode .card-header {
-        background-color: #1e1e1e !important;
-        border-color: #333 !important;
-    }
-
-    body.dark-mode .bg-light {
-        background-color: #2d2d2d !important;
-    }
-
-    body.dark-mode .text-muted {
-        color: #aaa !important;
-    }
-
-    body.dark-mode .card {
-        background-color: #1e1e1e !important;
-        border-color: #333 !important;
-    }
-
-    body.dark-mode .table-light {
-        background-color: #2d2d2d !important;
-    }
-
-    body.dark-mode .table-bordered {
-        border-color: #444 !important;
+        .btn, .btn-group, .modal {
+            display: none !important;
+        }
     }
 </style>
 
-<!-- Header Section -->
 <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 pb-2 border-bottom no-print">
     <div>
         <h1 class="h2 mb-1">
@@ -119,13 +101,12 @@
     </div>
 </div>
 
-<!-- Status Summary Cards -->
 <div class="row g-4 mb-4">
     <div class="col-md-3">
         <div class="card bg-primary bg-opacity-10 h-100 border-0">
             <div class="card-body text-center">
                 <h6 class="text-primary mb-2 fw-semibold">Order Status</h6>
-                <h3><span class="badge bg-@statusColor fs-6 px-3 py-2">@Model.Status</span></h3>
+                <h3><span class="badge bg-@GetStatusColor(Model.Status) fs-6 px-3 py-2">@Model.Status</span></h3>
             </div>
         </div>
     </div>
@@ -161,7 +142,6 @@
 </div>
 
 <div class="row g-4">
-    <!-- Order Information Column -->
     <div class="col-lg-6">
         <div class="card shadow-sm mb-4">
             <div class="card-header bg-white">
@@ -230,7 +210,6 @@
         </div>
     </div>
 
-    <!-- Shipping Information Column -->
     <div class="col-lg-6">
         <div class="card shadow-sm mb-4">
             <div class="card-header bg-white">
@@ -260,7 +239,6 @@
             </div>
         </div>
 
-        <!-- Timeline -->
         <div class="card shadow-sm">
             <div class="card-header bg-white">
                 <h5 class="mb-0 fw-semibold">
@@ -277,7 +255,7 @@
                     {
                         <div class="timeline-item">
                             <strong>Order Submitted</strong><br />
-                            <small class="text-muted">@Model.UpdatedAt?.ToString("yyyy-MM-dd HH:mm:ss")</small>
+                            <small class="text-muted">@(Model.UpdatedAt?.ToString("yyyy-MM-dd HH:mm:ss") ?? "—")</small>
                         </div>
                     }
                     @if (Model.Status >= OrderStatus.Confirmed)
@@ -307,7 +285,6 @@
     </div>
 </div>
 
-<!-- Order Items -->
 <div class="card shadow-sm mt-4">
     <div class="card-header bg-white">
         <h5 class="mb-0 fw-semibold">
@@ -326,7 +303,7 @@
                     </tr>
                 </thead>
                 <tbody>
-                    @foreach (var line in orderLines)
+                    @foreach (var line in Model.OrderLines)
                     {
                         <tr>
                             <td>
@@ -370,7 +347,6 @@
     </div>
 </div>
 
-<!-- Action Buttons -->
 <div class="row mt-4 no-print">
     <div class="col-12">
         <div class="d-flex justify-content-between gap-2">
@@ -415,7 +391,6 @@
     </div>
 </div>
 
-<!-- Status Change Modal -->
 <div class="modal fade" id="statusModal" tabindex="-1">
     <div class="modal-dialog">
         <div class="modal-content">
@@ -429,13 +404,13 @@
                 <div class="modal-body">
                     <div class="mb-3">
                         <label class="form-label fw-semibold">Current Status:</label>
-                        <div><span class="badge bg-@statusColor px-3 py-2">@Model.Status</span></div>
+                        <div><span class="badge bg-@GetStatusColor(Model.Status) px-3 py-2">@Model.Status</span></div>
                     </div>
                     <div class="mb-3">
                         <label class="form-label fw-semibold">New Status:</label>
                         <select name="status" class="form-select" required>
                             <option value="">-- Select Status --</option>
-                            @foreach (var status in allowedTransitions)
+                            @foreach (var status in Model.AllowedStatusTransitions)
                             {
                                 <option value="@status">@status</option>
                             }
@@ -451,7 +426,6 @@
     </div>
 </div>
 
-<!-- Invoice Modal -->
 <div class="modal fade" id="invoiceModal" tabindex="-1">
     <div class="modal-dialog">
         <div class="modal-content">
@@ -479,7 +453,6 @@
     </div>
 </div>
 
-<!-- Cancel Order Modal -->
 <div class="modal fade" id="cancelModal" tabindex="-1">
     <div class="modal-dialog">
         <div class="modal-content">
@@ -502,7 +475,6 @@
     </div>
 </div>
 
-<!-- Cancel Form -->
 <form id="cancelForm" asp-action="CancelOrder" method="post" style="display: none;">
     @Html.AntiForgeryToken()
     <input type="hidden" name="id" id="cancelOrderId" />

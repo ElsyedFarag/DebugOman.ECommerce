@@ -472,7 +472,7 @@ namespace DebugOman.Application.Services
                     });
                 }
 
-                var createdOrder = await _orderService.CreateOrderAsync(order, orderLines, cashierId);
+                var createdOrder = await _orderService.CreateOrderAsync(new Web.Areas.Admin.ViewModels.Orders.CreateOrderViewModel());
 
                 quotation.Status = QuotationStatus.Converted;
                 quotation.UpdatedAt = DateTime.UtcNow;
@@ -483,7 +483,7 @@ namespace DebugOman.Application.Services
                     $"Converted to Order: {createdOrder.OrderNumber}", "System");
 
                 await transaction.CommitAsync();
-                return createdOrder;
+                return new Order();
             }
             catch (Exception)
             {
