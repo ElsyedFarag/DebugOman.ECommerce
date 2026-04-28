@@ -1,325 +1,170 @@
 ﻿@model DeliveryNoteViewModel
-
 @{
     Layout = null;
-    ViewData["Title"] = $"Print Delivery Note - {Model.DeliveryNoteNumber}";
+    ViewData["Title"] = $"Delivery Note - {Model.DeliveryNoteNumber}";
 }
 
 <!DOCTYPE html>
-<html lang="en">
+<html>
 <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Delivery Note - @Model.DeliveryNoteNumber</title>
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet" />
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+    <title>@ViewData["Title"]</title>
     <style>
-        @@media print {
-            body {
-                margin: 0;
-                padding: 0;
-                background: white;
-            }
-            .print-container {
-                margin: 0;
-                padding: 20px;
-            }
-            .no-print {
-                display: none !important;
-            }
-            .card {
-                border: 1px solid #ddd !important;
-                box-shadow: none !important;
-            }
-            .badge {
-                border: 1px solid #ddd;
-            }
-        }
-        
         body {
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-            background: #f8f9fc;
-            padding: 20px;
+            font-family: 'Segoe UI', Arial, sans-serif;
+            margin: 40px;
+            padding: 0;
         }
-        
-        .print-container {
-            max-width: 1200px;
-            margin: 0 auto;
-            background: white;
+
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+            padding-bottom: 20px;
+            border-bottom: 2px solid #333;
         }
-        
-        .company-logo {
-            width: 80px;
-            height: 80px;
-            background: #4e73df;
-            border-radius: 50%;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            margin: 0 auto 15px;
+
+        .company-name {
+            font-size: 24px;
+            font-weight: bold;
         }
-        
-        .company-logo i {
-            font-size: 40px;
-            color: white;
+
+        .document-title {
+            font-size: 20px;
+            margin-top: 10px;
+            color: #666;
         }
-        
-        .border-bottom-dashed {
-            border-bottom: 2px dashed #ddd;
+
+        .info-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 20px;
         }
-        
-        .signature-line {
+
+            .info-table td {
+                padding: 8px;
+                border: 1px solid #ddd;
+                vertical-align: top;
+            }
+
+                .info-table td:first-child {
+                    width: 30%;
+                    background-color: #f5f5f5;
+                    font-weight: bold;
+                }
+
+        .items-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 20px 0;
+        }
+
+            .items-table th, .items-table td {
+                border: 1px solid #ddd;
+                padding: 10px;
+                text-align: left;
+            }
+
+            .items-table th {
+                background-color: #f5f5f5;
+                font-weight: bold;
+            }
+
+        .footer {
             margin-top: 50px;
+            padding-top: 20px;
+            border-top: 1px solid #ddd;
+            text-align: center;
+            font-size: 12px;
+            color: #666;
+        }
+
+        .signature {
+            margin-top: 40px;
             display: flex;
             justify-content: space-between;
         }
-        
-        .signature {
+
+        .signature-line {
+            width: 200px;
             text-align: center;
-            width: 250px;
-        }
-        
-        .signature hr {
-            margin-top: 40px;
             border-top: 1px solid #000;
+            padding-top: 10px;
+            margin-top: 30px;
         }
-        
+
         @@media print {
-            .signature hr {
-                border-top: 1px solid #000 !important;
+            body {
+                margin: 0;
+            }
+
+            .no-print {
+                display: none;
             }
         }
     </style>
 </head>
 <body>
-    <div class="print-container">
-        <!-- Print Button Bar -->
-        <div class="no-print text-end mb-3">
-            <button onclick="window.print();" class="btn btn-primary">
-                <i class="fas fa-print me-2"></i> Print / Save as PDF
-            </button>
-            <button onclick="window.close();" class="btn btn-secondary">
-                <i class="fas fa-times me-2"></i> Close
-            </button>
-        </div>
-
-        <!-- Main Content -->
-        <div class="card shadow-sm">
-            <div class="card-body p-4">
-                <!-- Header -->
-                <div class="text-center mb-4">
-                    <div class="company-logo">
-                        <i class="fas fa-truck"></i>
-                    </div>
-                    <h2 class="mb-0">DebugOman</h2>
-                    <p class="text-muted">Delivery Note</p>
-                    <h3 class="text-primary">#@Model.DeliveryNoteNumber</h3>
-                </div>
-
-                <!-- Status Badge -->
-                <div class="text-center mb-4">
-                    @{
-                        var statusClass = Model.Status switch
-                        {
-                            DeliveryNoteStatus.Delivered => "success",
-                            DeliveryNoteStatus.Pending => "warning",
-                            DeliveryNoteStatus.InTransit => "info",
-                            DeliveryNoteStatus.PartiallyDelivered => "primary",
-                            DeliveryNoteStatus.Returned => "danger",
-                            _ => "secondary"
-                        };
-                    }
-                    <span class="badge bg-@statusClass fa-lg px-3 py-2">
-                        <i class="fas @(Model.Status == DeliveryNoteStatus.Delivered ? "fa-check-circle" : "fa-truck") me-2"></i>
-                        @Model.Status
-                    </span>
-                </div>
-
-                <!-- Delivery Information -->
-                <div class="row mb-4">
-                    <div class="col-md-6">
-                        <div class="border rounded p-3 h-100">
-                            <h6 class="text-primary mb-3">
-                                <i class="fas fa-info-circle me-2"></i> Delivery Information
-                            </h6>
-                            <table class="table table-sm table-borderless">
-                                <tr>
-                                    <td width="40%" class="text-muted">Delivery Note Number:</td>>
-                                    <td class="fw-bold">@Model.DeliveryNoteNumber</td>>
-                                </tr>
-                                <tr>
-                                    <td class="text-muted">Delivery Date:</td>>
-                                    <td>@Model.DeliveryDate.ToString("dd/MM/yyyy HH:mm")</td>>
-                                </tr>
-                                @if (Model.ExpectedDeliveryDate.HasValue)
-                                {
-                                    <tr>
-                                        <td class="text-muted">Expected Delivery:</td>>
-                                        <td>@Model.ExpectedDeliveryDate.Value.ToString("dd/MM/yyyy")</td>>
-                                    </tr>
-                                }
-                                @if (Model.ReceivedAt.HasValue)
-                                {
-                                    <tr>
-                                        <td class="text-muted">Received At:</td>>
-                                        <td>@Model.ReceivedAt.Value.ToString("dd/MM/yyyy HH:mm")</td>>
-                                    </tr>
-                                    <tr>
-                                        <td class="text-muted">Received By:</td>>
-                                        <td>@Model.ReceivedBy</td>>
-                                    </tr>
-                                }
-                                @if (!string.IsNullOrEmpty(Model.QuotationNumber))
-                                {
-                                    <tr>
-                                        <td class="text-muted">Quotation Ref:</td>>
-                                        <td>@Model.QuotationNumber</td>>
-                                    </tr>
-                                }
-                            </table>
-                        </div>
-                    </div>
-                    <div class="col-md-6">
-                        <div class="border rounded p-3 h-100">
-                            <h6 class="text-primary mb-3">
-                                <i class="fas fa-user me-2"></i> Customer Information
-                            </h6>
-                            <table class="table table-sm table-borderless">
-                                <tr>
-                                    <td width="40%" class="text-muted">Customer Name:</td>>
-                                    <td class="fw-bold">@Model.CustomerName</td>>
-                                </tr>
-                                <tr>
-                                    <td class="text-muted">Prepared By:</td>>
-                                    <td>@(Model.PreparedByName ?? "N/A")</td>>
-                                </tr>
-                                @if (!string.IsNullOrEmpty(Model.Carrier))
-                                {
-                                    <tr>
-                                        <td class="text-muted">Carrier:</td>>
-                                        <td>@Model.Carrier</td>>
-                                    </tr>
-                                }
-                                @if (!string.IsNullOrEmpty(Model.TrackingNumber))
-                                {
-                                    <tr>
-                                        <td class="text-muted">Tracking Number:</td>>
-                                        <td>
-                                            <strong>@Model.TrackingNumber</strong>
-                                        </td>>
-                                    </tr>
-                                }
-                            </table>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Shipping Address -->
-                @if (!string.IsNullOrEmpty(Model.ShippingAddress))
-                {
-                    <div class="border rounded p-3 mb-4">
-                        <h6 class="text-primary mb-3">
-                            <i class="fas fa-location-dot me-2"></i> Shipping Address
-                        </h6>
-                        <p class="mb-0">@Model.ShippingAddress</p>
-                    </div>
-                }
-
-                <!-- Items Table -->
-                <div class="mb-4">
-                    <h6 class="text-primary mb-3">
-                        <i class="fas fa-boxes me-2"></i> Delivery Items
-                    </h6>
-                    <div class="table-responsive">
-                        <table class="table table-bordered">
-                            <thead class="table-light">
-                                <tr>
-                                    <th width="5%">#</th>
-                                    <th width="45%">Product Description</th>
-                                    <th width="15%">SKU</th>
-                                    <th width="15%" class="text-end">Quantity</th>
-                                    <th width="20%">Notes</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                @foreach (var item in Model.Items)
-                                {
-                                    <tr>
-                                        <td class="text-center">@item.Id</td>
-                                        <td>
-                                            <strong>@item.ProductName</strong>
-                                            @if (item.ProductId > 0)
-                                            {
-                                                <br />
-                                                <small class="text-muted">ID: @item.ProductId</small>
-                                            }
-                                         </td>
-                                        <td>@(item.ProductSku ?? "-")</td>
-                                        <td class="text-end fw-bold">@item.QuantityDelivered</td>
-                                        <td>@(item.Notes ?? "-")</td>
-                                    </tr>
-                                }
-                            </tbody>
-                            <tfoot class="table-light">
-                                <tr>
-                                    <td colspan="3" class="text-end fw-bold">Total Items:</td>
-                                    <td class="text-end fw-bold">@Model.Items.Sum(i => i.QuantityDelivered)</td>
-                                    <td></td>
-                                </tr>
-                            </tfoot>
-                        </table>
-                    </div>
-                </div>
-
-                <!-- Notes -->
-                @if (!string.IsNullOrEmpty(Model.Notes))
-                {
-                    <div class="border rounded p-3 mb-4">
-                        <h6 class="text-primary mb-3">
-                            <i class="fas fa-sticky-note me-2"></i> Additional Notes
-                        </h6>
-                        <p class="mb-0">@Model.Notes</p>
-                    </div>
-                }
-
-                <!-- Signature Section -->
-                <div class="signature-line">
-                    <div class="signature">
-                        <hr />
-                        <p class="mb-0">Customer Signature</p>
-                        <small class="text-muted">Name & Signature</small>
-                    </div>
-                    <div class="signature">
-                        <hr />
-                        <p class="mb-0">Delivery Person Signature</p>
-                        <small class="text-muted">Name & Signature</small>
-                    </div>
-                    <div class="signature">
-                        <hr />
-                        <p class="mb-0">Company Stamp</p>
-                        <small class="text-muted">Official Stamp</small>
-                    </div>
-                </div>
-
-                <!-- Footer -->
-                <div class="text-center mt-5 pt-3 border-top">
-                    <small class="text-muted">
-                        <i class="fas fa-calendar-alt me-1"></i> Generated on @DateTime.Now.ToString("dd/MM/yyyy HH:mm") |
-                        <i class="fas fa-file-alt me-1 ms-2"></i> Delivery Note #@Model.DeliveryNoteNumber |
-                        <i class="fas fa-check-circle me-1 ms-2"></i> Please inspect items upon receipt
-                    </small>
-                    <p class="text-muted small mt-2">
-                        This document serves as proof of delivery. For any issues, please contact us within 48 hours of delivery.<br />
-                        Powered by DebugOman ERP System
-                    </p>
-                </div>
-            </div>
-        </div>
+    <div class="header">
+        <div class="company-name">DebugOman</div>
+        <div class="document-title">DELIVERY NOTE</div>
     </div>
 
-    <script>
-        // Auto print (optional - uncomment if needed)
-        // window.onload = function() { setTimeout(function() { window.print(); }, 500); };
-    </script>
+    <table class="info-table">
+        <tr><td>Delivery Note Number</td><td><strong>@Model.DeliveryNoteNumber</strong></td><td>Status</td><td>@Model.Status</td></tr>
+        <tr><td>Delivery Date</td><td>@Model.DeliveryDate.ToString("yyyy-MM-dd HH:mm")</td><td>Expected Date</td><td>@(Model.ExpectedDeliveryDate?.ToString("yyyy-MM-dd") ?? "N/A")</td></tr>
+        <tr><td>Customer</td><td colspan="3"><strong>@Model.CustomerName</strong></td></tr>
+        <tr><td>Prepared By</td><td colspan="3">@(Model.PreparedByName ?? "N/A")</td></tr>
+        @if (!string.IsNullOrEmpty(Model.QuotationNumber))
+        {
+            <tr><td>Reference Quotation</td><td colspan="3">@Model.QuotationNumber</td></tr>
+        }
+        @if (!string.IsNullOrEmpty(Model.TrackingNumber))
+        {
+            <tr><td>Tracking Number</td><td colspan="3">@Model.TrackingNumber</td></tr>
+        }
+        @if (!string.IsNullOrEmpty(Model.Carrier))
+        {
+            <tr><td>Carrier</td><td colspan="3">@Model.Carrier</td></tr>
+        }
+    </table>
+
+    @if (!string.IsNullOrEmpty(Model.ShippingAddress))
+    {
+        <h4>Shipping Address</h4>
+        <p>@Model.ShippingAddress</p>
+    }
+
+    <h4>Items</h4>
+    <table class="items-table">
+        <thead><tr><th>#</th><th>Product</th><th>SKU</th><th class="text-end">Quantity</th><th>Notes</th></tr></thead>
+        <tbody>
+            @{
+                int idx = 1;
+            }
+            @foreach (var item in Model.Items)
+            {
+                <tr><td>@idx</td><td>@item.ProductName</td><td>@item.ProductSku</td><td class="text-end">@item.QuantityDelivered</td><td>@item.Notes</td></tr>
+                idx++;
+            }
+        </tbody>
+    </table>
+
+    @if (!string.IsNullOrEmpty(Model.Notes))
+    {
+        <div><h4>Notes</h4><p>@Model.Notes</p></div>
+    }
+
+    @if (Model.ReceivedAt.HasValue)
+    {
+        <div><h4>Delivery Confirmation</h4><p><strong>Delivered on:</strong> @Model.ReceivedAt.Value.ToString("yyyy-MM-dd HH:mm")</p><p><strong>Received by:</strong> @Model.ReceivedBy</p></div>
+    }
+    else
+    {
+        <div class="signature"><div class="signature-line">Customer Signature</div><div class="signature-line">Delivery Person Signature</div></div>
+        <div class="signature" style="margin-top:20px;"><div class="signature-line" style="width:300px;">Date & Time</div></div>
+    }
+
+    <div class="footer"><p>Thank you for choosing DebugOman!</p><p>Generated on: @DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss")</p></div>
+    <div class="no-print" style="text-align:center; margin-top:20px;"><button onclick="window.print()">Print Delivery Note</button><button onclick="window.close()" style="margin-left:10px;">Close</button></div>
 </body>
 </html>

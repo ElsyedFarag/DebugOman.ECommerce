@@ -4,83 +4,114 @@ using System.ComponentModel.DataAnnotations;
 
 namespace DebugOman.Application.ViewModels.Quotations
 {
-
     public class CreateQuotationViewModel
     {
         public CreateQuotationViewModel()
         {
             Items = new List<QuotationItemViewModel>();
-            Customers = new List<SelectListItem>();
-            Products = new List<SelectListItem>();
-            SalesPersons = new List<SelectListItem>();
+            QuotationDate = DateTime.Now;
+            ValidUntil = DateTime.Now.AddDays(30);
+            TaxRate = 15;
+            DiscountPercentage = 0;
+            ShippingCost = 0;
+            Type = QuotationType.Standard;
         }
 
-        public int Id { get; set; }
-
+        // Basic Information
         [Display(Name = "Quotation Type")]
-        public QuotationType Type { get; set; } = QuotationType.Standard;
+        public QuotationType Type { get; set; }
 
-        [Required]
+        [Required(ErrorMessage = "Customer is required")]
         [Display(Name = "Customer")]
         public int CustomerId { get; set; }
 
         [Display(Name = "Sales Person")]
         public int? SalesPersonId { get; set; }
 
-        [Required]
-        [DataType(DataType.DateTime)]
+        [Required(ErrorMessage = "Quotation date is required")]
+        [DataType(DataType.Date)]
         [Display(Name = "Quotation Date")]
-        public DateTime QuotationDate { get; set; } = DateTime.Now;
+        public DateTime QuotationDate { get; set; }
 
-        [Required]
-        [DataType(DataType.DateTime)]
+        [Required(ErrorMessage = "Valid until date is required")]
+        [DataType(DataType.Date)]
         [Display(Name = "Valid Until")]
-        public DateTime ValidUntil { get; set; } = DateTime.Now.AddDays(30);
+        public DateTime ValidUntil { get; set; }
 
-        [Display(Name = "Discount Percentage")]
+        // Financial Details
         [Range(0, 100)]
+        [Display(Name = "Discount Percentage")]
         public decimal DiscountPercentage { get; set; }
 
-        [Display(Name = "Tax Rate")]
         [Range(0, 100)]
-        public decimal TaxRate { get; set; } = 15;
+        [Display(Name = "Tax Rate (%)")]
+        public decimal TaxRate { get; set; }
 
-        [Display(Name = "Shipping Cost")]
         [Range(0, double.MaxValue)]
+        [Display(Name = "Shipping Cost")]
         public decimal ShippingCost { get; set; }
 
+        // Notes & Terms
         [Display(Name = "Customer Notes")]
-        [MaxLength(500)]
+        [DataType(DataType.MultilineText)]
         public string? CustomerNotes { get; set; }
 
         [Display(Name = "Internal Notes")]
-        [MaxLength(500)]
+        [DataType(DataType.MultilineText)]
         public string? InternalNotes { get; set; }
 
         [Display(Name = "Terms and Conditions")]
-        [MaxLength(1000)]
+        [DataType(DataType.MultilineText)]
         public string? TermsAndConditions { get; set; }
 
         [Display(Name = "Payment Terms")]
-        [MaxLength(200)]
         public string? PaymentTerms { get; set; }
 
         [Display(Name = "Delivery Terms")]
-        [MaxLength(200)]
         public string? DeliveryTerms { get; set; }
 
         [Display(Name = "Delivery Address")]
-        [MaxLength(200)]
+        [DataType(DataType.MultilineText)]
         public string? DeliveryAddress { get; set; }
 
-        public string? CreatedBy { get; set; }
-
         // Items
+        [Required(ErrorMessage = "At least one item is required")]
+        [MinLength(1, ErrorMessage = "At least one item is required")]
         public List<QuotationItemViewModel> Items { get; set; }
 
-        // Dropdowns
-        public List<SelectListItem> Customers { get; set; }
-        public List<SelectListItem> Products { get; set; }
-        public List<SelectListItem> SalesPersons { get; set; }
+        // System fields
+        public string? CreatedBy { get; set; }
+
+        // Dropdown lists
+        public SelectList? Customers { get; set; }
+        public SelectList? SalesPersons { get; set; }
+        public SelectList? Products { get; set; }
+
+        // Validation
+        public bool IsValidDates => ValidUntil > QuotationDate;
+
+        public decimal CalculateSubtotal()
+        {
+            return Items?.Sum(i => i.TotalPrice) ?? 0;
+        }
+
+        public decimal CalculateDiscountAmount(decimal subtotal)
+        {
+            return subtotal * (DiscountPercentage / 100);
+        }
+
+        public decimal CalculateTaxAmount(decimal amountAfterDiscount)
+        {
+            return amountAfterDiscount * (TaxRate / 100);
+        }
+
+        public decimal CalculateTotal()
+        {
+            var subtotal = CalculateSubtotal();
+            var discount = CalculateDiscountAmount(subtotal);
+            var afterDiscount = subtotal - discount;
+            var tax = CalculateTaxAmount(afterDiscount);
+            return afterDiscount + tax + ShippingCost;
+        }
     }
 }

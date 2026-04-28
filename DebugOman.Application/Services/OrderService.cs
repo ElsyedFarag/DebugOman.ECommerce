@@ -588,7 +588,7 @@ namespace DebugOman.Application.Services
             };
         }
 
-        private async Task<string> GenerateOrderNumberAsync()
+        public async Task<string> GenerateOrderNumberAsync()
         {
             var lastOrders = await _unitOfWork.Repository<Order>().GetAllAsync(orderBy: q => q.OrderByDescending(o => o.Id), asNoTracking: true);
             var lastOrder = lastOrders.FirstOrDefault();

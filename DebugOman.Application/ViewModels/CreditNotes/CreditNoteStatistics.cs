@@ -1,5 +1,4 @@
-﻿// DebugOman.Application/Services/DeliveryNoteService.cs
-namespace DebugOman.Application.Services
+﻿namespace DebugOman.Application.ViewModels.CreditNotes
 {
     public class CreditNoteStatistics
     {

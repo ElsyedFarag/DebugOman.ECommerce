@@ -60,6 +60,9 @@
         [Display(Name = "Status")]
         public QuotationStatus Status { get; set; } = QuotationStatus.Draft;
 
+        [MaxLength(100)]
+        [Display(Name = "Delivery Status")]
+        public string? DeliveryStatus { get; set; }
         // المبالغ المالية
         [Column(TypeName = "decimal(18,2)")]
         [Display(Name = "Subtotal")]
@@ -146,18 +149,37 @@
         // Navigation Properties
         public virtual ICollection<QuotationItem> Items { get; set; } = new List<QuotationItem>();
         public virtual ICollection<QuotationHistory> Histories { get; set; } = new List<QuotationHistory>();
-
         public void CalculateTotals()
         {
+            if (Items == null || !Items.Any())
+            {
+                Subtotal = 0;
+                DiscountAmount = 0;
+                TaxAmount = 0;
+                TotalAmount = ShippingCost;
+                return;
+            }
+
+            // Calculate subtotal from items
             Subtotal = Items.Sum(i => i.TotalPrice);
 
+            // Calculate discount amount based on percentage
             if (DiscountPercentage > 0)
             {
                 DiscountAmount = Subtotal * (DiscountPercentage / 100);
             }
+            else
+            {
+                DiscountAmount = 0;
+            }
 
+            // Calculate after discount
             var afterDiscount = Subtotal - DiscountAmount;
+
+            // Calculate tax
             TaxAmount = afterDiscount * (TaxRate / 100);
+
+            // Calculate final total
             TotalAmount = afterDiscount + TaxAmount + ShippingCost;
         }
 

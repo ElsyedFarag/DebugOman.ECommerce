@@ -1,29 +1,28 @@
-﻿using System.ComponentModel.DataAnnotations;
-
-namespace DebugOman.Application.ViewModels.Quotations
+﻿namespace DebugOman.Application.ViewModels.Quotations
 {
     public class QuotationItemViewModel
     {
         public int Id { get; set; }
+
+        // Product information
         public int? ProductId { get; set; }
         public string ProductName { get; set; } = string.Empty;
         public string? ProductSku { get; set; }
         public string? ProductDescription { get; set; }
 
-        [Range(1, int.MaxValue)]
+        // Pricing
         public int Quantity { get; set; } = 1;
-
-        [Range(0, double.MaxValue)]
         public decimal UnitPrice { get; set; }
-
-        [Range(0, double.MaxValue)]
         public decimal DiscountPerUnit { get; set; }
-
-        [Range(0, 100)]
         public decimal LineDiscountPercentage { get; set; }
 
+        // Calculated
+        public decimal TotalPrice => (UnitPrice - DiscountPerUnit) * Quantity;
+
+        // Notes
         public string? Notes { get; set; }
 
-        public decimal TotalPrice => (UnitPrice - DiscountPerUnit) * Quantity;
+        // For display
+        public string DisplayText => string.IsNullOrEmpty(ProductName) ? $"Product ID: {ProductId}" : ProductName;
     }
 }

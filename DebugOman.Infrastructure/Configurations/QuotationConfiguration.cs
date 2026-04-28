@@ -40,6 +40,9 @@ namespace DebugOman.Infrastructure.Configurations
                 .IsRequired()
                 .HasDefaultValue(QuotationType.Standard);
 
+            builder.Property(s=>s.DeliveryStatus)
+                .HasMaxLength(100);
+
             builder.Property(q => q.CustomerId)
                 .IsRequired();
 

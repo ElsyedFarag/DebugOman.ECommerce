@@ -1,20 +1,24 @@
 ﻿using DebugOman.Application.Interfaces;
-using DebugOman.Application.Services;
 using DebugOman.Application.ViewModels.DeliveryNotes;
 using DebugOman.Domain.Entities;
 using DebugOman.Domain.Enums;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
+using System.Security.Claims;
+using System.Text.Json;
 
 namespace DebugOman.Web.Areas.Admin.Controllers
 {
     [Area("Admin")]
+    [Authorize]
     public class DeliveryNoteController : Controller
     {
         private readonly IDeliveryNoteService _deliveryNoteService;
         private readonly IQuotationService _quotationService;
         private readonly ICustomerService _customerService;
         private readonly IEmployeeService _employeeService;
+        private readonly IAuditLogService _auditLogService;
         private readonly ILogger<DeliveryNoteController> _logger;
 
         public DeliveryNoteController(
@@ -22,13 +26,26 @@ namespace DebugOman.Web.Areas.Admin.Controllers
             IQuotationService quotationService,
             ICustomerService customerService,
             IEmployeeService employeeService,
+            IAuditLogService auditLogService,
             ILogger<DeliveryNoteController> logger)
         {
             _deliveryNoteService = deliveryNoteService;
             _quotationService = quotationService;
             _customerService = customerService;
             _employeeService = employeeService;
+            _auditLogService = auditLogService;
             _logger = logger;
+        }
+
+        // Helper methods to get current user info
+        private string GetCurrentUserId()
+        {
+            return User.FindFirstValue(ClaimTypes.NameIdentifier) ?? "Unknown";
+        }
+
+        private string GetCurrentUserName()
+        {
+            return User.Identity?.Name ?? "System";
         }
 
         // GET: Admin/DeliveryNote/Index
@@ -40,13 +57,27 @@ namespace DebugOman.Web.Areas.Admin.Controllers
                 ViewBag.FromDate = fromDate;
                 ViewBag.ToDate = toDate;
                 ViewBag.SelectedStatus = status;
-                return View(deliveryNotes ?? new List<DeliveryNote>());
+                var vm = deliveryNotes.Select(c => MapToViewModel(c));
+
+                await _auditLogService.LogViewAsync(
+                    GetCurrentUserId(),
+                    GetCurrentUserName(),
+                    "DeliveryNote",
+                    null
+                );
+
+                return View(vm ?? new List<DeliveryNoteViewModel>());
             }
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error loading delivery notes");
+                await _auditLogService.LogAsync(
+                    GetCurrentUserId(), GetCurrentUserName(), "View", "DeliveryNote", null,
+                    $"Failed to load delivery notes list: {ex.Message}", null, null,
+                    "DeliveryNote", "Index", false, ex.Message
+                );
                 TempData["Error"] = "An error occurred while loading delivery notes.";
-                return View(new List<DeliveryNote>());
+                return View(new List<DeliveryNoteViewModel>());
             }
         }
 
@@ -58,16 +89,34 @@ namespace DebugOman.Web.Areas.Admin.Controllers
                 var deliveryNote = await _deliveryNoteService.GetDeliveryNoteByIdAsync(id);
                 if (deliveryNote == null)
                 {
+                    await _auditLogService.LogAsync(
+                        GetCurrentUserId(), GetCurrentUserName(), "View", "DeliveryNote", id.ToString(),
+                        $"Delivery note with ID {id} not found", null, null,
+                        "DeliveryNote", "Details", false, "Delivery note not found"
+                    );
                     TempData["Error"] = "Delivery note not found.";
                     return RedirectToAction(nameof(Index));
                 }
 
                 var viewModel = MapToViewModel(deliveryNote);
+
+                await _auditLogService.LogViewAsync(
+                    GetCurrentUserId(),
+                    GetCurrentUserName(),
+                    "DeliveryNote",
+                    id.ToString()
+                );
+
                 return View(viewModel);
             }
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error loading delivery note details for ID: {Id}", id);
+                await _auditLogService.LogAsync(
+                    GetCurrentUserId(), GetCurrentUserName(), "View", "DeliveryNote", id.ToString(),
+                    $"Failed to load delivery note details: {ex.Message}", null, null,
+                    "DeliveryNote", "Details", false, ex.Message
+                );
                 TempData["Error"] = "An error occurred while loading delivery note details.";
                 return RedirectToAction(nameof(Index));
             }
@@ -91,6 +140,11 @@ namespace DebugOman.Web.Areas.Admin.Controllers
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error loading create delivery note form");
+                await _auditLogService.LogAsync(
+                    GetCurrentUserId(), GetCurrentUserName(), "View", "DeliveryNote", null,
+                    $"Failed to load create form: {ex.Message}", null, null,
+                    "DeliveryNote", "Create", false, ex.Message
+                );
                 TempData["Error"] = "An error occurred while loading the form.";
                 return View(new CreateDeliveryNoteViewModel());
             }
@@ -135,12 +189,37 @@ namespace DebugOman.Web.Areas.Admin.Controllers
                 }).ToList();
 
                 var created = await _deliveryNoteService.CreateDeliveryNoteAsync(deliveryNote, items);
+
+                // Create a simple object for logging (avoid cycles)
+                var logObject = new
+                {
+                    created.Id,
+                    created.DeliveryNoteNumber,
+                    created.Status,
+                    created.CustomerId,
+                    ItemCount = items.Count
+                };
+
+                await _auditLogService.LogCreateAsync(
+                    logObject,
+                    GetCurrentUserId(),
+                    GetCurrentUserName(),
+                    "DeliveryNote",
+                    created.Id.ToString()
+                );
+
                 TempData["Success"] = $"Delivery Note {created.DeliveryNoteNumber} created successfully!";
                 return RedirectToAction(nameof(Details), new { id = created.Id });
             }
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error creating delivery note");
+                await _auditLogService.LogAsync(
+                    GetCurrentUserId(), GetCurrentUserName(), "Create", "DeliveryNote", null,
+                    $"Failed to create delivery note: {ex.Message}",
+                    JsonSerializer.Serialize(viewModel), null,
+                    "DeliveryNote", "Create", false, ex.Message
+                );
                 ModelState.AddModelError("", $"Failed to create delivery note: {ex.Message}");
                 await LoadSelectLists(viewModel.CustomerId, viewModel.PreparedById);
                 return View(viewModel);
@@ -155,14 +234,19 @@ namespace DebugOman.Web.Areas.Admin.Controllers
                 var quotation = await _quotationService.GetQuotationByIdAsync(quotationId);
                 if (quotation == null)
                 {
+                    await _auditLogService.LogAsync(
+                        GetCurrentUserId(), GetCurrentUserName(), "View", "DeliveryNote", quotationId.ToString(),
+                        $"Quotation with ID {quotationId} not found for delivery note creation", null, null,
+                        "DeliveryNote", "CreateFromQuotation", false, "Quotation not found"
+                    );
                     TempData["Error"] = "Quotation not found.";
-                    return RedirectToAction("Details", "Quotation", new { id = quotationId, area = "Admin" });
+                    return RedirectToAction("Details", "Quotations", new { id = quotationId, area = "Admin" });
                 }
 
                 if (!quotation.CanBeConvertedToOrder())
                 {
                     TempData["Error"] = $"Cannot create delivery note from quotation with status: {quotation.Status}";
-                    return RedirectToAction("Details", "Quotation", new { id = quotationId, area = "Admin" });
+                    return RedirectToAction("Details", "Quotations", new { id = quotationId, area = "Admin" });
                 }
 
                 var viewModel = new CreateDeliveryNoteViewModel
@@ -200,10 +284,16 @@ namespace DebugOman.Web.Areas.Admin.Controllers
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error creating delivery note from quotation {QuotationId}", quotationId);
+                await _auditLogService.LogAsync(
+                    GetCurrentUserId(), GetCurrentUserName(), "Create", "DeliveryNote", null,
+                    $"Failed to create delivery note from quotation: {ex.Message}", null, null,
+                    "DeliveryNote", "CreateFromQuotation", false, ex.Message
+                );
                 TempData["Error"] = "An error occurred while creating delivery note from quotation.";
-                return RedirectToAction("Details", "Quotation", new { id = quotationId, area = "Admin" });
+                return RedirectToAction("Details", "Quotations", new { id = quotationId, area = "Admin" });
             }
         }
+
         // GET: Admin/DeliveryNote/Edit/5
         public async Task<IActionResult> Edit(int id)
         {
@@ -237,6 +327,11 @@ namespace DebugOman.Web.Areas.Admin.Controllers
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error loading edit form for delivery note {Id}", id);
+                await _auditLogService.LogAsync(
+                    GetCurrentUserId(), GetCurrentUserName(), "View", "DeliveryNote", id.ToString(),
+                    $"Failed to load edit form: {ex.Message}", null, null,
+                    "DeliveryNote", "Edit", false, ex.Message
+                );
                 TempData["Error"] = "An error occurred while loading the edit form.";
                 return RedirectToAction(nameof(Index));
             }
@@ -254,6 +349,13 @@ namespace DebugOman.Web.Areas.Admin.Controllers
 
             try
             {
+                var oldDeliveryNote = await _deliveryNoteService.GetDeliveryNoteByIdAsync(viewModel.Id);
+                if (oldDeliveryNote == null)
+                {
+                    TempData["Error"] = "Delivery note not found.";
+                    return RedirectToAction(nameof(Index));
+                }
+
                 var deliveryNote = new DeliveryNote
                 {
                     Id = viewModel.Id,
@@ -262,16 +364,49 @@ namespace DebugOman.Web.Areas.Admin.Controllers
                     TrackingNumber = viewModel.TrackingNumber,
                     Carrier = viewModel.Carrier,
                     Notes = viewModel.Notes,
-                    UpdatedBy = User.Identity?.Name ?? "System"
+                    UpdatedBy = GetCurrentUserName()
                 };
 
                 var updated = await _deliveryNoteService.UpdateDeliveryNoteAsync(deliveryNote);
+
+                // Create simple objects for logging (same type - both anonymous with same properties)
+                var oldData = new
+                {
+                    oldDeliveryNote.Id,
+                    oldDeliveryNote.DeliveryNoteNumber,
+                    oldDeliveryNote.Status,
+                    oldDeliveryNote.ExpectedDeliveryDate,
+                    oldDeliveryNote.TrackingNumber,
+                    oldDeliveryNote.Carrier
+                };
+
+                var newData = new
+                {
+                    updated.Id,
+                    updated.DeliveryNoteNumber,
+                    updated.Status,
+                    updated.ExpectedDeliveryDate,
+                    updated.TrackingNumber,
+                    updated.Carrier
+                };
+
+                // Specify the type explicitly to fix CS0411
+                await _auditLogService.LogUpdateAsync<object>(
+                    oldData, newData, GetCurrentUserId(), GetCurrentUserName(),
+                    "DeliveryNote", viewModel.Id.ToString());
+
                 TempData["Success"] = "Delivery note updated successfully!";
                 return RedirectToAction(nameof(Details), new { id = updated.Id });
             }
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error updating delivery note {Id}", viewModel.Id);
+                await _auditLogService.LogAsync(
+                    GetCurrentUserId(), GetCurrentUserName(), "Update", "DeliveryNote", viewModel.Id.ToString(),
+                    $"Failed to update delivery note: {ex.Message}",
+                    JsonSerializer.Serialize(viewModel), null,
+                    "DeliveryNote", "Edit", false, ex.Message
+                );
                 ModelState.AddModelError("", $"Failed to update delivery note: {ex.Message}");
                 return View(viewModel);
             }
@@ -284,6 +419,13 @@ namespace DebugOman.Web.Areas.Admin.Controllers
         {
             try
             {
+                var oldDeliveryNote = await _deliveryNoteService.GetDeliveryNoteByIdAsync(viewModel.Id);
+                if (oldDeliveryNote == null)
+                {
+                    TempData["Error"] = "Delivery note not found.";
+                    return RedirectToAction(nameof(Index));
+                }
+
                 var deliveryNote = await _deliveryNoteService.UpdateDeliveryNoteStatusAsync(
                     viewModel.Id,
                     viewModel.Status,
@@ -294,12 +436,45 @@ namespace DebugOman.Web.Areas.Admin.Controllers
                     await _deliveryNoteService.ConfirmDeliveryAsync(viewModel.Id, viewModel.ReceivedBy);
                 }
 
+                // Create simple objects for logging
+                var oldData = new
+                {
+                    oldDeliveryNote.Id,
+                    oldDeliveryNote.DeliveryNoteNumber,
+                    oldDeliveryNote.Status
+                };
+
+                var newData = new
+                {
+                    deliveryNote.Id,
+                    deliveryNote.DeliveryNoteNumber,
+                    deliveryNote.Status,
+                    deliveryNote.ReceivedAt,
+                    deliveryNote.ReceivedBy
+                };
+
+                // Specify the type explicitly
+                await _auditLogService.LogUpdateAsync<object>(
+                    oldData, newData, GetCurrentUserId(), GetCurrentUserName(),
+                    "DeliveryNote", viewModel.Id.ToString());
+
+                await _auditLogService.LogAsync(
+                    GetCurrentUserId(), GetCurrentUserName(), "StatusChange", "DeliveryNote", viewModel.Id.ToString(),
+                    $"Delivery note status changed from {oldDeliveryNote.Status} to {viewModel.Status}. Note: {viewModel.Note ?? "N/A"}", null, null,
+                    "DeliveryNote", "UpdateStatus", true, null
+                );
+
                 TempData["Success"] = $"Delivery note status updated to {viewModel.Status}!";
                 return RedirectToAction(nameof(Details), new { id = viewModel.Id });
             }
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error updating status for delivery note {Id}", viewModel.Id);
+                await _auditLogService.LogAsync(
+                    GetCurrentUserId(), GetCurrentUserName(), "StatusChange", "DeliveryNote", viewModel.Id.ToString(),
+                    $"Failed to update status: {ex.Message}", null, null,
+                    "DeliveryNote", "UpdateStatus", false, ex.Message
+                );
                 TempData["Error"] = $"Failed to update status: {ex.Message}";
                 return RedirectToAction(nameof(Details), new { id = viewModel.Id });
             }
@@ -312,13 +487,32 @@ namespace DebugOman.Web.Areas.Admin.Controllers
         {
             try
             {
+                var oldDeliveryNote = await _deliveryNoteService.GetDeliveryNoteByIdAsync(viewModel.Id);
+                if (oldDeliveryNote == null)
+                {
+                    TempData["Error"] = "Delivery note not found.";
+                    return RedirectToAction(nameof(Index));
+                }
+
                 var deliveryNote = await _deliveryNoteService.ConfirmDeliveryAsync(viewModel.Id, viewModel.ReceivedBy);
+
+                await _auditLogService.LogAsync(
+                    GetCurrentUserId(), GetCurrentUserName(), "ConfirmDelivery", "DeliveryNote", viewModel.Id.ToString(),
+                    $"Delivery confirmed by {viewModel.ReceivedBy}", null, null,
+                    "DeliveryNote", "ConfirmDelivery", true, null
+                );
+
                 TempData["Success"] = $"Delivery confirmed by {viewModel.ReceivedBy}!";
                 return RedirectToAction(nameof(Details), new { id = viewModel.Id });
             }
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error confirming delivery for note {Id}", viewModel.Id);
+                await _auditLogService.LogAsync(
+                    GetCurrentUserId(), GetCurrentUserName(), "ConfirmDelivery", "DeliveryNote", viewModel.Id.ToString(),
+                    $"Failed to confirm delivery: {ex.Message}", null, null,
+                    "DeliveryNote", "ConfirmDelivery", false, ex.Message
+                );
                 TempData["Error"] = $"Failed to confirm delivery: {ex.Message}";
                 return RedirectToAction(nameof(Details), new { id = viewModel.Id });
             }
@@ -331,7 +525,30 @@ namespace DebugOman.Web.Areas.Admin.Controllers
         {
             try
             {
-                var result = await _deliveryNoteService.SoftDeleteDeliveryNoteAsync(id, User.Identity?.Name ?? "System");
+                var deliveryNote = await _deliveryNoteService.GetDeliveryNoteByIdAsync(id);
+                if (deliveryNote == null)
+                {
+                    await _auditLogService.LogAsync(
+                        GetCurrentUserId(), GetCurrentUserName(), "Delete", "DeliveryNote", id.ToString(),
+                        $"Attempted to delete non-existent delivery note with ID {id}", null, null,
+                        "DeliveryNote", "SoftDelete", false, "Delivery note not found"
+                    );
+                    TempData["Error"] = "Delivery note not found.";
+                    return RedirectToAction(nameof(Index));
+                }
+
+                var logData = new
+                {
+                    deliveryNote.Id,
+                    deliveryNote.DeliveryNoteNumber,
+                    deliveryNote.Status,
+                    deliveryNote.CustomerId
+                };
+
+                await _auditLogService.LogDeleteAsync<object>(
+                    logData, GetCurrentUserId(), GetCurrentUserName(), "DeliveryNote", id.ToString());
+
+                var result = await _deliveryNoteService.SoftDeleteDeliveryNoteAsync(id, GetCurrentUserName());
                 if (result)
                 {
                     TempData["Success"] = "Delivery note deleted successfully!";
@@ -345,6 +562,11 @@ namespace DebugOman.Web.Areas.Admin.Controllers
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error deleting delivery note {Id}", id);
+                await _auditLogService.LogAsync(
+                    GetCurrentUserId(), GetCurrentUserName(), "Delete", "DeliveryNote", id.ToString(),
+                    $"Failed to delete delivery note: {ex.Message}", null, null,
+                    "DeliveryNote", "SoftDelete", false, ex.Message
+                );
                 TempData["Error"] = $"Failed to delete delivery note: {ex.Message}";
                 return RedirectToAction(nameof(Details), new { id });
             }
@@ -362,12 +584,23 @@ namespace DebugOman.Web.Areas.Admin.Controllers
                     return RedirectToAction(nameof(Index));
                 }
 
+                await _auditLogService.LogAsync(
+                    GetCurrentUserId(), GetCurrentUserName(), "Print", "DeliveryNote", id.ToString(),
+                    "Delivery note printed", null, null,
+                    "DeliveryNote", "Print", true, null
+                );
+
                 var viewModel = MapToViewModel(deliveryNote);
                 return View(viewModel);
             }
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error printing delivery note {Id}", id);
+                await _auditLogService.LogAsync(
+                    GetCurrentUserId(), GetCurrentUserName(), "Print", "DeliveryNote", id.ToString(),
+                    $"Failed to print delivery note: {ex.Message}", null, null,
+                    "DeliveryNote", "Print", false, ex.Message
+                );
                 TempData["Error"] = "An error occurred while printing.";
                 return RedirectToAction(nameof(Details), new { id });
             }
@@ -378,13 +611,26 @@ namespace DebugOman.Web.Areas.Admin.Controllers
         {
             try
             {
+                await _auditLogService.LogExportAsync(
+                    GetCurrentUserId(),
+                    GetCurrentUserName(),
+                    "DeliveryNote",
+                    "CSV"
+                );
+
                 var data = await _deliveryNoteService.ExportDeliveryNotesToExcelAsync(fromDate, toDate);
                 var fileName = $"DeliveryNotes_{DateTime.Now:yyyyMMdd_HHmmss}.csv";
+                TempData["Success"] = "Delivery notes exported successfully!";
                 return File(data, "text/csv", fileName);
             }
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error exporting delivery notes to Excel");
+                await _auditLogService.LogAsync(
+                    GetCurrentUserId(), GetCurrentUserName(), "Export", "DeliveryNote", null,
+                    $"Failed to export delivery notes: {ex.Message}", null, null,
+                    "DeliveryNote", "ExportExcel", false, ex.Message
+                );
                 TempData["Error"] = "An error occurred while exporting data.";
                 return RedirectToAction(nameof(Index));
             }
@@ -398,11 +644,24 @@ namespace DebugOman.Web.Areas.Admin.Controllers
                 var stats = await _deliveryNoteService.GetDeliveryNoteStatisticsAsync(fromDate, toDate);
                 ViewBag.FromDate = fromDate;
                 ViewBag.ToDate = toDate;
+
+                await _auditLogService.LogViewAsync(
+                    GetCurrentUserId(),
+                    GetCurrentUserName(),
+                    "DeliveryNoteStatistics",
+                    null
+                );
+
                 return View(stats);
             }
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error loading delivery note statistics");
+                await _auditLogService.LogAsync(
+                    GetCurrentUserId(), GetCurrentUserName(), "View", "DeliveryNoteStatistics", null,
+                    $"Failed to load statistics: {ex.Message}", null, null,
+                    "DeliveryNote", "Statistics", false, ex.Message
+                );
                 TempData["Error"] = "An error occurred while loading statistics.";
                 return View(new DeliveryNoteStatistics());
             }
@@ -433,6 +692,7 @@ namespace DebugOman.Web.Areas.Admin.Controllers
                 return Json(new { error = ex.Message });
             }
         }
+
         // GET: Admin/DeliveryNote/GetQuotationDetails
         [HttpGet]
         public async Task<IActionResult> GetQuotationDetails(int id)
@@ -482,6 +742,7 @@ namespace DebugOman.Web.Areas.Admin.Controllers
                 return Json(new { success = false, message = "An error occurred while loading quotation data." });
             }
         }
+
         // Helper Methods
         private DeliveryNoteViewModel MapToViewModel(DeliveryNote deliveryNote)
         {
@@ -493,6 +754,7 @@ namespace DebugOman.Web.Areas.Admin.Controllers
                 QuotationNumber = deliveryNote.Quotation?.QuotationNumber,
                 CustomerId = deliveryNote.CustomerId,
                 CustomerName = deliveryNote.Customer?.FullName,
+                CustomerAddress = deliveryNote.Customer?.Address,
                 PreparedById = deliveryNote.PreparedById,
                 PreparedByName = deliveryNote.PreparedBy?.FullName,
                 DeliveryDate = deliveryNote.DeliveryDate,
@@ -512,6 +774,7 @@ namespace DebugOman.Web.Areas.Admin.Controllers
                     ProductId = i.ProductId,
                     ProductName = i.ProductName,
                     ProductSku = i.ProductSku,
+                    ProductDescription = i.Product?.ShortDescription ?? "-",
                     QuantityDelivered = i.QuantityDelivered,
                     QuantityRemaining = i.QuantityRemaining,
                     Notes = i.Notes,

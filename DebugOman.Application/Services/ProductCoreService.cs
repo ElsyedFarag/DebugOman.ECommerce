@@ -1,7 +1,5 @@
 ﻿using DebugOman.Application.Interfaces;
 using DebugOman.Domain.Entities;
-using DebugOman.Domain.Enums;
-using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
 using System.Linq.Expressions;
 
@@ -11,7 +9,7 @@ namespace DebugOman.Application.Services
     {
         private readonly IUnitOfWork _unitOfWork;
 
-        public ProductCoreService( IUnitOfWork unitOfWork)
+        public ProductCoreService(IUnitOfWork unitOfWork)
         {
             _unitOfWork = unitOfWork;
         }
@@ -307,6 +305,27 @@ namespace DebugOman.Application.Services
                 }
             }
             await _unitOfWork.SaveChangesAsync();
+        }
+
+        public async Task<List<ProductDto>> GetProductsForDropdownAsync()
+        {
+            return await _unitOfWork.Repository<Product>()
+                .Query()
+                .Where(p => p.IsActive && !p.IsDeleted)
+                .Select(p => new ProductDto
+                {
+                    Id = p.Id,
+                    DisplayText = p.Name + " - " + p.Sku,
+                    Price = p.Price
+                })
+                .ToListAsync();
+        }
+
+        public class ProductDto
+        {
+            public int Id { get; set; }
+            public string DisplayText { get; set; }
+            public decimal Price { get; set; }
         }
     }
 }

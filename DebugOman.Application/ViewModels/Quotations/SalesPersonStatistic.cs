@@ -8,6 +8,5 @@
         public decimal TotalValue { get; set; }
         public decimal AcceptedValue { get; set; }
         public double ConversionRate { get; set; }
-        public double AcceptanceRate => QuotationsCount > 0 ? (double)AcceptedValue / (double)TotalValue * 100 : 0;
     }
 }

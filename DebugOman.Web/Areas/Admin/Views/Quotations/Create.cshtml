@@ -1,623 +1,744 @@
-﻿@model CreateQuotationViewModel
-
+﻿@model DebugOman.Application.ViewModels.Quotations.CreateQuotationViewModel
 @{
     ViewData["Title"] = "Create New Quotation";
-    var productPrices = ViewBag.ProductPrices as Dictionary<string, decimal> ?? new Dictionary<string, decimal>();
 }
 
-<div class="container-fluid px-4">
-    <!-- Header Section -->
-    <div class="d-flex flex-wrap justify-content-between align-items-center mb-4">
+<style>
+    .item-row {
+        transition: all 0.3s ease;
+    }
+
+        .item-row:hover {
+            background-color: #f8f9fa;
+        }
+
+    .card-header {
+        font-weight: 600;
+    }
+
+    .total-card {
+        position: sticky;
+        top: 20px;
+    }
+
+    .table-responsive {
+        max-height: 500px;
+        overflow-y: auto;
+    }
+
+    .invalid-feedback {
+        display: block;
+    }
+</style>
+
+<div class="container-fluid px-4 py-3">
+    <!-- Header -->
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 pb-2 border-bottom">
         <div>
             <h1 class="h2 mb-1">
-                <i class="bi bi-plus-circle-fill me-2 text-primary"></i>
-                Create New Quotation
+                <i class="bi bi-plus-circle text-primary"></i> Create New Quotation
             </h1>
-            <nav aria-label="breadcrumb">
-                <ol class="breadcrumb">
-                    <li class="breadcrumb-item"><a href="/Admin/Dashboard"><i class="bi bi-house-door me-1"></i>Dashboard</a></li>
-                    <li class="breadcrumb-item"><a href="/Admin/Quotations"><i class="bi bi-file-text me-1"></i>Quotations</a></li>
-                    <li class="breadcrumb-item active" aria-current="page">Create</li>
-                </ol>
-            </nav>
+            <p class="text-muted mb-0">Fill in the details below to create a new customer quotation</p>
         </div>
-        <a asp-action="Index" class="btn btn-outline-secondary">
-            <i class="bi bi-arrow-left me-1"></i>Back to List
-        </a>
+        <div>
+            <a asp-action="Index" class="btn btn-outline-secondary">
+                <i class="bi bi-arrow-left"></i> Back to List
+            </a>
+        </div>
     </div>
 
-    <form asp-action="Create" method="post" id="quotationForm">
+    <!-- Main Form -->
+    <form id="quotationForm" asp-action="Create" method="post">
         @Html.AntiForgeryToken()
 
-        <div class="row g-4">
-            <!-- Main Form Column -->
-            <div class="col-lg-8">
-                <!-- Basic Information Card -->
-                <div class="card border-0 shadow-sm mb-4">
-                    <div class="card-header bg-white py-3">
-                        <h5 class="mb-0">
-                            <i class="bi bi-info-circle me-2 text-primary"></i>
-                            Basic Information
-                        </h5>
+        <!-- Validation Summary -->
+        <div asp-validation-summary="ModelOnly" class="alert alert-danger alert-dismissible fade show" role="alert" style="display: none;" id="validationSummary">
+            <i class="bi bi-exclamation-triangle-fill"></i>
+            <strong>Please correct the following errors:</strong>
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            <div id="validationSummaryContent"></div>
+        </div>
+
+        @if (!ViewData.ModelState.IsValid && ViewData.ModelState.Keys.Any(k => ViewData.ModelState[k]?.Errors.Count > 0))
+        {
+            <div class="alert alert-danger alert-dismissible fade show" role="alert">
+                <i class="bi bi-exclamation-triangle-fill"></i>
+                <strong>Please correct the following errors:</strong>
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                <div asp-validation-summary="All" class="mt-2"></div>
+            </div>
+        }
+
+        <!-- Basic Information Section -->
+        <div class="card mb-4 shadow-sm">
+            <div class="card-header bg-primary text-white">
+                <i class="bi bi-info-circle me-2"></i>
+                <span>Basic Information</span>
+            </div>
+            <div class="card-body">
+                <div class="row g-3">
+                    <div class="col-md-4">
+                        <label asp-for="Type" class="form-label fw-semibold">
+                            <i class="bi bi-tag"></i> Quotation Type
+                        </label>
+                        <select asp-for="Type" class="form-select" id="QuotationType">
+                            <option value="0">📦 Standard (From Catalog)</option>
+                            <option value="1">✏️ Manual Entry</option>
+                        </select>
+                        <span asp-validation-for="Type" class="text-danger small"></span>
+                    </div>
+                    <div class="col-md-4">
+                        <label asp-for="CustomerId" class="form-label fw-semibold">
+                            <i class="bi bi-person"></i> Customer <span class="text-danger">*</span>
+                        </label>
+                        <select asp-for="CustomerId" class="form-select" asp-items="Model.Customers">
+                            <option value="">-- Select Customer --</option>
+                        </select>
+                        <span asp-validation-for="CustomerId" class="text-danger small"></span>
+                    </div>
+                    <div class="col-md-4">
+                        <label asp-for="SalesPersonId" class="form-label fw-semibold">
+                            <i class="bi bi-person-badge"></i> Sales Person
+                        </label>
+                        <select asp-for="SalesPersonId" class="form-select" asp-items="Model.SalesPersons">
+                            <option value="">-- Select Sales Person (Optional) --</option>
+                        </select>
+                        <span asp-validation-for="SalesPersonId" class="text-danger small"></span>
+                    </div>
+                </div>
+
+                <div class="row g-3 mt-2">
+                    <div class="col-md-3">
+                        <label asp-for="QuotationDate" class="form-label fw-semibold">
+                            <i class="bi bi-calendar"></i> Quotation Date <span class="text-danger">*</span>
+                        </label>
+                        <input asp-for="QuotationDate" type="date" class="form-control" />
+                        <span asp-validation-for="QuotationDate" class="text-danger small"></span>
+                    </div>
+                    <div class="col-md-3">
+                        <label asp-for="ValidUntil" class="form-label fw-semibold">
+                            <i class="bi bi-calendar-check"></i> Valid Until <span class="text-danger">*</span>
+                        </label>
+                        <input asp-for="ValidUntil" type="date" class="form-control" />
+                        <span asp-validation-for="ValidUntil" class="text-danger small"></span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Items Section -->
+        <div class="card mb-4 shadow-sm">
+            <div class="card-header bg-primary text-white d-flex justify-content-between align-items-center">
+                <div>
+                    <i class="bi bi-list-ul me-2"></i>
+                    <span>Items</span>
+                </div>
+                <button type="button" class="btn btn-sm btn-light" onclick="addItem()">
+                    <i class="bi bi-plus-lg"></i> Add Item
+                </button>
+            </div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-bordered mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th width="30%">Product</th>
+                                <th width="8%">Qty</th>
+                                <th width="12%">Unit Price</th>
+                                <th width="10%">Disc/Unit</th>
+                                <th width="10%">Disc %</th>
+                                <th width="10%">Total</th>
+                                <th width="15%">Notes</th>
+                                <th width="5%">Action</th>
+                            </tr>
+                        </thead>
+                        <tbody id="itemsContainer">
+                            @if (Model.Items != null && Model.Items.Any())
+                            {
+                                for (int i = 0; i < Model.Items.Count; i++)
+                                {
+                                    <tr class="item-row">
+                                        <td>
+                                            @if (Model.Type == QuotationType.Standard)
+                                            {
+                                                <select name="Items[@i].ProductId" class="form-select item-product" data-index="@i">
+                                                    <option value="">-- Select Product --</option>
+                                                    @if (Model.Products != null)
+                                                    {
+                                                        foreach (var product in Model.Products)
+                                                        {
+                                                            <option value="@product.Value" selected="@(Model.Items[i].ProductId.ToString() == product.Value)">
+                                                                @product.Text
+                                                            </option>
+                                                        }
+                                                    }
+                                                </select>
+                                                <input type="hidden" name="Items[@i].ProductName" class="product-name-hidden" value="@Model.Items[i].ProductName" />
+                                                <input type="hidden" name="Items[@i].ProductSku" class="product-sku-hidden" value="@Model.Items[i].ProductSku" />
+                                                <input type="hidden" name="Items[@i].ProductDescription" class="product-desc-hidden" value="@Model.Items[i].ProductDescription" />
+                                            }
+                                            else
+                                            {
+                                                <input type="text" name="Items[@i].ProductName" class="form-control" placeholder="Product name *" value="@Model.Items[i].ProductName" required />
+                                                <input type="hidden" name="Items[@i].ProductId" />
+                                                <small class="text-muted">
+                                                    SKU: <input type="text" name="Items[@i].ProductSku" class="form-control form-control-sm mt-1" placeholder="SKU (optional)" value="@Model.Items[i].ProductSku" />
+                                                </small>
+                                            }
+                                        </td>
+                                        <td>
+                                            <input type="number" name="Items[@i].Quantity" class="form-control item-quantity" value="@Model.Items[i].Quantity" min="1" step="1" />
+                                        </td>
+                                        <td>
+                                            <input type="number" step="0.01" name="Items[@i].UnitPrice" class="form-control item-unitprice" value="@Model.Items[i].UnitPrice" min="0" required />
+                                        </td>
+                                        <td>
+                                            <input type="number" step="0.01" name="Items[@i].DiscountPerUnit" class="form-control item-discountperunit" value="@Model.Items[i].DiscountPerUnit" min="0" />
+                                        </td>
+                                        <td>
+                                            <input type="number" step="0.01" name="Items[@i].LineDiscountPercentage" class="form-control item-linediscount" value="@Model.Items[i].LineDiscountPercentage" min="0" max="100" />
+                                        </td>
+                                        <td class="item-total align-middle text-end fw-bold">
+                                            @Model.Items[i].TotalPrice.ToString("F2")
+                                        </td>
+                                        <td>
+                                            <input type="text" name="Items[@i].Notes" class="form-control" placeholder="Notes..." value="@Model.Items[i].Notes" />
+                                        </td>
+                                        <td class="text-center">
+                                            <button type="button" class="btn btn-danger btn-sm" onclick="removeItem(this)">
+                                                <i class="bi bi-trash"></i>
+                                            </button>
+                                        </td>
+                                    </tr>
+                                }
+                            }
+                            else
+                            {
+                                <tr class="item-row">
+                                    <td>
+                                        <select name="Items[0].ProductId" class="form-select item-product" data-index="0">
+                                            <option value="">-- Select Product --</option>
+                                            @if (Model.Products != null)
+                                            {
+                                                foreach (var product in Model.Products)
+                                                {
+                                                    <option value="@product.Value">@product.Text</option>
+                                                }
+                                            }
+                                        </select>
+                                        <input type="hidden" name="Items[0].ProductName" class="product-name-hidden" />
+                                        <input type="hidden" name="Items[0].ProductSku" class="product-sku-hidden" />
+                                        <input type="hidden" name="Items[0].ProductDescription" class="product-desc-hidden" />
+                                    </td>
+                                    <td><input type="number" name="Items[0].Quantity" class="form-control item-quantity" value="1" min="1" /></td>
+                                    <td><input type="number" step="0.01" name="Items[0].UnitPrice" class="form-control item-unitprice" value="0" min="0" required /></td>
+                                    <td><input type="number" step="0.01" name="Items[0].DiscountPerUnit" class="form-control item-discountperunit" value="0" min="0" /></td>
+                                    <td><input type="number" step="0.01" name="Items[0].LineDiscountPercentage" class="form-control item-linediscount" value="0" min="0" max="100" /></td>
+                                    <td class="item-total text-end fw-bold">0.00</td>
+                                    <td><input type="text" name="Items[0].Notes" class="form-control" placeholder="Notes..." /></td>
+                                    <td class="text-center">
+                                        <button type="button" class="btn btn-danger btn-sm" onclick="removeItem(this)">
+                                            <i class="bi bi-trash"></i>
+                                        </button>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                        <tfoot class="table-active">
+                            <tr>
+                                <td colspan="5" class="text-end fw-bold">Subtotal:</td>
+                                <td class="text-end fw-bold" id="subtotal">0.00</td>
+                                <td colspan="2"></td>
+                            </tr>
+                        </tfoot>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- Financial Details Section -->
+        <div class="row">
+            <div class="col-md-8">
+                <div class="card mb-4 shadow-sm">
+                    <div class="card-header bg-primary text-white">
+                        <i class="bi bi-calculator me-2"></i>
+                        <span>Financial Details</span>
+                    </div>
+                    <div class="card-body">
+                        <div class="row g-3">
+                            <div class="col-md-4">
+                                <label asp-for="DiscountPercentage" class="form-label fw-semibold">
+                                    <i class="bi bi-percent"></i> Discount Percentage
+                                </label>
+                                <div class="input-group">
+                                    <input asp-for="DiscountPercentage" type="number" step="0.01" min="0" max="100" class="form-control" id="DiscountPercentage" />
+                                    <span class="input-group-text">%</span>
+                                </div>
+                                <span asp-validation-for="DiscountPercentage" class="text-danger small"></span>
+                            </div>
+                            <div class="col-md-4">
+                                <label asp-for="TaxRate" class="form-label fw-semibold">
+                                    <i class="bi bi-receipt"></i> Tax Rate
+                                </label>
+                                <div class="input-group">
+                                    <input asp-for="TaxRate" type="number" step="0.01" min="0" max="100" class="form-control" id="TaxRate" />
+                                    <span class="input-group-text">%</span>
+                                </div>
+                                <span asp-validation-for="TaxRate" class="text-danger small"></span>
+                            </div>
+                            <div class="col-md-4">
+                                <label asp-for="ShippingCost" class="form-label fw-semibold">
+                                    <i class="bi bi-truck"></i> Shipping Cost
+                                </label>
+                                <div class="input-group">
+                                    <span class="input-group-text">OMR</span>
+                                    <input asp-for="ShippingCost" type="number" step="0.01" min="0" class="form-control" id="ShippingCost" />
+                                </div>
+                                <span asp-validation-for="ShippingCost" class="text-danger small"></span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Additional Information -->
+                <div class="card mb-4 shadow-sm">
+                    <div class="card-header bg-primary text-white">
+                        <i class="bi bi-file-text me-2"></i>
+                        <span>Additional Information</span>
                     </div>
                     <div class="card-body">
                         <div class="row g-3">
                             <div class="col-md-6">
-                                <label asp-for="Type" class="form-label fw-semibold">
-                                    <i class="bi bi-tag me-1"></i>Quotation Type
+                                <label asp-for="CustomerNotes" class="form-label fw-semibold">
+                                    <i class="bi bi-chat-left-text"></i> Customer Notes
                                 </label>
-                                <select asp-for="Type" class="form-select" id="quotationType">
-                                    <option value="0">
-                                        <i class="bi bi-database"></i> Standard (From Product Catalog)
-                                    </option>
-                                    <option value="1">
-                                        <i class="bi bi-pencil-square"></i> Manual (Custom Entry)
-                                    </option>
-                                </select>
-                                <span asp-validation-for="Type" class="text-danger small"></span>
+                                <textarea asp-for="CustomerNotes" class="form-control" rows="3" placeholder="Notes visible to customer..."></textarea>
+                                <span asp-validation-for="CustomerNotes" class="text-danger small"></span>
                             </div>
                             <div class="col-md-6">
-                                <label asp-for="CustomerId" class="form-label fw-semibold">
-                                    <i class="bi bi-person me-1"></i>Customer <span class="text-danger">*</span>
+                                <label asp-for="InternalNotes" class="form-label fw-semibold">
+                                    <i class="bi bi-lock"></i> Internal Notes
                                 </label>
-                                <select asp-for="CustomerId" class="form-select" asp-items="Model.Customers" required>
-                                    <option value="">-- Select Customer --</option>
-                                </select>
-                                <span asp-validation-for="CustomerId" class="text-danger small"></span>
+                                <textarea asp-for="InternalNotes" class="form-control" rows="3" placeholder="Internal notes (not visible to customer)..."></textarea>
+                                <span asp-validation-for="InternalNotes" class="text-danger small"></span>
                             </div>
+                        </div>
+                        <div class="row g-3 mt-2">
                             <div class="col-md-6">
-                                <label asp-for="SalesPersonId" class="form-label fw-semibold">
-                                    <i class="bi bi-briefcase me-1"></i>Sales Person
+                                <label asp-for="DeliveryAddress" class="form-label fw-semibold">
+                                    <i class="bi bi-geo-alt"></i> Delivery Address
                                 </label>
-                                <select asp-for="SalesPersonId" class="form-select" asp-items="Model.SalesPersons">
-                                    <option value="">-- Select Sales Person --</option>
-                                </select>
+                                <textarea asp-for="DeliveryAddress" class="form-control" rows="2" placeholder="Delivery address..."></textarea>
+                                <span asp-validation-for="DeliveryAddress" class="text-danger small"></span>
                             </div>
                             <div class="col-md-3">
-                                <label asp-for="QuotationDate" class="form-label fw-semibold">
-                                    <i class="bi bi-calendar me-1"></i>Quote Date
+                                <label asp-for="PaymentTerms" class="form-label fw-semibold">
+                                    <i class="bi bi-credit-card"></i> Payment Terms
                                 </label>
-                                <input asp-for="QuotationDate" type="datetime-local" class="form-control" />
-                                <span asp-validation-for="QuotationDate" class="text-danger small"></span>
+                                <input asp-for="PaymentTerms" class="form-control" placeholder="e.g., Net 30 days" />
+                                <span asp-validation-for="PaymentTerms" class="text-danger small"></span>
                             </div>
                             <div class="col-md-3">
-                                <label asp-for="ValidUntil" class="form-label fw-semibold">
-                                    <i class="bi bi-hourglass me-1"></i>Valid Until
+                                <label asp-for="DeliveryTerms" class="form-label fw-semibold">
+                                    <i class="bi bi-truck"></i> Delivery Terms
                                 </label>
-                                <input asp-for="ValidUntil" type="date" class="form-control" />
-                                <span asp-validation-for="ValidUntil" class="text-danger small"></span>
+                                <input asp-for="DeliveryTerms" class="form-control" placeholder="e.g., FOB Shipping Point" />
+                                <span asp-validation-for="DeliveryTerms" class="text-danger small"></span>
                             </div>
                         </div>
-                    </div>
-                </div>
-
-                <!-- Quotation Items Card -->
-                <div class="card border-0 shadow-sm mb-4">
-                    <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
-                        <h5 class="mb-0">
-                            <i class="bi bi-list-ul me-2 text-primary"></i>
-                            Quotation Items
-                        </h5>
-                        <button type="button" class="btn btn-primary btn-sm" id="addItemBtn">
-                            <i class="bi bi-plus-circle me-1"></i>Add Item
-                        </button>
-                    </div>
-                    <div class="card-body">
-                        <div class="table-responsive">
-                            <table class="table table-bordered mb-0" id="itemsTable">
-                                <thead class="table-light">
-                                    <tr>
-                                        <th width="30" class="text-center">#</th>
-                                        <th>Product</th>
-                                        <th width="100" class="text-center">Quantity</th>
-                                        <th width="130" class="text-end">Unit Price</th>
-                                        <th width="120" class="text-end">Discount</th>
-                                        <th width="120" class="text-end">Total</th>
-                                        <th width="50" class="text-center">Action</th>
-                                    </tr>
-                                </thead>
-                                <tbody id="itemsContainer">
-                                    <!-- Items will be added here dynamically -->
-                                </tbody>
-                                <tfoot class="table-active">
-                                    <tr>
-                                        <td colspan="5" class="text-end"><strong>Total Amount:</strong></td>
-                                        <td colspan="2">
-                                            <strong id="grandTotalDisplay" class="fs-5 text-success">@(0.000.ToString("C"))</strong>
-                                            <input type="hidden" id="grandTotal" name="GrandTotal" value="0" />
-                                        </td>
-                                    </tr>
-                                </tfoot>
-                            </table>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Notes Section -->
-                <div class="card border-0 shadow-sm mb-4">
-                    <div class="card-header bg-white py-3">
-                        <h5 class="mb-0">
-                            <i class="bi bi-chat-text me-2 text-primary"></i>
-                            Notes
-                        </h5>
-                    </div>
-                    <div class="card-body">
-                        <div class="mb-3">
-                            <label asp-for="CustomerNotes" class="form-label">
-                                <i class="bi bi-chat me-1"></i>Customer Notes
-                            </label>
-                            <textarea asp-for="CustomerNotes" class="form-control" rows="2" placeholder="Notes visible to customer..."></textarea>
-                        </div>
-                        <div class="mb-3">
-                            <label asp-for="InternalNotes" class="form-label">
-                                <i class="bi bi-lock me-1"></i>Internal Notes
-                            </label>
-                            <textarea asp-for="InternalNotes" class="form-control" rows="2" placeholder="Internal use only - not visible to customer..."></textarea>
-                            <div class="form-text">
-                                <i class="bi bi-info-circle"></i> Internal use only - not visible to customer
+                        <div class="row mt-3">
+                            <div class="col-12">
+                                <label asp-for="TermsAndConditions" class="form-label fw-semibold">
+                                    <i class="bi bi-file-earmark-text"></i> Terms and Conditions
+                                </label>
+                                <textarea asp-for="TermsAndConditions" class="form-control" rows="2" placeholder="Terms and conditions..."></textarea>
+                                <span asp-validation-for="TermsAndConditions" class="text-danger small"></span>
                             </div>
                         </div>
                     </div>
                 </div>
             </div>
 
-            <!-- Sidebar Column -->
-            <div class="col-lg-4">
-                <!-- Financial Details Card -->
-                <div class="card border-0 shadow-sm mb-4">
-                    <div class="card-header bg-white py-3">
-                        <h5 class="mb-0">
-                            <i class="bi bi-calculator me-2 text-primary"></i>
-                            Financial Details
-                        </h5>
+            <!-- Totals Sidebar -->
+            <div class="col-md-4">
+                <div class="card shadow-sm total-card">
+                    <div class="card-header bg-success text-white">
+                        <i class="bi bi-calculator-fill me-2"></i>
+                        <span>Quotation Summary</span>
                     </div>
                     <div class="card-body">
-                        <div class="mb-3">
-                            <label class="form-label fw-semibold">
-                                <i class="bi bi-percent me-1"></i>Discount Percentage
-                            </label>
-                            <div class="input-group">
-                                <input asp-for="DiscountPercentage" type="number" step="0.01" min="0" max="100" class="form-control" id="discountPercentage" />
-                                <span class="input-group-text">%</span>
-                            </div>
+                        <div class="d-flex justify-content-between mb-2">
+                            <span>Subtotal:</span>
+                            <span class="fw-bold" id="finalSubtotal">0.00</span>
                         </div>
-                        <div class="mb-3">
-                            <label class="form-label fw-semibold">
-                                <i class="bi bi-percent me-1"></i>Tax Rate
-                            </label>
-                            <div class="input-group">
-                                <input asp-for="TaxRate" type="number" step="0.01" min="0" max="100" class="form-control" id="taxRate" />
-                                <span class="input-group-text">%</span>
-                            </div>
+                        <div class="d-flex justify-content-between mb-2 text-danger" id="discountRow" style="display: none;">
+                            <span><i class="bi bi-tag"></i> Discount:</span>
+                            <span class="fw-bold">-<span id="discountAmount">0.00</span></span>
                         </div>
-                        <div class="mb-3">
-                            <label class="form-label fw-semibold">
-                                <i class="bi bi-truck me-1"></i>Shipping Cost
-                            </label>
-                            <div class="input-group">
-                                <input asp-for="ShippingCost" type="number" step="0.01" min="0" class="form-control" id="shippingCost" />
-                                <span class="input-group-text">OMR</span>
-                            </div>
+                        <div class="d-flex justify-content-between mb-2">
+                            <span><i class="bi bi-receipt"></i> After Discount:</span>
+                            <span class="fw-bold" id="afterDiscount">0.00</span>
                         </div>
-                        <hr class="my-3" />
-                        <div class="mb-2 d-flex justify-content-between">
-                            <span><i class="bi bi-receipt me-1"></i>Subtotal:</span>
-                            <strong id="subtotalDisplay">@(0.00.ToString("C"))</strong>
+                        <div class="d-flex justify-content-between mb-2">
+                            <span><i class="bi bi-percent"></i> Tax (<span id="taxRateDisplay">15</span>%):</span>
+                            <span class="fw-bold" id="taxAmount">0.00</span>
                         </div>
-                        <div class="mb-2 d-flex justify-content-between text-danger">
-                            <span><i class="bi bi-tag me-1"></i>Discount:</span>
-                            <strong id="discountAmountDisplay">@(0.00.ToString("C"))</strong>
+                        <div class="d-flex justify-content-between mb-2" id="shippingRow" style="display: none;">
+                            <span><i class="bi bi-truck"></i> Shipping:</span>
+                            <span class="fw-bold" id="shippingAmount">0.00</span>
                         </div>
-                        <div class="mb-2 d-flex justify-content-between">
-                            <span><i class="bi bi-building me-1"></i>Tax:</span>
-                            <strong id="taxAmountDisplay">@(0.00.ToString("C"))</strong>
+                        <hr />
+                        <div class="d-flex justify-content-between mb-0">
+                            <span class="fs-5 fw-bold">Total Amount:</span>
+                            <span class="fs-4 fw-bold text-success" id="totalAmount">0.00</span>
                         </div>
-                        <div class="mb-2 d-flex justify-content-between">
-                            <span><i class="bi bi-truck me-1"></i>Shipping:</span>
-                            <strong id="shippingDisplay">@(0.00.ToString("C"))</strong>
-                        </div>
-                        <hr class="my-3" />
-                        <div class="d-flex justify-content-between fs-5">
-                            <strong>
-                                <i class="bi bi-currency-dollar me-1"></i>GRAND TOTAL:
-                            </strong>
-                            <strong id="grandTotalDisplaySide" class="text-primary">@(0.00.ToString("C"))</strong>
-                        </div>
+                        <small class="text-muted">OMR (Omani Rial)</small>
                     </div>
                 </div>
 
-                <!-- Terms & Conditions Card -->
-                <div class="card border-0 shadow-sm mb-4">
-                    <div class="card-header bg-white py-3">
-                        <h5 class="mb-0">
-                            <i class="bi bi-file-text me-2 text-primary"></i>
-                            Terms & Conditions
-                        </h5>
-                    </div>
+                <div class="card mt-3 shadow-sm">
                     <div class="card-body">
-                        <div class="mb-3">
-                            <label asp-for="TermsAndConditions" class="form-label">
-                                <i class="bi bi-journal-text me-1"></i>Terms
-                            </label>
-                            <textarea asp-for="TermsAndConditions" class="form-control" rows="3" placeholder="General terms and conditions..."></textarea>
-                        </div>
-                        <div class="mb-3">
-                            <label asp-for="PaymentTerms" class="form-label">
-                                <i class="bi bi-credit-card me-1"></i>Payment Terms
-                            </label>
-                            <input asp-for="PaymentTerms" class="form-control" placeholder="e.g., Net 30 days, 50% upfront..." />
-                        </div>
-                        <div class="mb-3">
-                            <label asp-for="DeliveryTerms" class="form-label">
-                                <i class="bi bi-truck me-1"></i>Delivery Terms
-                            </label>
-                            <input asp-for="DeliveryTerms" class="form-control" placeholder="e.g., FOB, CIF..." />
-                        </div>
-                        <div class="mb-3">
-                            <label asp-for="DeliveryAddress" class="form-label">
-                                <i class="bi bi-geo-alt me-1"></i>Delivery Address
-                            </label>
-                            <textarea asp-for="DeliveryAddress" class="form-control" rows="2" placeholder="Delivery address if different from customer's address..."></textarea>
+                        <div class="alert alert-info mb-0">
+                            <i class="bi bi-info-circle"></i>
+                            <small>All prices are in OMR (Omani Rial). Tax rate is applied after discount.</small>
                         </div>
                     </div>
                 </div>
             </div>
         </div>
 
-        <!-- Submit Buttons -->
-        <div class="row mt-4 mb-5">
-            <div class="col-12">
-                <button type="submit" class="btn btn-primary btn-lg px-5">
-                    <i class="bi bi-save me-2"></i>Create Quotation
-                </button>
-                <a asp-action="Index" class="btn btn-outline-secondary btn-lg px-4 ms-2">
-                    <i class="bi bi-x-circle me-1"></i>Cancel
-                </a>
-            </div>
+        <!-- Form Actions -->
+        <div class="form-group text-center mt-4 mb-5">
+            <button type="submit" class="btn btn-primary btn-lg px-5 me-3" id="submitBtn">
+                <i class="bi bi-save"></i> Create Quotation
+            </button>
+            <a asp-action="Index" class="btn btn-secondary btn-lg px-4">
+                <i class="bi bi-x-circle"></i> Cancel
+            </a>
         </div>
     </form>
 </div>
 
-<!-- Template for Standard Product Row (from catalog) -->
-<template id="standardRowTemplate">
-    <tr class="item-row">
-        <td class="item-index text-center">1</td>
-        <td>
-            <div class="standard-product-fields">
-                <select class="form-select product-select" style="min-width: 220px;" onchange="updateProductInfo(this)">
-                    <option value="">-- Select Product --</option>
-                    @foreach (var product in Model.Products)
-                    {
-                        var price = productPrices.ContainsKey(product.Value) ? productPrices[product.Value] : 0;
-                        <option value="@product.Value" data-price="@price" data-name="@product.Text.Split('-')[0].Trim()">
-                            @product.Text
-                        </option>
-                    }
-                </select>
-                <input type="hidden" class="product-id" name="Items[__index__].ProductId" />
-                <input type="hidden" class="product-name" name="Items[__index__].ProductName" />
-                <input type="hidden" class="product-sku" name="Items[__index__].ProductSku" />
-                <input type="hidden" class="product-desc" name="Items[__index__].ProductDescription" />
-            </div>
-        </td>
-        <td>
-            <input type="number" class="form-control form-control-sm quantity text-center" name="Items[__index__].Quantity" value="1" min="1" step="1" onchange="calculateRowTotal(this)" />
-        </td>
-        <td>
-            <div class="input-group input-group-sm">
-                <input type="number" class="form-control unit-price text-end" name="Items[__index__].UnitPrice" value="0" step="0.01" min="0" onchange="calculateRowTotal(this)" />
-                <span class="input-group-text">OMR</span>
-            </div>
-        </td>
-        <td>
-            <div class="input-group input-group-sm">
-                <input type="number" class="form-control discount-per-unit text-end" name="Items[__index__].DiscountPerUnit" value="0" step="0.01" min="0" onchange="calculateRowTotal(this)" />
-                <span class="input-group-text">OMR</span>
-            </div>
-        </td>
-        <td class="row-total text-end fw-semibold">0.000</td>
-        <td class="text-center">
-            <button type="button" class="btn btn-sm btn-outline-danger" onclick="removeRow(this)">
-                <i class="bi bi-trash3"></i>
-            </button>
-        </td>
-    </tr>
-</template>
-
-<!-- Template for Manual Product Row (custom entry) -->
-<template id="manualRowTemplate">
-    <tr class="item-row">
-        <td class="item-index text-center">1</td>
-        <td>
-            <div class="manual-product-fields">
-                <div class="input-group mb-2">
-                    <span class="input-group-text bg-white">
-                        <i class="bi bi-box text-secondary"></i>
-                    </span>
-                    <input type="text" class="form-control form-control-sm"
-                           name="Items[__index__].ProductName"
-                           placeholder="Product Name *"
-                           required
-                           onchange="calculateRowTotal(this)" />
-                </div>
-                <div class="input-group mb-2">
-                    <span class="input-group-text bg-white">
-                        <i class="bi bi-upc-scan text-secondary"></i>
-                    </span>
-                    <input type="text" class="form-control form-control-sm"
-                           name="Items[__index__].ProductSku"
-                           placeholder="SKU (optional)" />
-                </div>
-                <div class="input-group">
-                    <span class="input-group-text bg-white">
-                        <i class="bi bi-file-text text-secondary"></i>
-                    </span>
-                    <textarea class="form-control form-control-sm"
-                              name="Items[__index__].ProductDescription"
-                              rows="2"
-                              placeholder="Product description (optional)"></textarea>
-                </div>
-                <input type="hidden" class="product-id" name="Items[__index__].ProductId" value="0" />
-                <input type="hidden" class="product-name-hidden" name="Items[__index__].ProductName" />
-                <input type="hidden" class="product-sku-hidden" name="Items[__index__].ProductSku" />
-                <input type="hidden" class="product-desc-hidden" name="Items[__index__].ProductDescription" />
-            </div>
-        </td>
-        <td>
-            <input type="number" class="form-control form-control-sm quantity text-center"
-                   name="Items[__index__].Quantity" value="1" min="1" step="1"
-                   onchange="calculateRowTotal(this)" />
-        </td>
-        <td>
-            <div class="input-group input-group-sm">
-                <input type="number" class="form-control unit-price text-end"
-                       name="Items[__index__].UnitPrice" value="0" step="0.01" min="0"
-                       onchange="calculateRowTotal(this)" required />
-                <span class="input-group-text">OMR</span>
-            </div>
-        </td>
-        <td>
-            <div class="input-group input-group-sm">
-                <input type="number" class="form-control discount-per-unit text-end"
-                       name="Items[__index__].DiscountPerUnit" value="0" step="0.01" min="0"
-                       onchange="calculateRowTotal(this)" />
-                <span class="input-group-text">OMR</span>
-            </div>
-        </td>
-        <td class="row-total text-end fw-semibold">0.000</td>
-        <td class="text-center">
-            <button type="button" class="btn btn-sm btn-outline-danger" onclick="removeRow(this)">
-                <i class="bi bi-trash3"></i>
-            </button>
-        </td>
-    </tr>
-</template>
-
-@section Styles {
-    <style>
-        .item-row td {
-            vertical-align: middle;
-        }
-
-        .product-select {
-            min-width: 220px;
-        }
-
-        .input-group-sm .input-group-text {
-            font-size: 0.75rem;
-        }
-
-        .card-header .btn-sm i {
-            font-size: 0.875rem;
-        }
-
-        .manual-product-fields .input-group-text {
-            background-color: #f8f9fa;
-        }
-
-        .standard-product-fields select {
-            background-color: #fff;
-        }
-
-        .table tfoot td {
-            background-color: #f8f9fa;
-        }
-    </style>
-}
-
 @section Scripts {
+    <!-- jQuery first -->
+    <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+
     <script>
-        let itemCounter = 0;
-        let currentType = parseInt(document.getElementById('quotationType')?.value || 0);
+        let itemIndex = @(Model.Items?.Count ?? 0);
+        if (itemIndex === 0) itemIndex = 1;
 
-        // Add item based on current quotation type
-        function addItem() {
-            const type = parseInt(document.getElementById('quotationType')?.value || 0);
-            currentType = type;
+        // Product prices from server
+        const productPrices = @Html.Raw(Newtonsoft.Json.JsonConvert.SerializeObject(ViewBag.ProductPrices ?? new Dictionary<string, decimal>()));
 
-            let template;
-            if (type === 0) { // Standard
-                template = document.getElementById('standardRowTemplate');
-            } else { // Manual
-                template = document.getElementById('manualRowTemplate');
-            }
+        // Initialize
+        $(document).ready(function() {
+            calculateTotals();
+            bindEvents();
+            updateTypeUI();
+        });
 
-            const clone = template.content.cloneNode(true);
-            const row = clone.querySelector('tr');
-            const index = itemCounter++;
-
-            // Update all input names with the current index
-            row.querySelectorAll('[name*="__index__"]').forEach(el => {
-                el.name = el.name.replace('__index__', index);
+        function bindEvents() {
+            // Item calculation events
+            $(document).on('change', '.item-quantity, .item-unitprice, .item-discountperunit, .item-linediscount', function() {
+                calculateItemTotal($(this).closest('tr'));
+                calculateTotals();
             });
 
-            // For manual type, set up event listeners for the manual fields
-            if (type === 1) {
-                const productNameInput = row.querySelector('input[name="Items[' + index + '].ProductName"]');
-                const productSkuInput = row.querySelector('input[name="Items[' + index + '].ProductSku"]');
-                const productDescInput = row.querySelector('textarea[name="Items[' + index + '].ProductDescription"]');
-                const hiddenName = row.querySelector('.product-name-hidden');
-                const hiddenSku = row.querySelector('.product-sku-hidden');
-                const hiddenDesc = row.querySelector('.product-desc-hidden');
+            $(document).on('keyup', '.item-quantity, .item-unitprice, .item-discountperunit, .item-linediscount', function() {
+                calculateItemTotal($(this).closest('tr'));
+                calculateTotals();
+            });
 
-                if (productNameInput && hiddenName) {
-                    productNameInput.addEventListener('input', function() {
-                        hiddenName.value = this.value;
-                    });
-                }
-                if (productSkuInput && hiddenSku) {
-                    productSkuInput.addEventListener('input', function() {
-                        hiddenSku.value = this.value;
-                    });
-                }
-                if (productDescInput && hiddenDesc) {
-                    productDescInput.addEventListener('input', function() {
-                        hiddenDesc.value = this.value;
-                    });
-                }
+            // Financial calculation events
+            $(document).on('change', '#DiscountPercentage, #TaxRate, #ShippingCost', function() {
+                calculateTotals();
+            });
 
-                // Initialize hidden fields
-                if (hiddenName) hiddenName.value = productNameInput?.value || '';
-                if (hiddenSku) hiddenSku.value = productSkuInput?.value || '';
-                if (hiddenDesc) hiddenDesc.value = productDescInput?.value || '';
-            }
+            $(document).on('keyup', '#DiscountPercentage, #TaxRate, #ShippingCost', function() {
+                calculateTotals();
+            });
 
-            document.getElementById('itemsContainer').appendChild(row);
-            updateRowNumbers();
+            // Product selection change
+            $(document).on('change', '.item-product', function() {
+                const select = $(this);
+                const row = select.closest('tr');
+                const productId = select.val();
+                const selectedOption = select.find('option:selected');
+                const productName = selectedOption.text();
+
+                if (productId && productPrices[productId]) {
+                    row.find('.product-name-hidden').val(productName);
+                    row.find('.item-unitprice').val(productPrices[productId]);
+                    calculateItemTotal(row);
+                    calculateTotals();
+                } else if (productId) {
+                    fetchProductData(productId, row);
+                }
+            });
+
+            // Quotation type change
+            $('#QuotationType').change(function() {
+                updateTypeUI();
+                toggleItemType();
+            });
         }
 
-        // Update product info when a product is selected (Standard mode)
-        function updateProductInfo(select) {
-            const row = select.closest('tr');
-            const selectedOption = select.options[select.selectedIndex];
-            const productId = select.value;
+        function fetchProductData(productId, row) {
+            $.get('/Admin/Quotations/GetProductPrice', { productId: productId }, function(data) {
+                if (data.success) {
+                    row.find('.product-name-hidden').val(data.name);
+                    row.find('.product-sku-hidden').val(data.sku);
+                    row.find('.item-unitprice').val(data.price);
+                    calculateItemTotal(row);
+                    calculateTotals();
+                }
+            });
+        }
 
-            if (productId) {
-                const productName = selectedOption.dataset.name || selectedOption.text.split(' - ')[0];
-                const price = parseFloat(selectedOption.dataset.price || 0);
+        function updateTypeUI() {
+            const type = $('#QuotationType').val();
+            $('#DiscountPercentage, #TaxRate, #ShippingCost').prop('disabled', false);
+        }
 
-                row.querySelector('.product-id').value = productId;
-                row.querySelector('.product-name').value = productName;
-                row.querySelector('.unit-price').value = price;
-                calculateRowTotal(row.querySelector('.quantity'));
+        function toggleItemType() {
+            const type = $('#QuotationType').val();
+            $('#itemsContainer').empty();
+            itemIndex = 0;
+            addItem();
+        }
+
+        function addItem() {
+            const type = $('#QuotationType').val();
+            const template = getItemTemplate(itemIndex, type);
+            $('#itemsContainer').append(template);
+
+            // Initialize the new row
+            const newRow = $('#itemsContainer tr:last');
+            if (type == '0') {
+                newRow.find('.product-name-hidden').val('');
+                newRow.find('.product-sku-hidden').val('');
+                newRow.find('.product-desc-hidden').val('');
+            }
+
+            itemIndex++;
+            calculateTotals();
+        }
+
+        function getItemTemplate(index, type) {
+            const isStandard = type == '0';
+            const productsHtml = @Html.Raw(Newtonsoft.Json.JsonConvert.SerializeObject(
+            Model.Products != null ? Model.Products.Select(p => new { Value = p.Value, Text = p.Text, Price = ViewBag.ProductPrices?[p.Value] ?? 0 }) : new List<object>()
+        ));
+
+            if (isStandard) {
+                let optionsHtml = '<option value="">-- Select Product --</option>';
+                if (productsHtml && productsHtml.length > 0) {
+                    for (let i = 0; i < productsHtml.length; i++) {
+                        optionsHtml += `<option value="${productsHtml[i].Value}" data-price="${productsHtml[i].Price}">${productsHtml[i].Text}</option>`;
+                    }
+                }
+
+                return `
+                    <tr class="item-row">
+                        <td>
+                            <select name="Items[${index}].ProductId" class="form-select item-product" data-index="${index}">
+                                ${optionsHtml}
+                            </select>
+                            <input type="hidden" name="Items[${index}].ProductName" class="product-name-hidden" />
+                            <input type="hidden" name="Items[${index}].ProductSku" class="product-sku-hidden" />
+                            <input type="hidden" name="Items[${index}].ProductDescription" class="product-desc-hidden" />
+                        </td>
+                        <td><input type="number" name="Items[${index}].Quantity" class="form-control item-quantity" value="1" min="1" /></td>
+                        <td><input type="number" step="0.01" name="Items[${index}].UnitPrice" class="form-control item-unitprice" value="0" min="0" required /></td>
+                        <td><input type="number" step="0.01" name="Items[${index}].DiscountPerUnit" class="form-control item-discountperunit" value="0" min="0" /></td>
+                        <td><input type="number" step="0.01" name="Items[${index}].LineDiscountPercentage" class="form-control item-linediscount" value="0" min="0" max="100" /></td>
+                        <td class="item-total text-end fw-bold">0.00</td>
+                        <td><input type="text" name="Items[${index}].Notes" class="form-control" placeholder="Notes..." /></td>
+                        <td class="text-center"><button type="button" class="btn btn-danger btn-sm" onclick="removeItem(this)"><i class="bi bi-trash"></i></button></td>
+                    </tr>
+                `;
             } else {
-                // Clear if no product selected
-                row.querySelector('.product-id').value = '';
-                row.querySelector('.product-name').value = '';
-                row.querySelector('.unit-price').value = 0;
-                calculateRowTotal(row.querySelector('.quantity'));
+                return `
+                    <tr class="item-row">
+                        <td>
+                            <input type="text" name="Items[${index}].ProductName" class="form-control" placeholder="Product name *" required />
+                            <input type="hidden" name="Items[${index}].ProductId" />
+                            <small class="text-muted">
+                                SKU: <input type="text" name="Items[${index}].ProductSku" class="form-control form-control-sm mt-1" placeholder="SKU (optional)" />
+                            </small>
+                            <small class="text-muted d-block">
+                                Description: <input type="text" name="Items[${index}].ProductDescription" class="form-control form-control-sm mt-1" placeholder="Description (optional)" />
+                            </small>
+                        </td>
+                        <td><input type="number" name="Items[${index}].Quantity" class="form-control item-quantity" value="1" min="1" /></td>
+                        <td><input type="number" step="0.01" name="Items[${index}].UnitPrice" class="form-control item-unitprice" value="0" min="0" required /></td>
+                        <td><input type="number" step="0.01" name="Items[${index}].DiscountPerUnit" class="form-control item-discountperunit" value="0" min="0" /></td>
+                        <td><input type="number" step="0.01" name="Items[${index}].LineDiscountPercentage" class="form-control item-linediscount" value="0" min="0" max="100" /></td>
+                        <td class="item-total text-end fw-bold">0.00</td>
+                        <td><input type="text" name="Items[${index}].Notes" class="form-control" placeholder="Notes..." /></td>
+                        <td class="text-center"><button type="button" class="btn btn-danger btn-sm" onclick="removeItem(this)"><i class="bi bi-trash"></i></button></td>
+                    </tr>
+                `;
             }
         }
 
-        // Calculate row total
-        function calculateRowTotal(input) {
-            const row = input.closest('tr');
-            const quantity = parseFloat(row.querySelector('.quantity')?.value || 0);
-            let unitPrice = parseFloat(row.querySelector('.unit-price')?.value || 0);
-            const discountPerUnit = parseFloat(row.querySelector('.discount-per-unit')?.value || 0);
+        function calculateItemTotal(row) {
+            const quantity = parseFloat(row.find('.item-quantity').val()) || 0;
+            const unitPrice = parseFloat(row.find('.item-unitprice').val()) || 0;
+            const discountPerUnit = parseFloat(row.find('.item-discountperunit').val()) || 0;
+            const lineDiscountPercent = parseFloat(row.find('.item-linediscount').val()) || 0;
 
-            // For manual type, ensure unit price is valid
-            if (isNaN(unitPrice)) unitPrice = 0;
+            let total = (unitPrice - discountPerUnit) * quantity;
 
-            const netPrice = unitPrice - discountPerUnit;
-            const total = quantity * netPrice;
+            if (lineDiscountPercent > 0 && lineDiscountPercent <= 100) {
+                total = total * (1 - lineDiscountPercent / 100);
+            }
 
-            row.querySelector('.row-total').textContent = total.toFixed(3) + ' OMR';
-            calculateGrandTotal();
+            total = Math.max(0, total);
+            row.find('.item-total').text(total.toFixed(3));
+            return total;
         }
 
-        // Calculate grand total with discount and tax
-        function calculateGrandTotal() {
-            const rows = document.querySelectorAll('#itemsContainer .item-row');
+        function calculateTotals() {
             let subtotal = 0;
 
-            rows.forEach(row => {
-                const totalText = row.querySelector('.row-total')?.textContent || '0';
-                const totalValue = parseFloat(totalText) || 0;
-                subtotal += totalValue;
+            $('.item-row').each(function() {
+                const total = calculateItemTotal($(this));
+                subtotal += total;
             });
 
-            const discountPercent = parseFloat(document.getElementById('discountPercentage')?.value || 0);
-            const taxPercent = parseFloat(document.getElementById('taxRate')?.value || 15);
-            const shipping = parseFloat(document.getElementById('shippingCost')?.value || 0);
+            const discountPercent = parseFloat($('#DiscountPercentage').val()) || 0;
+            const taxRate = parseFloat($('#TaxRate').val()) || 0;
+            const shippingCost = parseFloat($('#ShippingCost').val()) || 0;
 
             const discountAmount = subtotal * (discountPercent / 100);
             const afterDiscount = subtotal - discountAmount;
-            const taxAmount = afterDiscount * (taxPercent / 100);
-            const grandTotal = afterDiscount + taxAmount + shipping;
+            const taxAmount = afterDiscount * (taxRate / 100);
+            const total = afterDiscount + taxAmount + shippingCost;
 
-            // Update displays
-            document.getElementById('subtotalDisplay').textContent = subtotal.toFixed(3) + ' OMR';
-            document.getElementById('discountAmountDisplay').textContent = discountAmount.toFixed(3) + ' OMR';
-            document.getElementById('taxAmountDisplay').textContent = taxAmount.toFixed(3) + ' OMR';
-            document.getElementById('shippingDisplay').textContent = shipping.toFixed(3) + ' OMR';
-            document.getElementById('grandTotalDisplay').textContent = grandTotal.toFixed(3) + ' OMR';
-            document.getElementById('grandTotalDisplaySide').textContent = grandTotal.toFixed(3) + ' OMR';
-            document.getElementById('grandTotal').value = grandTotal;
-        }
+            // Update display
+            $('#subtotal').text(subtotal.toFixed(3));
+            $('#finalSubtotal').text(subtotal.toFixed(3));
 
-        // Remove row
-        function removeRow(btn) {
-            if (confirm('Remove this item from quotation?')) {
-                btn.closest('tr').remove();
-                updateRowNumbers();
-                calculateGrandTotal();
-            }
-        }
-
-        // Update row numbers
-        function updateRowNumbers() {
-            const rows = document.querySelectorAll('#itemsContainer .item-row');
-            rows.forEach((row, idx) => {
-                row.querySelector('.item-index').textContent = idx + 1;
-            });
-        }
-
-        // Change button text based on quotation type
-        function updateAddButtonText() {
-            const type = parseInt(document.getElementById('quotationType')?.value || 0);
-            const addBtn = document.getElementById('addItemBtn');
-            if (type === 0) {
-                addBtn.innerHTML = '<i class="bi bi-plus-circle me-1"></i>Add Product from Catalog';
+            if (discountAmount > 0) {
+                $('#discountRow').show();
+                $('#discountAmount').text(discountAmount.toFixed(3));
             } else {
-                addBtn.innerHTML = '<i class="bi bi-plus-circle me-1"></i>Add Manual Item';
+                $('#discountRow').hide();
             }
+
+            $('#afterDiscount').text(afterDiscount.toFixed(3));
+            $('#taxRateDisplay').text(taxRate);
+            $('#taxAmount').text(taxAmount.toFixed(3));
+
+            if (shippingCost > 0) {
+                $('#shippingRow').show();
+                $('#shippingAmount').text(shippingCost.toFixed(3));
+            } else {
+                $('#shippingRow').hide();
+            }
+
+            $('#totalAmount').text(total.toFixed(3));
         }
 
-        // When quotation type changes, show warning and update items if needed
-        document.getElementById('quotationType')?.addEventListener('change', function() {
-            const newType = parseInt(this.value);
-            const existingRows = document.querySelectorAll('#itemsContainer .item-row').length;
-
-            if (existingRows > 0) {
-                if (confirm('Changing quotation type will clear all existing items. Continue?')) {
-                    // Clear all items
-                    document.getElementById('itemsContainer').innerHTML = '';
-                    itemCounter = 0;
-                    currentType = newType;
-                    // Add default empty row
-                    addItem();
-                } else {
-                    // Revert the select back to previous value
-                    this.value = currentType;
+        function removeItem(button) {
+            if ($('.item-row').length <= 1) {
+                if (confirm('This is the last item. Are you sure you want to remove it? You will need to add at least one item.')) {
+                    $(button).closest('tr').remove();
+                    reindexItems();
+                    calculateTotals();
                 }
             } else {
-                currentType = newType;
-                addItem();
+                $(button).closest('tr').remove();
+                reindexItems();
+                calculateTotals();
             }
-            updateAddButtonText();
-            calculateGrandTotal();
-        });
+        }
 
-        // Event listeners for financial inputs
-        document.getElementById('discountPercentage')?.addEventListener('input', calculateGrandTotal);
-        document.getElementById('taxRate')?.addEventListener('input', calculateGrandTotal);
-        document.getElementById('shippingCost')?.addEventListener('input', calculateGrandTotal);
+        function reindexItems() {
+            $('#itemsContainer tr').each(function(index) {
+                $(this).find('input, select').each(function() {
+                    const name = $(this).attr('name');
+                    if (name) {
+                        const newName = name.replace(/Items\[\d+\]/, `Items[${index}]`);
+                        $(this).attr('name', newName);
+                    }
+                });
+                $(this).find('.item-product').attr('data-index', index);
+            });
+            itemIndex = $('#itemsContainer tr').length;
+        }
 
-        // Initialize: add one empty row and set button text
-        document.addEventListener('DOMContentLoaded', function() {
-            updateAddButtonText();
-            addItem();
+        // Form validation
+        $('#quotationForm').on('submit', function(e) {
+            let hasValidItems = false;
+            let hasErrors = false;
+            let errorMessages = [];
+
+            const customerId = $('#CustomerId').val();
+            if (!customerId) {
+                errorMessages.push('Please select a customer');
+                hasErrors = true;
+            }
+
+            const quotationDate = new Date($('#QuotationDate').val());
+            const validUntil = new Date($('#ValidUntil').val());
+            if (validUntil <= quotationDate) {
+                errorMessages.push('Valid until date must be after quotation date');
+                hasErrors = true;
+            }
+
+            const type = $('#QuotationType').val();
+            $('.item-row').each(function(index) {
+                const row = $(this);
+                const quantity = parseFloat(row.find('.item-quantity').val()) || 0;
+                const unitPrice = parseFloat(row.find('.item-unitprice').val()) || 0;
+
+                if (quantity > 0 && unitPrice > 0) {
+                    hasValidItems = true;
+
+                    if (type == '0') {
+                        const productId = row.find('.item-product').val();
+                        if (!productId) {
+                            errorMessages.push(`Item ${index + 1}: Please select a product`);
+                            hasErrors = true;
+                        }
+                    } else {
+                        const productName = row.find('input[name*="ProductName"]').val();
+                        if (!productName) {
+                            errorMessages.push(`Item ${index + 1}: Please enter product name`);
+                            hasErrors = true;
+                        }
+                    }
+                } else if (quantity > 0 || unitPrice > 0) {
+                    errorMessages.push(`Item ${index + 1}: Please complete quantity and unit price`);
+                    hasErrors = true;
+                }
+            });
+
+            if (!hasValidItems) {
+                errorMessages.push('Please add at least one valid item');
+                hasErrors = true;
+            }
+
+            if (hasErrors) {
+                e.preventDefault();
+                let errorHtml = '<ul class="mb-0">';
+                errorMessages.forEach(msg => {
+                    errorHtml += `<li>${msg}</li>`;
+                });
+                errorHtml += '</ul>';
+                $('#validationSummaryContent').html(errorHtml);
+                $('#validationSummary').show();
+
+                $('html, body').animate({
+                    scrollTop: 0
+                }, 500);
+
+                return false;
+            }
+
+            $('#submitBtn').prop('disabled', true).html('<i class="bi bi-hourglass"></i> Creating...');
         });
     </script>
 }

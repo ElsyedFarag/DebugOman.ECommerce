@@ -10,7 +10,7 @@
 
         // POS / Online
         [Required]
-        public OrderSource Source { get; set; } = OrderSource.Online;
+        public OrderSource Source { get; set; }
 
         // Customer (nullable for POS orders)
         public int? CustomerId { get; set; }

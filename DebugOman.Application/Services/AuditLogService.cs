@@ -9,16 +9,13 @@ namespace DebugOman.Application.Services
 {
     public class AuditLogService : IAuditLogService
     {
-        private readonly IRepository<AuditLog> _auditLogRepository;
         private readonly IUnitOfWork _unitOfWork;
         private readonly IHttpContextAccessor _httpContextAccessor;
 
         public AuditLogService(
-            IRepository<AuditLog> auditLogRepository,
             IUnitOfWork unitOfWork,
             IHttpContextAccessor httpContextAccessor)
         {
-            _auditLogRepository = auditLogRepository;
             _unitOfWork = unitOfWork;
             _httpContextAccessor = httpContextAccessor;
         }
@@ -68,7 +65,7 @@ namespace DebugOman.Application.Services
                 CreatedAt = DateTime.UtcNow
             };
 
-            await _auditLogRepository.AddAsync(auditLog);
+            await _unitOfWork.Repository<AuditLog>().AddAsync(auditLog);
             await _unitOfWork.SaveChangesAsync();
         }
 
@@ -153,7 +150,7 @@ namespace DebugOman.Application.Services
 
         public async Task<IEnumerable<AuditLog>> GetAllAsync(DateTime? fromDate = null, DateTime? toDate = null)
         {
-            var query = await _auditLogRepository.GetAllAsync(
+            var query = await _unitOfWork.Repository<AuditLog>().GetAllAsync(
                 orderBy: q => q.OrderByDescending(x => x.CreatedAt),
                 asNoTracking: true
             );
@@ -168,7 +165,7 @@ namespace DebugOman.Application.Services
 
         public async Task<IEnumerable<AuditLog>> GetByUserAsync(string userId)
         {
-            return await _auditLogRepository.GetAllAsync(
+            return await _unitOfWork.Repository<AuditLog>().GetAllAsync(
                 predicate: x => x.UserId == userId,
                 orderBy: q => q.OrderByDescending(x => x.CreatedAt),
                 asNoTracking: true
@@ -177,7 +174,7 @@ namespace DebugOman.Application.Services
 
         public async Task<IEnumerable<AuditLog>> GetByEntityAsync(string entity, string? entityId = null)
         {
-            var query = await _auditLogRepository.GetAllAsync(
+            var query = await _unitOfWork.Repository<AuditLog>().GetAllAsync(
                 predicate: x => x.Entity == entity,
                 orderBy: q => q.OrderByDescending(x => x.CreatedAt),
                 asNoTracking: true
@@ -191,7 +188,7 @@ namespace DebugOman.Application.Services
 
         public async Task<IEnumerable<AuditLog>> GetByActionAsync(string action)
         {
-            return await _auditLogRepository.GetAllAsync(
+            return await _unitOfWork.Repository<AuditLog>().GetAllAsync(
                 predicate: x => x.Action == action,
                 orderBy: q => q.OrderByDescending(x => x.CreatedAt),
                 asNoTracking: true
@@ -200,7 +197,7 @@ namespace DebugOman.Application.Services
 
         public async Task<AuditLog?> GetByIdAsync(long id)
         {
-            return await _auditLogRepository.GetByIdAsync(id);
+            return await _unitOfWork.Repository<AuditLog>().GetByIdAsync(id);
         }
 
         public async Task<int> GetCountAsync(DateTime? fromDate = null, DateTime? toDate = null)
@@ -254,14 +251,14 @@ namespace DebugOman.Application.Services
         public async Task CleanupOldLogsAsync(int daysToKeep = 90)
         {
             var cutoffDate = DateTime.UtcNow.AddDays(-daysToKeep);
-            var oldLogs = await _auditLogRepository.GetAllAsync(
+            var oldLogs = await _unitOfWork.Repository<AuditLog>().GetAllAsync(
                 predicate: x => x.CreatedAt < cutoffDate,
                 asNoTracking: false
             );
 
             foreach (var log in oldLogs)
             {
-                _auditLogRepository.Delete(log);
+                _unitOfWork.Repository<AuditLog>().Delete(log);
             }
 
             await _unitOfWork.SaveChangesAsync();
@@ -272,7 +269,7 @@ namespace DebugOman.Application.Services
 
         public async Task<IEnumerable<AuditLog>> GetRecentLogsAsync(int count = 20)
         {
-            return await _auditLogRepository.GetAllAsync(
+            return await _unitOfWork.Repository<AuditLog>().GetAllAsync(
                 orderBy: q => q.OrderByDescending(x => x.CreatedAt),
                 asNoTracking: true,
                 take: count
@@ -281,7 +278,7 @@ namespace DebugOman.Application.Services
 
         public async Task<long> GetLatestLogIdAsync()
         {
-            var logs = await _auditLogRepository.GetAllAsync(
+            var logs = await _unitOfWork.Repository<AuditLog>().GetAllAsync(
                 orderBy: q => q.OrderByDescending(x => x.Id),
                 asNoTracking: true,
                 take: 1
@@ -291,7 +288,7 @@ namespace DebugOman.Application.Services
 
         public async Task<IEnumerable<AuditLog>> GetNewerLogsAsync(long lastLogId, int count = 20)
         {
-            return await _auditLogRepository.GetAllAsync(
+            return await _unitOfWork.Repository<AuditLog>().GetAllAsync(
                 predicate: x => x.Id > lastLogId,
                 orderBy: q => q.OrderByDescending(x => x.CreatedAt),
                 asNoTracking: true,
@@ -306,8 +303,8 @@ namespace DebugOman.Application.Services
 
             return new ActivityFeedStats
             {
-                TotalActivitiesToday = await _auditLogRepository.CountAsync(x => x.CreatedAt >= today),
-                ActivitiesLastHour = await _auditLogRepository.CountAsync(x => x.CreatedAt >= lastHour),
+                TotalActivitiesToday = await _unitOfWork.Repository<AuditLog>().CountAsync(x => x.CreatedAt >= today),
+                ActivitiesLastHour = await _unitOfWork.Repository<AuditLog>().CountAsync(x => x.CreatedAt >= lastHour),
                 MostActiveUser = await GetMostActiveUserAsync(),
                 MostActiveEntity = await GetMostActiveEntityAsync()
             };
@@ -315,7 +312,7 @@ namespace DebugOman.Application.Services
 
         private async Task<string> GetMostActiveUserAsync()
         {
-            var logs = await _auditLogRepository.GetAllAsync(asNoTracking: true);
+            var logs = await _unitOfWork.Repository<AuditLog>().GetAllAsync(asNoTracking: true);
             return logs.GroupBy(x => x.UserName)
                 .OrderByDescending(g => g.Count())
                 .Select(g => g.Key ?? "Unknown")
@@ -324,7 +321,7 @@ namespace DebugOman.Application.Services
 
         private async Task<string> GetMostActiveEntityAsync()
         {
-            var logs = await _auditLogRepository.GetAllAsync(asNoTracking: true);
+            var logs = await _unitOfWork.Repository<AuditLog>().GetAllAsync(asNoTracking: true);
             return logs.GroupBy(x => x.Entity)
                 .OrderByDescending(g => g.Count())
                 .Select(g => g.Key)

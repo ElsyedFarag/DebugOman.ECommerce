@@ -10,6 +10,7 @@ namespace DebugOman.Application.ViewModels.DeliveryNotes
         public string? QuotationNumber { get; set; }
         public int CustomerId { get; set; }
         public string? CustomerName { get; set; }
+        public string? CustomerAddress { get; set; }
         public int? PreparedById { get; set; }
         public string? PreparedByName { get; set; }
         public DateTime DeliveryDate { get; set; }

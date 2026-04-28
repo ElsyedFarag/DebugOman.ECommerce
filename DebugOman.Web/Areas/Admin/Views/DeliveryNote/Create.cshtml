@@ -1,237 +1,206 @@
 ﻿@model CreateDeliveryNoteViewModel
-
 @{
     ViewData["Title"] = "Create Delivery Note";
-
-    // Breadcrumb implementation
-    ViewData["Breadcrumb"] = new List<(string Title, string Url)>
-    {
-        ("Dashboard", Url.Action("Index", "Dashboard", new { area = "Admin" })),
-        ("Delivery Notes", Url.Action("Index", "DeliveryNote", new { area = "Admin" })),
-        ("Create", null)
-    };
+    var quotationNumber = ViewBag.QuotationNumber as string;
+    var customerName = ViewBag.CustomerName as string;
 }
 
-<div class="container-fluid">
-    <!-- Page Header -->
-    <div class="d-flex justify-content-between align-items-center mb-4">
+<div class="container-fluid px-4 py-3">
+    <!-- Header -->
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 pb-2 border-bottom">
         <div>
-            <h1 class="h3 mb-0 text-gray-800">
-                <i class="fas fa-plus-circle me-2"></i> Create Delivery Note
+            <h1 class="h2 mb-1">
+                <i class="bi bi-truck text-primary"></i> Create Delivery Note
             </h1>
-            <p class="text-muted mt-2">Create a new delivery note for customer orders</p>
+            <p class="text-muted mb-0">Create a new delivery note for customer shipment</p>
         </div>
-        <a asp-action="Index" class="btn btn-light border shadow-sm">
-            <i class="fas fa-arrow-left me-2"></i> Back to List
-        </a>
+        <div>
+            <a asp-action="Index" class="btn btn-outline-secondary">
+                <i class="bi bi-arrow-left"></i> Back to List
+            </a>
+        </div>
     </div>
 
-    <form asp-action="Create" method="post" id="deliveryNoteForm">
+    @if (!string.IsNullOrEmpty(quotationNumber))
+    {
+        <div class="alert alert-info mb-4">
+            <i class="bi bi-info-circle"></i>
+            <strong>Creating from Quotation:</strong> @quotationNumber
+            @if (!string.IsNullOrEmpty(customerName))
+            {
+                <text>for customer <strong>@customerName</strong></text>
+            }
+        </div>
+    }
+
+    <!-- Main Form -->
+    <form id="deliveryNoteForm" asp-action="Create" method="post">
         @Html.AntiForgeryToken()
 
-        <div asp-validation-summary="ModelOnly" class="alert alert-danger border-0 shadow-sm"></div>
-
-        <div class="row">
-            <!-- Delivery Information -->
-            <div class="col-md-6">
-                <div class="card shadow-sm mb-4">
-                    <div class="card-header bg-light">
-                        <h5 class="mb-0">
-                            <i class="fas fa-truck me-2"></i> Delivery Information
-                        </h5>
-                    </div>
-                    <div class="card-body">
-                        <div class="mb-3">
-                            <label asp-for="QuotationId" class="form-label fw-bold">
-                                <i class="fas fa-file-text me-1 text-muted"></i> Reference Quotation
-                            </label>
-                            <select asp-for="QuotationId"
-                                    asp-items="ViewBag.Quotations"
-                                    class="form-select"
-                                    id="QuotationSelect">
-                                <option value="">-- Select Quotation (Optional) --</option>
-                            </select>
-                            <small class="text-muted">Select a quotation to auto-fill customer and items</small>
-                            <span asp-validation-for="QuotationId" class="text-danger"></span>
-                        </div>
-
-                        <!-- Loading Spinner -->
-                        <div id="loadingSpinner" class="text-center mb-3" style="display: none;">
-                            <div class="spinner-border text-primary" role="status">
-                                <span class="visually-hidden">Loading...</span>
-                            </div>
-                            <p class="text-muted">Loading quotation data...</p>
-                        </div>
-
-                        <div class="mb-3">
-                            <label asp-for="CustomerId" class="form-label fw-bold">
-                                <i class="fas fa-user me-1 text-muted"></i> Customer *
-                            </label>
-                            <select asp-for="CustomerId" class="form-select" required id="CustomerSelect">
-                                <option value="">-- Select Customer --</option>
-                                @if (ViewBag.Customers != null)
-                                {
-                                    foreach (var customer in ViewBag.Customers as IEnumerable<SelectListItem> ?? new List<SelectListItem>())
-                                    {
-                                        <option value="@customer.Value">@customer.Text</option>
-                                    }
-                                }
-                            </select>
-                            <span asp-validation-for="CustomerId" class="text-danger"></span>
-                        </div>
-
-                        <div class="mb-3">
-                            <label asp-for="PreparedById" class="form-label fw-bold">
-                                <i class="fas fa-user-check me-1 text-muted"></i> Prepared By
-                            </label>
-                            <select asp-for="PreparedById" class="form-select">
-                                <option value="">-- Select Prepared By (Optional) --</option>
-                                @if (ViewBag.Employees != null)
-                                {
-                                    foreach (var employee in ViewBag.Employees as IEnumerable<SelectListItem> ?? new List<SelectListItem>())
-                                    {
-                                        <option value="@employee.Value">@employee.Text</option>
-                                    }
-                                }
-                            </select>
-                            <small class="text-muted">Employee who prepared this delivery note</small>
-                        </div>
-
-                        <div class="row">
-                            <div class="col-md-6">
-                                <div class="mb-3">
-                                    <label asp-for="DeliveryDate" class="form-label fw-bold">
-                                        <i class="fas fa-calendar-day me-1 text-muted"></i> Delivery Date
-                                    </label>
-                                    <input asp-for="DeliveryDate" type="datetime-local" class="form-control" />
-                                    <span asp-validation-for="DeliveryDate" class="text-danger"></span>
-                                </div>
-                            </div>
-                            <div class="col-md-6">
-                                <div class="mb-3">
-                                    <label asp-for="ExpectedDeliveryDate" class="form-label fw-bold">
-                                        <i class="fas fa-calendar-week me-1 text-muted"></i> Expected Date
-                                    </label>
-                                    <input asp-for="ExpectedDeliveryDate" type="date" class="form-control" />
-                                    <span asp-validation-for="ExpectedDeliveryDate" class="text-danger"></span>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Shipping Information -->
-            <div class="col-md-6">
-                <div class="card shadow-sm mb-4">
-                    <div class="card-header bg-light">
-                        <h5 class="mb-0">
-                            <i class="fas fa-location-dot me-2"></i> Shipping Information
-                        </h5>
-                    </div>
-                    <div class="card-body">
-                        <div class="mb-3">
-                            <label asp-for="ShippingAddress" class="form-label fw-bold">
-                                <i class="fas fa-address-card me-1 text-muted"></i> Shipping Address
-                            </label>
-                            <textarea asp-for="ShippingAddress" class="form-control" rows="3" id="ShippingAddress" placeholder="Enter full shipping address..."></textarea>
-                            <span asp-validation-for="ShippingAddress" class="text-danger"></span>
-                        </div>
-
-                        <div class="row">
-                            <div class="col-md-6">
-                                <div class="mb-3">
-                                    <label asp-for="Carrier" class="form-label fw-bold">
-                                        <i class="fas fa-shipping-fast me-1 text-muted"></i> Carrier
-                                    </label>
-                                    <input asp-for="Carrier" class="form-control" placeholder="e.g., DHL, FedEx, UPS, ARAMEX" />
-                                </div>
-                            </div>
-                            <div class="col-md-6">
-                                <div class="mb-3">
-                                    <label asp-for="TrackingNumber" class="form-label fw-bold">
-                                        <i class="fas fa-hashtag me-1 text-muted"></i> Tracking Number
-                                    </label>
-                                    <input asp-for="TrackingNumber" class="form-control" placeholder="Enter tracking number" />
-                                    <small class="text-muted">Tracking number from the carrier</small>
-                                </div>
-                            </div>
-                        </div>
-
-                        <div class="mb-3">
-                            <label asp-for="Notes" class="form-label fw-bold">
-                                <i class="fas fa-sticky-note me-1 text-muted"></i> Additional Notes
-                            </label>
-                            <textarea asp-for="Notes" class="form-control" rows="2" id="Notes" placeholder="Any special instructions or notes..."></textarea>
-                            <span asp-validation-for="Notes" class="text-danger"></span>
-                        </div>
-                    </div>
-                </div>
-            </div>
+        <div asp-validation-summary="ModelOnly" class="alert alert-danger alert-dismissible fade show" role="alert" style="display: none;" id="validationSummary">
+            <i class="bi bi-exclamation-triangle-fill"></i>
+            <strong>Please correct the following errors:</strong>
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            <div id="validationSummaryContent"></div>
         </div>
 
-        <!-- Quotation Summary Card (shown when quotation selected) -->
-        <div class="card shadow-sm mb-4" id="quotationSummaryCard" style="display: none;">
-            <div class="card-header bg-info text-white">
-                <h5 class="mb-0">
-                    <i class="fas fa-file-invoice me-2"></i> Quotation Summary
-                </h5>
+        <!-- Basic Information -->
+        <div class="card mb-4 shadow-sm">
+            <div class="card-header bg-primary text-white">
+                <i class="bi bi-info-circle me-2"></i>
+                <span>Basic Information</span>
             </div>
-            <div class="card-body" id="quotationSummaryContent">
-                <!-- Dynamic content will be loaded here -->
+            <div class="card-body">
+                <div class="row g-3">
+                    <div class="col-md-4">
+                        <label asp-for="QuotationId" class="form-label fw-semibold">
+                            <i class="bi bi-file-text"></i> Quotation (Optional)
+                        </label>
+                        <select asp-for="QuotationId" class="form-select" id="QuotationId" asp-items="ViewBag.Quotations">
+                            <option value="">-- Select Quotation (Optional) --</option>
+                        </select>
+                        <span asp-validation-for="QuotationId" class="text-danger small"></span>
+                    </div>
+                    <div class="col-md-4">
+                        <label asp-for="CustomerId" class="form-label fw-semibold">
+                            <i class="bi bi-person"></i> Customer <span class="text-danger">*</span>
+                        </label>
+                        <select asp-for="CustomerId" class="form-select" asp-items="ViewBag.Customers">
+                            <option value="">-- Select Customer --</option>
+                        </select>
+                        <span asp-validation-for="CustomerId" class="text-danger small"></span>
+                    </div>
+                    <div class="col-md-4">
+                        <label asp-for="PreparedById" class="form-label fw-semibold">
+                            <i class="bi bi-person-badge"></i> Prepared By
+                        </label>
+                        <select asp-for="PreparedById" class="form-select" asp-items="ViewBag.Employees">
+                            <option value="">-- Select Employee --</option>
+                        </select>
+                        <span asp-validation-for="PreparedById" class="text-danger small"></span>
+                    </div>
+                </div>
+
+                <div class="row g-3 mt-2">
+                    <div class="col-md-3">
+                        <label asp-for="DeliveryDate" class="form-label fw-semibold">
+                            <i class="bi bi-calendar"></i> Delivery Date <span class="text-danger">*</span>
+                        </label>
+                        <input asp-for="DeliveryDate" type="date" class="form-control" />
+                        <span asp-validation-for="DeliveryDate" class="text-danger small"></span>
+                    </div>
+                    <div class="col-md-3">
+                        <label asp-for="ExpectedDeliveryDate" class="form-label fw-semibold">
+                            <i class="bi bi-calendar-check"></i> Expected Delivery Date
+                        </label>
+                        <input asp-for="ExpectedDeliveryDate" type="date" class="form-control" />
+                        <span asp-validation-for="ExpectedDeliveryDate" class="text-danger small"></span>
+                    </div>
+                    <div class="col-md-3">
+                        <label asp-for="Carrier" class="form-label fw-semibold">
+                            <i class="bi bi-building"></i> Carrier
+                        </label>
+                        <input asp-for="Carrier" class="form-control" placeholder="e.g., DHL, FedEx, UPS" />
+                        <span asp-validation-for="Carrier" class="text-danger small"></span>
+                    </div>
+                    <div class="col-md-3">
+                        <label asp-for="TrackingNumber" class="form-label fw-semibold">
+                            <i class="bi bi-upc-scan"></i> Tracking Number
+                        </label>
+                        <input asp-for="TrackingNumber" class="form-control" placeholder="Tracking number" />
+                        <span asp-validation-for="TrackingNumber" class="text-danger small"></span>
+                    </div>
+                </div>
+
+                <div class="row g-3 mt-2">
+                    <div class="col-12">
+                        <label asp-for="ShippingAddress" class="form-label fw-semibold">
+                            <i class="bi bi-geo-alt"></i> Shipping Address
+                        </label>
+                        <textarea asp-for="ShippingAddress" class="form-control" rows="2" placeholder="Shipping address..."></textarea>
+                        <span asp-validation-for="ShippingAddress" class="text-danger small"></span>
+                    </div>
+                </div>
             </div>
         </div>
 
         <!-- Items Section -->
-        <div class="card shadow-sm mb-4">
-            <div class="card-header bg-light">
-                <div class="d-flex justify-content-between align-items-center">
-                    <h5 class="mb-0">
-                        <i class="fas fa-boxes me-2"></i> Delivery Items
-                    </h5>
-                    <button type="button" class="btn btn-sm btn-primary" onclick="addItem()">
-                        <i class="fas fa-plus me-1"></i> Add Item
-                    </button>
+        <div class="card mb-4 shadow-sm">
+            <div class="card-header bg-primary text-white d-flex justify-content-between align-items-center">
+                <div>
+                    <i class="bi bi-box-seam me-2"></i>
+                    <span>Items</span>
                 </div>
+                <button type="button" class="btn btn-sm btn-light" onclick="addItem()">
+                    <i class="bi bi-plus-lg"></i> Add Item
+                </button>
             </div>
-            <div class="card-body">
+            <div class="card-body p-0">
                 <div class="table-responsive">
-                    <table class="table table-bordered" id="itemsTable">
+                    <table class="table table-bordered mb-0">
                         <thead class="table-light">
                             <tr>
-                                <th width="5%">#</th>
-                                <th width="30%">Product Name *</th>
-                                <th width="15%">SKU</th>
-                                <th width="15%">Quantity *</th>
-                                <th width="15%">Remaining Qty</th>
-                                <th width="15%">Notes</th>
-                                <th width="5%">Actions</th>
+                                <th width="30%">Product</th>
+                                <th width="15%">Quantity Delivered</th>
+                                <th width="15%">Quantity Remaining</th>
+                                <th width="30%">Notes</th>
+                                <th width="10%">Action</th>
                             </tr>
                         </thead>
-                        <tbody>
-                            @for (int i = 0; i < Model.Items.Count; i++)
+                        <tbody id="itemsContainer">
+                            @if (Model.Items != null && Model.Items.Any())
                             {
-                                <tr id="row_@i">
-                                    <td class="text-center">@(i + 1)</td>
+                                for (int i = 0; i < Model.Items.Count; i++)
+                                {
+                                    <tr class="item-row">
+                                        <td>
+                                            <input type="hidden" name="Items[@i].ProductId" value="@Model.Items[i].ProductId" />
+                                            <input type="hidden" name="Items[@i].QuotationItemId" value="@Model.Items[i].QuotationItemId" />
+                                            <div class="fw-bold">@Model.Items[i].ProductName</div>
+                                            <small class="text-muted">SKU: @Model.Items[i].ProductSku</small>
+                                            <input type="hidden" name="Items[@i].ProductName" value="@Model.Items[i].ProductName" />
+                                            <input type="hidden" name="Items[@i].ProductSku" value="@Model.Items[i].ProductSku" />
+                                        </td>
+                                        <td>
+                                            <input type="number" name="Items[@i].QuantityDelivered" class="form-control item-quantity" value="@Model.Items[i].QuantityDelivered" min="0" step="1" required />
+                                        </td>
+                                        <td>
+                                            <input type="number" name="Items[@i].QuantityRemaining" class="form-control item-remaining" value="@Model.Items[i].QuantityRemaining" min="0" step="1" />
+                                        </td>
+                                        <td>
+                                            <input type="text" name="Items[@i].Notes" class="form-control" placeholder="Notes..." value="@Model.Items[i].Notes" />
+                                        </td>
+                                        <td class="text-center">
+                                            <button type="button" class="btn btn-danger btn-sm" onclick="removeItem(this)">
+                                                <i class="bi bi-trash"></i>
+                                            </button>
+                                        </td>
+                                    </tr>
+                                }
+                            }
+                            else
+                            {
+                                <tr class="item-row">
                                     <td>
-                                        <input type="hidden" name="Items[@i].ProductId" value="@Model.Items[i].ProductId" />
-                                        <input type="text" name="Items[@i].ProductName" value="@Model.Items[i].ProductName" class="form-control" required placeholder="Product name" />
+                                        <select name="Items[0].ProductId" class="form-select item-product" data-index="0">
+                                            <option value="">-- Select Product --</option>
+                                        </select>
+                                        <input type="text" name="Items[0].ProductName" class="form-control mt-1 product-name-hidden" placeholder="Product name" style="display:none;" />
+                                        <input type="hidden" name="Items[0].ProductSku" class="product-sku-hidden" />
+                                        <input type="hidden" name="Items[0].QuotationItemId" />
                                     </td>
                                     <td>
-                                        <input type="text" name="Items[@i].ProductSku" value="@Model.Items[i].ProductSku" class="form-control" placeholder="SKU" />
+                                        <input type="number" name="Items[0].QuantityDelivered" class="form-control item-quantity" value="1" min="0" step="1" required />
                                     </td>
                                     <td>
-                                        <input type="number" name="Items[@i].QuantityDelivered" value="@Model.Items[i].QuantityDelivered" class="form-control quantity" required min="1" placeholder="Qty" />
+                                        <input type="number" name="Items[0].QuantityRemaining" class="form-control item-remaining" value="0" min="0" step="1" />
                                     </td>
                                     <td>
-                                        <input type="number" name="Items[@i].QuantityRemaining" value="@Model.Items[i].QuantityRemaining" class="form-control remaining" min="0" placeholder="Remaining" />
-                                    </td>
-                                    <td>
-                                        <input type="text" name="Items[@i].Notes" value="@Model.Items[i].Notes" class="form-control" placeholder="Notes" />
+                                        <input type="text" name="Items[0].Notes" class="form-control" placeholder="Notes..." />
                                     </td>
                                     <td class="text-center">
                                         <button type="button" class="btn btn-danger btn-sm" onclick="removeItem(this)">
-                                            <i class="fas fa-trash-alt"></i>
+                                            <i class="bi bi-trash"></i>
                                         </button>
                                     </td>
                                 </tr>
@@ -239,306 +208,225 @@
                         </tbody>
                     </table>
                 </div>
-                <div class="alert alert-info mt-3">
-                    <i class="fas fa-info-circle me-2"></i>
-                    <small>Quantity Remaining is used for partial deliveries. Set to 0 for full delivery.</small>
+            </div>
+        </div>
+
+        <!-- Additional Notes -->
+        <div class="card mb-4 shadow-sm">
+            <div class="card-header bg-primary text-white">
+                <i class="bi bi-chat-text me-2"></i>
+                <span>Additional Notes</span>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-12">
+                        <label asp-for="Notes" class="form-label fw-semibold">Notes</label>
+                        <textarea asp-for="Notes" class="form-control" rows="3" placeholder="Additional notes about this delivery..."></textarea>
+                        <span asp-validation-for="Notes" class="text-danger small"></span>
+                    </div>
                 </div>
             </div>
         </div>
 
         <!-- Form Actions -->
-        <div class="d-flex justify-content-end gap-2 mb-4">
-            <a asp-action="Index" class="btn btn-secondary">
-                <i class="fas fa-times me-2"></i> Cancel
-            </a>
-            <button type="submit" class="btn btn-primary">
-                <i class="fas fa-save me-2"></i> Create Delivery Note
+        <div class="form-group text-center mt-4 mb-5">
+            <button type="submit" class="btn btn-primary btn-lg px-5 me-3" id="submitBtn">
+                <i class="bi bi-save"></i> Create Delivery Note
             </button>
+            <a asp-action="Index" class="btn btn-secondary btn-lg px-4">
+                <i class="bi bi-x-circle"></i> Cancel
+            </a>
         </div>
     </form>
 </div>
 
-@section Styles {
-    <style>
-        .card-header {
-            padding: 1rem 1.25rem;
-        }
-
-        .form-label i {
-            width: 20px;
-        }
-
-        .table input.form-control {
-            font-size: 0.875rem;
-        }
-
-        .btn-sm {
-            padding: 0.25rem 0.75rem;
-        }
-
-        .quotation-item-row {
-            background-color: #f8f9fc;
-            transition: all 0.3s ease;
-        }
-
-            .quotation-item-row:hover {
-                background-color: #e8f0fe;
-            }
-    </style>
-}
-
 @section Scripts {
-    <partial name="_ValidationScriptsPartial" />
+    <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
 
     <script>
-        let itemCounter = @Model.Items.Count;
-        let currentQuotationId = null;
+        let itemIndex = @(Model.Items?.Count ?? 0);
+        if (itemIndex === 0) itemIndex = 1;
 
-        $(document).ready(function() {
-            // Quotation selection change event
-            $('#QuotationSelect').change(function() {
-                var quotationId = $(this).val();
-                if (quotationId) {
-                    loadQuotationData(quotationId);
-                } else {
-                    clearQuotationData();
-                }
-            });
+        // Load products when quotation is selected
+        $('#QuotationId').change(function() {
+            const quotationId = $(this).val();
+            if (quotationId) {
+                loadQuotationItems(quotationId);
+            }
         });
 
-        function loadQuotationData(quotationId) {
-            // Show loading spinner
-            $('#loadingSpinner').show();
+        function loadQuotationItems(quotationId) {
+            $.get('/Admin/DeliveryNote/GetQuotationDetails', { id: quotationId }, function(data) {
+                if (data.success) {
+                    // Update customer
+                    $('#CustomerId').val(data.data.customerId).trigger('change');
 
-            $.ajax({
-                url: '@Url.Action("GetQuotationDetails", "DeliveryNote")',
-                type: 'GET',
-                data: { id: quotationId },
-                success: function(response) {
-                    if (response.success) {
-                        currentQuotationId = quotationId;
-                        populateFormWithQuotationData(response.data);
-                        showQuotationSummary(response.data);
+                    // Update shipping address
+                    $('#ShippingAddress').val(data.data.deliveryAddress || '');
+
+                    // Clear existing items
+                    $('#itemsContainer').empty();
+                    itemIndex = 0;
+
+                    // Add items from quotation
+                    if (data.data.items && data.data.items.length > 0) {
+                        for (let i = 0; i < data.data.items.length; i++) {
+                            const item = data.data.items[i];
+                            addItemFromQuotation(item, i);
+                        }
                     } else {
-                        showError(response.message);
+                        addItem();
                     }
-                },
-                error: function(xhr) {
-                    showError('Failed to load quotation data. Please try again.');
-                    console.error(xhr.responseText);
-                },
-                complete: function() {
-                    $('#loadingSpinner').hide();
+
+                    // Show success message
+                    showToast('success', `Loaded items from quotation ${data.data.quotationNumber}`);
+                } else {
+                    showToast('error', data.message || 'Failed to load quotation items');
                 }
+            }).fail(function() {
+                showToast('error', 'Error loading quotation data');
             });
-        }
-
-        function populateFormWithQuotationData(data) {
-            // Set customer
-            if (data.customerId) {
-                $('#CustomerSelect').val(data.customerId);
-            }
-
-            // Set shipping address
-            if (data.deliveryAddress) {
-                $('#ShippingAddress').val(data.deliveryAddress);
-            } else if (data.customerAddress) {
-                $('#ShippingAddress').val(data.customerAddress);
-            }
-
-            // Set notes
-            if (data.notes) {
-                $('#Notes').val(data.notes);
-            }
-
-            // Add quotation reference in notes if not exists
-            var currentNotes = $('#Notes').val();
-            if (currentNotes && !currentNotes.includes('Quotation:')) {
-                $('#Notes').val('Quotation: ' + data.quotationNumber + '\n' + currentNotes);
-            } else if (!currentNotes) {
-                $('#Notes').val('Quotation: ' + data.quotationNumber);
-            }
-
-            // Populate items
-            populateItems(data.items);
-        }
-
-        function populateItems(items) {
-            if (!items || items.length === 0) {
-                showError('No items found in this quotation.');
-                return;
-            }
-
-            // Clear existing items (keeping at least one)
-            var tbody = $('#itemsTable tbody');
-            tbody.empty();
-            itemCounter = 0;
-
-            // Add items from quotation
-            for (var i = 0; i < items.length; i++) {
-                var item = items[i];
-                addItemFromQuotation(item, i);
-            }
         }
 
         function addItemFromQuotation(item, index) {
-            const tableBody = document.querySelector('#itemsTable tbody');
-            const newRow = `
-                <tr id="row_${itemCounter}">
-                    <td class="text-center">${itemCounter + 1}</td>
+            const template = `
+                <tr class="item-row">
                     <td>
-                        <input type="hidden" name="Items[${itemCounter}].ProductId" value="${item.productId || 0}" />
-                        <input type="text" name="Items[${itemCounter}].ProductName" value="${escapeHtml(item.productName)}" class="form-control" required placeholder="Product name" />
+                        <input type="hidden" name="Items[${itemIndex}].ProductId" value="${item.productId}" />
+                        <input type="hidden" name="Items[${itemIndex}].QuotationItemId" value="0" />
+                        <div class="fw-bold">${escapeHtml(item.productName)}</div>
+                        <small class="text-muted">SKU: ${escapeHtml(item.productSku || 'N/A')}</small>
+                        <input type="hidden" name="Items[${itemIndex}].ProductName" value="${escapeHtml(item.productName)}" />
+                        <input type="hidden" name="Items[${itemIndex}].ProductSku" value="${escapeHtml(item.productSku || '')}" />
                     </td>
                     <td>
-                        <input type="text" name="Items[${itemCounter}].ProductSku" value="${item.productSku || ''}" class="form-control" placeholder="SKU" />
+                        <input type="number" name="Items[${itemIndex}].QuantityDelivered" class="form-control item-quantity" value="${item.quantity}" min="0" step="1" required />
                     </td>
                     <td>
-                        <input type="number" name="Items[${itemCounter}].QuantityDelivered" value="${item.quantity}" class="form-control quantity" required min="1" placeholder="Qty" />
+                        <input type="number" name="Items[${itemIndex}].QuantityRemaining" class="form-control item-remaining" value="0" min="0" step="1" />
                     </td>
                     <td>
-                        <input type="number" name="Items[${itemCounter}].QuantityRemaining" value="0" class="form-control remaining" min="0" placeholder="Remaining" />
-                    </td>
-                    <td>
-                        <input type="text" name="Items[${itemCounter}].Notes" value="${item.notes || ''}" class="form-control" placeholder="Notes" />
+                        <input type="text" name="Items[${itemIndex}].Notes" class="form-control" placeholder="Notes..." value="${escapeHtml(item.notes || '')}" />
                     </td>
                     <td class="text-center">
                         <button type="button" class="btn btn-danger btn-sm" onclick="removeItem(this)">
-                            <i class="fas fa-trash-alt"></i>
+                            <i class="bi bi-trash"></i>
                         </button>
                     </td>
                 </tr>
             `;
-            tableBody.insertAdjacentHTML('beforeend', newRow);
-            itemCounter++;
+            $('#itemsContainer').append(template);
+            itemIndex++;
         }
 
-        function showQuotationSummary(data) {
-            var summaryHtml = `
-                <div class="row">
-                    <div class="col-md-4">
-                        <div class="border rounded p-3 text-center">
-                            <small class="text-muted">Quotation Number</small>
-                            <h5 class="mb-0">${escapeHtml(data.quotationNumber)}</h5>
-                        </div>
-                    </div>
-                    <div class="col-md-4">
-                        <div class="border rounded p-3 text-center">
-                            <small class="text-muted">Quotation Date</small>
-                            <h5 class="mb-0">${new Date(data.quotationDate).toLocaleDateString()}</h5>
-                        </div>
-                    </div>
-                    <div class="col-md-4">
-                        <div class="border rounded p-3 text-center">
-                            <small class="text-muted">Total Items</small>
-                            <h5 class="mb-0">${data.items ? data.items.length : 0}</h5>
-                        </div>
-                    </div>
-                </div>
-                <div class="row mt-3">
-                    <div class="col-md-12">
-                        <div class="border rounded p-3">
-                            <small class="text-muted">Quotation Status</small>
-                            <h6 class="mb-0">
-                                <span class="badge bg-${data.status === 'Accepted' ? 'success' : 'warning'}">${data.status}</span>
-                            </h6>
-                        </div>
-                    </div>
-                </div>
+        function addItem() {
+            const template = `
+                <tr class="item-row">
+                    <td>
+                        <input type="text" name="Items[${itemIndex}].ProductName" class="form-control" placeholder="Product name" required />
+                        <input type="hidden" name="Items[${itemIndex}].ProductId" />
+                        <input type="hidden" name="Items[${itemIndex}].ProductSku" class="product-sku-hidden" />
+                        <input type="hidden" name="Items[${itemIndex}].QuotationItemId" />
+                        <small class="text-muted">SKU: <input type="text" name="Items[${itemIndex}].ProductSku" class="form-control form-control-sm mt-1" placeholder="SKU (optional)" /></small>
+                    </td>
+                    <td>
+                        <input type="number" name="Items[${itemIndex}].QuantityDelivered" class="form-control item-quantity" value="1" min="0" step="1" required />
+                    </td>
+                    <td>
+                        <input type="number" name="Items[${itemIndex}].QuantityRemaining" class="form-control item-remaining" value="0" min="0" step="1" />
+                    </td>
+                    <td>
+                        <input type="text" name="Items[${itemIndex}].Notes" class="form-control" placeholder="Notes..." />
+                    </td>
+                    <td class="text-center">
+                        <button type="button" class="btn btn-danger btn-sm" onclick="removeItem(this)">
+                            <i class="bi bi-trash"></i>
+                        </button>
+                    </td>
+                </tr>
             `;
-
-            $('#quotationSummaryContent').html(summaryHtml);
-            $('#quotationSummaryCard').show();
+            $('#itemsContainer').append(template);
+            itemIndex++;
         }
 
-        function clearQuotationData() {
-            // Clear customer selection
-            $('#CustomerSelect').val('');
-
-            // Clear shipping address (but keep if user entered manually)
-            // $('#ShippingAddress').val('');
-
-            // Clear quotation summary
-            $('#quotationSummaryCard').hide();
-            $('#quotationSummaryContent').empty();
-
-            currentQuotationId = null;
+        function removeItem(button) {
+            if ($('.item-row').length <= 1) {
+                if (confirm('This is the last item. Are you sure you want to remove it?')) {
+                    $(button).closest('tr').remove();
+                    reindexItems();
+                }
+            } else {
+                $(button).closest('tr').remove();
+                reindexItems();
+            }
         }
 
-        function showError(message) {
-            var alertHtml = `
-                <div class="alert alert-danger alert-dismissible fade show" role="alert">
-                    <i class="fas fa-exclamation-circle me-2"></i> ${message}
-                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-                </div>
-            `;
-            $('#quotationSummaryCard').before(alertHtml);
-            setTimeout(function() {
-                $('.alert').fadeOut();
-            }, 5000);
+        function reindexItems() {
+            $('#itemsContainer tr').each(function(index) {
+                $(this).find('input, select').each(function() {
+                    const name = $(this).attr('name');
+                    if (name) {
+                        $(this).attr('name', name.replace(/Items\[\d+\]/, `Items[${index}]`));
+                    }
+                });
+            });
+            itemIndex = $('#itemsContainer tr').length;
         }
 
         function escapeHtml(str) {
             if (!str) return '';
-            return str
-                .replace(/&/g, '&amp;')
-                .replace(/</g, '&lt;')
-                .replace(/>/g, '&gt;')
-                .replace(/"/g, '&quot;')
-                .replace(/'/g, '&#39;');
-        }
-
-        function addItem() {
-            const tableBody = document.querySelector('#itemsTable tbody');
-            const newRow = `
-                <tr id="row_${itemCounter}">
-                    <td class="text-center">${itemCounter + 1}</td>
-                    <td>
-                        <input type="hidden" name="Items[${itemCounter}].ProductId" value="0" />
-                        <input type="text" name="Items[${itemCounter}].ProductName" class="form-control" required placeholder="Product name" />
-                    </td>
-                    <td>
-                        <input type="text" name="Items[${itemCounter}].ProductSku" class="form-control" placeholder="SKU" />
-                    </td>
-                    <td>
-                        <input type="number" name="Items[${itemCounter}].QuantityDelivered" class="form-control quantity" required min="1" value="1" placeholder="Qty" />
-                    </td>
-                    <td>
-                        <input type="number" name="Items[${itemCounter}].QuantityRemaining" class="form-control remaining" min="0" value="0" placeholder="Remaining" />
-                    </td>
-                    <td>
-                        <input type="text" name="Items[${itemCounter}].Notes" class="form-control" placeholder="Notes" />
-                    </td>
-                    <td class="text-center">
-                        <button type="button" class="btn btn-danger btn-sm" onclick="removeItem(this)">
-                            <i class="fas fa-trash-alt"></i>
-                        </button>
-                    </td>
-                </tr>
-            `;
-            tableBody.insertAdjacentHTML('beforeend', newRow);
-            itemCounter++;
-        }
-
-        function removeItem(button) {
-            if ($('#itemsTable tbody tr').length === 1) {
-                alert('You must have at least one item in the delivery note.');
-                return;
-            }
-            button.closest('tr').remove();
-            // Reindex rows
-            const rows = document.querySelectorAll('#itemsTable tbody tr');
-            rows.forEach((row, index) => {
-                row.querySelector('td:first-child').textContent = index + 1;
-                const inputs = row.querySelectorAll('input');
-                inputs.forEach(input => {
-                    const name = input.getAttribute('name');
-                    if (name) {
-                        input.setAttribute('name', name.replace(/Items\[\d+\]/, `Items[${index}]`));
-                    }
-                });
+            return str.replace(/[&<>]/g, function(m) {
+                if (m === '&') return '&amp;';
+                if (m === '<') return '&lt;';
+                if (m === '>') return '&gt;';
+                return m;
             });
-            itemCounter = rows.length;
         }
+
+        function showToast(type, message) {
+            // Simple alert for now - can be replaced with better notification
+            alert(message);
+        }
+
+        // Form validation
+        $('#deliveryNoteForm').on('submit', function(e) {
+            let hasValidItems = false;
+            let hasErrors = false;
+            let errorMessages = [];
+
+            const customerId = $('#CustomerId').val();
+            if (!customerId) {
+                errorMessages.push('Please select a customer');
+                hasErrors = true;
+            }
+
+            $('.item-row').each(function(index) {
+                const row = $(this);
+                const productName = row.find('input[name*="ProductName"]').val();
+                const quantityDelivered = parseFloat(row.find('.item-quantity').val()) || 0;
+
+                if (productName && quantityDelivered > 0) {
+                    hasValidItems = true;
+                } else if (productName || quantityDelivered > 0) {
+                    errorMessages.push(`Item ${index + 1}: Please complete product name and quantity`);
+                    hasErrors = true;
+                }
+            });
+
+            if (!hasValidItems) {
+                errorMessages.push('Please add at least one valid item with quantity > 0');
+                hasErrors = true;
+            }
+
+            if (hasErrors) {
+                e.preventDefault();
+                $('#validationSummaryContent').html('<ul class="mb-0">' + errorMessages.map(msg => `<li>${msg}</li>`).join('') + '</ul>');
+                $('#validationSummary').show();
+                $('html, body').animate({ scrollTop: 0 }, 500);
+                return false;
+            }
+
+            $('#submitBtn').prop('disabled', true).html('<i class="bi bi-hourglass"></i> Creating...');
+        });
     </script>
 }

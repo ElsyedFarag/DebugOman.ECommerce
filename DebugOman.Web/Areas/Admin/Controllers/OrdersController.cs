@@ -10,23 +10,23 @@ using System.Text.Json;
 namespace DebugOman.Web.Areas.Admin.Controllers
 {
     [Area("Admin")]
-    [Authorize] // إضافة خاصية التأمين
+    [Authorize] 
     public class OrdersController : Controller
     {
         private readonly IOrderService _orderService;
         private readonly IProductCoreService _productService;
         private readonly ICustomerService _customerService;
         private readonly IEmployeeService _employeeService;
-        private readonly IAuditLogService _auditLogService; // إضافة Audit Service
-        private readonly ILogger<OrdersController> _logger; // إضافة Logger
+        private readonly IAuditLogService _auditLogService; 
+        private readonly ILogger<OrdersController> _logger; 
 
         public OrdersController(
             IOrderService orderService,
             IProductCoreService productService,
             ICustomerService customerService,
             IEmployeeService employeeService,
-            IAuditLogService auditLogService, // حقن Audit Service
-            ILogger<OrdersController> logger) // حقن Logger
+            IAuditLogService auditLogService, 
+            ILogger<OrdersController> logger) 
         {
             _orderService = orderService;
             _productService = productService;

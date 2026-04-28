@@ -7,6 +7,6 @@
         public int QuotationsCount { get; set; }
         public decimal TotalValue { get; set; }
         public decimal ConvertedValue { get; set; }
-        public double ConversionRate => TotalValue > 0 ? (double)(ConvertedValue / TotalValue) * 100 : 0;
+        public double ConversionRate { get; set; }
     }
 }

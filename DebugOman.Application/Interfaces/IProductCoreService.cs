@@ -1,6 +1,8 @@
 ﻿using DebugOman.Domain.Entities;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc.Rendering;
 using System.Linq.Expressions;
+using static DebugOman.Application.Services.ProductCoreService;
 
 namespace DebugOman.Application.Interfaces
 {
@@ -8,6 +10,8 @@ namespace DebugOman.Application.Interfaces
     {
         // CRUD الأساسية
         Task<IEnumerable<Product>> GetAllAsync();
+        Task<List<ProductDto>> GetProductsForDropdownAsync();
+
         Task<Product?> GetByIdAsync(int id);
         Task<Product?> GetBySlugAsync(string slug);
         Task<Product> CreateAsync(Product product);

@@ -1,5 +1,4 @@
-﻿// DebugOman.Application/Services/DeliveryNoteService.cs
-using DebugOman.Application.Interfaces;
+﻿using DebugOman.Application.Interfaces;
 using DebugOman.Application.ViewModels.DeliveryNotes;
 using DebugOman.Domain.Entities;
 using DebugOman.Domain.Enums;
@@ -10,70 +9,42 @@ namespace DebugOman.Application.Services
 {
     public class DeliveryNoteService : IDeliveryNoteService
     {
-        private readonly IRepository<DeliveryNote> _deliveryNoteRepository;
-        private readonly IRepository<DeliveryNoteItem> _deliveryNoteItemRepository;
-        private readonly IRepository<Quotation> _quotationRepository;
-        private readonly IRepository<QuotationItem> _quotationItemRepository;
-        private readonly IRepository<Product> _productRepository;
-        private readonly IRepository<Customer> _customerRepository;
-        private readonly IRepository<Employee> _employeeRepository;
         private readonly IUnitOfWork _unitOfWork;
-        private readonly IAuditLogService _auditLogService;
 
-        public DeliveryNoteService(
-            IRepository<DeliveryNote> deliveryNoteRepository,
-            IRepository<DeliveryNoteItem> deliveryNoteItemRepository,
-            IRepository<Quotation> quotationRepository,
-            IRepository<QuotationItem> quotationItemRepository,
-            IRepository<Product> productRepository,
-            IRepository<Customer> customerRepository,
-            IRepository<Employee> employeeRepository,
-            IUnitOfWork unitOfWork,
-            IAuditLogService auditLogService)
+        public DeliveryNoteService(IUnitOfWork unitOfWork)
         {
-            _deliveryNoteRepository = deliveryNoteRepository;
-            _deliveryNoteItemRepository = deliveryNoteItemRepository;
-            _quotationRepository = quotationRepository;
-            _quotationItemRepository = quotationItemRepository;
-            _productRepository = productRepository;
-            _customerRepository = customerRepository;
-            _employeeRepository = employeeRepository;
             _unitOfWork = unitOfWork;
-            _auditLogService = auditLogService;
         }
 
         public async Task<DeliveryNote?> GetDeliveryNoteByIdAsync(int id)
         {
-            return await _deliveryNoteRepository.FirstOrDefaultAsync(
-                predicate: dn => dn.Id == id && !dn.IsDeleted,
-                include: dn => dn
-                    .Include(x => x.Customer)
-                    .Include(x => x.PreparedBy)
-                    .Include(x => x.Quotation)
-                    .Include(x => x.Items)
-                        .ThenInclude(i => i.Product),
-                asNoTracking: true);
+            return await _unitOfWork.Repository<DeliveryNote>()
+                .Query()
+                .Include(dn => dn.Customer)
+                .Include(dn => dn.PreparedBy)
+                .Include(dn => dn.Quotation)
+                .Include(dn => dn.Items)
+                    .ThenInclude(i => i.Product)
+                .FirstOrDefaultAsync(dn => dn.Id == id && !dn.IsDeleted);
         }
 
         public async Task<IEnumerable<DeliveryNote>> GetAllDeliveryNotesAsync(DateTime? fromDate = null, DateTime? toDate = null, DeliveryNoteStatus? status = null)
         {
-            var query = await _deliveryNoteRepository.GetAllAsync(
-                predicate: dn => !dn.IsDeleted,
-                include: dn => dn
-                    .Include(x => x.Customer)
-                    .Include(x => x.PreparedBy),
-                asNoTracking: true);
-
-            var result = query.AsQueryable();
+            var query = _unitOfWork.Repository<DeliveryNote>()
+                .Query()
+                .Include(dn => dn.Customer)
+                .Include(dn => dn.PreparedBy)
+                .Include(dn => dn.Quotation)
+                .Where(dn => !dn.IsDeleted);
 
             if (fromDate.HasValue)
-                result = result.Where(dn => dn.DeliveryDate.Date >= fromDate.Value.Date);
+                query = query.Where(dn => dn.DeliveryDate.Date >= fromDate.Value.Date);
             if (toDate.HasValue)
-                result = result.Where(dn => dn.DeliveryDate.Date <= toDate.Value.Date);
+                query = query.Where(dn => dn.DeliveryDate.Date <= toDate.Value.Date);
             if (status.HasValue)
-                result = result.Where(dn => dn.Status == status.Value);
+                query = query.Where(dn => dn.Status == status.Value);
 
-            return result.OrderByDescending(dn => dn.DeliveryDate).ToList();
+            return await query.OrderByDescending(dn => dn.DeliveryDate).ToListAsync();
         }
 
         public async Task<DeliveryNote> CreateDeliveryNoteAsync(DeliveryNote deliveryNote, List<DeliveryNoteItem> items)
@@ -82,17 +53,14 @@ namespace DebugOman.Application.Services
 
             try
             {
-                // Generate delivery note number
                 deliveryNote.DeliveryNoteNumber = await GenerateDeliveryNoteNumberAsync();
                 deliveryNote.CreatedAt = DateTime.UtcNow;
                 deliveryNote.Status = DeliveryNoteStatus.Pending;
 
-                // Validate customer exists
-                var customer = await _customerRepository.GetByIdAsync(deliveryNote.CustomerId);
+                var customer = await _unitOfWork.Repository<Customer>().GetByIdAsync(deliveryNote.CustomerId);
                 if (customer == null)
                     throw new Exception("Customer not found");
 
-                // Process items
                 var processedItems = new List<DeliveryNoteItem>();
 
                 foreach (var item in items)
@@ -101,7 +69,7 @@ namespace DebugOman.Application.Services
 
                     if (item.ProductId > 0)
                     {
-                        var product = await _productRepository.GetByIdAsync(item.ProductId);
+                        var product = await _unitOfWork.Repository<Product>().GetByIdAsync(item.ProductId);
                         if (product != null)
                         {
                             newItem.ProductId = product.Id;
@@ -123,35 +91,29 @@ namespace DebugOman.Application.Services
                     newItem.QuantityDelivered = item.QuantityDelivered;
                     newItem.QuantityRemaining = item.QuantityRemaining;
                     newItem.Notes = item.Notes;
+                    newItem.QuotationItemId = item.QuotationItemId;
                     newItem.CreatedAt = DateTime.UtcNow;
 
                     processedItems.Add(newItem);
                 }
 
-                // Save DeliveryNote FIRST
-                await _deliveryNoteRepository.AddAsync(deliveryNote);
+                await _unitOfWork.Repository<DeliveryNote>().AddAsync(deliveryNote);
                 await _unitOfWork.SaveChangesAsync();
 
-                // Add items with the generated DeliveryNoteId
                 foreach (var item in processedItems)
                 {
                     item.DeliveryNoteId = deliveryNote.Id;
-                    await _deliveryNoteItemRepository.AddAsync(item);
+                    await _unitOfWork.Repository<DeliveryNoteItem>().AddAsync(item);
                 }
 
                 await _unitOfWork.SaveChangesAsync();
 
-                // Update Quotation delivery status if linked
                 if (deliveryNote.QuotationId.HasValue)
                 {
                     await UpdateQuotationDeliveryStatus(deliveryNote.QuotationId.Value);
                 }
 
-                //await _auditLogService.LogAsync("DeliveryNote", deliveryNote.Id, "Create",
-                //    $"Delivery Note {deliveryNote.DeliveryNoteNumber} created", deliveryNote.CreatedBy ?? "System");
-
                 await transaction.CommitAsync();
-
                 return deliveryNote;
             }
             catch (Exception ex)
@@ -167,12 +129,11 @@ namespace DebugOman.Application.Services
 
             try
             {
-                var quotation = await _quotationRepository.FirstOrDefaultAsync(
-                    predicate: q => q.Id == quotationId && !q.IsDeleted,
-                    include: q => q
-                        .Include(x => x.Items)
-                        .Include(x => x.Customer),
-                    asNoTracking: false);
+                var quotation = await _unitOfWork.Repository<Quotation>()
+                    .Query()
+                    .Include(q => q.Customer)
+                    .Include(q => q.Items)
+                    .FirstOrDefaultAsync(q => q.Id == quotationId && !q.IsDeleted);
 
                 if (quotation == null)
                     throw new Exception("Quotation not found");
@@ -200,7 +161,6 @@ namespace DebugOman.Application.Services
                 }
                 else
                 {
-                    // Use all items from quotation
                     foreach (var quoteItem in quotation.Items)
                     {
                         items.Add(new DeliveryNoteItem
@@ -210,13 +170,13 @@ namespace DebugOman.Application.Services
                             ProductSku = quoteItem.ProductSku,
                             QuantityDelivered = quoteItem.Quantity,
                             QuantityRemaining = 0,
-                            QuotationItemId = quoteItem.Id
+                            QuotationItemId = quoteItem.Id,
+                            Notes = quoteItem.Notes
                         });
                     }
                 }
 
                 var createdDeliveryNote = await CreateDeliveryNoteAsync(deliveryNote, items);
-
                 await transaction.CommitAsync();
                 return createdDeliveryNote;
             }
@@ -229,10 +189,10 @@ namespace DebugOman.Application.Services
 
         public async Task<DeliveryNote> UpdateDeliveryNoteAsync(DeliveryNote deliveryNote)
         {
-            var existing = await _deliveryNoteRepository.FirstOrDefaultAsync(
-                predicate: dn => dn.Id == deliveryNote.Id && !dn.IsDeleted,
-                include: dn => dn.Include(x => x.Items),
-                asNoTracking: false);
+            var existing = await _unitOfWork.Repository<DeliveryNote>()
+                .Query()
+                .Include(dn => dn.Items)
+                .FirstOrDefaultAsync(dn => dn.Id == deliveryNote.Id && !dn.IsDeleted);
 
             if (existing == null)
                 throw new Exception("Delivery note not found");
@@ -248,11 +208,8 @@ namespace DebugOman.Application.Services
             existing.UpdatedAt = DateTime.UtcNow;
             existing.UpdatedBy = deliveryNote.UpdatedBy;
 
-            _deliveryNoteRepository.Update(existing);
+            _unitOfWork.Repository<DeliveryNote>().Update(existing);
             await _unitOfWork.SaveChangesAsync();
-
-            //await _auditLogService.LogAsync("DeliveryNote", existing.Id, "Update",
-            //    $"Delivery Note {existing.DeliveryNoteNumber} updated", existing.UpdatedBy ?? "System");
 
             return existing;
         }
@@ -263,10 +220,10 @@ namespace DebugOman.Application.Services
 
             try
             {
-                var deliveryNote = await _deliveryNoteRepository.FirstOrDefaultAsync(
-                    predicate: dn => dn.Id == deliveryNoteId && !dn.IsDeleted,
-                    include: dn => dn.Include(x => x.Items),
-                    asNoTracking: false);
+                var deliveryNote = await _unitOfWork.Repository<DeliveryNote>()
+                    .Query()
+                    .Include(dn => dn.Items)
+                    .FirstOrDefaultAsync(dn => dn.Id == deliveryNoteId && !dn.IsDeleted);
 
                 if (deliveryNote == null)
                     throw new Exception("Delivery note not found");
@@ -290,20 +247,15 @@ namespace DebugOman.Application.Services
                 deliveryNote.Status = status;
                 deliveryNote.UpdatedAt = DateTime.UtcNow;
 
-                _deliveryNoteRepository.Update(deliveryNote);
+                _unitOfWork.Repository<DeliveryNote>().Update(deliveryNote);
                 await _unitOfWork.SaveChangesAsync();
 
-                // Update quotation if linked
                 if (deliveryNote.QuotationId.HasValue)
                 {
                     await UpdateQuotationDeliveryStatus(deliveryNote.QuotationId.Value);
                 }
 
-                //await _auditLogService.LogAsync("DeliveryNote", deliveryNoteId, "StatusChange",
-                //    $"Status changed from {oldStatus} to {status}. Note: {note ?? "N/A"}", "System");
-
                 await transaction.CommitAsync();
-
                 return deliveryNote;
             }
             catch (Exception)
@@ -326,18 +278,18 @@ namespace DebugOman.Application.Services
 
         public async Task<bool> DeleteDeliveryNoteAsync(int id)
         {
-            var deliveryNote = await _deliveryNoteRepository.GetByIdAsync(id);
+            var deliveryNote = await _unitOfWork.Repository<DeliveryNote>().GetByIdAsync(id);
             if (deliveryNote == null)
                 return false;
 
-            _deliveryNoteRepository.Delete(deliveryNote);
+            _unitOfWork.Repository<DeliveryNote>().Delete(deliveryNote);
             await _unitOfWork.SaveChangesAsync();
             return true;
         }
 
         public async Task<bool> SoftDeleteDeliveryNoteAsync(int id, string deletedBy)
         {
-            var deliveryNote = await _deliveryNoteRepository.GetByIdAsync(id);
+            var deliveryNote = await _unitOfWork.Repository<DeliveryNote>().GetByIdAsync(id);
             if (deliveryNote == null)
                 return false;
 
@@ -345,21 +297,20 @@ namespace DebugOman.Application.Services
             deliveryNote.DeletedAt = DateTime.UtcNow;
             deliveryNote.UpdatedBy = deletedBy;
 
-            _deliveryNoteRepository.Update(deliveryNote);
+            _unitOfWork.Repository<DeliveryNote>().Update(deliveryNote);
             await _unitOfWork.SaveChangesAsync();
-
-            //await _auditLogService.LogAsync("DeliveryNote", id, "SoftDelete",
-            //    $"Delivery Note {deliveryNote.DeliveryNoteNumber} deleted by {deletedBy}", deletedBy);
 
             return true;
         }
 
         public async Task<IEnumerable<DeliveryNoteItem>> GetDeliveryNoteItemsAsync(int deliveryNoteId)
         {
-            return await _deliveryNoteItemRepository.GetAllAsync(
-                predicate: i => i.DeliveryNoteId == deliveryNoteId,
-                include: q => q.Include(i => i.Product),
-                asNoTracking: true);
+            return await _unitOfWork.Repository<DeliveryNoteItem>()
+                .Query()
+                .Include(i => i.Product)
+                .Where(i => i.DeliveryNoteId == deliveryNoteId)
+                .OrderBy(i => i.Id)
+                .ToListAsync();
         }
 
         public async Task<bool> CanBeReturnedAsync(int deliveryNoteId)
@@ -368,7 +319,6 @@ namespace DebugOman.Application.Services
             if (deliveryNote == null)
                 return false;
 
-            // Can only return delivered or partially delivered notes within 14 days
             return (deliveryNote.Status == DeliveryNoteStatus.Delivered ||
                     deliveryNote.Status == DeliveryNoteStatus.PartiallyDelivered) &&
                    deliveryNote.ReceivedAt.HasValue &&
@@ -380,11 +330,12 @@ namespace DebugOman.Application.Services
         {
             var deliveredQuantities = new Dictionary<int, int>();
 
-            var deliveryNotes = await _deliveryNoteRepository.GetAllAsync(
-                predicate: dn => dn.QuotationId == quotationId && !dn.IsDeleted &&
-                                 dn.Status != DeliveryNoteStatus.Cancelled,
-                include: dn => dn.Include(x => x.Items),
-                asNoTracking: true);
+            var deliveryNotes = await _unitOfWork.Repository<DeliveryNote>()
+                .Query()
+                .Include(dn => dn.Items)
+                .Where(dn => dn.QuotationId == quotationId && !dn.IsDeleted &&
+                             dn.Status != DeliveryNoteStatus.Cancelled)
+                .ToListAsync();
 
             foreach (var dn in deliveryNotes)
             {
@@ -411,19 +362,16 @@ namespace DebugOman.Application.Services
 
         public async Task<DeliveryNoteStatistics> GetDeliveryNoteStatisticsAsync(DateTime? fromDate = null, DateTime? toDate = null)
         {
-            var query = await _deliveryNoteRepository.GetAllAsync(
-                predicate: dn => !dn.IsDeleted,
-                include: null,
-                asNoTracking: true);
-
-            var deliveriesQuery = query.AsQueryable();
+            var query = _unitOfWork.Repository<DeliveryNote>()
+                .Query()
+                .Where(dn => !dn.IsDeleted);
 
             if (fromDate.HasValue)
-                deliveriesQuery = deliveriesQuery.Where(dn => dn.DeliveryDate.Date >= fromDate.Value.Date);
+                query = query.Where(dn => dn.DeliveryDate.Date >= fromDate.Value.Date);
             if (toDate.HasValue)
-                deliveriesQuery = deliveriesQuery.Where(dn => dn.DeliveryDate.Date <= toDate.Value.Date);
+                query = query.Where(dn => dn.DeliveryDate.Date <= toDate.Value.Date);
 
-            var deliveriesList = deliveriesQuery.ToList();
+            var deliveriesList = await query.ToListAsync();
 
             var stats = new DeliveryNoteStatistics
             {
@@ -434,13 +382,10 @@ namespace DebugOman.Application.Services
                 DeliveredCount = deliveriesList.Count(dn => dn.Status == DeliveryNoteStatus.Delivered),
                 ReturnedCount = deliveriesList.Count(dn => dn.Status == DeliveryNoteStatus.Returned),
                 CancelledCount = deliveriesList.Count(dn => dn.Status == DeliveryNoteStatus.Cancelled),
-
                 OnTimeDeliveries = deliveriesList.Count(dn => dn.Status == DeliveryNoteStatus.Delivered &&
                     (!dn.ExpectedDeliveryDate.HasValue || dn.DeliveryDate <= dn.ExpectedDeliveryDate.Value)),
-
                 LateDeliveries = deliveriesList.Count(dn => dn.Status == DeliveryNoteStatus.Delivered &&
                     dn.ExpectedDeliveryDate.HasValue && dn.DeliveryDate > dn.ExpectedDeliveryDate.Value),
-
                 AverageDeliveryTimeHours = deliveriesList
                     .Where(dn => dn.Status == DeliveryNoteStatus.Delivered && dn.CreatedAt != default)
                     .Select(dn => (dn.DeliveryDate - dn.CreatedAt).TotalHours)
@@ -463,36 +408,45 @@ namespace DebugOman.Application.Services
 
             foreach (var dn in deliveries)
             {
-                csv.AppendLine($"\"{dn.DeliveryNoteNumber}\",\"{dn.DeliveryDate:yyyy-MM-dd HH:mm}\",\"{dn.Customer?.FullName ?? "N/A"}\",\"{dn.Status}\",\"{dn.TrackingNumber ?? "N/A"}\",\"{dn.Carrier ?? "N/A"}\",\"{dn.ExpectedDeliveryDate:yyyy-MM-dd}\",\"{dn.ReceivedAt:yyyy-MM-dd HH:mm}\",\"{dn.ReceivedBy ?? "N/A"}\",\"{dn.Notes ?? ""}\"");
+                csv.AppendLine($"\"{dn.DeliveryNoteNumber}\",\"{dn.DeliveryDate:yyyy-MM-dd HH:mm}\",\"{dn.Customer?.FullName ?? "N/A"}\",\"{dn.Status}\",\"{dn.TrackingNumber ?? "N/A"}\",\"{dn.Carrier ?? "N/A"}\",\"{dn.ExpectedDeliveryDate:yyyy-MM-dd}\",\"{dn.ReceivedAt:yyyy-MM-dd HH:mm}\",\"{dn.ReceivedBy ?? "N/A"}\",\"{(dn.Notes ?? "").Replace("\"", "\"\"")}\"");
             }
             return Encoding.UTF8.GetBytes(csv.ToString());
         }
 
         private async Task UpdateQuotationDeliveryStatus(int quotationId)
         {
-            var quotation = await _quotationRepository.GetByIdAsync(quotationId);
+            var quotation = await _unitOfWork.Repository<Quotation>().GetByIdAsync(quotationId);
             if (quotation == null) return;
 
-            var deliveries = await _deliveryNoteRepository.GetAllAsync(
-                predicate: dn => dn.QuotationId == quotationId && !dn.IsDeleted,
-                asNoTracking: true);
+            // Check if all items from quotation have been delivered
+            var totalDelivered = await _unitOfWork.Repository<DeliveryNote>()
+                .Query()
+                .Where(dn => dn.QuotationId == quotationId && !dn.IsDeleted && dn.Status == DeliveryNoteStatus.Delivered)
+                .SelectMany(dn => dn.Items)
+                .SumAsync(i => i.QuantityDelivered);
 
-            if (deliveries.Any(d => d.Status == DeliveryNoteStatus.Delivered || d.Status == DeliveryNoteStatus.PartiallyDelivered))
-            {
-                // Mark quotation as partially or fully delivered if needed
-                // This could trigger additional business logic
-            }
+            var quotationTotal = await _unitOfWork.Repository<QuotationItem>()
+                .Query()
+                .Where(qi => qi.QuotationId == quotationId)
+                .SumAsync(qi => qi.Quantity);
+
+            // Could update a custom property on quotation if exists
+            quotation.DeliveryStatus = totalDelivered >= quotationTotal ? "FullyDelivered" : "PartiallyDelivered";
+
+            _unitOfWork.Repository<Quotation>().Update(quotation);
+            await _unitOfWork.SaveChangesAsync();
         }
 
         private async Task<string> GenerateDeliveryNoteNumberAsync()
         {
             var today = DateTime.Now.ToString("yyyyMMdd");
-            var lastDelivery = await _deliveryNoteRepository.FirstOrDefaultAsync(
-                predicate: dn => !dn.IsDeleted && dn.DeliveryNoteNumber.StartsWith($"DN-{today}"),
-                 q => q.OrderByDescending(o => o.Id),
-                asNoTracking: true);
+            var lastDelivery = await _unitOfWork.Repository<DeliveryNote>()
+                .Query()
+                .Where(dn => !dn.IsDeleted && dn.DeliveryNoteNumber.StartsWith($"DN-{today}"))
+                .OrderByDescending(dn => dn.Id)
+                .FirstOrDefaultAsync();
 
-            if (lastDelivery == null || string.IsNullOrEmpty(lastDelivery.DeliveryNoteNumber))
+            if (lastDelivery == null)
                 return $"DN-{today}-0001";
 
             var parts = lastDelivery.DeliveryNoteNumber.Split('-');

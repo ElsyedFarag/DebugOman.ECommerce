@@ -1,5 +1,4 @@
-﻿// DebugOman.Application/Services/QuotationService.cs
-using DebugOman.Application.Interfaces;
+﻿using DebugOman.Application.Interfaces;
 using DebugOman.Application.ViewModels.Quotations;
 using DebugOman.Domain.Entities;
 using DebugOman.Domain.Enums;
@@ -10,158 +9,169 @@ namespace DebugOman.Application.Services
 {
     public class QuotationService : IQuotationService
     {
-        private readonly IRepository<Quotation> _quotationRepository;
-        private readonly IRepository<QuotationItem> _quotationItemRepository;
-        private readonly IRepository<QuotationHistory> _historyRepository;
-        private readonly IRepository<Product> _productRepository;
-        private readonly IRepository<Customer> _customerRepository;
-        private readonly IRepository<Employee> _employeeRepository;
         private readonly IOrderService _orderService;
         private readonly IUnitOfWork _unitOfWork;
-        private readonly IAuditLogService _auditLogService;
 
         public QuotationService(
-            IRepository<Quotation> quotationRepository,
-            IRepository<QuotationItem> quotationItemRepository,
-            IRepository<QuotationHistory> historyRepository,
-            IRepository<Product> productRepository,
-            IRepository<Customer> customerRepository,
-            IRepository<Employee> employeeRepository,
             IOrderService orderService,
-            IUnitOfWork unitOfWork,
-            IAuditLogService auditLogService)
+            IUnitOfWork unitOfWork)
         {
-            _quotationRepository = quotationRepository;
-            _quotationItemRepository = quotationItemRepository;
-            _historyRepository = historyRepository;
-            _productRepository = productRepository;
-            _customerRepository = customerRepository;
-            _employeeRepository = employeeRepository;
             _orderService = orderService;
             _unitOfWork = unitOfWork;
-            _auditLogService = auditLogService;
         }
 
         public async Task<Quotation?> GetQuotationByIdAsync(int id)
         {
-            return await _quotationRepository.FirstOrDefaultAsync(
-                predicate: q => q.Id == id && !q.IsDeleted,
-                include: q => q
-                    .Include(x => x.Customer)
-                    .Include(x => x.SalesPerson)
-                    .Include(x => x.Items)
-                        .ThenInclude(i => i.Product)
-                    .Include(x => x.Histories),
-                asNoTracking: true);
+            var quotation = await _unitOfWork.Repository<Quotation>()
+                .Query()
+                .Include(q => q.Customer)
+                .Include(q => q.SalesPerson)
+                .Include(q => q.Items)
+                    .ThenInclude(i => i.Product)
+                .Include(q => q.Histories)
+                .FirstOrDefaultAsync(q => q.Id == id && !q.IsDeleted);
+
+            return quotation;
         }
 
-        public async Task<IEnumerable<Quotation>> GetAllQuotationsAsync(DateTime? fromDate = null, DateTime? toDate = null, QuotationStatus? status = null)
+        public async Task<IEnumerable<QuotationViewModel>> GetAllQuotationsAsync(DateTime? fromDate = null, DateTime? toDate = null, QuotationStatus? status = null)
         {
-            var query = await _quotationRepository.GetAllAsync(
-                predicate: q => !q.IsDeleted,
-                include: q => q
-                    .Include(x => x.Customer)
-                    .Include(x => x.SalesPerson),
-                asNoTracking: true);
-
-            var result = query.AsQueryable();
+            var query = _unitOfWork.Repository<Quotation>()
+                .Query()
+                .Include(q => q.Customer)
+                .Include(q => q.SalesPerson)
+                .Where(q => !q.IsDeleted);
 
             if (fromDate.HasValue)
-                result = result.Where(q => q.QuotationDate.Date >= fromDate.Value.Date);
+                query = query.Where(q => q.QuotationDate.Date >= fromDate.Value.Date);
             if (toDate.HasValue)
-                result = result.Where(q => q.QuotationDate.Date <= toDate.Value.Date);
+                query = query.Where(q => q.QuotationDate.Date <= toDate.Value.Date);
             if (status.HasValue)
-                result = result.Where(q => q.Status == status.Value);
+                query = query.Where(q => q.Status == status.Value);
 
-            return result.OrderByDescending(q => q.QuotationDate).ToList();
+            var quotations = await query.OrderByDescending(q => q.QuotationDate).ToListAsync();
+
+            return quotations.Select(q => new QuotationViewModel
+            {
+                Id = q.Id,
+                QuotationNumber = q.QuotationNumber,
+                QuotationDate = q.QuotationDate,
+                ValidUntil = q.ValidUntil,
+                CustomerName = q.Customer?.FullName ?? "N/A",
+                SalesPersonName = q.SalesPerson?.FullName ?? "N/A",
+                Type = q.Type,
+                Status = q.Status,
+                TotalAmount = q.TotalAmount
+            });
         }
 
-        // ========================
-        // CREATE QUOTATION - الكود المصحح نهائياً
-        // ========================
-        public async Task<Quotation> CreateQuotationAsync(Quotation quotation, List<QuotationItem> items)
+        public async Task<Quotation> CreateQuotationAsync(CreateQuotationViewModel createQuotationViewModel)
         {
             using var transaction = await _unitOfWork.BeginTransactionAsync();
 
             try
             {
-                // Generate quotation number
-                quotation.QuotationNumber = await GenerateQuotationNumberAsync();
-                quotation.CreatedAt = DateTime.UtcNow;
-                quotation.Status = QuotationStatus.Draft;
-
-                // ✅ مهم جداً: لا تقم بتعيين Id إطلاقاً
-                // EF Core سيتعامل مع Id كـ Identity تلقائياً
-
-                // Validate customer exists
-                var customer = await _customerRepository.GetByIdAsync(quotation.CustomerId);
+                var customer = await _unitOfWork.Repository<Customer>().GetByIdAsync(createQuotationViewModel.CustomerId);
                 if (customer == null)
                     throw new Exception("Customer not found");
 
-                // Process items
+                if (createQuotationViewModel.SalesPersonId.HasValue)
+                {
+                    var salesPerson = await _unitOfWork.Repository<Employee>().GetByIdAsync(createQuotationViewModel.SalesPersonId.Value);
+                    if (salesPerson == null)
+                        throw new Exception("Sales person not found");
+                }
+
+                var utcNow = DateTime.UtcNow;
+                var quotationDate = DateTime.SpecifyKind(createQuotationViewModel.QuotationDate, DateTimeKind.Utc);
+                var validUntil = DateTime.SpecifyKind(createQuotationViewModel.ValidUntil, DateTimeKind.Utc);
+
+                var quotation = new Quotation
+                {
+                    QuotationNumber = await GenerateQuotationNumberAsync(),
+                    CreatedAt = utcNow,
+                    UpdatedAt = utcNow,
+                    Status = QuotationStatus.Draft,
+                    Type = createQuotationViewModel.Type,
+                    CustomerId = createQuotationViewModel.CustomerId,
+                    SalesPersonId = createQuotationViewModel.SalesPersonId,
+                    QuotationDate = quotationDate,
+                    ValidUntil = validUntil,
+                    CustomerNotes = createQuotationViewModel.CustomerNotes,
+                    InternalNotes = createQuotationViewModel.InternalNotes,
+                    TermsAndConditions = createQuotationViewModel.TermsAndConditions,
+                    PaymentTerms = createQuotationViewModel.PaymentTerms,
+                    DeliveryTerms = createQuotationViewModel.DeliveryTerms,
+                    DeliveryAddress = createQuotationViewModel.DeliveryAddress,
+                    DiscountPercentage = Math.Clamp(createQuotationViewModel.DiscountPercentage, 0, 100),
+                    TaxRate = Math.Clamp(createQuotationViewModel.TaxRate, 0, 100),
+                    ShippingCost = Math.Max(0, createQuotationViewModel.ShippingCost),
+                    CreatedBy = createQuotationViewModel.CreatedBy,
+                    IsActive = true,
+                    IsDeleted = false,
+                    Items = new List<QuotationItem>()
+                };
+
+                await _unitOfWork.Repository<Quotation>().AddAsync(quotation);
+                await _unitOfWork.SaveChangesAsync();
+
                 var processedItems = new List<QuotationItem>();
 
-                foreach (var item in items)
+                foreach (var item in createQuotationViewModel.Items)
                 {
-                    var newItem = new QuotationItem();  // ✅ إنشاء كائن جديد بدون Id
+                    var newItem = new QuotationItem
+                    {
+                        QuotationId = quotation.Id,
+                        Quantity = Math.Max(1, item.Quantity),
+                        DiscountPerUnit = Math.Max(0, item.DiscountPerUnit),
+                        LineDiscountPercentage = Math.Clamp(item.LineDiscountPercentage, 0, 100),
+                        Notes = item.Notes ?? string.Empty,
+                        CreatedAt = utcNow
+                    };
 
                     if (quotation.Type == QuotationType.Standard && item.ProductId.HasValue && item.ProductId > 0)
                     {
-                        var product = await _productRepository.GetByIdAsync(item.ProductId.Value);
+                        var product = await _unitOfWork.Repository<Product>().GetByIdAsync(item.ProductId.Value);
                         if (product != null)
                         {
                             newItem.ProductId = product.Id;
-                            newItem.ProductName = product.Name;
-                            newItem.ProductSku = product.Sku;
-                            newItem.ProductDescription = product.LongDescription;
+                            newItem.ProductName = product.Name ?? "Unknown Product";
+                            newItem.ProductSku = product.Sku ?? string.Empty;
+                            newItem.ProductDescription = product.LongDescription ?? string.Empty;
                             newItem.UnitPrice = item.UnitPrice > 0 ? item.UnitPrice : product.Price;
                         }
                         else
                         {
-                            newItem.ProductName = item.ProductName;
-                            newItem.UnitPrice = item.UnitPrice;
+                            throw new Exception($"Product with ID {item.ProductId} not found");
                         }
                     }
                     else
                     {
-                        newItem.ProductName = item.ProductName;
-                        newItem.ProductSku = item.ProductSku;
-                        newItem.ProductDescription = item.ProductDescription;
-                        newItem.UnitPrice = item.UnitPrice;
+                        newItem.ProductId = null;
+                        newItem.ProductName = string.IsNullOrEmpty(item.ProductName) ? "Manual Item" : item.ProductName.Trim();
+                        newItem.ProductSku = item.ProductSku ?? string.Empty;
+                        newItem.ProductDescription = item.ProductDescription ?? string.Empty;
+                        newItem.UnitPrice = Math.Max(0.01m, item.UnitPrice);
                     }
 
-                    newItem.ProductId = item.ProductId > 0 ? item.ProductId : null;
-                    newItem.Quantity = item.Quantity;
-                    newItem.DiscountPerUnit = item.DiscountPerUnit;
-                    newItem.LineDiscountPercentage = item.LineDiscountPercentage;
-                    newItem.Notes = item.Notes;
-                    newItem.CreatedAt = DateTime.UtcNow;
+                    if (newItem.UnitPrice <= 0)
+                        throw new Exception($"Product '{newItem.ProductName}' must have a valid unit price greater than 0");
 
                     processedItems.Add(newItem);
-                }
-
-                // Save Quotation FIRST (EF Core will generate Id)
-                await _quotationRepository.AddAsync(quotation);
-                await _unitOfWork.SaveChangesAsync();  // ✅ الآن أصبح Id موجوداً
-
-                // Add items with the generated QuotationId
-                foreach (var item in processedItems)
-                {
-                    item.QuotationId = quotation.Id;  // ✅ استخدام الـ Id الذي تم توليده
-                    await _quotationItemRepository.AddAsync(item);
+                    await _unitOfWork.Repository<QuotationItem>().AddAsync(newItem);
                 }
 
                 await _unitOfWork.SaveChangesAsync();
 
-                // Recalculate totals after items are saved
                 quotation.Items = processedItems;
                 quotation.CalculateTotals();
-                _quotationRepository.Update(quotation);
+
+                _unitOfWork.Repository<Quotation>().Update(quotation);
                 await _unitOfWork.SaveChangesAsync();
 
-                // Add history entry
                 await AddHistoryAsync(quotation.Id, QuotationStatus.Draft, QuotationStatus.Draft,
-                    "Quotation created", quotation.CreatedBy ?? "System");
+                    $"Quotation created with {processedItems.Count} item(s)",
+                    quotation.CreatedBy ?? "System");
 
                 await _unitOfWork.SaveChangesAsync();
                 await transaction.CommitAsync();
@@ -175,51 +185,12 @@ namespace DebugOman.Application.Services
             }
         }
 
-        public async Task<Quotation> CreateQuotationFromViewModelAsync(CreateQuotationViewModel viewModel)
-        {
-            var quotation = new Quotation
-            {
-                // ✅ لا تكتب Id هنا - EF Core سيتولى الأمر
-                Type = viewModel.Type,
-                CustomerId = viewModel.CustomerId,
-                SalesPersonId = viewModel.SalesPersonId,
-                QuotationDate = viewModel.QuotationDate,
-                ValidUntil = viewModel.ValidUntil,
-                DiscountPercentage = viewModel.DiscountPercentage,
-                TaxRate = viewModel.TaxRate,
-                ShippingCost = viewModel.ShippingCost,
-                CustomerNotes = viewModel.CustomerNotes,
-                InternalNotes = viewModel.InternalNotes,
-                TermsAndConditions = viewModel.TermsAndConditions,
-                PaymentTerms = viewModel.PaymentTerms,
-                DeliveryTerms = viewModel.DeliveryTerms,
-                DeliveryAddress = viewModel.DeliveryAddress,
-                CreatedBy = viewModel.CreatedBy ?? "System"
-            };
-
-            var items = viewModel.Items.Select(item => new QuotationItem
-            {
-                // ✅ لا تكتب Id هنا
-                ProductId = item.ProductId > 0 ? item.ProductId : null,
-                ProductName = item.ProductName,
-                ProductSku = item.ProductSku,
-                ProductDescription = item.ProductDescription,
-                Quantity = item.Quantity,
-                UnitPrice = item.UnitPrice,
-                DiscountPerUnit = item.DiscountPerUnit,
-                LineDiscountPercentage = item.LineDiscountPercentage,
-                Notes = item.Notes
-            }).ToList();
-
-            return await CreateQuotationAsync(quotation, items);
-        }
-
         public async Task UpdateQuotationAsync(Quotation quotation)
         {
-            var existing = await _quotationRepository.FirstOrDefaultAsync(
-                predicate: q => q.Id == quotation.Id && !q.IsDeleted,
-                include: q => q.Include(x => x.Items),
-                asNoTracking: false);
+            var existing = await _unitOfWork.Repository<Quotation>()
+                .Query()
+                .Include(q => q.Items)
+                .FirstOrDefaultAsync(q => q.Id == quotation.Id && !q.IsDeleted);
 
             if (existing == null)
                 throw new Exception("Quotation not found");
@@ -245,24 +216,24 @@ namespace DebugOman.Application.Services
 
             existing.CalculateTotals();
 
-            _quotationRepository.Update(existing);
+            _unitOfWork.Repository<Quotation>().Update(existing);
             await _unitOfWork.SaveChangesAsync();
         }
 
         public async Task<bool> DeleteQuotationAsync(int id)
         {
-            var quotation = await _quotationRepository.GetByIdAsync(id);
+            var quotation = await _unitOfWork.Repository<Quotation>().GetByIdAsync(id);
             if (quotation == null)
                 return false;
 
-            _quotationRepository.Delete(quotation);
+            _unitOfWork.Repository<Quotation>().Delete(quotation);
             await _unitOfWork.SaveChangesAsync();
             return true;
         }
 
         public async Task<bool> SoftDeleteQuotationAsync(int id)
         {
-            var quotation = await _quotationRepository.GetByIdAsync(id);
+            var quotation = await _unitOfWork.Repository<Quotation>().GetByIdAsync(id);
             if (quotation == null)
                 return false;
 
@@ -270,98 +241,8 @@ namespace DebugOman.Application.Services
             quotation.DeletedAt = DateTime.UtcNow;
             quotation.UpdatedAt = DateTime.UtcNow;
 
-            _quotationRepository.Update(quotation);
+            _unitOfWork.Repository<Quotation>().Update(quotation);
             await _unitOfWork.SaveChangesAsync();
-            return true;
-        }
-
-        public async Task<IEnumerable<QuotationItem>> GetQuotationItemsAsync(int quotationId)
-        {
-            return await _quotationItemRepository.GetAllAsync(
-                predicate: i => i.QuotationId == quotationId,
-                include: q => q.Include(i => i.Product),
-                asNoTracking: true);
-        }
-
-        public async Task<QuotationItem> AddQuotationItemAsync(int quotationId, QuotationItem item)
-        {
-            var quotation = await _quotationRepository.FirstOrDefaultAsync(
-                predicate: q => q.Id == quotationId && !q.IsDeleted,
-                include: q => q.Include(x => x.Items),
-                asNoTracking: false);
-
-            if (quotation == null)
-                throw new Exception("Quotation not found");
-
-            if (quotation.Status != QuotationStatus.Draft)
-                throw new Exception($"Cannot modify quotation with status: {quotation.Status}");
-
-            var newItem = new QuotationItem
-            {
-                QuotationId = quotationId,
-                ProductId = item.ProductId,
-                ProductName = item.ProductName,
-                ProductSku = item.ProductSku,
-                ProductDescription = item.ProductDescription,
-                Quantity = item.Quantity,
-                UnitPrice = item.UnitPrice,
-                DiscountPerUnit = item.DiscountPerUnit,
-                LineDiscountPercentage = item.LineDiscountPercentage,
-                Notes = item.Notes,
-                CreatedAt = DateTime.UtcNow
-            };
-
-            await _quotationItemRepository.AddAsync(newItem);
-            await _unitOfWork.SaveChangesAsync();
-            await RecalculateQuotationTotalAsync(quotationId);
-
-            return newItem;
-        }
-
-        public async Task<bool> RemoveQuotationItemAsync(int itemId)
-        {
-            var item = await _quotationItemRepository.FirstOrDefaultAsync(
-                predicate: i => i.Id == itemId,
-                include: q => q.Include(i => i.Quotation),
-                asNoTracking: false);
-
-            if (item == null)
-                return false;
-
-            var quotation = item.Quotation;
-            if (quotation != null && quotation.Status != QuotationStatus.Draft)
-                throw new Exception($"Cannot modify quotation with status: {quotation?.Status}");
-
-            _quotationItemRepository.Delete(item);
-            await _unitOfWork.SaveChangesAsync();
-
-            if (quotation != null)
-                await RecalculateQuotationTotalAsync(quotation.Id);
-
-            return true;
-        }
-
-        public async Task<bool> UpdateQuotationItemAsync(QuotationItem item)
-        {
-            var existing = await _quotationItemRepository.GetByIdAsync(item.Id);
-            if (existing == null)
-                return false;
-
-            var quotation = await GetQuotationByIdAsync(existing.QuotationId);
-            if (quotation != null && quotation.Status != QuotationStatus.Draft)
-                throw new Exception($"Cannot modify quotation with status: {quotation.Status}");
-
-            existing.Quantity = item.Quantity;
-            existing.UnitPrice = item.UnitPrice;
-            existing.DiscountPerUnit = item.DiscountPerUnit;
-            existing.LineDiscountPercentage = item.LineDiscountPercentage;
-            existing.Notes = item.Notes;
-            existing.UpdatedAt = DateTime.UtcNow;
-
-            _quotationItemRepository.Update(existing);
-            await _unitOfWork.SaveChangesAsync();
-            await RecalculateQuotationTotalAsync(existing.QuotationId);
-
             return true;
         }
 
@@ -371,10 +252,10 @@ namespace DebugOman.Application.Services
 
             try
             {
-                var quotation = await _quotationRepository.FirstOrDefaultAsync(
-                    predicate: q => q.Id == quotationId && !q.IsDeleted,
-                    include: q => q.Include(x => x.Items),
-                    asNoTracking: false);
+                var quotation = await _unitOfWork.Repository<Quotation>()
+                    .Query()
+                    .Include(q => q.Items)
+                    .FirstOrDefaultAsync(q => q.Id == quotationId && !q.IsDeleted);
 
                 if (quotation == null)
                     throw new Exception("Quotation not found");
@@ -403,7 +284,7 @@ namespace DebugOman.Application.Services
                 quotation.Status = status;
                 quotation.UpdatedAt = DateTime.UtcNow;
 
-                _quotationRepository.Update(quotation);
+                _unitOfWork.Repository<Quotation>().Update(quotation);
                 await _unitOfWork.SaveChangesAsync();
                 await AddHistoryAsync(quotationId, oldStatus, status, note ?? $"Status changed to {status}", "System");
                 await transaction.CommitAsync();
@@ -443,9 +324,15 @@ namespace DebugOman.Application.Services
                 if (!quotation.CanBeConvertedToOrder())
                     throw new Exception($"Cannot convert quotation with status: {quotation.Status}");
 
+                await _unitOfWork.Repository<QuotationItem>()
+                    .Query()
+                    .Where(i => i.QuotationId == quotationId)
+                    .LoadAsync();
+
                 var order = new Order
                 {
-                    Source = OrderSource.Online,
+                    OrderNumber = await _orderService.GenerateOrderNumberAsync(),
+                    Source = OrderSource.Quotation,
                     CustomerId = quotation.CustomerId,
                     CashierId = cashierId,
                     OrderDate = DateTime.UtcNow,
@@ -456,36 +343,46 @@ namespace DebugOman.Application.Services
                     TotalAmount = quotation.TotalAmount,
                     Notes = $"Converted from Quotation: {quotation.QuotationNumber}\n{quotation.CustomerNotes}",
                     Status = OrderStatus.Draft,
-                    PaymentStatus = PaymentStatus.Pending
+                    PaymentStatus = PaymentStatus.Pending,
+                    CreatedAt = DateTime.UtcNow
                 };
 
-                var orderLines = new List<OrderLine>();
+                await _unitOfWork.Repository<Order>().AddAsync(order);
+                await _unitOfWork.SaveChangesAsync();
+
                 foreach (var item in quotation.Items)
                 {
-                    orderLines.Add(new OrderLine
+                    if (!item.ProductId.HasValue || item.ProductId.Value <= 0)
                     {
-                        ProductId = item.ProductId ?? 0,
+                        continue;
+                    }
+
+                    var orderLine = new OrderLine
+                    {
+                        OrderId = order.Id,
+                        ProductId = item.ProductId.Value,
                         Quantity = item.Quantity,
                         UnitPrice = item.UnitPrice - item.DiscountPerUnit,
                         TotalPrice = item.TotalPrice,
-                        ProductNameSnapshot = item.ProductName
-                    });
+                        ProductNameSnapshot = item.ProductName,
+                    };
+                    await _unitOfWork.Repository<OrderLine>().AddAsync(orderLine);
                 }
 
-                var createdOrder = await _orderService.CreateOrderAsync(new Web.Areas.Admin.ViewModels.Orders.CreateOrderViewModel());
+                await _unitOfWork.SaveChangesAsync();
 
                 quotation.Status = QuotationStatus.Converted;
                 quotation.UpdatedAt = DateTime.UtcNow;
-                _quotationRepository.Update(quotation);
+                _unitOfWork.Repository<Quotation>().Update(quotation);
                 await _unitOfWork.SaveChangesAsync();
 
                 await AddHistoryAsync(quotationId, QuotationStatus.Accepted, QuotationStatus.Converted,
-                    $"Converted to Order: {createdOrder.OrderNumber}", "System");
+                    $"Converted to Order: {order.OrderNumber}", "System");
 
                 await transaction.CommitAsync();
-                return new Order();
+                return order;
             }
-            catch (Exception)
+            catch (Exception ex)
             {
                 await transaction.RollbackAsync();
                 throw;
@@ -496,32 +393,20 @@ namespace DebugOman.Application.Services
 
         public async Task<decimal> CalculateQuotationTotalAsync(int quotationId)
         {
-            var items = await GetQuotationItemsAsync(quotationId);
+            var items = await _unitOfWork.Repository<QuotationItem>()
+                .Query()
+                .Where(i => i.QuotationId == quotationId)
+                .ToListAsync();
             return items.Sum(i => i.TotalPrice);
-        }
-
-        private async Task RecalculateQuotationTotalAsync(int quotationId)
-        {
-            var quotation = await _quotationRepository.FirstOrDefaultAsync(
-                predicate: q => q.Id == quotationId,
-                include: q => q.Include(x => x.Items),
-                asNoTracking: false);
-
-            if (quotation == null) return;
-
-            quotation.CalculateTotals();
-            quotation.UpdatedAt = DateTime.UtcNow;
-
-            _quotationRepository.Update(quotation);
-            await _unitOfWork.SaveChangesAsync();
         }
 
         public async Task<IEnumerable<QuotationHistory>> GetQuotationHistoryAsync(int quotationId)
         {
-            return await _historyRepository.GetAllAsync(
-                predicate: h => h.QuotationId == quotationId,
-                orderBy: q => q.OrderByDescending(h => h.ChangedAt),
-                asNoTracking: true);
+            return await _unitOfWork.Repository<QuotationHistory>()
+                .Query()
+                .Where(h => h.QuotationId == quotationId)
+                .OrderByDescending(h => h.ChangedAt)
+                .ToListAsync();
         }
 
         private async Task AddHistoryAsync(int quotationId, QuotationStatus previousStatus, QuotationStatus newStatus, string note, string changedBy)
@@ -535,33 +420,28 @@ namespace DebugOman.Application.Services
                 ChangedBy = changedBy,
                 ChangedAt = DateTime.UtcNow
             };
-            await _historyRepository.AddAsync(history);
+            await _unitOfWork.Repository<QuotationHistory>().AddAsync(history);
             await _unitOfWork.SaveChangesAsync();
         }
 
         public async Task<QuotationStatistics> GetQuotationStatisticsAsync(DateTime? fromDate = null, DateTime? toDate = null)
         {
-            // تحسين الأداء: استخدام AsNoTracking و Select فقط للحقول المطلوبة
-            var query = await _quotationRepository.GetAllAsync(
-                predicate: q => !q.IsDeleted,
-                include: null, // تجنب Include لتحسين الأداء
-                asNoTracking: true);
-
-            var quotationsQuery = query.AsQueryable();
+            var query = _unitOfWork.Repository<Quotation>()
+                .Query()
+                .Include(q => q.Customer)
+                .Include(q => q.SalesPerson)
+                .Where(q => !q.IsDeleted);
 
             if (fromDate.HasValue)
-                quotationsQuery = quotationsQuery.Where(q => q.QuotationDate.Date >= fromDate.Value.Date);
+                query = query.Where(q => q.QuotationDate.Date >= fromDate.Value.Date);
             if (toDate.HasValue)
-                quotationsQuery = quotationsQuery.Where(q => q.QuotationDate.Date <= toDate.Value.Date);
+                query = query.Where(q => q.QuotationDate.Date <= toDate.Value.Date);
 
-            var quotationsList = quotationsQuery.ToList();
+            var quotationsList = await query.ToListAsync();
 
-            // استخدام LINQ مرة واحدة بدلاً من عدة مرات
             var stats = new QuotationStatistics
             {
-                TotalQuotations = quotationsList.Count,
-
-                // جميع حالات عروض الأسعار
+                TotalQuotations = quotationsList.Count(),
                 DraftCount = quotationsList.Count(q => q.Status == QuotationStatus.Draft),
                 SentCount = quotationsList.Count(q => q.Status == QuotationStatus.Sent),
                 ViewedCount = quotationsList.Count(q => q.Status == QuotationStatus.Viewed),
@@ -571,113 +451,73 @@ namespace DebugOman.Application.Services
                 ExpiredCount = quotationsList.Count(q => q.Status == QuotationStatus.Expired),
                 ConvertedCount = quotationsList.Count(q => q.Status == QuotationStatus.Converted),
                 CancelledCount = quotationsList.Count(q => q.Status == QuotationStatus.Cancelled),
-
-                // القيم المالية
                 TotalValue = quotationsList.Sum(q => q.TotalAmount),
                 AcceptedValue = quotationsList.Where(q => q.Status == QuotationStatus.Accepted).Sum(q => q.TotalAmount),
                 ConvertedValue = quotationsList.Where(q => q.Status == QuotationStatus.Converted).Sum(q => q.TotalAmount),
                 RejectedValue = quotationsList.Where(q => q.Status == QuotationStatus.Rejected).Sum(q => q.TotalAmount),
-
-                // مقاييس إضافية
                 AverageQuotationValue = quotationsList.Any() ? quotationsList.Average(q => q.TotalAmount) : 0,
-                MedianQuotationValue = CalculateMedian(quotationsList.Select(q => q.TotalAmount).ToList()),
+                StandardQuotationsCount = quotationsList.Count(q => q.Type == QuotationType.Standard),
+                ManualQuotationsCount = quotationsList.Count(q => q.Type == QuotationType.Manual),
+                StandardQuotationsValue = quotationsList.Where(q => q.Type == QuotationType.Standard).Sum(q => q.TotalAmount),
+                ManualQuotationsValue = quotationsList.Where(q => q.Type == QuotationType.Manual).Sum(q => q.TotalAmount)
             };
 
-            // نسبة التحويل (Converted / Accepted)
-            stats.ConversionRate = stats.AcceptedCount > 0
-                ? Math.Round((double)stats.ConvertedCount / stats.AcceptedCount * 100, 2)
-                : 0;
+            stats.MedianQuotationValue = CalculateMedian(quotationsList.Select(q => q.TotalAmount).ToList());
+            stats.ConversionRate = stats.AcceptedCount > 0 ? Math.Round((double)stats.ConvertedCount / stats.AcceptedCount * 100, 2) : 0;
+            stats.AcceptanceRate = stats.SentCount > 0 ? Math.Round((double)stats.AcceptedCount / stats.SentCount * 100, 2) : 0;
+            stats.RejectionRate = stats.SentCount > 0 ? Math.Round((double)stats.RejectedCount / stats.SentCount * 100, 2) : 0;
 
-            // نسبة القبول (Accepted / Sent)
-            stats.AcceptanceRate = stats.SentCount > 0
-                ? Math.Round((double)stats.AcceptedCount / stats.SentCount * 100, 2)
-                : 0;
-
-            // نسبة الرفض (Rejected / Sent)
-            stats.RejectionRate = stats.SentCount > 0
-                ? Math.Round((double)stats.RejectedCount / stats.SentCount * 100, 2)
-                : 0;
-
-            // وقت الاستجابة المتوسط (من الإرسال إلى القبول أو الرفض)
             var respondedQuotations = quotationsList
                 .Where(q => q.SentDate.HasValue &&
-                           (q.AcceptedDate.HasValue ||
-                            q.RejectedDate.HasValue ||
-                            q.Status == QuotationStatus.Rejected))
+                           (q.AcceptedDate.HasValue || q.RejectedDate.HasValue))
                 .ToList();
 
             if (respondedQuotations.Any())
             {
                 var totalHours = respondedQuotations.Sum(q =>
                 {
-                    var responseDate = q.AcceptedDate ?? q.RejectedDate ?? q.UpdatedAt ?? DateTime.UtcNow;
-                    var sentDate = q.SentDate!.Value;
-                    var hours = (responseDate - sentDate).TotalHours;
-                    return hours > 0 ? hours : 0; // تجنب القيم السالبة
+                    var responseDate = q.AcceptedDate ?? q.RejectedDate ?? DateTime.UtcNow;
+                    return (responseDate - q.SentDate!.Value).TotalHours;
                 });
                 stats.AverageResponseTimeHours = Math.Round(totalHours / respondedQuotations.Count, 1);
-
-                // أسرع وأبطأ وقت استجابة
-                var responseTimes = respondedQuotations.Select(q =>
-                {
-                    var responseDate = q.AcceptedDate ?? q.RejectedDate ?? q.UpdatedAt ?? DateTime.UtcNow;
-                    return (responseDate - q.SentDate!.Value).TotalHours;
-                }).Where(t => t > 0).ToList();
-
-                if (responseTimes.Any())
-                {
-                    stats.FastestResponseHours = Math.Round(responseTimes.Min(), 1);
-                    stats.SlowestResponseHours = Math.Round(responseTimes.Max(), 1);
-                }
             }
 
-            // إحصائيات شهرية
             stats.MonthlyQuotations = quotationsList
                 .GroupBy(q => q.QuotationDate.ToString("yyyy-MM"))
                 .OrderBy(g => g.Key)
                 .ToDictionary(g => g.Key, g => g.Count());
 
-            // إحصائيات شهرية للقيم المالية
             stats.MonthlyValues = quotationsList
                 .GroupBy(q => q.QuotationDate.ToString("yyyy-MM"))
                 .OrderBy(g => g.Key)
                 .ToDictionary(g => g.Key, g => g.Sum(q => q.TotalAmount));
 
-            // عروض الأسعار المنتهية الصلاحية ( ValidUntil < Today )
-            var today = DateTime.UtcNow.Date;
             stats.ExpiredActiveCount = quotationsList.Count(q =>
-                q.ValidUntil.Date < today &&
+                q.ValidUntil.Date < DateTime.UtcNow.Date &&
                 q.Status != QuotationStatus.Expired &&
                 q.Status != QuotationStatus.Converted &&
                 q.Status != QuotationStatus.Rejected &&
                 q.Status != QuotationStatus.Cancelled);
 
-            // تحليل حسب نوع عرض السعر
-            stats.StandardQuotationsCount = quotationsList.Count(q => q.Type == QuotationType.Standard);
-            stats.ManualQuotationsCount = quotationsList.Count(q => q.Type == QuotationType.Manual);
-            stats.StandardQuotationsValue = quotationsList.Where(q => q.Type == QuotationType.Standard).Sum(q => q.TotalAmount);
-            stats.ManualQuotationsValue = quotationsList.Where(q => q.Type == QuotationType.Manual).Sum(q => q.TotalAmount);
-
-            // أفضل 5 عملاء حسب قيمة عروض الأسعار
             stats.TopCustomers = quotationsList
                 .Where(q => q.CustomerId > 0 && q.Customer != null)
-                .GroupBy(q => new { q.CustomerId, q.Customer.FullName })
+                .GroupBy(q => new { q.CustomerId, q.Customer!.FullName })
                 .Select(g => new CustomerStatistic
                 {
                     CustomerId = g.Key.CustomerId,
                     CustomerName = g.Key.FullName ?? $"Customer {g.Key.CustomerId}",
                     QuotationsCount = g.Count(),
                     TotalValue = g.Sum(q => q.TotalAmount),
-                    ConvertedValue = g.Where(q => q.Status == QuotationStatus.Converted).Sum(q => q.TotalAmount)
+                    ConvertedValue = g.Where(q => q.Status == QuotationStatus.Converted).Sum(q => q.TotalAmount),
+                    ConversionRate = g.Count() > 0 ? Math.Round((double)g.Count(q => q.Status == QuotationStatus.Converted) / g.Count() * 100, 2) : 0
                 })
                 .OrderByDescending(c => c.TotalValue)
                 .Take(5)
                 .ToList();
 
-            // أفضل 5 مندوبي مبيعات
             stats.TopSalesPersons = quotationsList
                 .Where(q => q.SalesPersonId.HasValue && q.SalesPerson != null)
-                .GroupBy(q => new { q.SalesPersonId.Value, q.SalesPerson.FullName })
+                .GroupBy(q => new { q.SalesPersonId.Value, q.SalesPerson!.FullName })
                 .Select(g => new SalesPersonStatistic
                 {
                     SalesPersonId = g.Key.Value,
@@ -685,35 +525,31 @@ namespace DebugOman.Application.Services
                     QuotationsCount = g.Count(),
                     TotalValue = g.Sum(q => q.TotalAmount),
                     AcceptedValue = g.Where(q => q.Status == QuotationStatus.Accepted).Sum(q => q.TotalAmount),
-                    ConversionRate = g.Count(q => q.Status == QuotationStatus.Converted) > 0
-                        ? Math.Round((double)g.Count(q => q.Status == QuotationStatus.Converted) / g.Count() * 100, 2)
-                        : 0
+                    ConversionRate = g.Count() > 0 ? Math.Round((double)g.Count(q => q.Status == QuotationStatus.Converted) / g.Count() * 100, 2) : 0
                 })
                 .OrderByDescending(s => s.TotalValue)
                 .Take(5)
                 .ToList();
 
-            // توزيع الحالات بالنسبة المئوية
             if (stats.TotalQuotations > 0)
             {
                 stats.StatusPercentages = new Dictionary<string, double>
-        {
-            { "Draft", Math.Round((double)stats.DraftCount / stats.TotalQuotations * 100, 1) },
-            { "Sent", Math.Round((double)stats.SentCount / stats.TotalQuotations * 100, 1) },
-            { "Viewed", Math.Round((double)stats.ViewedCount / stats.TotalQuotations * 100, 1) },
-            { "Negotiating", Math.Round((double)stats.NegotiatingCount / stats.TotalQuotations * 100, 1) },
-            { "Accepted", Math.Round((double)stats.AcceptedCount / stats.TotalQuotations * 100, 1) },
-            { "Rejected", Math.Round((double)stats.RejectedCount / stats.TotalQuotations * 100, 1) },
-            { "Expired", Math.Round((double)stats.ExpiredCount / stats.TotalQuotations * 100, 1) },
-            { "Converted", Math.Round((double)stats.ConvertedCount / stats.TotalQuotations * 100, 1) },
-            { "Cancelled", Math.Round((double)stats.CancelledCount / stats.TotalQuotations * 100, 1) }
-        };
+                {
+                    { "Draft", Math.Round((double)stats.DraftCount / stats.TotalQuotations * 100, 1) },
+                    { "Sent", Math.Round((double)stats.SentCount / stats.TotalQuotations * 100, 1) },
+                    { "Viewed", Math.Round((double)stats.ViewedCount / stats.TotalQuotations * 100, 1) },
+                    { "Negotiating", Math.Round((double)stats.NegotiatingCount / stats.TotalQuotations * 100, 1) },
+                    { "Accepted", Math.Round((double)stats.AcceptedCount / stats.TotalQuotations * 100, 1) },
+                    { "Rejected", Math.Round((double)stats.RejectedCount / stats.TotalQuotations * 100, 1) },
+                    { "Expired", Math.Round((double)stats.ExpiredCount / stats.TotalQuotations * 100, 1) },
+                    { "Converted", Math.Round((double)stats.ConvertedCount / stats.TotalQuotations * 100, 1) },
+                    { "Cancelled", Math.Round((double)stats.CancelledCount / stats.TotalQuotations * 100, 1) }
+                };
             }
 
             return stats;
         }
 
-        // دالة مساعدة لحساب الوسيط (Median)
         private decimal CalculateMedian(List<decimal> numbers)
         {
             if (numbers == null || !numbers.Any())
@@ -727,15 +563,16 @@ namespace DebugOman.Application.Services
             else
                 return sorted[count / 2];
         }
+
         public async Task<byte[]> ExportQuotationsToExcelAsync(DateTime? fromDate = null, DateTime? toDate = null)
         {
             var quotations = await GetAllQuotationsAsync(fromDate, toDate);
             var csv = new StringBuilder();
-            csv.AppendLine("Quotation Number,Date,Valid Until,Customer,Sales Person,Type,Status,Subtotal,Discount,Tax,Shipping,Total Amount");
+            csv.AppendLine("Quotation Number,Date,Valid Until,Customer,Sales Person,Type,Status,Total Amount");
 
             foreach (var q in quotations)
             {
-                csv.AppendLine($"\"{q.QuotationNumber}\",\"{q.QuotationDate:yyyy-MM-dd HH:mm}\",\"{q.ValidUntil:yyyy-MM-dd}\",\"{q.Customer?.FullName ?? "N/A"}\",\"{q.SalesPerson?.FullName ?? "N/A"}\",\"{q.Type}\",\"{q.Status}\",{q.Subtotal},{q.DiscountAmount},{q.TaxAmount},{q.ShippingCost},{q.TotalAmount}");
+                csv.AppendLine($"\"{q.QuotationNumber}\",\"{q.QuotationDate:yyyy-MM-dd HH:mm}\",\"{q.ValidUntil:yyyy-MM-dd}\",\"{q.CustomerName}\",\"{q.SalesPersonName}\",\"{q.Type}\",\"{q.Status}\",{q.TotalAmount}");
             }
             return Encoding.UTF8.GetBytes(csv.ToString());
         }
@@ -746,12 +583,11 @@ namespace DebugOman.Application.Services
             if (quotation == null)
                 throw new Exception("Quotation not found");
 
-            var items = await GetQuotationItemsAsync(quotationId);
-            var html = GenerateQuotationHtml(quotation, items.ToList());
+            var html = GenerateQuotationHtml(quotation);
             return Encoding.UTF8.GetBytes(html);
         }
 
-        private string GenerateQuotationHtml(Quotation quotation, List<QuotationItem> items)
+        private string GenerateQuotationHtml(Quotation quotation)
         {
             var sb = new StringBuilder();
             sb.AppendLine("<!DOCTYPE html><html><head><meta charset='utf-8'><title>Quotation</title><style>");
@@ -771,7 +607,7 @@ namespace DebugOman.Application.Services
 
             sb.AppendLine("<table class='items-table'><thead><tr><th>#</th><th>Product</th><th>SKU</th><th>Qty</th><th>Unit Price</th><th>Discount</th><th>Total</th></tr></thead><tbody>");
             int index = 1;
-            foreach (var item in items)
+            foreach (var item in quotation.Items)
             {
                 sb.AppendLine($"<tr><td>{index++}</td><td>{item.ProductName}</td><td>{item.ProductSku}</td><td>{item.Quantity}</td><td>{item.UnitPrice:F3} OMR</td><td>{item.DiscountPerUnit:F3} OMR</td><td>{item.TotalPrice:F3} OMR</td></tr>");
             }
@@ -796,12 +632,13 @@ namespace DebugOman.Application.Services
         {
             var today = DateTime.Now.ToString("yyyyMMdd");
 
-            var lastQuotation = await _quotationRepository.FirstOrDefaultAsync(
-                predicate: q => !q.IsDeleted && q.QuotationNumber.StartsWith($"QT-{today}"),
-                 q => q.OrderByDescending(o => o.Id),
-                asNoTracking: true);
+            var lastQuotation = await _unitOfWork.Repository<Quotation>()
+                .Query()
+                .Where(q => !q.IsDeleted && q.QuotationNumber.StartsWith($"QT-{today}"))
+                .OrderByDescending(q => q.Id)
+                .FirstOrDefaultAsync();
 
-            if (lastQuotation == null || string.IsNullOrEmpty(lastQuotation.QuotationNumber))
+            if (lastQuotation == null)
                 return $"QT-{today}-0001";
 
             var parts = lastQuotation.QuotationNumber.Split('-');
@@ -833,11 +670,12 @@ namespace DebugOman.Application.Services
             var now = DateTime.UtcNow;
 
             var quotations = await _unitOfWork.Repository<Quotation>()
-                .GetAllAsync(x =>
-                    x.Status == QuotationStatus.Accepted &&
-                    x.ValidUntil >= now &&
-                    !x.IsDeleted
-                );
+                .Query()
+                .Where(q => q.Status == QuotationStatus.Accepted &&
+                           q.ValidUntil >= now &&
+                           !q.IsDeleted)
+                .Include(q => q.Items)
+                .ToListAsync();
 
             return quotations;
         }

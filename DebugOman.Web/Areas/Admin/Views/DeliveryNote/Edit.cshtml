@@ -1,170 +1,84 @@
 ﻿@model UpdateDeliveryNoteViewModel
-
 @{
     ViewData["Title"] = "Edit Delivery Note";
-
-    // Breadcrumb implementation
-    ViewData["Breadcrumb"] = new List<(string Title, string Url)>
-    {
-        ("Dashboard", Url.Action("Index", "Dashboard", new { area = "Admin" })),
-        ("Delivery Notes", Url.Action("Index", "DeliveryNote", new { area = "Admin" })),
-        ("Edit", null)
-    };
 }
 
-<div class="container-fluid">
-    <!-- Page Header -->
-    <div class="d-flex justify-content-between align-items-center mb-4">
+<div class="container-fluid px-4 py-3">
+    <!-- Header -->
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 pb-2 border-bottom">
         <div>
-            <h1 class="h3 mb-0 text-gray-800">
-                <i class="fas fa-edit me-2"></i> Edit Delivery Note
+            <h1 class="h2 mb-1">
+                <i class="bi bi-pencil-square text-warning"></i> Edit Delivery Note
             </h1>
-            <p class="text-muted mt-2">Update delivery note #@Model.Id</p>
+            <p class="text-muted mb-0">Modify delivery information</p>
         </div>
-        <a asp-action="Index" class="btn btn-light border shadow-sm">
-            <i class="fas fa-arrow-left me-2"></i> Back to List
-        </a>
+        <div>
+            <a asp-action="Details" asp-route-id="@Model.Id" class="btn btn-outline-secondary">
+                <i class="bi bi-eye"></i> View Details
+            </a>
+            <a asp-action="Index" class="btn btn-outline-secondary ms-2">
+                <i class="bi bi-arrow-left"></i> Back to List
+            </a>
+        </div>
     </div>
 
-    <div class="row">
-        <div class="col-md-8 mx-auto">
-            <div class="card shadow-sm">
-                <div class="card-header bg-light">
-                    <h5 class="mb-0">
-                        <i class="fas fa-truck me-2"></i> Edit Delivery Information
-                    </h5>
-                </div>
-                <div class="card-body">
-                    <form asp-action="Edit" method="post">
-                        @Html.AntiForgeryToken()
+    <div class="alert alert-info mb-4">
+        <i class="bi bi-info-circle"></i>
+        <strong>Note:</strong> Only pending or in-transit delivery notes can be edited.
+    </div>
 
-                        <div asp-validation-summary="ModelOnly" class="alert alert-danger border-0"></div>
+    <form asp-action="Edit" method="post">
+        @Html.AntiForgeryToken()
+        <input type="hidden" asp-for="Id" />
 
-                        <input type="hidden" asp-for="Id" />
-
-                        <!-- Warning Alert for Non-Editable Status -->
-                        <div class="alert alert-warning border-0 mb-4">
-                            <div class="d-flex">
-                                <i class="fas fa-exclamation-triangle fa-2x me-3"></i>
-                                <div>
-                                    <strong class="d-block">Limited Editing Available</strong>
-                                    <small>You can only edit pending or in-transit delivery notes. Once delivered, the delivery note becomes read-only.</small>
-                                </div>
-                            </div>
-                        </div>
-
-                        <div class="row">
-                            <div class="col-md-6">
-                                <div class="mb-3">
-                                    <label asp-for="ExpectedDeliveryDate" class="form-label fw-bold">
-                                        <i class="fas fa-calendar-week me-1 text-muted"></i> Expected Delivery Date
-                                    </label>
-                                    <div class="input-group">
-                                        <span class="input-group-text bg-light">
-                                            <i class="far fa-calendar-alt"></i>
-                                        </span>
-                                        <input asp-for="ExpectedDeliveryDate" type="date" class="form-control" />
-                                    </div>
-                                    <span asp-validation-for="ExpectedDeliveryDate" class="text-danger"></span>
-                                    <small class="text-muted">Expected date when items will be delivered</small>
-                                </div>
-                            </div>
-                            <div class="col-md-6">
-                                <div class="mb-3">
-                                    <label asp-for="Carrier" class="form-label fw-bold">
-                                        <i class="fas fa-shipping-fast me-1 text-muted"></i> Carrier
-                                    </label>
-                                    <div class="input-group">
-                                        <span class="input-group-text bg-light">
-                                            <i class="fas fa-truck"></i>
-                                        </span>
-                                        <input asp-for="Carrier" class="form-control" placeholder="e.g., DHL, FedEx, UPS, ARAMEX" />
-                                    </div>
-                                    <span asp-validation-for="Carrier" class="text-danger"></span>
-                                </div>
-                            </div>
-                        </div>
-
-                        <div class="row">
-                            <div class="col-md-12">
-                                <div class="mb-3">
-                                    <label asp-for="TrackingNumber" class="form-label fw-bold">
-                                        <i class="fas fa-hashtag me-1 text-muted"></i> Tracking Number
-                                    </label>
-                                    <div class="input-group">
-                                        <span class="input-group-text bg-light">
-                                            <i class="fas fa-barcode"></i>
-                                        </span>
-                                        <input asp-for="TrackingNumber" class="form-control" placeholder="Enter tracking number from carrier" />
-                                    </div>
-                                    <span asp-validation-for="TrackingNumber" class="text-danger"></span>
-                                    <small class="text-muted">Tracking number provided by the shipping carrier</small>
-                                </div>
-                            </div>
-                        </div>
-
-                        <div class="mb-3">
-                            <label asp-for="ShippingAddress" class="form-label fw-bold">
-                                <i class="fas fa-location-dot me-1 text-muted"></i> Shipping Address
-                            </label>
-                            <textarea asp-for="ShippingAddress" class="form-control" rows="3" placeholder="Enter full shipping address..."></textarea>
-                            <span asp-validation-for="ShippingAddress" class="text-danger"></span>
-                        </div>
-
-                        <div class="mb-3">
-                            <label asp-for="Notes" class="form-label fw-bold">
-                                <i class="fas fa-sticky-note me-1 text-muted"></i> Notes
-                            </label>
-                            <textarea asp-for="Notes" class="form-control" rows="3" placeholder="Additional notes about this delivery..."></textarea>
-                            <span asp-validation-for="Notes" class="text-danger"></span>
-                        </div>
-
-                        <hr />
-
-                        <div class="d-flex justify-content-end gap-2">
-                            <a asp-action="Details" asp-route-id="@Model.Id" class="btn btn-secondary">
-                                <i class="fas fa-times me-2"></i> Cancel
-                            </a>
-                            <button type="submit" class="btn btn-warning">
-                                <i class="fas fa-save me-2"></i> Update Delivery Note
-                            </button>
-                        </div>
-                    </form>
-                </div>
+        <div class="card shadow-sm mb-4">
+            <div class="card-header bg-warning text-dark">
+                <i class="bi bi-truck me-2"></i>
+                <span>Delivery Information</span>
             </div>
+            <div class="card-body">
+                <div class="row g-3">
+                    <div class="col-md-4">
+                        <label asp-for="ExpectedDeliveryDate" class="form-label fw-semibold">Expected Delivery Date</label>
+                        <input asp-for="ExpectedDeliveryDate" type="date" class="form-control" />
+                        <span asp-validation-for="ExpectedDeliveryDate" class="text-danger small"></span>
+                    </div>
+                    <div class="col-md-4">
+                        <label asp-for="Carrier" class="form-label fw-semibold">Carrier</label>
+                        <input asp-for="Carrier" class="form-control" placeholder="e.g., DHL, FedEx" />
+                    </div>
+                    <div class="col-md-4">
+                        <label asp-for="TrackingNumber" class="form-label fw-semibold">Tracking Number</label>
+                        <input asp-for="TrackingNumber" class="form-control" placeholder="Tracking number" />
+                    </div>
+                </div>
 
-            <!-- Information Card -->
-            <div class="card shadow-sm mt-3">
-                <div class="card-body">
-                    <div class="d-flex">
-                        <i class="fas fa-info-circle text-info fa-2x me-3"></i>
-                        <div>
-                            <strong class="d-block">What can I edit?</strong>
-                            <small class="text-muted">
-                                You can update the expected delivery date, carrier information, tracking number,
-                                shipping address, and notes. To change items or quantities, you would need to create
-                                a new delivery note.
-                            </small>
-                        </div>
+                <div class="row g-3 mt-2">
+                    <div class="col-12">
+                        <label asp-for="ShippingAddress" class="form-label fw-semibold">Shipping Address</label>
+                        <textarea asp-for="ShippingAddress" class="form-control" rows="3" placeholder="Shipping address..."></textarea>
+                    </div>
+                </div>
+
+                <div class="row g-3 mt-2">
+                    <div class="col-12">
+                        <label asp-for="Notes" class="form-label fw-semibold">Notes</label>
+                        <textarea asp-for="Notes" class="form-control" rows="3" placeholder="Additional notes..."></textarea>
                     </div>
                 </div>
             </div>
         </div>
-    </div>
+
+        <div class="form-group text-center mt-4 mb-5">
+            <button type="submit" class="btn btn-warning btn-lg px-5 me-3">
+                <i class="bi bi-save"></i> Save Changes
+            </button>
+            <a asp-action="Details" asp-route-id="@Model.Id" class="btn btn-secondary btn-lg px-4">
+                <i class="bi bi-x-circle"></i> Cancel
+            </a>
+        </div>
+    </form>
 </div>
-
-@section Styles {
-    <style>
-        .card-header {
-            padding: 1rem 1.25rem;
-        }
-
-        .input-group-text {
-            min-width: 40px;
-            justify-content: center;
-        }
-    </style>
-}
 
 @section Scripts {
     <partial name="_ValidationScriptsPartial" />

@@ -2670,6 +2670,10 @@ namespace DebugOman.Infrastructure.Migrations
                         .HasMaxLength(200)
                         .HasColumnType("nvarchar(200)");
 
+                    b.Property<string>("DeliveryStatus")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
                     b.Property<string>("DeliveryTerms")
                         .HasMaxLength(200)
                         .HasColumnType("nvarchar(200)");
