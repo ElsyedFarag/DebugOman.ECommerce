@@ -1,10 +1,13 @@
-﻿using DebugOman.Application.Interfaces;
+﻿using DebugOman.Application.Helpers.Constants;
+using DebugOman.Application.Interfaces;
 using DebugOman.Application.ViewModels.Dashboard;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace DebugOman.Web.Areas.Admin.Controllers
 {
     [Area("Admin")]
+    //[Authorize(Roles = $"{RoleConst.Admin}")]
     public class DashboardController : Controller
     {
         private readonly IDashboardService _dashboardService;

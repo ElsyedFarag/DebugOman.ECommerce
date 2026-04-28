@@ -1,4 +1,4 @@
-﻿@model DebugOman.Domain.Entities.Supplier
+﻿@model CreateSupplierViewModel
 @{
     ViewData["Title"] = "Add Supplier";
 }
@@ -22,7 +22,7 @@
                 <i class="bi bi-building"></i> Supplier Information
             </div>
             <div class="card-body">
-                <form asp-action="Create" method="post">
+                <form asp-action="Create" method="post" id="createForm">
                     @Html.AntiForgeryToken()
 
                     <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
@@ -31,24 +31,36 @@
                         <label asp-for="Name" class="form-label fw-bold">
                             <i class="bi bi-building"></i> Supplier Name <span class="text-danger">*</span>
                         </label>
-                        <input asp-for="Name" class="form-control" placeholder="Enter supplier name" />
+                        <input asp-for="Name" class="form-control" placeholder="Enter supplier name" autofocus />
                         <span asp-validation-for="Name" class="text-danger"></span>
+                        <div class="form-text">Full name of the company or individual supplier</div>
                     </div>
 
                     <div class="mb-3">
-                        <label asp-for="Email" class="form-label fw-bold">
+                        <label asp-for="ContactEmail" class="form-label fw-bold">
                             <i class="bi bi-envelope"></i> Email
                         </label>
-                        <input asp-for="Email" class="form-control" type="email" placeholder="supplier@example.com" />
-                        <span asp-validation-for="Email" class="text-danger"></span>
+                        <input asp-for="ContactEmail" class="form-control" type="email" placeholder="supplier@example.com" />
+                        <span asp-validation-for="ContactEmail" class="text-danger"></span>
+                        <div class="form-text">Primary contact email address</div>
                     </div>
 
                     <div class="mb-3">
-                        <label asp-for="Phone" class="form-label fw-bold">
+                        <label asp-for="ContactPhone" class="form-label fw-bold">
                             <i class="bi bi-telephone"></i> Phone
                         </label>
-                        <input asp-for="Phone" class="form-control" placeholder="+1234567890" />
-                        <span asp-validation-for="Phone" class="text-danger"></span>
+                        <input asp-for="ContactPhone" class="form-control" placeholder="+1234567890" />
+                        <span asp-validation-for="ContactPhone" class="text-danger"></span>
+                        <div class="form-text">Contact phone number including country code</div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="Address" class="form-label fw-bold">
+                            <i class="bi bi-geo-alt"></i> Address
+                        </label>
+                        <textarea asp-for="Address" class="form-control" rows="3" placeholder="Enter supplier address"></textarea>
+                        <span asp-validation-for="Address" class="text-danger"></span>
+                        <div class="form-text">Physical address of the supplier</div>
                     </div>
 
                     <div class="mb-3">
@@ -62,7 +74,7 @@
                     </div>
 
                     <div class="mt-4">
-                        <button type="submit" class="btn btn-primary">
+                        <button type="submit" class="btn btn-primary" id="submitBtn">
                             <i class="bi bi-save"></i> Create Supplier
                         </button>
                         <a asp-action="Index" class="btn btn-secondary ms-2">
@@ -110,6 +122,14 @@
     @{
         await Html.RenderPartialAsync("_ValidationScriptsPartial");
     }
+    <script>
+        // Prevent double submission
+        document.getElementById('createForm')?.addEventListener('submit', function() {
+            const btn = document.getElementById('submitBtn');
+            btn.disabled = true;
+            btn.innerHTML = '<i class="bi bi-hourglass-split"></i> Creating...';
+        });
+    </script>
 }
 
 <style>
@@ -131,5 +151,16 @@
     .page-description {
         margin: 0;
         color: #6c757d;
+    }
+
+    textarea {
+        resize: vertical;
+    }
+
+    @@media (max-width: 768px) {
+        .page-header {
+            flex-direction: column;
+            align-items: flex-start;
+        }
     }
 </style>

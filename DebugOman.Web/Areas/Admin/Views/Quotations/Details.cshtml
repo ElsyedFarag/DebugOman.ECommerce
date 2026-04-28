@@ -386,9 +386,13 @@
                         <div class="alert alert-success">
                             <i class="bi bi-check-circle-fill"></i> Quotation accepted by customer!
                         </div>
+
                         <div class="d-grid gap-2">
                             <button type="button" class="btn btn-primary" onclick="convertToOrder()">
                                 <i class="bi bi-cart-plus"></i> Convert to Order
+                            </button>
+                            <button type="button" class="btn btn-success" onclick="createDeliveryNote(@Model.Id)">
+                                <i class="bi bi-truck"></i> Create Delivery Note
                             </button>
                         </div>
                     }
@@ -498,6 +502,7 @@
     <input type="hidden" name="id" value="@Model.Id" />
     @Html.AntiForgeryToken()
 </form>
+
 <form id="rejectForm" method="post" asp-action="RejectQuotation" style="display:none">
     <input type="hidden" name="id" value="@Model.Id" />
     <input type="hidden" name="reason" id="rejectReason" />
@@ -523,6 +528,11 @@
         function acceptQuotation() {
             if (confirm('Mark this quotation as accepted by customer?')) {
                 document.getElementById('acceptForm').submit();
+            }
+        }
+        function createDeliveryNote(quotationId) {
+            if (confirm('Are you sure you want to create a delivery note for this quotation?')) {
+                window.location.href = '/Admin/DeliveryNote/CreateFromQuotation?quotationId=' + quotationId;
             }
         }
 

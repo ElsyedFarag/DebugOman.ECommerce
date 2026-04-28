@@ -3,6 +3,9 @@
     ViewData["Title"] = "Suppliers Management";
     var currentSort = ViewBag.CurrentSort as string ?? "name";
     var searchTerm = ViewBag.SearchTerm as string ?? "";
+    var currentPage = ViewBag.CurrentPage ?? 1;
+    var totalPages = ViewBag.TotalPages ?? 1;
+    var totalCount = ViewBag.TotalCount ?? 0;
 }
 
 <div class="page-header">
@@ -11,6 +14,9 @@
         <p class="page-description">Manage your product suppliers</p>
     </div>
     <div>
+        <a asp-action="Export" asp-route-search="@searchTerm" class="btn btn-outline-success me-2">
+            <i class="bi bi-download"></i> Export
+        </a>
         <a asp-action="Create" class="btn btn-primary">
             <i class="bi bi-plus-lg"></i> Add Supplier
         </a>
@@ -36,21 +42,22 @@
 <!-- Search and Filter Card -->
 <div class="card mb-4">
     <div class="card-body">
-        <form method="get" asp-action="Index" class="row g-3">
-            <div class="col-md-5">
+        <form method="get" asp-action="Index" class="row g-3" id="searchForm">
+            <div class="col-md-4">
                 <div class="input-group">
                     <span class="input-group-text"><i class="bi bi-search"></i></span>
-                    <input type="text" name="search" class="form-control" placeholder="Search by name, email, or phone..." 
-                           value="@searchTerm" />
+                    <input type="text" name="search" class="form-control" placeholder="Search by name, email, or phone..."
+                           value="@searchTerm" id="searchInput" />
                 </div>
             </div>
             <div class="col-md-3">
-                <select name="sort" class="form-select">
+                <select name="sort" class="form-select" id="sortSelect">
                     <option value="name" selected="@(currentSort == "name")">Name (A-Z)</option>
                     <option value="name_desc" selected="@(currentSort == "name_desc")">Name (Z-A)</option>
                     <option value="rating" selected="@(currentSort == "rating")">Rating (High to Low)</option>
                     <option value="delay" selected="@(currentSort == "delay")">Delay Count (High to Low)</option>
                     <option value="active" selected="@(currentSort == "active")">Active First</option>
+                    <option value="newest" selected="@(currentSort == "newest")">Newest First</option>
                 </select>
             </div>
             <div class="col-md-2">
@@ -58,26 +65,35 @@
                     <i class="bi bi-search"></i> Search
                 </button>
             </div>
-            <div class="col-md-2">
+            <div class="col-md-3">
                 <a asp-action="Index" class="btn btn-outline-secondary w-100">
-                    <i class="bi bi-arrow-clockwise"></i> Reset
+                    <i class="bi bi-arrow-clockwise"></i> Reset Filters
                 </a>
             </div>
         </form>
     </div>
 </div>
 
+<!-- Summary Row -->
+<div class="row mb-3">
+    <div class="col-md-12">
+        <div class="d-flex justify-content-between align-items-center">
+            <span>
+                <i class="bi bi-truck"></i>
+                Found <strong>@totalCount</strong> supplier@(totalCount != 1 ? "s" : "")
+            </span>
+            <div class="btn-group btn-group-sm">
+                <a asp-action="Active" class="btn btn-outline-success">Active Only</a>
+                <a asp-action="TopRated" class="btn btn-outline-warning">Top Rated</a>
+            </div>
+        </div>
+    </div>
+</div>
+
 <!-- Suppliers Table -->
 <div class="card">
-    <div class="card-header d-flex justify-content-between align-items-center">
-        <span>
-            <i class="bi bi-truck"></i> All Suppliers
-            <span class="badge bg-secondary ms-2">@Model.Count()</span>
-        </span>
-        <div class="btn-group btn-group-sm">
-            <a asp-action="Active" class="btn btn-outline-success">Active Only</a>
-            <a asp-action="TopRated" class="btn btn-outline-warning">Top Rated</a>
-        </div>
+    <div class="card-header">
+        <i class="bi bi-table"></i> Suppliers List
     </div>
     <div class="card-body p-0">
         @if (Model != null && Model.Any())
@@ -92,10 +108,9 @@
                             <th>Delay Count</th>
                             <th>Products</th>
                             <th>Status</th>
-                            <th style="width: 100px;">Actions</th>
-                        </tr>
+                            <th>Created</th>
+                            <th style="width: 120px;">Actions</th>
                     </thead>
-
                     <tbody>
                         @foreach (var supplier in Model)
                         {
@@ -103,34 +118,29 @@
                                 <td>
                                     <strong>@supplier.Name</strong>
                                 </td>
-
                                 <td>
                                     @if (!string.IsNullOrEmpty(supplier.Email))
                                     {
                                         <div><i class="bi bi-envelope"></i> @supplier.Email</div>
                                     }
-
                                     @if (!string.IsNullOrEmpty(supplier.Phone))
                                     {
                                         <div><i class="bi bi-telephone"></i> @supplier.Phone</div>
                                     }
+                                    @if (string.IsNullOrEmpty(supplier.Email) && string.IsNullOrEmpty(supplier.Phone))
+                                    {
+                                        <span class="text-muted">—</span>
+                                    }
                                 </td>
-
                                 <td>
                                     <div class="rating-display">
-                                        @{
-                                            var ratingValue = supplier.Rating;
-                                            var fullStars = (int)Math.Floor(ratingValue);
-                                            var hasHalfStar = (ratingValue - fullStars) >= 0.5m;
-                                        }
-
                                         @for (int i = 1; i <= 5; i++)
                                         {
-                                            if (i <= fullStars)
+                                            if (i <= Math.Floor(supplier.Rating))
                                             {
                                                 <i class="bi bi-star-fill text-warning"></i>
                                             }
-                                            else if (hasHalfStar && i == fullStars + 1)
+                                            else if ((i - 0.5m) <= supplier.Rating)
                                             {
                                                 <i class="bi bi-star-half text-warning"></i>
                                             }
@@ -139,75 +149,98 @@
                                                 <i class="bi bi-star text-muted"></i>
                                             }
                                         }
-
-                                        <span class="ms-1">(@supplier.Rating.ToString("0.0"))</span>
+                                        <span class="ms-1 fw-bold">(@supplier.Rating.ToString("0.0"))</span>
                                     </div>
                                 </td>
-
                                 <td>
                                     @if (supplier.DelayCount > 0)
                                     {
-                                        <span class="badge bg-danger">@supplier.DelayCount delays</span>
+                                        <span class="badge bg-danger">@supplier.DelayCount delay@(supplier.DelayCount != 1 ? "s" : "")</span>
                                     }
                                     else
                                     {
                                         <span class="badge bg-success">No delays</span>
                                     }
                                 </td>
-
                                 <td>
                                     <span class="badge bg-info">
-                                        @(supplier.ProductSuppliers?.Count ?? 0) products
+                                        @(supplier.ProductSuppliers?.Count ?? 0)
                                     </span>
                                 </td>
-
                                 <td>
                                     <div class="form-check form-switch">
-                                        <input class="form-check-input"
+                                        <input class="form-check-input toggle-status"
                                                type="checkbox"
-                                               onchange="toggleStatus(@supplier.Id, this)"
+                                               data-id="@supplier.Id"
                                         @(supplier.IsActive ? "checked" : "") />
                                     </div>
                                 </td>
-
+                                <td>
+                                    <small class="text-muted">@supplier.CreatedAt.ToString("yyyy-MM-dd")</small>
+                                </td>
                                 <td>
                                     <div class="btn-group btn-group-sm" role="group">
-                                        <a asp-action="Details"
-                                           asp-route-id="@supplier.Id"
-                                           class="btn btn-outline-info"
-                                           title="Details">
+                                        <a asp-action="Details" asp-route-id="@supplier.Id"
+                                           class="btn btn-outline-info" title="Details">
                                             <i class="bi bi-eye"></i>
                                         </a>
-
-                                        <a asp-action="Edit"
-                                           asp-route-id="@supplier.Id"
-                                           class="btn btn-outline-primary"
-                                           title="Edit">
+                                        <a asp-action="Edit" asp-route-id="@supplier.Id"
+                                           class="btn btn-outline-primary" title="Edit">
                                             <i class="bi bi-pencil"></i>
                                         </a>
-
-                                        <a asp-action="Products"
-                                           asp-route-id="@supplier.Id"
-                                           class="btn btn-outline-secondary"
-                                           title="Products">
+                                        <a asp-action="Products" asp-route-id="@supplier.Id"
+                                           class="btn btn-outline-secondary" title="Products">
                                             <i class="bi bi-box"></i>
                                         </a>
-
-                                        <button type="button"
-                                                class="btn btn-outline-danger"
-                                                title="Delete"
-                                                onclick="confirmDelete(@supplier.Id, '@supplier.Name')">
+                                        <button type="button" class="btn btn-outline-danger"
+                                                title="Delete" onclick="confirmDelete(@supplier.Id, '@supplier.Name')">
                                             <i class="bi bi-trash"></i>
                                         </button>
                                     </div>
                                 </td>
-
                             </tr>
                         }
                     </tbody>
-
                 </table>
             </div>
+
+            <!-- Pagination -->
+            @if (totalPages > 1)
+            {
+                <div class="card-footer">
+                    <nav aria-label="Page navigation">
+                        <ul class="pagination justify-content-center mb-0">
+                            <li class="page-item @(currentPage <= 1 ? "disabled" : "")">
+                                <a class="page-link" href="#" data-page="@(currentPage - 1)">
+                                    <i class="bi bi-chevron-left"></i> Previous
+                                </a>
+                            </li>
+
+                            @for (int i = 1; i <= totalPages; i++)
+                            {
+                                if (i == currentPage)
+                                {
+                                    <li class="page-item active"><span class="page-link">@i</span></li>
+                                }
+                                else if (Math.Abs(i - currentPage) <= 2 || i == 1 || i == totalPages)
+                                {
+                                    <li class="page-item"><a class="page-link" href="#" data-page="@i">@i</a></li>
+                                }
+                                else if (Math.Abs(i - currentPage) == 3)
+                                {
+                                    <li class="page-item disabled"><span class="page-link">...</span></li>
+                                }
+                            }
+
+                            <li class="page-item @(currentPage >= totalPages ? "disabled" : "")">
+                                <a class="page-link" href="#" data-page="@(currentPage + 1)">
+                                    Next <i class="bi bi-chevron-right"></i>
+                                </a>
+                            </li>
+                        </ul>
+                    </nav>
+                </div>
+            }
         }
         else
         {
@@ -232,31 +265,64 @@
 @section Scripts {
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
     <script>
-        function toggleStatus(supplierId, element) {
-            $.ajax({
-                url: '@Url.Action("ToggleStatus", "Suppliers")',
-                type: 'POST',
-                data: { id: supplierId },
-                headers: {
-                    'RequestVerificationToken': $('input[name="__RequestVerificationToken"]').val()
-                },
-                success: function(response) {
-                    if (!response.success) {
-                        element.checked = !element.checked;
+        // Auto-submit on sort change
+        document.getElementById('sortSelect')?.addEventListener('change', function() {
+            document.getElementById('searchForm').submit();
+        });
+
+        // Debounced search
+        let searchTimeout;
+        document.getElementById('searchInput')?.addEventListener('input', function() {
+            clearTimeout(searchTimeout);
+            searchTimeout = setTimeout(() => {
+                document.getElementById('searchForm').submit();
+            }, 500);
+        });
+
+        // Toggle status with AJAX
+        document.querySelectorAll('.toggle-status').forEach(checkbox => {
+            checkbox.addEventListener('change', function() {
+                const supplierId = this.dataset.id;
+                const checkbox = this;
+
+                fetch('@Url.Action("ToggleStatus", "Suppliers")', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/x-www-form-urlencoded',
+                        'RequestVerificationToken': document.querySelector('input[name="__RequestVerificationToken"]').value
+                    },
+                    body: `id=${supplierId}`
+                })
+                .then(response => response.json())
+                .then(data => {
+                    if (!data.success) {
+                        checkbox.checked = !checkbox.checked;
                         Swal.fire('Error', 'Failed to update status', 'error');
                     }
-                },
-                error: function() {
-                    element.checked = !element.checked;
+                })
+                .catch(() => {
+                    checkbox.checked = !checkbox.checked;
                     Swal.fire('Error', 'An error occurred', 'error');
-                }
+                });
             });
-        }
-        
+        });
+
+        // Pagination
+        document.querySelectorAll('.pagination .page-link[data-page]').forEach(link => {
+            link.addEventListener('click', function(e) {
+                e.preventDefault();
+                const page = this.dataset.page;
+                const url = new URL(window.location.href);
+                url.searchParams.set('page', page);
+                window.location.href = url.toString();
+            });
+        });
+
+        // Delete confirmation
         function confirmDelete(supplierId, supplierName) {
             Swal.fire({
                 title: 'Delete Supplier',
-                html: `Are you sure you want to delete <strong>${supplierName}</strong>?<br><br>This action cannot be undone.`,
+                html: `Are you sure you want to delete <strong>${escapeHtml(supplierName)}</strong>?<br><br>This action cannot be undone.`,
                 icon: 'warning',
                 showCancelButton: true,
                 confirmButtonColor: '#d33',
@@ -270,6 +336,12 @@
                 }
             });
         }
+
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
     </script>
 }
 
@@ -282,36 +354,48 @@
         flex-wrap: wrap;
         gap: 1rem;
     }
-    
+
     .page-title {
         margin: 0;
         font-size: 1.75rem;
         font-weight: 600;
     }
-    
+
     .page-description {
         margin: 0;
         color: #6c757d;
     }
-    
+
     .rating-display {
         white-space: nowrap;
     }
-    
-    .rating-display i {
-        font-size: 12px;
-    }
-    
+
+        .rating-display i {
+            font-size: 12px;
+        }
+
     .table td {
         vertical-align: middle;
     }
-    
+
+    .pagination {
+        margin-bottom: 0;
+    }
+
     @@media (max-width: 768px) {
         .page-header {
             flex-direction: column;
             align-items: flex-start;
         }
-        
+
+        .table-responsive {
+            font-size: 12px;
+        }
+
+        .rating-display i {
+            font-size: 10px;
+        }
+
         .btn-group {
             flex-wrap: wrap;
         }

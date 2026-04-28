@@ -1,4 +1,5 @@
-﻿using DebugOman.Domain.Entities;
+﻿using DebugOman.Application.ViewModels.Suppliers;
+using DebugOman.Domain.Entities;
 
 namespace DebugOman.Application.Interfaces
 {
@@ -7,8 +8,8 @@ namespace DebugOman.Application.Interfaces
         // CRUD
         Task<IEnumerable<Supplier>> GetAllAsync();
         Task<Supplier?> GetByIdAsync(int id);
-        Task<Supplier> CreateAsync(Supplier supplier);
-        Task UpdateAsync(Supplier supplier);
+        Task<Supplier> CreateAsync(CreateSupplierViewModel createSupplierViewModel);
+        Task UpdateAsync(UpdateSupplierViewModel updateSupplierViewModel);
         Task DeleteAsync(int id);
         Task ToggleStatusAsync(int id);
 

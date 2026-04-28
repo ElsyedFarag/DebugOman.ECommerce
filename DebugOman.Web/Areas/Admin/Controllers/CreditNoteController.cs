@@ -32,7 +32,6 @@ namespace DebugOman.Web.Areas.Admin.Controllers
             _logger = logger;
         }
 
-        // GET: Admin/CreditNote/Index
         public async Task<IActionResult> Index(DateTime? fromDate, DateTime? toDate, CreditNoteStatus? status, CreditNoteType? type)
         {
             try
@@ -52,7 +51,6 @@ namespace DebugOman.Web.Areas.Admin.Controllers
             }
         }
 
-        // GET: Admin/CreditNote/Details/5
         public async Task<IActionResult> Details(int id)
         {
             try
@@ -75,7 +73,6 @@ namespace DebugOman.Web.Areas.Admin.Controllers
             }
         }
 
-        // GET: Admin/CreditNote/Create
         public async Task<IActionResult> Create()
         {
             try
@@ -97,7 +94,6 @@ namespace DebugOman.Web.Areas.Admin.Controllers
             }
         }
 
-        // POST: Admin/CreditNote/Create
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Create(CreateCreditNoteViewModel viewModel)
@@ -146,7 +142,6 @@ namespace DebugOman.Web.Areas.Admin.Controllers
             }
         }
 
-        // GET: Admin/CreditNote/CreateReturnFromDelivery
         public async Task<IActionResult> CreateReturnFromDelivery(int? deliveryNoteId)
         {
             try
@@ -186,7 +181,6 @@ namespace DebugOman.Web.Areas.Admin.Controllers
             }
         }
 
-        // POST: Admin/CreditNote/CreateReturnFromDelivery
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> CreateReturnFromDelivery(CreateReturnFromDeliveryViewModel viewModel)
@@ -233,7 +227,6 @@ namespace DebugOman.Web.Areas.Admin.Controllers
             }
         }
 
-        // GET: Admin/CreditNote/CreateDiscount
         public async Task<IActionResult> CreateDiscount(int? quotationId)
         {
             try
@@ -261,7 +254,6 @@ namespace DebugOman.Web.Areas.Admin.Controllers
             }
         }
 
-        // POST: Admin/CreditNote/CreateDiscount
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> CreateDiscount(CreateDiscountCreditNoteViewModel viewModel)
@@ -292,7 +284,6 @@ namespace DebugOman.Web.Areas.Admin.Controllers
             }
         }
 
-        // POST: Admin/CreditNote/UpdateStatus
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> UpdateStatus(UpdateCreditNoteStatusViewModel viewModel)
@@ -328,7 +319,6 @@ namespace DebugOman.Web.Areas.Admin.Controllers
             }
         }
 
-        // POST: Admin/CreditNote/SoftDelete/5
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> SoftDelete(int id)
@@ -354,7 +344,6 @@ namespace DebugOman.Web.Areas.Admin.Controllers
             }
         }
 
-        // GET: Admin/CreditNote/Print/5
         public async Task<IActionResult> Print(int id)
         {
             try
@@ -377,7 +366,6 @@ namespace DebugOman.Web.Areas.Admin.Controllers
             }
         }
 
-        // GET: Admin/CreditNote/ExportExcel
         public async Task<IActionResult> ExportExcel(DateTime? fromDate, DateTime? toDate, CreditNoteStatus? status, CreditNoteType? type)
         {
             try
@@ -394,7 +382,6 @@ namespace DebugOman.Web.Areas.Admin.Controllers
             }
         }
 
-        // GET: Admin/CreditNote/Statistics
         public async Task<IActionResult> Statistics(DateTime? fromDate, DateTime? toDate)
         {
             try
@@ -412,7 +399,6 @@ namespace DebugOman.Web.Areas.Admin.Controllers
             }
         }
 
-        // GET: Admin/CreditNote/GetQuotationDetails (AJAX)
         [HttpGet]
         public async Task<IActionResult> GetQuotationDetails(int id)
         {
@@ -459,7 +445,6 @@ namespace DebugOman.Web.Areas.Admin.Controllers
             }
         }
 
-        // GET: Admin/CreditNote/GetDeliveryNoteDetails (AJAX)
         [HttpGet]
         public async Task<IActionResult> GetDeliveryNoteDetails(int id)
         {
@@ -503,7 +488,6 @@ namespace DebugOman.Web.Areas.Admin.Controllers
             }
         }
 
-        // Helper Methods
         private CreditNoteViewModel MapToViewModel(CreditNote creditNote)
         {
             return new CreditNoteViewModel

@@ -22,6 +22,8 @@ namespace DebugOman.Infrastructure.Configurations
 
             builder.Property(s => s.Phone)
                 .HasMaxLength(50);
+            builder.Property(s => s.Address)
+                .HasMaxLength(100);
 
             builder.Property(s => s.Rating)
                 .HasPrecision(3, 2)  
@@ -29,9 +31,12 @@ namespace DebugOman.Infrastructure.Configurations
 
             builder.Property(s => s.DelayCount)
                 .HasDefaultValue(0);
-
+            
             builder.Property(s => s.IsActive)
                 .HasDefaultValue(true);
+
+            builder.Property(s => s.CreatedAt)
+                .HasDefaultValueSql("GETUTCDATE()");
 
             builder.HasMany(s => s.ProductSuppliers)
                 .WithOne(ps => ps.Supplier)

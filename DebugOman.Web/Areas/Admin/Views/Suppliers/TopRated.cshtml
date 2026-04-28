@@ -13,6 +13,9 @@
         <a asp-action="Index" class="btn btn-outline-secondary">
             <i class="bi bi-arrow-left"></i> Back to All Suppliers
         </a>
+        <button type="button" class="btn btn-outline-success ms-2" onclick="exportToExcel()">
+            <i class="bi bi-download"></i> Export
+        </button>
     </div>
 </div>
 
@@ -94,10 +97,10 @@
         @if (Model != null && Model.Any())
         {
             <div class="table-responsive">
-                <table class="table table-hover table-striped mb-0">
+                <table class="table table-hover table-striped mb-0" id="topRatedTable">
                     <thead class="table-light">
                         <tr>
-                            <th style="width: 50px;">#</th>
+                            <th style="width: 80px;">Rank</th>
                             <th>Supplier</th>
                             <th>Contact</th>
                             <th>Rating</th>
@@ -106,9 +109,7 @@
                             <th>Delays</th>
                             <th>Status</th>
                             <th style="width: 100px;">Actions</th>
-                        </tr>
                     </thead>
-
                     <tbody>
                         @{
                             var ordered = Model.OrderByDescending(s => s.Rating).ToList();
@@ -135,18 +136,18 @@
 
                             var medal = rank switch
                             {
-                                1 => "🥇",
-                                2 => "🥈",
-                                3 => "🥉",
+                                1 => "🥇 Gold",
+                                2 => "🥈 Silver",
+                                3 => "🥉 Bronze",
                                 _ => $"#{rank}"
                             };
 
                             var medalClass = rank switch
                             {
-                                1 => "text-warning",
-                                2 => "text-secondary",
-                                3 => "text-danger",
-                                _ => ""
+                                1 => "bg-warning text-dark",
+                                2 => "bg-secondary text-white",
+                                3 => "bg-danger text-white",
+                                _ => "bg-light text-dark"
                             };
 
                             var score = supplier.Rating * 20;
@@ -156,26 +157,17 @@
 
                             <tr>
                                 <td class="text-center">
-                                    @if (rank <= 3)
-                                    {
-                                        <span class="fs-4 @medalClass">@medal</span>
-                                    }
-                                    else
-                                    {
-                                        <span class="badge bg-secondary">@medal</span>
-                                    }
+                                    <span class="badge @medalClass fs-6 px-3 py-2">@medal</span>
                                 </td>
-
                                 <td>
                                     <div class="fw-bold">@supplier.Name</div>
-
-                                    @if (supplier.ProductSuppliers != null &&
-                                   supplier.ProductSuppliers.Any(x => x.IsPrimary))
+                                    @if (supplier.ProductSuppliers != null && supplier.ProductSuppliers.Any(x => x.IsPrimary))
                                     {
-                                        <span class="badge bg-info mt-1">Primary Supplier</span>
+                                        <span class="badge bg-info mt-1">
+                                            <i class="bi bi-star-fill"></i> Primary Supplier
+                                        </span>
                                     }
                                 </td>
-
                                 <td>
                                     @if (!string.IsNullOrEmpty(supplier.Email))
                                     {
@@ -185,20 +177,22 @@
                                     {
                                         <div><i class="bi bi-telephone"></i> @supplier.Phone</div>
                                     }
-                                    @if (string.IsNullOrEmpty(supplier.Email) &&
-                                   string.IsNullOrEmpty(supplier.Phone))
+                                    @if (string.IsNullOrEmpty(supplier.Email) && string.IsNullOrEmpty(supplier.Phone))
                                     {
                                         <span class="text-muted">—</span>
                                     }
                                 </td>
-
                                 <td>
-                                    <div>
+                                    <div class="rating-display mb-1">
                                         @for (int s = 1; s <= 5; s++)
                                         {
                                             if (s <= Math.Floor(supplier.Rating))
                                             {
                                                 <i class="bi bi-star-fill text-warning"></i>
+                                            }
+                                            else if ((s - 0.5m) <= supplier.Rating)
+                                            {
+                                                <i class="bi bi-star-half text-warning"></i>
                                             }
                                             else
                                             {
@@ -206,69 +200,59 @@
                                             }
                                         }
                                     </div>
-                                    <div class="fw-bold">@supplier.Rating.ToString("0.0") / 5</div>
+                                    <div class="fw-bold">@supplier.Rating.ToString("0.0") / 5.0</div>
                                 </td>
-
                                 <td>
                                     <div class="progress" style="height: 8px; width: 100px;">
-                                        <div class="progress-bar bg-@scoreColor"
-                                             style="width:@score%">
-                                        </div>
+                                        <div class="progress-bar bg-@scoreColor" style="width:@score%"></div>
                                     </div>
                                     <small class="text-muted">@score.ToString("0")%</small>
                                 </td>
-
                                 <td>
-                                    <span class="badge bg-info">
+                                    <span class="badge bg-info fs-6">
                                         @(supplier.ProductSuppliers?.Count ?? 0)
                                     </span>
                                 </td>
-
                                 <td>
                                     @if (supplier.DelayCount == 0)
                                     {
-                                        <span class="badge bg-success">No delays</span>
+                                        <span class="badge bg-success">
+                                            <i class="bi bi-check-circle"></i> No delays
+                                        </span>
                                     }
                                     else if (supplier.DelayCount <= 3)
                                     {
                                         <span class="badge bg-warning text-dark">
-                                            @supplier.DelayCount delays
+                                            ⚠️ @supplier.DelayCount delay@(supplier.DelayCount != 1 ? "s" : "")
                                         </span>
                                     }
                                     else
                                     {
                                         <span class="badge bg-danger">
-                                            @supplier.DelayCount delays
+                                            ❌ @supplier.DelayCount delay@(supplier.DelayCount != 1 ? "s" : "")
                                         </span>
                                     }
                                 </td>
-
                                 <td>
                                     <div class="form-check form-switch">
-                                        <input class="form-check-input"
+                                        <input class="form-check-input toggle-status"
                                                type="checkbox"
-                                               onchange="toggleStatus(@supplier.Id, this)"
+                                               data-id="@supplier.Id"
                                         @(supplier.IsActive ? "checked" : "") />
                                     </div>
                                 </td>
-
                                 <td>
                                     <div class="btn-group btn-group-sm">
-                                        <a asp-action="Details"
-                                           asp-route-id="@supplier.Id"
-                                           class="btn btn-outline-info">
+                                        <a asp-action="Details" asp-route-id="@supplier.Id"
+                                           class="btn btn-outline-info" title="Details">
                                             <i class="bi bi-eye"></i>
                                         </a>
-
-                                        <a asp-action="Edit"
-                                           asp-route-id="@supplier.Id"
-                                           class="btn btn-outline-primary">
+                                        <a asp-action="Edit" asp-route-id="@supplier.Id"
+                                           class="btn btn-outline-primary" title="Edit">
                                             <i class="bi bi-pencil"></i>
                                         </a>
-
-                                        <a asp-action="Products"
-                                           asp-route-id="@supplier.Id"
-                                           class="btn btn-outline-secondary">
+                                        <a asp-action="Products" asp-route-id="@supplier.Id"
+                                           class="btn btn-outline-secondary" title="Products">
                                             <i class="bi bi-box"></i>
                                         </a>
                                     </div>
@@ -276,7 +260,6 @@
                             </tr>
                         }
                     </tbody>
-
                 </table>
             </div>
         }
@@ -300,27 +283,21 @@
         <i class="bi bi-lightbulb"></i> Performance Tips
     </div>
     <div class="card-body">
-        <div class="row">
+        <div class="row text-center">
             <div class="col-md-4">
-                <div class="text-center">
-                    <i class="bi bi-star-fill text-warning fs-2"></i>
-                    <h6 class="mt-2">Maintain High Ratings</h6>
-                    <p class="small text-muted">Suppliers with 4+ stars are considered top performers</p>
-                </div>
+                <i class="bi bi-star-fill text-warning fs-2"></i>
+                <h6 class="mt-2">Maintain High Ratings</h6>
+                <p class="small text-muted">Suppliers with 4+ stars are considered top performers</p>
             </div>
             <div class="col-md-4">
-                <div class="text-center">
-                    <i class="bi bi-clock-history text-danger fs-2"></i>
-                    <h6 class="mt-2">Minimize Delays</h6>
-                    <p class="small text-muted">Zero delays indicates reliable supply chain</p>
-                </div>
+                <i class="bi bi-clock-history text-danger fs-2"></i>
+                <h6 class="mt-2">Minimize Delays</h6>
+                <p class="small text-muted">Zero delays indicates reliable supply chain</p>
             </div>
             <div class="col-md-4">
-                <div class="text-center">
-                    <i class="bi bi-box-seam text-success fs-2"></i>
-                    <h6 class="mt-2">Product Diversity</h6>
-                    <p class="small text-muted">More products = stronger partnership</p>
-                </div>
+                <i class="bi bi-box-seam text-success fs-2"></i>
+                <h6 class="mt-2">Product Diversity</h6>
+                <p class="small text-muted">More products = stronger partnership</p>
             </div>
         </div>
     </div>
@@ -329,54 +306,61 @@
 @section Scripts {
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
     <script>
-        function toggleStatus(supplierId, element) {
-            $.ajax({
-                url: '@Url.Action("ToggleStatus", "Suppliers")',
-                type: 'POST',
-                data: { id: supplierId },
-                headers: {
-                    'RequestVerificationToken': $('input[name="__RequestVerificationToken"]').val()
-                },
-                success: function(response) {
-                    if (!response.success) {
-                        element.checked = !element.checked;
+        // Toggle status with AJAX
+        document.querySelectorAll('.toggle-status').forEach(checkbox => {
+            checkbox.addEventListener('change', function() {
+                const supplierId = this.dataset.id;
+                const checkbox = this;
+
+                fetch('@Url.Action("ToggleStatus", "Suppliers")', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/x-www-form-urlencoded',
+                        'RequestVerificationToken': document.querySelector('input[name="__RequestVerificationToken"]')?.value || ''
+                    },
+                    body: `id=${supplierId}`
+                })
+                .then(response => response.json())
+                .then(data => {
+                    if (!data.success) {
+                        checkbox.checked = !checkbox.checked;
                         Swal.fire('Error', 'Failed to update status', 'error');
                     }
-                },
-                error: function() {
-                    element.checked = !element.checked;
+                })
+                .catch(() => {
+                    checkbox.checked = !checkbox.checked;
                     Swal.fire('Error', 'An error occurred', 'error');
-                }
+                });
             });
-        }
-        
+        });
+
         // Export to Excel functionality
         function exportToExcel() {
-            const table = document.querySelector('.table');
+            const table = document.getElementById('topRatedTable');
             if (!table) return;
-            
+
             let csv = [];
-            
-            // Get headers
+
+            // Get headers (skip Actions column)
             const headers = [];
             const headerCells = table.querySelectorAll('thead th');
-            headerCells.forEach(cell => {
-                headers.push(cell.innerText.trim());
-            });
+            for (let i = 0; i < headerCells.length - 1; i++) {
+                headers.push(headerCells[i].innerText.trim());
+            }
             csv.push(headers.join(','));
-            
+
             // Get rows data
             const rows = table.querySelectorAll('tbody tr');
             rows.forEach(row => {
                 const rowData = [];
                 const cells = row.querySelectorAll('td');
-                cells.forEach(cell => {
-                    let text = cell.innerText.trim().replace(/,/g, ';');
+                for (let i = 0; i < cells.length - 1; i++) {
+                    let text = cells[i].innerText.trim().replace(/,/g, ';');
                     rowData.push(text);
-                });
+                }
                 csv.push(rowData.join(','));
             });
-            
+
             // Download CSV
             const blob = new Blob(["\uFEFF" + csv.join('\n')], { type: 'text/csv;charset=utf-8;' });
             const link = document.createElement('a');
@@ -400,77 +384,85 @@
         flex-wrap: wrap;
         gap: 1rem;
     }
-    
+
     .page-title {
         margin: 0;
         font-size: 1.75rem;
         font-weight: 600;
     }
-    
+
     .page-description {
         margin: 0;
         color: #6c757d;
     }
-    
+
     .rating-display {
         white-space: nowrap;
     }
-    
-    .rating-display i {
-        font-size: 12px;
-    }
-    
+
+        .rating-display i {
+            font-size: 12px;
+        }
+
     .table td {
         vertical-align: middle;
     }
-    
+
     .progress {
         border-radius: 10px;
         overflow: hidden;
     }
-    
-    .text-orange {
-        color: #fd7e14;
+
+    .fs-6 {
+        font-size: 0.9rem !important;
     }
-    
-    .fs-4 {
-        font-size: 1.5rem;
+
+    .badge.fs-6 {
+        padding: 0.35rem 0.65rem;
     }
-    
+
     @@media (max-width: 768px) {
         .page-header {
             flex-direction: column;
             align-items: flex-start;
         }
-        
+
         .table-responsive {
             font-size: 12px;
         }
-        
+
         .rating-display i {
             font-size: 10px;
         }
-        
-        .fs-4 {
-            font-size: 1.2rem;
+
+        .badge.fs-6 {
+            font-size: 0.75rem !important;
         }
     }
-    
+
     @@media print {
         .btn-group,
         .page-header .btn,
+        .row.mb-4,
+        .card-header .btn,
         .form-check,
-        .col-md-4,
-        .card-header .btn {
+        .card.mt-4 {
             display: none !important;
         }
-        
+
+        .card {
+            border: none !important;
+            box-shadow: none !important;
+        }
+
         .table {
             font-size: 10pt;
         }
-        
-        .card {
-            border: none !important;
+
+        .badge {
+            border: 1px solid #ddd;
+            background: none !important;
+            color: #000 !important;
         }
     }
 </style>

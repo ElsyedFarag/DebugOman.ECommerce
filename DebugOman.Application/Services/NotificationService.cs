@@ -27,46 +27,9 @@ namespace DebugOman.Application.Services
             NotificationType type,
             string? link = null)
         {
-            var notification = new Notification
+            try
             {
-                Title = title,
-                Message = message,
-                Type = type,
-                Icon = GetIconByType(type),
-                Link = link,
-                UserId = userId,
-                IsRead = false,
-                CreatedAt = DateTime.UtcNow
-            };
-
-            await _unitOfWork.Repository<Notification>().AddAsync(notification);
-            await _unitOfWork.SaveChangesAsync();
-
-            await _hubContext.Clients.User(userId)
-                 .SendAsync("ReceiveNotification", new
-                 {
-                     id = notification.Id,
-                     title,
-                     message,
-                     type = type.ToString().ToLower(),
-                     icon = notification.Icon,
-                     createdAt = notification.CreatedAt.ToUniversalTime().ToString("o"),
-                     link = link
-                 });
-        }
-
-        public async Task SendBulkNotificationAsync(
-            List<string> userIds,
-            string title,
-            string message,
-            NotificationType type,
-            string? link = null)
-        {
-            var notifications = new List<Notification>();
-
-            foreach (var userId in userIds)
-            {
-                notifications.Add(new Notification
+                var notification = new Notification
                 {
                     Title = title,
                     Message = message,
@@ -76,25 +39,82 @@ namespace DebugOman.Application.Services
                     UserId = userId,
                     IsRead = false,
                     CreatedAt = DateTime.UtcNow
-                });
-            }
+                };
 
-            await _unitOfWork.Repository<Notification>().AddRangeAsync(notifications);
-            await _unitOfWork.SaveChangesAsync();
+                await _unitOfWork.Repository<Notification>().AddAsync(notification);
+                await _unitOfWork.SaveChangesAsync();
 
-            // إرسال إشعارات فورية لجميع المستخدمين
-            foreach (var userId in userIds)
-            {
+
+                // إرسال إشعار فوري عبر SignalR
                 await _hubContext.Clients.User(userId)
-                    .SendAsync("ReceiveNotification", new
+                     .SendAsync("ReceiveNotification", new
+                     {
+                         id = notification.Id,
+                         title,
+                         message,
+                         type = type.ToString().ToLower(),
+                         icon = notification.Icon,
+                         createdAt = notification.CreatedAt.ToUniversalTime().ToString("o"),
+                         link = link
+                     });
+
+            }
+            catch (Exception ex)
+            {
+                throw;
+            }
+        }
+
+        public async Task SendBulkNotificationAsync(
+            List<string> userIds,
+            string title,
+            string message,
+            NotificationType type,
+            string? link = null)
+        {
+            try
+            {
+                var notifications = new List<Notification>();
+                var notificationIds = new List<int>();
+
+                foreach (var userId in userIds)
+                {
+                    var notification = new Notification
                     {
-                        title,
-                        message,
-                        type = type.ToString().ToLower(),
-                        icon = GetIconByType(type),
-                        createdAt = DateTime.UtcNow,
-                        link = link
-                    });
+                        Title = title,
+                        Message = message,
+                        Type = type,
+                        Icon = GetIconByType(type),
+                        Link = link,
+                        UserId = userId,
+                        IsRead = false,
+                        CreatedAt = DateTime.UtcNow
+                    };
+                    notifications.Add(notification);
+                }
+
+                await _unitOfWork.Repository<Notification>().AddRangeAsync(notifications);
+                await _unitOfWork.SaveChangesAsync();
+
+                // إرسال إشعارات فورية لجميع المستخدمين
+                foreach (var userId in userIds)
+                {
+                    await _hubContext.Clients.User(userId)
+                        .SendAsync("ReceiveNotification", new
+                        {
+                            title,
+                            message,
+                            type = type.ToString().ToLower(),
+                            icon = GetIconByType(type),
+                            createdAt = DateTime.UtcNow,
+                            link = link
+                        });
+                }
+
+            }
+            catch (Exception ex)
+            {
+                throw;
             }
         }
 
@@ -102,59 +122,159 @@ namespace DebugOman.Application.Services
             string userId,
             int count = 10)
         {
-            return await _unitOfWork.Repository<Notification>()
-                .Query()
-                .Where(n => n.UserId == userId)
-                .OrderByDescending(n => n.CreatedAt)
-                .Take(count)
-                .ToListAsync();
+            try
+            {
+                var notifications = await _unitOfWork.Repository<Notification>()
+                    .Query()
+                    .Where(n => n.UserId == userId)
+                    .OrderByDescending(n => n.CreatedAt)
+                    .Take(count)
+                    .ToListAsync();
+
+                // لا نسجل عمليات القراءة المتكررة في Audit Log لتجنب التضخم
+                return notifications;
+            }
+            catch (Exception ex)
+            {
+                throw;
+            }
         }
 
         public async Task<int> GetUnreadCountAsync(string userId)
         {
-            return await _unitOfWork.Repository<Notification>()
-                .Query()
-                .CountAsync(n => n.UserId == userId && !n.IsRead);
+            try
+            {
+                var count = await _unitOfWork.Repository<Notification>()
+                    .Query()
+                    .CountAsync(n => n.UserId == userId && !n.IsRead);
+
+                return count;
+            }
+            catch (Exception ex)
+            {
+                throw;
+            }
         }
 
         public async Task MarkAsReadAsync(int notificationId)
         {
-            var notification = await _unitOfWork.Repository<Notification>()
-                .GetByIdAsync(notificationId);
-
-            if (notification != null && !notification.IsRead)
+            try
             {
-                notification.IsRead = true;
-                notification.ReadAt = DateTime.UtcNow;
+                var notification = await _unitOfWork.Repository<Notification>()
+                    .GetByIdAsync(notificationId);
 
-                _unitOfWork.Repository<Notification>().Update(notification);
-                await _unitOfWork.SaveChangesAsync();
+                if (notification != null && !notification.IsRead)
+                {
+                    var oldState = new { IsRead = notification.IsRead, ReadAt = notification.ReadAt };
 
-                // إعلام المستخدم بتحديث حالة الإشعار
-                await _hubContext.Clients.User(notification.UserId)
-                    .SendAsync("NotificationMarkedAsRead", notificationId);
+                    notification.IsRead = true;
+                    notification.ReadAt = DateTime.UtcNow;
+
+                    _unitOfWork.Repository<Notification>().Update(notification);
+                    await _unitOfWork.SaveChangesAsync();
+
+                    // إعلام المستخدم بتحديث حالة الإشعار
+                    await _hubContext.Clients.User(notification.UserId)
+                        .SendAsync("NotificationMarkedAsRead", notificationId);
+                }
+            }
+            catch (Exception ex)
+            {
+                throw;
             }
         }
 
         public async Task MarkAllAsReadAsync(string userId)
         {
-            var notifications = await _unitOfWork.Repository<Notification>()
-                .Query()
-                .Where(n => n.UserId == userId && !n.IsRead)
-                .ToListAsync();
-
-            foreach (var notification in notifications)
+            try
             {
-                notification.IsRead = true;
-                notification.ReadAt = DateTime.UtcNow;
+                var notifications = await _unitOfWork.Repository<Notification>()
+                    .Query()
+                    .Where(n => n.UserId == userId && !n.IsRead)
+                    .ToListAsync();
+
+                var count = notifications.Count;
+                var oldStates = notifications.Select(n => new { n.Id, n.IsRead, n.ReadAt }).ToList();
+
+                foreach (var notification in notifications)
+                {
+                    notification.IsRead = true;
+                    notification.ReadAt = DateTime.UtcNow;
+                }
+
+                _unitOfWork.Repository<Notification>().UpdateRange(notifications);
+                await _unitOfWork.SaveChangesAsync();
+
+                // تسجيل عملية تحديث جميع الإشعارات في Audit Log
+                // إعلام المستخدم بتمييز الكل كمقروء
+                await _hubContext.Clients.User(userId)
+                    .SendAsync("AllNotificationsMarkedAsRead");
             }
+            catch (Exception ex)
+            {
+                throw;
+            }
+        }
 
-             _unitOfWork.Repository<Notification>().UpdateRange(notifications);
-            await _unitOfWork.SaveChangesAsync();
+        public async Task<Notification?> GetNotificationByIdAsync(int id)
+        {
+            try
+            {
+                return await _unitOfWork.Repository<Notification>()
+                    .GetByIdAsync(id);
+            }
+            catch (Exception ex)
+            {
+                throw;
+            }
+        }
 
-            // إعلام المستخدم بتمييز الكل كمقروء
-            await _hubContext.Clients.User(userId)
-                .SendAsync("AllNotificationsMarkedAsRead");
+        public async Task DeleteNotificationAsync(int id)
+        {
+            try
+            {
+                var notification = await _unitOfWork.Repository<Notification>()
+                    .GetByIdAsync(id);
+
+                if (notification != null)
+                {
+                    // إعلام المستخدم بحذف الإشعار
+                    await _hubContext.Clients.User(notification.UserId)
+                        .SendAsync("NotificationDeleted", id);
+                }
+            }
+            catch (Exception ex)
+            {
+                throw;
+            }
+        }
+
+        public async Task DeleteAllNotificationsAsync(string userId)
+        {
+            try
+            {
+                var notifications = await _unitOfWork.Repository<Notification>()
+                    .Query()
+                    .Where(n => n.UserId == userId)
+                    .ToListAsync();
+
+                var count = notifications.Count;
+
+                if (count > 0)
+                {
+
+                    _unitOfWork.Repository<Notification>().DeleteRange(notifications);
+                    await _unitOfWork.SaveChangesAsync();
+
+                    // إعلام المستخدم بحذف جميع الإشعارات
+                    await _hubContext.Clients.User(userId)
+                        .SendAsync("AllNotificationsDeleted");
+                }
+            }
+            catch (Exception ex)
+            {
+                throw;
+            }
         }
 
         private static string GetIconByType(NotificationType type)

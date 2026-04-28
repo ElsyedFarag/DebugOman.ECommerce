@@ -14,14 +14,19 @@
         [MaxLength(50)]
         public string? Phone { get; set; }
 
+        public string? Address { get; set; }
         public decimal Rating { get; set; }
         public int DelayCount { get; set; }
         public bool IsActive { get; set; } = true;
+
+        public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+        public DateTime? UpdatedAt { get; set; }
 
         // Navigation
         public ICollection<ProductSupplier> ProductSuppliers { get; set; } = new List<ProductSupplier>();
     }
 
+   
     public class ProductSupplier
     {
         public int ProductId { get; set; }
@@ -38,5 +43,6 @@
         public bool IsPrimary { get; set; } // المورد الأساسي
 
         public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+        public DateTime? UpdatedAt { get; set; }
     }
 }

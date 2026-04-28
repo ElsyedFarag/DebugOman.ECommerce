@@ -25,8 +25,14 @@ namespace DebugOman.Application.Interfaces
 
         Task<int> GetUnreadCountAsync(string userId);
 
+        Task<Notification?> GetNotificationByIdAsync(int id);
+
         Task MarkAsReadAsync(int notificationId);
 
         Task MarkAllAsReadAsync(string userId);
+
+        Task DeleteNotificationAsync(int id);
+
+        Task DeleteAllNotificationsAsync(string userId);
     }
 }

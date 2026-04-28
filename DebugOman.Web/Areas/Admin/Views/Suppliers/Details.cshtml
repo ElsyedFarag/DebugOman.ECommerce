@@ -1,9 +1,6 @@
-﻿@model DebugOman.Domain.Entities.Supplier
+﻿@model SupplierDetailsViewModel
 @{
     ViewData["Title"] = "Supplier Details - " + Model.Name;
-    var products = ViewBag.Products as IEnumerable<DebugOman.Domain.Entities.ProductSupplier>;
-    var totalProducts = ViewBag.TotalProducts ?? 0;
-    var averagePurchasePrice = ViewBag.AveragePurchasePrice ?? 0;
 }
 
 <div class="page-header">
@@ -71,6 +68,19 @@
                         </div>
                     </div>
                     <div class="detail-row">
+                        <div class="detail-label">Address</div>
+                        <div class="detail-value">
+                            @if (!string.IsNullOrEmpty(Model.Address))
+                            {
+                                <i class="bi bi-geo-alt"></i> @Model.Address
+                            }
+                            else
+                            {
+                                <span class="text-muted">—</span>
+                            }
+                        </div>
+                    </div>
+                    <div class="detail-row">
                         <div class="detail-label">Status</div>
                         <div class="detail-value">
                             @if (Model.IsActive)
@@ -90,13 +100,13 @@
         <!-- Products Supplied Card -->
         <div class="card mt-3">
             <div class="card-header d-flex justify-content-between align-items-center">
-                <span><i class="bi bi-box"></i> Products Supplied (@totalProducts)</span>
+                <span><i class="bi bi-box"></i> Products Supplied (@Model.TotalProducts)</span>
                 <a asp-action="Products" asp-route-id="@Model.Id" class="btn btn-sm btn-outline-primary">
                     <i class="bi bi-eye"></i> View All
                 </a>
             </div>
             <div class="card-body p-0">
-                @if (products != null && products.Any())
+                @if (Model.Products != null && Model.Products.Any())
                 {
                     <div class="table-responsive">
                         <table class="table table-hover mb-0">
@@ -110,12 +120,12 @@
                                 </tr>
                             </thead>
                             <tbody>
-                                @foreach (var ps in products.Take(5))
+                                @foreach (var ps in Model.Products.Take(5))
                                 {
                                     <tr>
                                         <td>
                                             <a asp-controller="Products" asp-action="Details" asp-route-id="@ps.ProductId">
-                                                @ps.Product?.Name
+                                                @ps.ProductName
                                             </a>
                                         </td>
                                         <td>@ps.PurchasePrice.ToString("C")</td>
@@ -129,12 +139,12 @@
                                         </td>
                                     </tr>
                                 }
-                                @if (totalProducts > 5)
+                                @if (Model.TotalProducts > 5)
                                 {
                                     <tr>
                                         <td colspan="5" class="text-center">
                                             <a asp-action="Products" asp-route-id="@Model.Id" class="text-muted">
-                                                +@(totalProducts - 5) more products
+                                                +@(Model.TotalProducts - 5) more products
                                             </a>
                                         </td>
                                     </tr>
@@ -223,17 +233,17 @@
             <div class="card-body">
                 <div class="info-group">
                     <label>Total Products</label>
-                    <div class="h3">@totalProducts</div>
+                    <div class="h3">@Model.TotalProducts</div>
                 </div>
 
                 <div class="info-group mt-3">
                     <label>Average Purchase Price</label>
-                    <div class="h3 text-primary">@averagePurchasePrice.ToString("C")</div>
+                    <div class="h3 text-primary">@Model.AveragePurchasePrice.ToString("C")</div>
                 </div>
 
-                @if (products != null && products.Any())
+                @if (Model.Products != null && Model.Products.Any())
                 {
-                    var primaryCount = products.Count(p => p.IsPrimary);
+                    var primaryCount = Model.Products.Count(p => p.IsPrimary);
                     <div class="info-group mt-3">
                         <label>Primary Supplier For</label>
                         <div class="h3">@primaryCount products</div>
