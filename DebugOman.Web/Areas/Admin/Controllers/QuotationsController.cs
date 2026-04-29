@@ -737,7 +737,7 @@ namespace DebugOman.Web.Areas.Admin.Controllers
                 var salesPersons = await _employeeService.GetAllAsync();
                 viewModel.SalesPersons = new SelectList(salesPersons, "Id", "FullName", viewModel.SalesPersonId);
 
-                var products = await _productService.GetProductsForDropdownAsync();
+                var products = await _productService.GetAllAsync();
                 viewModel.Products = new SelectList(products, "Id", "DisplayText");
 
                 var productPrices = new Dictionary<string, decimal>();

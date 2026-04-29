@@ -1,179 +1,200 @@
 ﻿@{
-    ViewData["Title"] = "Product Tags";
-    var productName = ViewBag.ProductName;
     var productId = ViewBag.ProductId;
-    var tags = ViewBag.Tags as IEnumerable<string> ?? new List<string>();
+    var productName = ViewBag.ProductName;
+    var tags = ViewBag.Tags as IEnumerable<string>;
+    var popularTags = ViewBag.PopularTags as IEnumerable<string>;
+
+    ViewData["Title"] = $"Manage Tags - {productName}";
     ViewData["Breadcrumb"] = new List<(string Title, string Url)>
-   {
-       ("Dashboard", Url.Action("Index", "Dashboard", new { area = "Admin" })),
-       ("Products", Url.Action("Index")),
-       ($"{productName}", Url.Action("Details", new { id = productId })),
-       ("Tags", null),
-   };
+    {
+        ("Dashboard", Url.Action("Index", "Dashboard", new { area = "Admin" })),
+        ("Products", Url.Action("Index")),
+        ($"{productName}", Url.Action("Details", new { id = productId })),
+        ("Tags", null)
+    };
 }
 
-<div class="container-fluid px-4">
-    <div class="d-flex justify-content-between align-items-center mb-4">
-        <div>
-            <h1 class="display-5 fw-bold mb-0">
-                <i class="bi bi-tags text-primary"></i> Product Tags
-            </h1>
-            <p class="text-muted mt-2">@productName</p>
-        </div>
-        <div>
-            <a asp-action="Details" asp-route-id="@productId" class="btn btn-outline-secondary">
-                <i class="bi bi-arrow-left me-2"></i>Back to Product
-            </a>
-        </div>
-    </div>
-
-    <div class="row">
-        <div class="col-md-5">
-            <!-- Add New Tag -->
-            <div class="card shadow-sm border-0 mb-4">
-                <div class="card-header bg-transparent fw-bold">
-                    <i class="bi bi-plus-circle me-2"></i>Add New Tag
-                </div>
-                <div class="card-body">
-                    <form asp-action="AddTag" method="post">
-                        <input type="hidden" name="productId" value="@productId" />
-
-                        <div class="mb-3">
-                            <label class="form-label fw-semibold">Tag Name</label>
-                            <div class="input-group">
-                                <span class="input-group-text bg-transparent border-end-0">
-                                    <i class="bi bi-hash"></i>
-                                </span>
-                                <input type="text" name="tag" class="form-control border-start-0"
-                                       placeholder="e.g., electronics, sale, new" required />
-                            </div>
-                            <div class="form-text">Use lowercase letters, numbers, and hyphens only</div>
-                        </div>
-
-                        <button type="submit" class="btn btn-primary w-100">
-                            <i class="bi bi-plus-circle me-2"></i>Add Tag
-                        </button>
-                    </form>
-                </div>
-            </div>
-
-            <!-- Tag Tips -->
-            <div class="card border-0 shadow-sm">
-                <div class="card-body">
-                    <h6 class="fw-bold"><i class="bi bi-lightbulb text-warning me-2"></i>Tag Tips</h6>
-                    <ul class="small text-muted mb-0">
-                        <li>Tags help customers find products through search</li>
-                        <li>Use relevant keywords that describe your product</li>
-                        <li>Avoid duplicate tags - they will be automatically handled</li>
-                        <li>Tags are automatically converted to lowercase</li>
-                    </ul>
+<div class="container-fluid">
+    <div class="card shadow-sm">
+        <div class="card-header bg-white">
+            <div class="d-flex justify-content-between align-items-center">
+                <h4 class="card-title mb-0">
+                    <i class="bi bi-tags me-2"></i>Manage Tags: @productName
+                </h4>
+                <div>
+                    <a asp-action="Details" asp-route-id="@productId" class="btn btn-outline-secondary btn-sm">
+                        <i class="bi bi-arrow-left me-1"></i> Back to Details
+                    </a>
                 </div>
             </div>
         </div>
-
-        <div class="col-md-7">
-            <!-- Tags List -->
-            <div class="card shadow-sm border-0">
-                <div class="card-header bg-transparent d-flex justify-content-between align-items-center">
-                    <span class="fw-bold"><i class="bi bi-collection me-2"></i>Current Tags</span>
-                    @if (tags.Any())
-                    {
-                        <button type="button" class="btn btn-sm btn-outline-danger" id="clearAllTags">
-                            <i class="bi bi-trash me-1"></i>Clear All
-                        </button>
-                    }
-                </div>
-                <div class="card-body">
-                    @if (!tags.Any())
-                    {
-                        <div class="text-center py-5">
-                            <i class="bi bi-tags display-1 text-muted"></i>
-                            <h5 class="text-muted mt-3">No tags added yet</h5>
-                            <p class="text-muted">Add tags to help organize and find your products</p>
+        <div class="card-body">
+            <div class="row">
+                <!-- Add Tags Section -->
+                <div class="col-md-5 mb-4">
+                    <div class="card h-100">
+                        <div class="card-header">
+                            <i class="bi bi-plus-circle me-1"></i> Add New Tag
                         </div>
-                    }
-                    else
-                    {
-                        <div class="d-flex flex-wrap gap-2">
-                            @foreach (var tag in tags)
+                        <div class="card-body">
+                            <form asp-action="AddTag" method="post">
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="productId" value="@productId" />
+
+                                <div class="mb-3">
+                                    <label class="form-label">Tag Name</label>
+                                    <div class="input-group">
+                                        <span class="input-group-text"><i class="bi bi-tag"></i></span>
+                                        <input type="text" name="tag" class="form-control" placeholder="e.g., electronics, new-arrival, sale" required />
+                                        <button type="submit" class="btn btn-primary">
+                                            <i class="bi bi-plus-lg me-1"></i> Add
+                                        </button>
+                                    </div>
+                                    <small class="text-muted">Use lowercase letters, numbers, and hyphens only</small>
+                                </div>
+                            </form>
+
+                            <hr />
+
+                            <form asp-action="AddTagsBulk" method="post">
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="productId" value="@productId" />
+
+                                <div class="mb-3">
+                                    <label class="form-label">Bulk Add Tags</label>
+                                    <textarea name="tags" class="form-control" rows="3" placeholder="tag1, tag2, tag3&#10;or&#10;tag1&#10;tag2&#10;tag3" required></textarea>
+                                    <small class="text-muted">Separate tags with commas or new lines</small>
+                                </div>
+                                <button type="submit" class="btn btn-outline-primary w-100">
+                                    <i class="bi bi-collection me-1"></i> Add Multiple Tags
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Popular Tags Section -->
+                <div class="col-md-3 mb-4">
+                    <div class="card h-100">
+                        <div class="card-header">
+                            <i class="bi bi-fire me-1"></i> Popular Tags
+                        </div>
+                        <div class="card-body">
+                            @if (popularTags != null && popularTags.Any())
                             {
-                                <div class="tag-item">
-                                    <span class="badge bg-secondary fs-6 p-2">
-                                        <i class="bi bi-hash"></i> @tag
-                                        <button type="button" class="btn-close btn-close-white ms-2 remove-tag"
-                                                data-tag="@tag" style="font-size: 0.6rem;" aria-label="Remove"></button>
-                                    </span>
+                                <div class="d-flex flex-wrap gap-2">
+                                    @foreach (var tag in popularTags)
+                                    {
+                                        <a href="#" class="badge bg-secondary text-decoration-none popular-tag" data-tag="@tag">
+                                            <i class="bi bi-tag me-1"></i> @tag
+                                        </a>
+                                    }
+                                </div>
+                                <hr />
+                                <small class="text-muted">Click on a tag to add it to this product</small>
+                            }
+                            else
+                            {
+                                <div class="text-center py-3">
+                                    <i class="bi bi-tag fs-1 text-muted"></i>
+                                    <p class="mt-2 text-muted">No popular tags yet</p>
                                 </div>
                             }
                         </div>
-                    }
+                    </div>
                 </div>
+
+                <!-- Current Tags Section -->
+                <div class="col-md-4 mb-4">
+                    <div class="card h-100">
+                        <div class="card-header">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <span><i class="bi bi-collection me-1"></i> Current Tags (@(tags?.Count() ?? 0))</span>
+                                @if (tags != null && tags.Any())
+                                {
+                                    <button type="button" class="btn btn-danger btn-sm" id="clearAllTagsBtn">
+                                        <i class="bi bi-trash3 me-1"></i> Clear All
+                                    </button>
+                                }
+                            </div>
+                        </div>
+                        <div class="card-body">
+                            @if (tags != null && tags.Any())
+                            {
+                                <div class="d-flex flex-wrap gap-2">
+                                    @foreach (var tag in tags)
+                                    {
+                                        <div class="badge bg-primary p-2 tag-item">
+                                            <i class="bi bi-tag me-1"></i> @tag
+                                            <button type="button" class="btn-close btn-close-white ms-2 remove-tag" data-tag="@tag" style="font-size: 8px;" aria-label="Remove"></button>
+                                        </div>
+                                    }
+                                </div>
+                            }
+                            else
+                            {
+                                <div class="text-center py-5">
+                                    <i class="bi bi-tag" style="font-size: 48px;"></i>
+                                    <p class="mt-2 text-muted">No tags added yet</p>
+                                    <small class="text-muted">Add tags to help customers find this product</small>
+                                </div>
+                            }
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- SEO Note -->
+            <div class="alert alert-info mt-3">
+                <i class="bi bi-info-circle me-2"></i>
+                <strong>SEO Tip:</strong> Tags help customers find your products through search engines. Use relevant keywords that describe your product.
             </div>
         </div>
     </div>
 </div>
 
-<!-- Remove Tag Form (Hidden) -->
-<form id="removeTagForm" asp-action="RemoveTag" method="post" style="display: none;">
+<form id="removeTagForm" method="post" style="display: none;">
+    @Html.AntiForgeryToken()
     <input type="hidden" name="productId" value="@productId" />
     <input type="hidden" name="tag" id="removeTagName" />
 </form>
 
-<!-- Clear All Tags Form (Hidden) -->
-<form id="clearAllTagsForm" asp-action="ClearAllTags" method="post" style="display: none;">
+<form id="clearTagsForm" method="post" asp-action="ClearAllTags" style="display: none;">
+    @Html.AntiForgeryToken()
     <input type="hidden" name="productId" value="@productId" />
 </form>
 
 @section Scripts {
     <script>
-        // Remove single tag
-        $('.remove-tag').click(function() {
-            const tag = $(this).data('tag');
-            if (confirm(`Remove tag "${tag}" from this product?`)) {
+        $(document).ready(function() {
+            // Remove single tag
+            $('.remove-tag').on('click', function() {
+                const tag = $(this).data('tag');
                 $('#removeTagName').val(tag);
-                $('#removeTagForm').submit();
-            }
-        });
+                $('#removeTagForm').attr('action', '@Url.Action("RemoveTag")').submit();
+            });
 
-        // Clear all tags
-        $('#clearAllTags').click(function() {
-            if (confirm('Remove ALL tags from this product? This action cannot be undone.')) {
-                $('#clearAllTagsForm').submit();
-            }
-        });
+            // Clear all tags
+            $('#clearAllTagsBtn').on('click', async function() {
+                const confirmed = await confirmDialog(
+                    'Clear All Tags',
+                    'Are you sure you want to remove all tags from this product?',
+                    'Yes, Clear All',
+                    'Cancel'
+                );
 
-        // Validate tag input
-        $('input[name="tag"]').on('keyup', function() {
-            let value = $(this).val();
-            value = value.toLowerCase().replace(/[^a-z0-9-]/g, '-');
-            value = value.replace(/-+/g, '-');
-            value = value.replace(/^-|-$/g, '');
-            $(this).val(value);
+                if (confirmed) {
+                    $('#clearTagsForm').submit();
+                }
+            });
+
+            // Add popular tag
+            $('.popular-tag').on('click', function(e) {
+                e.preventDefault();
+                const tag = $(this).data('tag');
+                $('input[name="tag"]').val(tag);
+                $('input[name="tag"]').closest('form').submit();
+            });
         });
     </script>
-}
-
-@section Styles {
-    <style>
-        .tag-item {
-            transition: transform 0.2s;
-        }
-
-            .tag-item:hover {
-                transform: scale(1.05);
-            }
-
-            .tag-item .badge {
-                padding-right: 0.5rem;
-            }
-
-        .remove-tag {
-            opacity: 0.7;
-            transition: opacity 0.2s;
-        }
-
-            .remove-tag:hover {
-                opacity: 1;
-            }
-    </style>
 }

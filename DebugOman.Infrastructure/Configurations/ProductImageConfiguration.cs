@@ -14,6 +14,13 @@ namespace DebugOman.Infrastructure.Configurations
                 .IsRequired()
                 .HasMaxLength(500);
 
+            // 👇 المضافين
+            builder.Property(pi => pi.ThumbnailUrl)
+                .HasMaxLength(500);
+
+            builder.Property(pi => pi.MediumUrl)
+                .HasMaxLength(500);
+
             builder.Property(pi => pi.AltText)
                 .HasMaxLength(200);
 

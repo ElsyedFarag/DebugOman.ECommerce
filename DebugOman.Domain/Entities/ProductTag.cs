@@ -9,10 +9,12 @@
         public int ProductId { get; set; }
 
         [ForeignKey(nameof(ProductId))]
-        public virtual Product Product { get; set; }
+        public virtual Product? Product { get; set; }
 
         [Required]
         [MaxLength(100)]
-        public string Tag { get; set; }
+        public string Tag { get; set; } = string.Empty;
+
+        public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
     }
 }

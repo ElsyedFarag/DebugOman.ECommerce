@@ -1,4 +1,6 @@
-﻿namespace DebugOman.Web.Areas.Admin.ViewModels.Orders
+﻿using DebugOman.Application.ViewModels.Products;
+
+namespace DebugOman.Web.Areas.Admin.ViewModels.Orders
 {
     public class OrderLineViewModel
     {

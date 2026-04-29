@@ -1,95 +1,194 @@
-﻿@model DebugOman.Domain.Entities.Inventory
+﻿@model Inventory
 @{
-    ViewData["Title"] = "Stock Management";
-    var productName = ViewBag.ProductName;
-    var productId = ViewBag.ProductId;
+    ViewData["Title"] = $"Stock Management - {ViewBag.ProductName}";
     ViewData["Breadcrumb"] = new List<(string Title, string Url)>
-   {
-       ("Dashboard", Url.Action("Index", "Dashboard", new { area = "Admin" })),
-       ("Products", Url.Action("Index")),
-       ($"{productName}", Url.Action("Details", new { id = productId })),
-       ("Stock", null),
-   };
+    {
+        ("Dashboard", Url.Action("Index", "Dashboard", new { area = "Admin" })),
+        ("Products", Url.Action("Index")),
+        ($"{ViewBag.ProductName}", Url.Action("Details", new { id = ViewBag.ProductId })),
+        ("Stock", null)
+    };
 }
 
-<div class="container-fluid px-4">
-    <div class="d-flex justify-content-between align-items-center mb-4">
-        <div>
-            <h1 class="display-5 fw-bold mb-0">
-                <i class="bi bi-box-seam text-primary"></i> Stock Management
-            </h1>
-            <p class="text-muted mt-2">@productName</p>
-        </div>
-        <div>
-            <a asp-action="Details" asp-route-id="@productId" class="btn btn-outline-secondary">
-                <i class="bi bi-arrow-left me-2"></i>Back to Product
-            </a>
-        </div>
-    </div>
-
-    <div class="row">
-        <div class="col-md-6 mx-auto">
-            <div class="card shadow-sm border-0">
-                <div class="card-header bg-transparent fw-bold">
-                    <i class="bi bi-pencil-square me-2"></i>Update Stock
+<div class="container-fluid">
+    <div class="card shadow-sm">
+        <div class="card-header bg-white">
+            <div class="d-flex justify-content-between align-items-center">
+                <h4 class="card-title mb-0">
+                    <i class="bi bi-box me-2"></i>Stock Management: @ViewBag.ProductName
+                </h4>
+                <div>
+                    <a asp-action="Details" asp-route-id="@ViewBag.ProductId" class="btn btn-outline-secondary btn-sm">
+                        <i class="bi bi-arrow-left me-1"></i> Back to Details
+                    </a>
                 </div>
-                <div class="card-body p-4">
-                    <!-- Stock Status Badge -->
-                    <div class="alert @(Model?.StockStatus == DebugOman.Domain.Enums.StockStatus.InStock ? "alert-success" : Model?.StockStatus == DebugOman.Domain.Enums.StockStatus.LowStock ? "alert-warning" : "alert-danger") mb-4">
-                        <div class="d-flex align-items-center">
-                            <i class="bi bi-info-circle-fill fs-3 me-3"></i>
-                            <div>
-                                <h5 class="mb-0">Current Status: @Model?.StockStatus</h5>
-                                <small>Available Quantity: @(Model?.AvailableQuantity ?? 0) units</small>
+            </div>
+        </div>
+        <div class="card-body">
+            @if (ViewBag.IsDigital)
+            {
+                <div class="alert alert-info">
+                    <i class="bi bi-cloud-download me-2"></i>
+                    This is a digital product. Stock management is not required for digital products.
+                </div>
+            }
+            else
+            {
+                <!-- Current Stock Status -->
+                <div class="row mb-4">
+                    <div class="col-md-3">
+                        <div class="card text-center @(Model.AvailableQuantity <= 0 ? "bg-danger text-white" : Model.IsLowStock ? "bg-warning" : "bg-success text-white")">
+                            <div class="card-body">
+                                <i class="bi bi-box-seam fs-1"></i>
+                                <h2 class="mt-2">@Model.AvailableQuantity</h2>
+                                <p class="mb-0">Available Stock</p>
                             </div>
                         </div>
                     </div>
-
-                    <form asp-action="Stock" method="post">
-                        <input type="hidden" name="id" value="@productId" />
-
-                        <div class="mb-3">
-                            <label class="form-label fw-semibold">Quantity</label>
-                            <input type="number" name="quantity" class="form-control form-control-lg"
-                                   value="@Model?.Quantity" required min="0" />
-                            <div class="form-text">Total physical stock quantity</div>
+                    <div class="col-md-3">
+                        <div class="card text-center bg-secondary text-white">
+                            <div class="card-body">
+                                <i class="bi bi-lock fs-1"></i>
+                                <h2 class="mt-2">@Model.ReservedQuantity</h2>
+                                <p class="mb-0">Reserved</p>
+                            </div>
                         </div>
-
-                        <div class="mb-3">
-                            <label class="form-label fw-semibold">Reserved Quantity</label>
-                            <input type="number" name="reservedQuantity" class="form-control"
-                                   value="@Model?.ReservedQuantity" min="0" />
-                            <div class="form-text">Quantity reserved for pending orders</div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="card text-center bg-info text-white">
+                            <div class="card-body">
+                                <i class="bi bi-cart-check fs-1"></i>
+                                <h2 class="mt-2">@Model.SoldQuantity</h2>
+                                <p class="mb-0">Sold</p>
+                            </div>
                         </div>
-
-                        <div class="mb-4">
-                            <label class="form-label fw-semibold">Minimum Stock Threshold</label>
-                            <input type="number" name="minimumStockThreshold" class="form-control"
-                                   value="@Model?.MinimumStockThreshold" min="0" />
-                            <div class="form-text">Alert when stock falls below this level</div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="card text-center bg-dark text-white">
+                            <div class="card-body">
+                                <i class="bi bi-arrow-down-circle fs-1"></i>
+                                <h2 class="mt-2">@Model.Quantity</h2>
+                                <p class="mb-0">Total Quantity</p>
+                            </div>
                         </div>
+                    </div>
+                </div>
 
-                        <div class="d-grid gap-2">
-                            <button type="submit" class="btn btn-primary btn-lg">
-                                <i class="bi bi-save me-2"></i>Update Stock
+                <!-- Update Stock Form -->
+                <div class="card mb-4">
+                    <div class="card-header">
+                        <i class="bi bi-pencil me-1"></i> Update Stock
+                    </div>
+                    <div class="card-body">
+                        <form asp-action="Stock" method="post">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="id" value="@ViewBag.ProductId" />
+
+                            <div class="row">
+                                <div class="col-md-4 mb-3">
+                                    <label class="form-label">Quantity</label>
+                                    <div class="input-group">
+                                        <span class="input-group-text"><i class="bi bi-box"></i></span>
+                                        <input type="number" name="quantity" class="form-control" value="@Model.Quantity" min="0" required />
+                                    </div>
+                                    <small class="text-muted">Total physical stock</small>
+                                </div>
+                                <div class="col-md-4 mb-3">
+                                    <label class="form-label">Reserved Quantity</label>
+                                    <div class="input-group">
+                                        <span class="input-group-text"><i class="bi bi-lock"></i></span>
+                                        <input type="number" name="reservedQuantity" class="form-control" value="@Model.ReservedQuantity" min="0" required />
+                                    </div>
+                                    <small class="text-muted">Items reserved in pending orders</small>
+                                </div>
+                                <div class="col-md-4 mb-3">
+                                    <label class="form-label">Minimum Stock Threshold</label>
+                                    <div class="input-group">
+                                        <span class="input-group-text"><i class="bi bi-exclamation-triangle"></i></span>
+                                        <input type="number" name="minimumStockThreshold" class="form-control" value="@Model.MinimumStockThreshold" min="0" required />
+                                    </div>
+                                    <small class="text-muted">Alert when stock falls below this</small>
+                                </div>
+                            </div>
+
+                            <button type="submit" class="btn btn-primary">
+                                <i class="bi bi-save me-1"></i> Update Stock
                             </button>
-                        </div>
-                    </form>
+                        </form>
+                    </div>
                 </div>
-            </div>
 
-            <!-- Stock Tips -->
-            <div class="card border-0 shadow-sm mt-4">
-                <div class="card-body">
-                    <h6 class="fw-bold"><i class="bi bi-lightbulb text-warning me-2"></i>Stock Tips</h6>
-                    <ul class="small text-muted mb-0">
-                        <li>Regularly update stock levels to prevent overselling</li>
-                        <li>Set appropriate thresholds for low stock alerts</li>
-                        <li>Reserved quantity is automatically managed when orders are placed</li>
-                        <li>Stock status updates automatically based on quantity and threshold</li>
-                    </ul>
+                <!-- Quick Adjustment -->
+                <div class="card">
+                    <div class="card-header">
+                        <i class="bi bi-plus-slash-minus me-1"></i> Quick Adjustment
+                    </div>
+                    <div class="card-body">
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="input-group">
+                                    <button type="button" class="btn btn-outline-danger" onclick="adjustStock(-1)">
+                                        <i class="bi bi-dash"></i>
+                                    </button>
+                                    <input type="number" id="adjustmentAmount" class="form-control text-center" value="1" min="1" style="max-width: 80px;" />
+                                    <button type="button" class="btn btn-outline-success" onclick="adjustStock(1)">
+                                        <i class="bi bi-plus"></i>
+                                    </button>
+                                    <button type="button" class="btn btn-primary" onclick="adjustStock(0)">
+                                        <i class="bi bi-arrow-repeat me-1"></i> Apply Adjustment
+                                    </button>
+                                </div>
+                                <small class="text-muted">Click +/- to adjust, or enter amount and click Apply</small>
+                            </div>
+                        </div>
+                    </div>
                 </div>
-            </div>
+            }
         </div>
     </div>
 </div>
+
+@section Scripts {
+    <script>
+        window.adjustStock = async function(direction) {
+            let adjustment = parseInt($('#adjustmentAmount').val()) || 1;
+            if (direction === -1) adjustment = -adjustment;
+            else if (direction === 1) adjustment = adjustment;
+            else adjustment = parseInt($('#adjustmentAmount').val()) || 0;
+
+            if (adjustment === 0) {
+                showError('Please enter an adjustment amount');
+                return;
+            }
+
+            const confirmed = await confirmDialog(
+                'Confirm Adjustment',
+                `Are you sure you want to ${adjustment > 0 ? 'add' : 'remove'} ${Math.abs(adjustment)} unit(s)?`,
+                'Yes',
+                'Cancel'
+            );
+
+            if (confirmed) {
+                const response = await fetch('@Url.Action("AdjustStock")', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        id: @ViewBag.ProductId,
+                        adjustment: adjustment
+                    })
+                });
+
+                const data = await response.json();
+
+                if (data.success) {
+                    showSuccess('Stock updated successfully');
+                    setTimeout(() => location.reload(), 1500);
+                } else {
+                    showError(data.message);
+                }
+            }
+        };
+    </script>
+}

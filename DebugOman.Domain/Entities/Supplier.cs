@@ -25,24 +25,4 @@
         // Navigation
         public ICollection<ProductSupplier> ProductSuppliers { get; set; } = new List<ProductSupplier>();
     }
-
-   
-    public class ProductSupplier
-    {
-        public int ProductId { get; set; }
-        public Product Product { get; set; }
-
-        public int SupplierId { get; set; }
-        public Supplier Supplier { get; set; }
-
-        // بيانات المورد للمنتج
-        public decimal PurchasePrice { get; set; }
-        public int MinimumOrderQuantity { get; set; }
-        public int LeadTimeDays { get; set; }
-
-        public bool IsPrimary { get; set; } // المورد الأساسي
-
-        public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
-        public DateTime? UpdatedAt { get; set; }
-    }
 }

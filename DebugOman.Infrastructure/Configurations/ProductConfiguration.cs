@@ -12,6 +12,10 @@ namespace DebugOman.Infrastructure.Configurations
 
             builder.HasKey(p => p.Id);
 
+            // ========================
+            // Basic Properties
+            // ========================
+
             builder.Property(p => p.Sku)
                 .IsRequired()
                 .HasMaxLength(50);
@@ -36,6 +40,10 @@ namespace DebugOman.Infrastructure.Configurations
             builder.Property(p => p.LongDescription)
                 .HasColumnType("nvarchar(max)");
 
+            // ========================
+            // Pricing
+            // ========================
+
             builder.Property(p => p.Price)
                 .HasPrecision(18, 2)
                 .HasDefaultValue(0);
@@ -58,6 +66,10 @@ namespace DebugOman.Infrastructure.Configurations
             builder.Property(p => p.DiscountEndDate)
                 .HasColumnType("datetime2");
 
+            // ========================
+            // Flags
+            // ========================
+
             builder.Property(p => p.IsActive)
                 .HasDefaultValue(true);
 
@@ -73,6 +85,15 @@ namespace DebugOman.Infrastructure.Configurations
             builder.Property(p => p.IsDeleted)
                 .HasDefaultValue(false);
 
+            builder.Property(p => p.AllowPreOrder)
+                .HasDefaultValue(false);
+            builder.Property(p => p.AllowBackOrder)
+                .HasDefaultValue(false);
+
+            // ========================
+            // SEO
+            // ========================
+
             builder.Property(p => p.MetaTitle)
                 .HasMaxLength(100);
 
@@ -81,6 +102,10 @@ namespace DebugOman.Infrastructure.Configurations
 
             builder.Property(p => p.MetaKeywords)
                 .HasMaxLength(200);
+
+            // ========================
+            // Audit
+            // ========================
 
             builder.Property(p => p.CreatedAt)
                 .IsRequired()
@@ -96,6 +121,10 @@ namespace DebugOman.Infrastructure.Configurations
 
             builder.Property(p => p.DeletedAt);
 
+            // ========================
+            // Indexes
+            // ========================
+
             builder.HasIndex(p => p.Name);
 
             builder.HasIndex(p => p.Price);
@@ -104,7 +133,13 @@ namespace DebugOman.Infrastructure.Configurations
 
             builder.HasIndex(p => p.CreatedAt);
 
-            
+            // مهم جدًا للأداء في السوفت ديليت
+            builder.HasIndex(p => p.IsDeleted);
+
+            // ========================
+            // Relationships
+            // ========================
+
             builder.HasOne(p => p.Brand)
                 .WithMany(b => b.Products)
                 .HasForeignKey(p => p.BrandId)
@@ -139,6 +174,30 @@ namespace DebugOman.Infrastructure.Configurations
                 .WithOne(ps => ps.Product)
                 .HasForeignKey(ps => ps.ProductId)
                 .OnDelete(DeleteBehavior.Cascade);
+
+            // ========================
+            // 👈 الناقص عندك
+            // Ratings
+            // ========================
+
+            builder.HasMany(p => p.Ratings)
+                .WithOne(r => r.Product)
+                .HasForeignKey(r => r.ProductId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            // ========================
+            // Optional Enhancements (مهمين)
+            // ========================
+
+            // منع قيم سالبة
+            builder.HasCheckConstraint("CK_Product_Price", "[Price] >= 0");
+            builder.HasCheckConstraint("CK_Product_Discount", "[DiscountPercentage] BETWEEN 0 AND 100");
+
+            // تحسين البحث
+            builder.HasIndex(p => new { p.Name, p.IsPublished });
+
+            // فلتر للـ Soft Delete
+            builder.HasQueryFilter(p => !p.IsDeleted);
         }
     }
 }

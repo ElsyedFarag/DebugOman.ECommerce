@@ -1,5 +1,6 @@
 ﻿using System.Text;
 using DebugOman.Application.Interfaces;
+using DebugOman.Application.ViewModels.Products;
 using DebugOman.Domain.Entities;
 using DebugOman.Domain.Enums;
 using DebugOman.Web.Areas.Admin.ViewModels.Orders;

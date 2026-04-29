@@ -9,14 +9,14 @@ namespace DebugOman.Application.Services
 {
     public class PurchaseOrderService : IPurchaseOrderService
     {
-        private readonly ISupplierProductService _supplierProductService; // إضافة الخدمة
+        private readonly IProductSupplierService _productSupplierService; // إضافة الخدمة
         private readonly IUnitOfWork _unitOfWork;
 
         public PurchaseOrderService(
-            ISupplierProductService supplierProductService, // إضافة المعامل
+            IProductSupplierService productSupplierService, // إضافة المعامل
             IUnitOfWork unitOfWork)
         {
-            _supplierProductService = supplierProductService; // تعيين الخدمة
+            _productSupplierService = productSupplierService; // تعيين الخدمة
             _unitOfWork = unitOfWork;
         }
 
@@ -247,7 +247,7 @@ namespace DebugOman.Application.Services
                 throw new Exception("Only ordered or partially received orders can receive goods");
 
             // Get supplier product prices for verification
-            var supplierProducts = await _supplierProductService.GetSupplierProductsAsync(order.SupplierId);
+            var supplierProducts = await _productSupplierService.GetProductSuppliersAsync(order.SupplierId);
             var supplierPriceMap = supplierProducts.ToDictionary(sp => sp.ProductId, sp => sp.PurchasePrice);
 
             // Create Goods Receive Note

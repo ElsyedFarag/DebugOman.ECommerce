@@ -21,5 +21,11 @@
         [Required]
         [DataType(DataType.DateTime)]
         public DateTime ChangedAt { get; set; } = DateTime.UtcNow;
+
+        [MaxLength(500)]
+        public string? ChangeReason { get; set; }
+
+        [MaxLength(100)]
+        public string? ChangedBy { get; set; }
     }
 }

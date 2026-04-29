@@ -1,154 +1,135 @@
-﻿@model IEnumerable<DebugOman.Domain.Entities.ProductVariant>
+﻿@model IEnumerable<ProductVariantViewModel>
 @{
-    ViewData["Title"] = "Product Variants";
-    var productName = ViewBag.ProductName;
     var productId = ViewBag.ProductId;
+    var productName = ViewBag.ProductName;
+    var basePrice = ViewBag.BasePrice;
+    var hasVariants = ViewBag.HasVariants;
+
+    ViewData["Title"] = $"Product Variants - {productName}";
     ViewData["Breadcrumb"] = new List<(string Title, string Url)>
-   {
-       ("Dashboard", Url.Action("Index", "Dashboard", new { area = "Admin" })),
-       ("Products", Url.Action("Index")),
-       ($"{productName}", Url.Action("Details", new { id = productId })),
-       ("Variants", null),
-   };
+    {
+        ("Dashboard", Url.Action("Index", "Dashboard", new { area = "Admin" })),
+        ("Products", Url.Action("Index")),
+        ($"{productName}", Url.Action("Details", new { id = productId })),
+        ("Variants", null)
+    };
 }
 
-<div class="container-fluid px-4">
-    <div class="d-flex justify-content-between align-items-center mb-4">
-        <div>
-            <h1 class="display-5 fw-bold mb-0">
-                <i class="bi bi-diagram-2 text-primary"></i> Product Variants
-            </h1>
-            <p class="text-muted mt-2">@productName</p>
-        </div>
-        <div class="btn-group">
-            <a asp-action="AddVariant" asp-route-productId="@productId" class="btn btn-primary">
-                <i class="bi bi-plus-circle me-2"></i>Add Variant
-            </a>
-            <a asp-action="Details" asp-route-id="@productId" class="btn btn-outline-secondary">
-                <i class="bi bi-arrow-left me-2"></i>Back
-            </a>
-        </div>
-    </div>
-
-    <div class="card shadow-sm border-0">
-        <div class="card-header bg-transparent fw-bold">
-            <i class="bi bi-table me-2"></i>Variants List
-        </div>
-        <div class="card-body p-0">
-            @if (!Model.Any())
-            {
-                <div class="text-center py-5">
-                    <i class="bi bi-diagram-2 display-1 text-muted"></i>
-                    <h5 class="text-muted mt-3">No variants added yet</h5>
-                    <p class="text-muted">Add variants for different sizes, colors, or other attributes</p>
-                    <a asp-action="AddVariant" asp-route-productId="@productId" class="btn btn-primary mt-2">
-                        <i class="bi bi-plus-circle me-2"></i>Create First Variant
+<div class="container-fluid">
+    <div class="card shadow-sm">
+        <div class="card-header bg-white">
+            <div class="d-flex justify-content-between align-items-center">
+                <h4 class="card-title mb-0">
+                    <i class="bi bi-diagram-2 me-2"></i>Product Variants: @productName
+                </h4>
+                <div>
+                    <a asp-action="AddVariant" asp-route-productId="@productId" class="btn btn-primary btn-sm">
+                        <i class="bi bi-plus-lg me-1"></i> Add Variant
+                    </a>
+                    <a asp-action="Details" asp-route-id="@productId" class="btn btn-outline-secondary btn-sm">
+                        <i class="bi bi-arrow-left me-1"></i> Back
                     </a>
                 </div>
-            }
-            else
+            </div>
+        </div>
+        <div class="card-body">
+            <!-- Base Price Info -->
+            <div class="alert alert-info">
+                <i class="bi bi-info-circle me-2"></i>
+                Base Price: <strong>@basePrice.ToString("C")</strong>
+                <small class="text-muted ms-2">Variant prices are calculated as Base Price + Price Adjustment</small>
+            </div>
+
+            @if (hasVariants)
             {
                 <div class="table-responsive">
-                    <table class="table table-hover align-middle mb-0">
-                        <thead class="bg-light">
+                    <table class="table table-hover" id="variantsTable">
+                        <thead class="table-light">
                             <tr>
-                                <th>Image</th>
-                                <th>Variant Name</th>
+                                <th>ID</th>
                                 <th>SKU</th>
-                                <th>Price Adj.</th>
-                                <th>Final Price</th>
-                                <th>Stock</th>
+                                <th>Variant Name</th>
                                 <th>Attributes</th>
-                                <th width="100">Actions</th>
+                                <th>Price Adjustment</th>
+                                <th>Final Price</th>
+                                <th>Quantity</th>
+                                <th>Image</th>
+                                <th>Actions</th>
                             </tr>
                         </thead>
                         <tbody>
                             @foreach (var variant in Model)
                             {
-                                var finalPrice = ViewBag.BasePrice + variant.PriceAdjustment;
-
-                                <tr>
+                                <tr id="variant-row-@variant.Id">
+                                    <td>@variant.Id</td>
+                                    <td><code>@variant.Sku</code></td>
+                                    <td class="fw-bold">@(variant.VariantName ?? "-")</td>
                                     <td>
-                                        @if (!string.IsNullOrEmpty(variant.ImageUrl))
+                                        @if (variant.Attributes != null && variant.Attributes.Any())
                                         {
-                                            <img src="@variant.ImageUrl" alt="@variant.VariantName"
-                                                 style="width: 50px; height: 50px; object-fit: cover;" class="rounded" />
+                                            <div class="d-flex flex-wrap gap-1">
+                                                @foreach (var attr in variant.Attributes)
+                                                {
+                                                    <span class="badge bg-secondary">
+                                                        @attr.Key: @attr.Value
+                                                    </span>
+                                                }
+                                            </div>
                                         }
                                         else
                                         {
-                                            <div class="bg-light rounded d-flex align-items-center justify-content-center"
-                                                 style="width: 50px; height: 50px;">
-                                                <i class="bi bi-image text-muted"></i>
+                                            <span class="text-muted">-</span>
+                                        }
+                                    </td>
+                                    <td class="@(variant.PriceAdjustment > 0 ? "text-success" : variant.PriceAdjustment < 0 ? "text-danger" : "")">
+                                        @if (variant.PriceAdjustment > 0)
+                                        {
+                                            <span>+@variant.PriceAdjustment.ToString("C")</span>
+                                        }
+                                        else if (variant.PriceAdjustment < 0)
+                                        {
+                                            <span>@variant.PriceAdjustment.ToString("C")</span>
+                                        }
+                                        else
+                                        {
+                                            <span>$0.00</span>
+                                        }
+                                    </td>
+                                    <td class="fw-bold">@variant.FinalPrice.ToString("C")</td>
+                                    <td>
+                                        @if (variant.Quantity <= 0)
+                                        {
+                                            <span class="badge bg-danger"><i class="bi bi-x-circle me-1"></i> Out of Stock</span>
+                                        }
+                                        else if (variant.Quantity <= 5)
+                                        {
+                                            <span class="badge bg-warning"><i class="bi bi-exclamation-triangle me-1"></i> Low (@variant.Quantity)</span>
+                                        }
+                                        else
+                                        {
+                                            <span class="badge bg-success"><i class="bi bi-check-circle me-1"></i> @variant.Quantity</span>
+                                        }
+                                    </td>
+                                    <td>
+                                        @if (!string.IsNullOrEmpty(variant.ImageUrl))
+                                        {
+                                            <img src="@variant.ImageUrl" alt="@variant.VariantName" style="width: 40px; height: 40px; object-fit: cover;" class="rounded" />
+                                        }
+                                        else
+                                        {
+                                            <div class="bg-light rounded d-flex align-items-center justify-content-center" style="width: 40px; height: 40px;">
+                                                <i class="bi bi-image text-secondary"></i>
                                             </div>
                                         }
                                     </td>
                                     <td>
-                                        <div class="fw-semibold">@variant.VariantName</div>
-                                    </td>
-                                    <td><code>@variant.Sku</code></td>
-                                    <td>
-                                        @if (variant.PriceAdjustment > 0)
-                                        {
-                                            <span class="text-success">+@variant.PriceAdjustment.ToString("C")</span>
-                                        }
-                                        else if (variant.PriceAdjustment < 0)
-                                        {
-                                            <span class="text-danger">@variant.PriceAdjustment.ToString("C")</span>
-                                        }
-                                        else
-                                        {
-                                            <span class="text-muted">$0.00</span>
-                                        }
-                                    </td>
-                                    <td><span class="fw-bold">@finalPrice.ToString("C")</span></td>
-                                    <td>
-                                        @if (variant.Quantity > 10)
-                                        {
-                                            <span class="badge bg-success">@variant.Quantity in stock</span>
-                                        }
-                                        else if (variant.Quantity > 0)
-                                        {
-                                            <span class="badge bg-warning">@variant.Quantity left</span>
-                                        }
-                                        else
-                                        {
-                                            <span class="badge bg-danger">Out of stock</span>
-                                        }
-                                    </td>
-                                    <td>
-                                        @if (!string.IsNullOrEmpty(variant.AttributesJson))
-                                        {
-                                            try
-                                            {
-                                                var attributes = System.Text.Json.JsonSerializer.Deserialize<Dictionary<string, string>>(variant.AttributesJson);
-                                                if (attributes != null)
-                                                {
-                                                    foreach (var attr in attributes)
-                                                    {
-                                                        <span class="badge bg-info me-1 mb-1">@attr.Key: @attr.Value</span>
-                                                    }
-                                                }
-                                            }
-                                            catch { }
-                                        }
-                                        else
-                                        {
-                                            <span class="text-muted">—</span>
-                                        }
-                                    </td>
-                                    <td>
-                                        <div class="btn-group btn-group-sm">
+                                        <div class="btn-group btn-group-sm" role="group">
                                             <a asp-action="EditVariant" asp-route-id="@variant.Id" class="btn btn-outline-primary" title="Edit">
                                                 <i class="bi bi-pencil"></i>
                                             </a>
-                                            <form asp-action="DeleteVariant" method="post" class="d-inline"
-                                                  onsubmit="return confirm('Delete this variant?')">
-                                                <input type="hidden" name="id" value="@variant.Id" />
-                                                <input type="hidden" name="productId" value="@productId" />
-                                                <button type="submit" class="btn btn-outline-danger" title="Delete">
-                                                    <i class="bi bi-trash"></i>
-                                                </button>
-                                            </form>
+                                            <button type="button" class="btn btn-outline-danger" title="Delete" onclick="deleteVariant(@variant.Id, @productId)">
+                                                <i class="bi bi-trash3"></i>
+                                            </button>
                                         </div>
                                     </td>
                                 </tr>
@@ -157,6 +138,54 @@
                     </table>
                 </div>
             }
+            else
+            {
+                <div class="text-center py-5">
+                    <i class="bi bi-diagram-2" style="font-size: 64px;"></i>
+                    <h5 class="mt-3 text-muted">No Variants Yet</h5>
+                    <p class="text-muted">Add variants to offer different options like size, color, or style.</p>
+                    <a asp-action="AddVariant" asp-route-productId="@productId" class="btn btn-primary mt-2">
+                        <i class="bi bi-plus-lg me-1"></i> Add Your First Variant
+                    </a>
+                </div>
+            }
         </div>
     </div>
 </div>
+
+<form id="deleteVariantForm" method="post" style="display: none;">
+    @Html.AntiForgeryToken()
+    <input type="hidden" name="id" id="deleteVariantId" />
+    <input type="hidden" name="productId" id="deleteVariantProductId" />
+</form>
+
+@section Scripts {
+    <script>
+        $(document).ready(function() {
+            $('#variantsTable').DataTable({
+                order: [[0, 'asc']],
+                pageLength: 25,
+                language: {
+                    search: "Search:",
+                    lengthMenu: "Show _MENU_ entries",
+                    info: "Showing _START_ to _END_ of _TOTAL_ variants"
+                }
+            });
+        });
+
+        window.deleteVariant = async function(variantId, productId) {
+            const confirmed = await confirmDialog(
+                'Delete Variant',
+                'Are you sure you want to delete this variant? This action cannot be undone.',
+                'Yes, Delete',
+                'Cancel'
+            );
+
+            if (confirmed) {
+                $('#deleteVariantId').val(variantId);
+                $('#deleteVariantProductId').val(productId);
+                $('#deleteVariantForm').attr('action', '@Url.Action("DeleteVariant")').submit();
+            }
+        };
+    </script>
+}

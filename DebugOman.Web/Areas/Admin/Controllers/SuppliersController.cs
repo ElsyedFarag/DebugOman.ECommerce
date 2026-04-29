@@ -13,18 +13,18 @@ namespace DebugOman.Web.Areas.Admin.Controllers
     public class SuppliersController : Controller
     {
         private readonly ISupplierService _supplierService;
-        private readonly ISupplierProductService _supplierProductService;
+        private readonly IProductSupplierService _productSupplierService;
         private readonly IAuditLogService _auditLogService;
         private readonly ILogger<SuppliersController> _logger;
 
         public SuppliersController(
             ISupplierService supplierService,
-            ISupplierProductService supplierProductService,
+            IProductSupplierService productSupplierService,
             IAuditLogService auditLogService,
             ILogger<SuppliersController> logger)
         {
             _supplierService = supplierService ?? throw new ArgumentNullException(nameof(supplierService));
-            _supplierProductService = supplierProductService ?? throw new ArgumentNullException(nameof(supplierProductService));
+            _productSupplierService = productSupplierService ?? throw new ArgumentNullException(nameof(productSupplierService));
             _auditLogService = auditLogService ?? throw new ArgumentNullException(nameof(auditLogService));
             _logger = logger ?? throw new ArgumentNullException(nameof(logger));
         }
@@ -102,7 +102,7 @@ namespace DebugOman.Web.Areas.Admin.Controllers
                     return NotFound();
                 }
 
-                var products = await _supplierProductService.GetSupplierProductsAsync(id);
+                var products = await _productSupplierService.GetProductSuppliersAsync(id);
 
                 var vm = new SupplierDetailsViewModel
                 {
@@ -348,7 +348,7 @@ namespace DebugOman.Web.Areas.Admin.Controllers
                     return NotFound();
                 }
 
-                var products = await _supplierProductService.GetSupplierProductsAsync(id.Value);
+                var products = await _productSupplierService.GetProductSuppliersAsync(id.Value);
                 ViewBag.HasProducts = products.Any();
                 ViewBag.ProductsCount = products.Count();
 
@@ -386,7 +386,7 @@ namespace DebugOman.Web.Areas.Admin.Controllers
                     return RedirectToAction(nameof(Index));
                 }
 
-                var hasProducts = (await _supplierProductService.GetSupplierProductsAsync(id)).Any();
+                var hasProducts = (await _productSupplierService.GetProductSuppliersAsync(id)).Any();
 
                 if (hasProducts)
                 {
@@ -493,7 +493,7 @@ namespace DebugOman.Web.Areas.Admin.Controllers
                     return NotFound();
                 }
 
-                var products = await _supplierProductService.GetSupplierProductsAsync(id);
+                var products = await _productSupplierService.GetProductSuppliersAsync(id);
 
                 var vm = new SupplierProductsViewModel
                 {

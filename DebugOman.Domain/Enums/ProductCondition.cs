@@ -3,7 +3,13 @@
     public enum ProductCondition
     {
         New = 1,
+
         Refurbished = 2,
-        Used = 3
+
+        UsedLikeNew = 3,
+
+        UsedGood = 4,
+
+        UsedFair = 5
     }
 }

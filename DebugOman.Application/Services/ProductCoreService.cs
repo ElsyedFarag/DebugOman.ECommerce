@@ -1,331 +1,720 @@
-﻿using DebugOman.Application.Interfaces;
+﻿using AutoMapper;
+using DebugOman.Application.Interfaces;
+using DebugOman.Application.ViewModels.Products;
 using DebugOman.Domain.Entities;
 using Microsoft.EntityFrameworkCore;
-using System.Linq.Expressions;
+using Microsoft.Extensions.Logging;
+using System.ComponentModel.DataAnnotations;
+using System.Text.RegularExpressions;
 
 namespace DebugOman.Application.Services
 {
     public class ProductCoreService : IProductCoreService
     {
         private readonly IUnitOfWork _unitOfWork;
+        private readonly IMapper _mapper;
+        private readonly ICacheService _cacheService;
+        private readonly ILogger<ProductCoreService> _logger;
 
-        public ProductCoreService(IUnitOfWork unitOfWork)
+        public ProductCoreService(
+            IUnitOfWork unitOfWork,
+            IMapper mapper,
+            ICacheService cacheService,
+            ILogger<ProductCoreService> logger)
         {
             _unitOfWork = unitOfWork;
+            _mapper = mapper;
+            _cacheService = cacheService;
+            _logger = logger;
         }
 
-        private static Expression<Func<T, bool>> CombinePredicates<T>(Expression<Func<T, bool>> first, Expression<Func<T, bool>> second)
+        public async Task<IEnumerable<ProductViewModel>> GetAllAsync()
         {
-            var parameter = Expression.Parameter(typeof(T));
-            var leftVisitor = new ReplaceExpressionVisitor(first.Parameters[0], parameter);
-            var left = leftVisitor.Visit(first.Body);
-            var rightVisitor = new ReplaceExpressionVisitor(second.Parameters[0], parameter);
-            var right = rightVisitor.Visit(second.Body);
-            return Expression.Lambda<Func<T, bool>>(Expression.AndAlso(left, right), parameter);
-        }
-
-        private class ReplaceExpressionVisitor : ExpressionVisitor
-        {
-            private readonly Expression _oldValue;
-            private readonly Expression _newValue;
-            public ReplaceExpressionVisitor(Expression oldValue, Expression newValue)
+            try
             {
-                _oldValue = oldValue;
-                _newValue = newValue;
+                var cacheKey = "products_all";
+                var cachedProducts = await _cacheService.GetAsync<IEnumerable<ProductViewModel>>(cacheKey);
+
+                if (cachedProducts != null)
+                    return cachedProducts;
+
+                var products = await _unitOfWork.Repository<Product>()
+                    .GetAllAsync(
+                        predicate: p => !p.IsDeleted,
+                        include: q => q
+                            .Include(p => p.Brand)
+                            .Include(p => p.Category)
+                            .Include(p => p.Images.Where(i => i.IsPrimary))
+                            .Include(p => p.Variants),
+                        asNoTracking: true);
+
+                var result = _mapper.Map<IEnumerable<ProductViewModel>>(products);
+                await _cacheService.SetAsync(cacheKey, result, TimeSpan.FromMinutes(10));
+
+                return result;
             }
-            public override Expression Visit(Expression node) => node == _oldValue ? _newValue : base.Visit(node);
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error getting all products");
+                throw;
+            }
         }
 
-        public async Task<IEnumerable<Product>> GetAllAsync()
+        public async Task<ProductViewModel?> GetByIdAsync(int id)
         {
-            return await _unitOfWork.Repository<Product>().GetAllAsync(
-                predicate: p => !p.IsDeleted,
-                include: q => q
-                    .Include(p => p.Brand)
-                    .Include(p => p.Category)
-                    .Include(p => p.Images.Where(i => i.IsPrimary))
-                    .Include(p => p.Variants),
-                asNoTracking: true);
+            try
+            {
+                var cacheKey = $"product_{id}";
+                var cachedProduct = await _cacheService.GetAsync<ProductViewModel>(cacheKey);
+
+                if (cachedProduct != null)
+                    return cachedProduct;
+
+                var product = await _unitOfWork.Repository<Product>()
+                    .FirstOrDefaultAsync(
+                        predicate: p => p.Id == id && !p.IsDeleted,
+                        include: q => q
+                            .Include(p => p.Brand)
+                            .Include(p => p.Category)
+                            .Include(p => p.Images)
+                            .Include(p => p.Variants)
+                            .Include(p => p.Tags)
+                            .Include(p => p.Inventories),
+
+                        asNoTracking: true);
+
+                if (product == null)
+                    return null;
+
+                var viewModel = _mapper.Map<ProductViewModel>(product);
+
+                var inventory = await _unitOfWork.Repository<Inventory>()
+                    .FirstOrDefaultAsync(i => i.ProductId == id);
+
+                if (inventory != null)
+                {
+                    viewModel.StockQuantity = inventory.AvailableQuantity;
+                    inventory.UpdateStockStatus();
+                    viewModel.StockStatus = inventory.StockStatus.ToString();
+                }
+
+                var ratings = await _unitOfWork.Repository<ProductRating>()
+                    .GetAllAsync(r => r.ProductId == id, asNoTracking: true);
+
+                if (ratings.Any())
+                {
+                    viewModel.AverageRating = ratings.Average(r => r.Stars);
+                    viewModel.RatingsCount = ratings.Count();
+                }
+
+                await _cacheService.SetAsync(cacheKey, viewModel, TimeSpan.FromMinutes(15));
+
+                return viewModel;
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error getting product by ID: {ProductId}", id);
+                throw;
+            }
         }
 
-        public async Task<Product?> GetByIdAsync(int id)
+        public async Task<ProductViewModel?> GetBySlugAsync(string slug)
         {
-            return await _unitOfWork.Repository<Product>().FirstOrDefaultAsync(
-                predicate: p => p.Id == id && !p.IsDeleted,
-                include: q => q
-                    .Include(p => p.Brand)
-                    .Include(p => p.Category)
-                    .Include(p => p.Images)
-                    .Include(p => p.Variants)
-                    .Include(p => p.Tags),
-                asNoTracking: true);
+            try
+            {
+                var product = await _unitOfWork.Repository<Product>()
+                    .FirstOrDefaultAsync(
+                        predicate: p => p.Slug == slug && !p.IsDeleted,
+                        include: q => q
+                            .Include(p => p.Brand)
+                            .Include(p => p.Category)
+                            .Include(p => p.Images)
+                            .Include(p => p.Variants),
+                        asNoTracking: true);
+
+                return product == null ? null : _mapper.Map<ProductViewModel>(product);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error getting product by slug: {Slug}", slug);
+                throw;
+            }
         }
 
-        public async Task<Product?> GetBySlugAsync(string slug)
+        public async Task<Product> CreateAsync(ProductCreateViewModel model)
         {
-            return await _unitOfWork.Repository<Product>().FirstOrDefaultAsync(
-                predicate: p => p.Slug == slug && !p.IsDeleted,
-                include: q => q
-                    .Include(p => p.Brand)
-                    .Include(p => p.Category)
-                    .Include(p => p.Images)
-                    .Include(p => p.Variants),
-                asNoTracking: true);
+            try
+            {
+                if (string.IsNullOrWhiteSpace(model.Sku))
+                    throw new ArgumentException("SKU is required");
+
+                if (!await IsSkuUniqueAsync(model.Sku))
+                    throw new InvalidOperationException($"Product with SKU '{model.Sku}' already exists.");
+
+                var slug = string.IsNullOrEmpty(model.Slug) ? GenerateSlug(model.Name) : model.Slug!;
+
+                if (!await IsSlugUniqueAsync(slug))
+                    slug = GenerateSlug($"{slug}-{DateTime.Now.Ticks}");
+
+                var product = _mapper.Map<Product>(model);
+                product.Slug = slug;
+                product.Sku = model.Sku.Trim().ToUpper();
+                product.Name = model.Name.Trim();
+
+                ValidateProduct(product);
+
+                await _unitOfWork.Repository<Product>().AddAsync(product);
+                await _unitOfWork.SaveChangesAsync();
+
+                await ClearProductCache();
+
+                return product;
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error creating product");
+                throw;
+            }
         }
 
-        public async Task<Product> CreateAsync(Product product)
+        public async Task UpdateAsync(ProductUpdateViewModel model)
         {
-            if (!await IsSkuUniqueAsync(product.Sku))
-                throw new Exception($"Product with SKU '{product.Sku}' already exists");
+            try
+            {
+                var existing = await _unitOfWork.Repository<Product>().GetByIdAsync(model.Id);
+                if (existing == null)
+                    throw new InvalidOperationException("Product not found");
 
-            product.CreatedAt = DateTime.UtcNow;
-            product.UpdatedAt = DateTime.UtcNow;
-            product.CreatedBy = "System";
-            product.UpdatedBy = "System";
-            product.IsDeleted = false;
+                if (existing.Sku != model.Sku && !await IsSkuUniqueAsync(model.Sku, model.Id))
+                    throw new InvalidOperationException($"Product with SKU '{model.Sku}' already exists");
 
-            await _unitOfWork.Repository<Product>().AddAsync(product);
-            await _unitOfWork.SaveChangesAsync();
+                _mapper.Map(model, existing);
+                ValidateProduct(existing);
 
-            return product;
-        }
+                _unitOfWork.Repository<Product>().Update(existing);
+                await _unitOfWork.SaveChangesAsync();
 
-        public async Task UpdateAsync(Product product)
-        {
-            var existing = await _unitOfWork.Repository<Product>().GetByIdAsync(product.Id);
-            if (existing is null) throw new Exception("Product not found");
-
-            if (existing.Sku != product.Sku && !await IsSkuUniqueAsync(product.Sku, product.Id))
-                throw new Exception($"Product with SKU '{product.Sku}' already exists");
-
-            existing.Sku = product.Sku;
-            existing.Name = product.Name;
-            existing.Slug = product.Slug;
-            existing.ShortDescription = product.ShortDescription;
-            existing.LongDescription = product.LongDescription;
-            existing.Price = product.Price;
-            existing.CompareAtPrice = product.CompareAtPrice;
-            existing.CostPerUnit = product.CostPerUnit;
-            existing.DiscountPercentage = product.DiscountPercentage;
-            existing.DiscountStartDate = product.DiscountStartDate;
-            existing.DiscountEndDate = product.DiscountEndDate;
-            existing.Condition = product.Condition;
-            existing.IsActive = product.IsActive;
-            existing.IsPublished = product.IsPublished;
-            existing.IsFeatured = product.IsFeatured;
-            existing.IsDigital = product.IsDigital;
-            existing.BrandId = product.BrandId;
-            existing.CategoryId = product.CategoryId;
-            existing.MetaTitle = product.MetaTitle;
-            existing.MetaDescription = product.MetaDescription;
-            existing.MetaKeywords = product.MetaKeywords;
-            existing.UpdatedAt = DateTime.UtcNow;
-            existing.UpdatedBy = "System";
-
-            _unitOfWork.Repository<Product>().Update(existing);
-            await _unitOfWork.SaveChangesAsync();
+                await _cacheService.RemoveAsync($"product_{model.Id}");
+                await ClearProductCache();
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error updating product ID: {ProductId}", model.Id);
+                throw;
+            }
         }
 
         public async Task DeleteAsync(int id)
         {
-            var product = await _unitOfWork.Repository<Product>().GetByIdAsync(id);
-            if (product is null) throw new Exception("Product not found");
-            _unitOfWork.Repository<Product>().Delete(product);
-            await _unitOfWork.SaveChangesAsync();
+            try
+            {
+                var product = await _unitOfWork.Repository<Product>().GetByIdAsync(id);
+                if (product == null)
+                    throw new InvalidOperationException("Product not found");
+
+                _unitOfWork.Repository<Product>().Delete(product);
+                await _unitOfWork.SaveChangesAsync();
+
+                await _cacheService.RemoveAsync($"product_{id}");
+                await ClearProductCache();
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error deleting product ID: {ProductId}", id);
+                throw;
+            }
         }
 
         public async Task SoftDeleteAsync(int id)
         {
-            var product = await _unitOfWork.Repository<Product>().GetByIdAsync(id);
-            if (product is null) throw new Exception("Product not found");
-
-            product.IsDeleted = true;
-            product.DeletedAt = DateTime.UtcNow;
-            product.UpdatedAt = DateTime.UtcNow;
-
-            _unitOfWork.Repository<Product>().Update(product);
-            await _unitOfWork.SaveChangesAsync();
-        }
-
-        public async Task<IEnumerable<Product>> SearchProductsAsync(string searchTerm)
-        {
-            if (string.IsNullOrWhiteSpace(searchTerm))
-                return await GetAllAsync();
-
-            return await _unitOfWork.Repository<Product>().GetAllAsync(
-                predicate: p => (p.Name.Contains(searchTerm) ||
-                                 p.Sku.Contains(searchTerm) ||
-                                 (p.ShortDescription != null && p.ShortDescription.Contains(searchTerm)) ||
-                                 (p.LongDescription != null && p.LongDescription.Contains(searchTerm))) &&
-                                p.IsPublished && !p.IsDeleted,
-                include: q => q.Include(p => p.Brand).Include(p => p.Category).Include(p => p.Images.Where(i => i.IsPrimary)),
-                asNoTracking: true);
-        }
-
-        public async Task<Product?> FirstOrDefaultAsync(Expression<Func<Product, bool>> predicate, Func<IQueryable<Product>, IQueryable<Product>>? include = null)
-        {
-            var finalPredicate = CombinePredicates(p => !p.IsDeleted, predicate);
-            return await _unitOfWork.Repository<Product>().FirstOrDefaultAsync(finalPredicate, include, true);
-        }
-
-        public async Task<bool> ExistsAsync(Expression<Func<Product, bool>> predicate)
-        {
-            var finalPredicate = CombinePredicates(p => !p.IsDeleted, predicate);
-            return await _unitOfWork.Repository<Product>().ExistsAsync(finalPredicate);
-        }
-
-        public async Task<int> CountAsync(Expression<Func<Product, bool>>? predicate = null)
-        {
-            if (predicate != null)
+            try
             {
-                var finalPredicate = CombinePredicates(p => !p.IsDeleted, predicate);
-                return await _unitOfWork.Repository<Product>().CountAsync(finalPredicate);
+                var product = await _unitOfWork.Repository<Product>().GetByIdAsync(id);
+                if (product == null)
+                    throw new InvalidOperationException("Product not found");
+
+                product.IsDeleted = true;
+                product.DeletedAt = DateTime.UtcNow;
+                product.UpdatedAt = DateTime.UtcNow;
+
+                _unitOfWork.Repository<Product>().Update(product);
+                await _unitOfWork.SaveChangesAsync();
+
+                await _cacheService.RemoveAsync($"product_{id}");
+                await ClearProductCache();
             }
-            return await _unitOfWork.Repository<Product>().CountAsync(p => !p.IsDeleted);
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error soft deleting product ID: {ProductId}", id);
+                throw;
+            }
         }
 
-        public async Task<IEnumerable<Product>> GetProductsByCategoryAsync(int categoryId)
+        public async Task<IEnumerable<ProductViewModel>> SearchProductsAsync(string searchTerm)
         {
-            return await _unitOfWork.Repository<Product>().GetAllAsync(
-                predicate: p => p.CategoryId == categoryId && p.IsPublished && !p.IsDeleted,
-                include: q => q.Include(p => p.Brand).Include(p => p.Images.Where(i => i.IsPrimary)),
-                asNoTracking: true);
+            try
+            {
+                if (string.IsNullOrWhiteSpace(searchTerm))
+                    return await GetAllAsync();
+
+                var products = await _unitOfWork.Repository<Product>()
+                    .GetAllAsync(
+                        predicate: p => (p.Name.Contains(searchTerm) ||
+                                         p.Sku.Contains(searchTerm) ||
+                                         (p.ShortDescription != null && p.ShortDescription.Contains(searchTerm)) ||
+                                         (p.LongDescription != null && p.LongDescription.Contains(searchTerm))) &&
+                                        p.IsPublished && !p.IsDeleted,
+                        include: q => q
+                            .Include(p => p.Brand)
+                            .Include(p => p.Category)
+                            .Include(p => p.Images.Where(i => i.IsPrimary))
+                            .Include(p => p.Inventories),
+                        asNoTracking: true);
+
+                return _mapper.Map<IEnumerable<ProductViewModel>>(products);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error searching products with term: {SearchTerm}", searchTerm);
+                throw;
+            }
         }
 
-        public async Task<IEnumerable<Product>> GetProductsByBrandAsync(int brandId)
+        public async Task<IEnumerable<ProductViewModel>> GetProductsByCategoryAsync(int categoryId)
         {
-            return await _unitOfWork.Repository<Product>().GetAllAsync(
-                predicate: p => p.BrandId == brandId && p.IsPublished && !p.IsDeleted,
-                include: q => q.Include(p => p.Category).Include(p => p.Images.Where(i => i.IsPrimary)),
-                asNoTracking: true);
+            try
+            {
+                var products = await _unitOfWork.Repository<Product>()
+                    .GetAllAsync(
+                        predicate: p => p.CategoryId == categoryId && p.IsPublished && !p.IsDeleted,
+                        include: q => q
+                            .Include(p => p.Brand)
+                            .Include(p => p.Images.Where(i => i.IsPrimary)),
+                        asNoTracking: true);
+
+                return _mapper.Map<IEnumerable<ProductViewModel>>(products);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error getting products by category ID: {CategoryId}", categoryId);
+                throw;
+            }
         }
 
-        public async Task<IEnumerable<Product>> GetProductsByPriceRangeAsync(decimal minPrice, decimal maxPrice)
+        public async Task<IEnumerable<ProductViewModel>> GetProductsByBrandAsync(int brandId)
         {
-            return await _unitOfWork.Repository<Product>().GetAllAsync(
-                predicate: p => p.Price >= minPrice && p.Price <= maxPrice && p.IsPublished && !p.IsDeleted,
-                orderBy: q => q.OrderBy(p => p.Price),
-                asNoTracking: true);
+            try
+            {
+                var products = await _unitOfWork.Repository<Product>()
+                    .GetAllAsync(
+                        predicate: p => p.BrandId == brandId && p.IsPublished && !p.IsDeleted,
+                        include: q => q
+                            .Include(p => p.Category)
+                            .Include(p => p.Images.Where(i => i.IsPrimary)),
+                        asNoTracking: true);
+
+                return _mapper.Map<IEnumerable<ProductViewModel>>(products);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error getting products by brand ID: {BrandId}", brandId);
+                throw;
+            }
         }
 
-        public async Task<IEnumerable<Product>> GetFeaturedProductsAsync(int count = 8)
+        public async Task<IEnumerable<ProductViewModel>> GetProductsByPriceRangeAsync(decimal minPrice, decimal maxPrice)
         {
-            return await _unitOfWork.Repository<Product>().GetAllAsync(
-                predicate: p => p.IsFeatured && p.IsPublished && !p.IsDeleted,
-                orderBy: q => q.OrderByDescending(p => p.CreatedAt),
-                include: q => q.Include(p => p.Brand).Include(p => p.Images.Where(i => i.IsPrimary)),
-                asNoTracking: true);
+            try
+            {
+                var products = await _unitOfWork.Repository<Product>()
+                    .GetAllAsync(
+                        predicate: p => p.Price >= minPrice && p.Price <= maxPrice && p.IsPublished && !p.IsDeleted,
+                        orderBy: q => q.OrderBy(p => p.Price),
+                        asNoTracking: true);
+
+                return _mapper.Map<IEnumerable<ProductViewModel>>(products);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error getting products by price range: {MinPrice} - {MaxPrice}", minPrice, maxPrice);
+                throw;
+            }
         }
 
-        public async Task<IEnumerable<Product>> GetNewProductsAsync(int count = 8)
+        public async Task<IEnumerable<ProductViewModel>> GetFeaturedProductsAsync(int count = 8)
         {
-            return await _unitOfWork.Repository<Product>().GetAllAsync(
-                predicate: p => p.IsPublished && !p.IsDeleted,
-                orderBy: q => q.OrderByDescending(p => p.CreatedAt),
-                include: q => q.Include(p => p.Brand).Include(p => p.Images.Where(i => i.IsPrimary)),
-                asNoTracking: true);
+            try
+            {
+                var cacheKey = $"featured_products_{count}";
+                var cached = await _cacheService.GetAsync<IEnumerable<ProductViewModel>>(cacheKey);
+
+                if (cached != null)
+                    return cached;
+
+                var products = await _unitOfWork.Repository<Product>()
+                    .GetAllAsync(
+                        predicate: p => p.IsFeatured && p.IsPublished && !p.IsDeleted,
+                        orderBy: q => q.OrderByDescending(p => p.CreatedAt),
+                        include: q => q
+                            .Include(p => p.Brand)
+                            .Include(p => p.Images.Where(i => i.IsPrimary)),
+                        asNoTracking: true,
+                        take: count);
+
+                var result = _mapper.Map<IEnumerable<ProductViewModel>>(products);
+                await _cacheService.SetAsync(cacheKey, result, TimeSpan.FromMinutes(30));
+
+                return result;
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error getting featured products");
+                throw;
+            }
         }
 
-        public async Task<(IEnumerable<Product> Products, int TotalCount)> GetPagedProductsAsync(
-            int pageNumber,
-            int pageSize,
-            Expression<Func<Product, bool>>? predicate = null,
-            Func<IQueryable<Product>, IOrderedQueryable<Product>>? orderBy = null,
-            Func<IQueryable<Product>, IQueryable<Product>>? include = null)
+        public async Task<IEnumerable<ProductViewModel>> GetNewProductsAsync(int count = 8)
         {
-            var finalPredicate = predicate != null
-                ? CombinePredicates(p => !p.IsDeleted, predicate)
-                : p => !p.IsDeleted;
+            try
+            {
+                var products = await _unitOfWork.Repository<Product>()
+                    .GetAllAsync(
+                        predicate: p => p.IsPublished && !p.IsDeleted,
+                        orderBy: q => q.OrderByDescending(p => p.CreatedAt),
+                        include: q => q
+                            .Include(p => p.Brand)
+                            .Include(p => p.Images.Where(i => i.IsPrimary)),
+                        asNoTracking: true,
+                        take: count);
 
-            var defaultOrderBy = orderBy ?? (q => q.OrderByDescending(p => p.CreatedAt));
-            var defaultInclude = include ?? (q => q
-                .Include(p => p.Brand)
-                .Include(p => p.Category)
-                .Include(p => p.Inventories)
-                .Include(p => p.Images.Where(i => i.IsPrimary)));
-
-            var (items, totalCount) = await _unitOfWork.Repository<Product>().GetPagedAsync(
-                pageNumber,
-                pageSize,
-                finalPredicate,
-                defaultOrderBy,
-                defaultInclude,
-                true);
-
-            return (items, totalCount);
+                return _mapper.Map<IEnumerable<ProductViewModel>>(products);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error getting new products");
+                throw;
+            }
         }
 
         public async Task<bool> IsSkuUniqueAsync(string sku, int? excludeId = null)
         {
-            if (excludeId.HasValue)
-                return !await _unitOfWork.Repository<Product>().ExistsAsync(p => p.Sku == sku && p.Id != excludeId.Value && !p.IsDeleted);
-            return !await _unitOfWork.Repository<Product>().ExistsAsync(p => p.Sku == sku && !p.IsDeleted);
+            try
+            {
+                if (string.IsNullOrWhiteSpace(sku))
+                    return false;
+
+                var normalizedSku = sku.ToUpper();
+
+                if (excludeId.HasValue)
+                    return !await _unitOfWork.Repository<Product>()
+                        .ExistsAsync(p => p.Sku == normalizedSku && p.Id != excludeId.Value && !p.IsDeleted);
+
+                return !await _unitOfWork.Repository<Product>()
+                    .ExistsAsync(p => p.Sku == normalizedSku && !p.IsDeleted);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error checking SKU uniqueness: {Sku}", sku);
+                throw;
+            }
+        }
+
+        public async Task<bool> IsSlugUniqueAsync(string slug, int? excludeId = null)
+        {
+            try
+            {
+                if (string.IsNullOrWhiteSpace(slug))
+                    return false;
+
+                if (excludeId.HasValue)
+                    return !await _unitOfWork.Repository<Product>()
+                        .ExistsAsync(p => p.Slug == slug && p.Id != excludeId.Value && !p.IsDeleted);
+
+                return !await _unitOfWork.Repository<Product>()
+                    .ExistsAsync(p => p.Slug == slug && !p.IsDeleted);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error checking slug uniqueness: {Slug}", slug);
+                throw;
+            }
         }
 
         public async Task BulkUpdateStatusAsync(IEnumerable<int> productIds, bool isActive)
         {
-            foreach (var id in productIds)
+            try
             {
-                var product = await _unitOfWork.Repository<Product>().GetByIdAsync(id);
-                if (product is not null)
+                await _unitOfWork.BeginTransactionAsync();
+
+                foreach (var id in productIds)
                 {
-                    product.IsActive = isActive;
-                    product.UpdatedAt = DateTime.UtcNow;
-                    _unitOfWork.Repository<Product>().Update(product);
+                    var product = await _unitOfWork.Repository<Product>().GetByIdAsync(id);
+                    if (product != null)
+                    {
+                        product.IsActive = isActive;
+                        product.UpdatedAt = DateTime.UtcNow;
+                        _unitOfWork.Repository<Product>().Update(product);
+                        await _cacheService.RemoveAsync($"product_{id}");
+                    }
                 }
+
+                await _unitOfWork.SaveChangesAsync();
+                await _unitOfWork.CommitAsync();
+
+                await ClearProductCache();
             }
-            await _unitOfWork.SaveChangesAsync();
+            catch (Exception ex)
+            {
+                await _unitOfWork.RollbackAsync();
+                _logger.LogError(ex, "Error in bulk status update");
+                throw;
+            }
         }
 
         public async Task BulkUpdateFeaturedAsync(IEnumerable<int> productIds, bool isFeatured)
         {
-            foreach (var id in productIds)
+            try
             {
-                var product = await _unitOfWork.Repository<Product>().GetByIdAsync(id);
-                if (product is not null)
+                await _unitOfWork.BeginTransactionAsync();
+
+                foreach (var id in productIds)
                 {
-                    product.IsFeatured = isFeatured;
-                    product.UpdatedAt = DateTime.UtcNow;
-                    _unitOfWork.Repository<Product>().Update(product);
+                    var product = await _unitOfWork.Repository<Product>().GetByIdAsync(id);
+                    if (product != null)
+                    {
+                        product.IsFeatured = isFeatured;
+                        product.UpdatedAt = DateTime.UtcNow;
+                        _unitOfWork.Repository<Product>().Update(product);
+                        await _cacheService.RemoveAsync($"product_{id}");
+                    }
                 }
+
+                await _unitOfWork.SaveChangesAsync();
+                await _unitOfWork.CommitAsync();
+
+                await ClearProductCache();
+                await _cacheService.RemoveByPatternAsync("featured_products_*");
             }
-            await _unitOfWork.SaveChangesAsync();
+            catch (Exception ex)
+            {
+                await _unitOfWork.RollbackAsync();
+                _logger.LogError(ex, "Error in bulk featured update");
+                throw;
+            }
+        }
+
+        public async Task BulkUpdateCategoryAsync(IEnumerable<int> productIds, int categoryId)
+        {
+            try
+            {
+                await _unitOfWork.BeginTransactionAsync();
+
+                foreach (var id in productIds)
+                {
+                    var product = await _unitOfWork.Repository<Product>().GetByIdAsync(id);
+                    if (product != null)
+                    {
+                        product.CategoryId = categoryId;
+                        product.UpdatedAt = DateTime.UtcNow;
+                        _unitOfWork.Repository<Product>().Update(product);
+                        await _cacheService.RemoveAsync($"product_{id}");
+                    }
+                }
+
+                await _unitOfWork.SaveChangesAsync();
+                await _unitOfWork.CommitAsync();
+
+                await ClearProductCache();
+            }
+            catch (Exception ex)
+            {
+                await _unitOfWork.RollbackAsync();
+                _logger.LogError(ex, "Error in bulk category update");
+                throw;
+            }
         }
 
         public async Task BulkDeleteAsync(IEnumerable<int> productIds)
         {
-            foreach (var id in productIds)
+            try
             {
-                var product = await _unitOfWork.Repository<Product>().GetByIdAsync(id);
-                if (product is not null)
+                await _unitOfWork.BeginTransactionAsync();
+
+                foreach (var id in productIds)
                 {
-                    product.IsDeleted = true;
-                    product.DeletedAt = DateTime.UtcNow;
-                    _unitOfWork.Repository<Product>().Update(product);
+                    var product = await _unitOfWork.Repository<Product>().GetByIdAsync(id);
+                    if (product != null)
+                    {
+                        product.IsDeleted = true;
+                        product.DeletedAt = DateTime.UtcNow;
+                        _unitOfWork.Repository<Product>().Update(product);
+                        await _cacheService.RemoveAsync($"product_{id}");
+                    }
                 }
+
+                await _unitOfWork.SaveChangesAsync();
+                await _unitOfWork.CommitAsync();
+
+                await ClearProductCache();
             }
-            await _unitOfWork.SaveChangesAsync();
+            catch (Exception ex)
+            {
+                await _unitOfWork.RollbackAsync();
+                _logger.LogError(ex, "Error in bulk delete");
+                throw;
+            }
         }
 
-        public async Task<List<ProductDto>> GetProductsForDropdownAsync()
+        public async Task<ProductListViewModel> GetPagedProductsAsync(
+            int pageNumber,
+            int pageSize,
+            string? searchTerm,
+            int? categoryId,
+            int? brandId,
+            string? sortBy,
+            bool sortDescending)
         {
-            return await _unitOfWork.Repository<Product>()
-                .Query()
-                .Where(p => p.IsActive && !p.IsDeleted)
-                .Select(p => new ProductDto
+            try
+            {
+                var query = _unitOfWork.Repository<Product>()
+                    .Query()
+                    .Where(p => !p.IsDeleted);
+
+                if (!string.IsNullOrWhiteSpace(searchTerm))
                 {
-                    Id = p.Id,
-                    DisplayText = p.Name + " - " + p.Sku,
-                    Price = p.Price
-                })
-                .ToListAsync();
+                    query = query.Where(p => p.Name.Contains(searchTerm) ||
+                                             p.Sku.Contains(searchTerm) ||
+                                             (p.ShortDescription != null && p.ShortDescription.Contains(searchTerm)));
+                }
+
+                if (categoryId.HasValue && categoryId.Value > 0)
+                    query = query.Where(p => p.CategoryId == categoryId);
+
+                if (brandId.HasValue && brandId.Value > 0)
+                    query = query.Where(p => p.BrandId == brandId);
+
+                query = (sortBy?.ToLower()) switch
+                {
+                    "name" => sortDescending ? query.OrderByDescending(p => p.Name) : query.OrderBy(p => p.Name),
+                    "price" => sortDescending ? query.OrderByDescending(p => p.Price) : query.OrderBy(p => p.Price),
+                    "createdat" => sortDescending ? query.OrderByDescending(p => p.CreatedAt) : query.OrderBy(p => p.CreatedAt),
+                    "sku" => sortDescending ? query.OrderByDescending(p => p.Sku) : query.OrderBy(p => p.Sku),
+                    _ => query.OrderByDescending(p => p.CreatedAt)
+                };
+
+                var totalCount = await query.CountAsync();
+
+                var products = await query
+                    .Skip((pageNumber - 1) * pageSize)
+                    .Take(pageSize)
+                    .Include(p => p.Brand)
+                    .Include(p => p.Category)
+                    .Include(p => p.Inventories)
+                    .Include(p => p.Images.Where(i => i.IsPrimary))
+                    .AsNoTracking()
+                    .ToListAsync();
+
+                var productViewModels = _mapper.Map<IEnumerable<ProductViewModel>>(products);
+
+                return new ProductListViewModel
+                {
+                    Products = productViewModels,
+                    TotalCount = totalCount,
+                    PageNumber = pageNumber,
+                    PageSize = pageSize,
+                    SearchTerm = searchTerm,
+                    CategoryId = categoryId,
+                    BrandId = brandId,
+                    SortBy = sortBy,
+                    SortDescending = sortDescending
+                };
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error getting paged products");
+                throw;
+            }
         }
 
-        public class ProductDto
+        public async Task<bool> HasOrdersAsync(int productId)
         {
-            public int Id { get; set; }
-            public string DisplayText { get; set; }
-            public decimal Price { get; set; }
+            try
+            {
+                return await _unitOfWork.Repository<OrderLine>()
+                    .ExistsAsync(oi => oi.ProductId == productId);
+            }
+            catch
+            {
+                return false;
+            }
+        }
+
+        public async Task<IEnumerable<ProductViewModel>> GetAllFilteredAsync(string? searchTerm, int? categoryId, int? brandId)
+        {
+            try
+            {
+                var query = _unitOfWork.Repository<Product>()
+                    .Query()
+                    .Where(p => !p.IsDeleted);
+
+                if (!string.IsNullOrWhiteSpace(searchTerm))
+                {
+                    query = query.Where(p => p.Name.Contains(searchTerm) || p.Sku.Contains(searchTerm));
+                }
+
+                if (categoryId.HasValue)
+                    query = query.Where(p => p.CategoryId == categoryId);
+
+                if (brandId.HasValue)
+                    query = query.Where(p => p.BrandId == brandId);
+
+                var products = await query
+                    .Include(p => p.Brand)
+                    .Include(p => p.Category)
+                    .Include(p => p.Images.Where(i => i.IsPrimary))
+                    .AsNoTracking()
+                    .ToListAsync();
+
+                return _mapper.Map<IEnumerable<ProductViewModel>>(products);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error getting filtered products");
+                throw;
+            }
+        }
+
+        private void ValidateProduct(Product product)
+        {
+            if (product.DiscountPercentage > 0)
+            {
+                if (!product.DiscountStartDate.HasValue || !product.DiscountEndDate.HasValue)
+                    throw new ValidationException("Start and end dates are required when discount percentage is set");
+
+                if (product.DiscountStartDate > product.DiscountEndDate)
+                    throw new ValidationException("Discount start date cannot be after end date");
+            }
+        }
+
+        private string GenerateSlug(string name)
+        {
+            if (string.IsNullOrEmpty(name))
+                return string.Empty;
+
+            var slug = name.ToLowerInvariant();
+            slug = Regex.Replace(slug, @"[^a-z0-9\s-]", "");
+            slug = Regex.Replace(slug, @"\s+", "-");
+            slug = Regex.Replace(slug, @"-+", "-");
+            slug = slug.Trim('-');
+
+            return slug;
+        }
+
+        private async Task ClearProductCache()
+        {
+            await _cacheService.RemoveAsync("products_all");
+            await _cacheService.RemoveByPatternAsync("featured_products_*");
+            await _cacheService.RemoveByPatternAsync("product_*");
         }
     }
 }

@@ -1,51 +1,40 @@
-﻿using DebugOman.Domain.Entities;
-using Microsoft.AspNetCore.Http;
-using Microsoft.AspNetCore.Mvc.Rendering;
-using System.Linq.Expressions;
-using static DebugOman.Application.Services.ProductCoreService;
+﻿using DebugOman.Application.ViewModels.Products;
+using DebugOman.Domain.Entities;
 
 namespace DebugOman.Application.Interfaces
 {
     public interface IProductCoreService
     {
-        // CRUD الأساسية
-        Task<IEnumerable<Product>> GetAllAsync();
-        Task<List<ProductDto>> GetProductsForDropdownAsync();
-
-        Task<Product?> GetByIdAsync(int id);
-        Task<Product?> GetBySlugAsync(string slug);
-        Task<Product> CreateAsync(Product product);
-        Task UpdateAsync(Product product);
+        // Basic CRUD Operations
+        Task<IEnumerable<ProductViewModel>> GetAllAsync();
+        Task<ProductViewModel?> GetByIdAsync(int id);
+        Task<ProductViewModel?> GetBySlugAsync(string slug);
+        Task<Product> CreateAsync(ProductCreateViewModel model);
+        Task UpdateAsync(ProductUpdateViewModel model);
         Task DeleteAsync(int id);
         Task SoftDeleteAsync(int id);
 
-        // البحث
-        Task<IEnumerable<Product>> SearchProductsAsync(string searchTerm);
-        Task<Product?> FirstOrDefaultAsync(Expression<Func<Product, bool>> predicate, Func<IQueryable<Product>, IQueryable<Product>>? include = null);
-        Task<bool> ExistsAsync(Expression<Func<Product, bool>> predicate);
-        Task<int> CountAsync(Expression<Func<Product, bool>>? predicate = null);
+        // Search and Filter Operations
+        Task<IEnumerable<ProductViewModel>> SearchProductsAsync(string searchTerm);
+        Task<IEnumerable<ProductViewModel>> GetProductsByCategoryAsync(int categoryId);
+        Task<IEnumerable<ProductViewModel>> GetProductsByBrandAsync(int brandId);
+        Task<IEnumerable<ProductViewModel>> GetProductsByPriceRangeAsync(decimal minPrice, decimal maxPrice);
+        Task<IEnumerable<ProductViewModel>> GetFeaturedProductsAsync(int count = 8);
+        Task<IEnumerable<ProductViewModel>> GetNewProductsAsync(int count = 8);
+        Task<IEnumerable<ProductViewModel>> GetAllFilteredAsync(string? searchTerm, int? categoryId, int? brandId);
 
-        // التصفية حسب الشروط
-        Task<IEnumerable<Product>> GetProductsByCategoryAsync(int categoryId);
-        Task<IEnumerable<Product>> GetProductsByBrandAsync(int brandId);
-        Task<IEnumerable<Product>> GetProductsByPriceRangeAsync(decimal minPrice, decimal maxPrice);
-        Task<IEnumerable<Product>> GetFeaturedProductsAsync(int count = 8);
-        Task<IEnumerable<Product>> GetNewProductsAsync(int count = 8);
-
-        // Pagination
-        Task<(IEnumerable<Product> Products, int TotalCount)> GetPagedProductsAsync(
-            int pageNumber,
-            int pageSize,
-            Expression<Func<Product, bool>>? predicate = null,
-            Func<IQueryable<Product>, IOrderedQueryable<Product>>? orderBy = null,
-            Func<IQueryable<Product>, IQueryable<Product>>? include = null);
-
-        // التحقق
+        // Validation Operations
         Task<bool> IsSkuUniqueAsync(string sku, int? excludeId = null);
+        Task<bool> IsSlugUniqueAsync(string slug, int? excludeId = null);
+        Task<bool> HasOrdersAsync(int productId);
 
-        // العمليات الجماعية
+        // Bulk Operations
         Task BulkUpdateStatusAsync(IEnumerable<int> productIds, bool isActive);
         Task BulkUpdateFeaturedAsync(IEnumerable<int> productIds, bool isFeatured);
+        Task BulkUpdateCategoryAsync(IEnumerable<int> productIds, int categoryId);
         Task BulkDeleteAsync(IEnumerable<int> productIds);
+
+        // Pagination
+        Task<ProductListViewModel> GetPagedProductsAsync(int pageNumber, int pageSize, string? searchTerm, int? categoryId, int? brandId, string? sortBy, bool sortDescending);
     }
 }

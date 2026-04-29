@@ -20,10 +20,10 @@ namespace DebugOman.Infrastructure.Configurations
                 .IsRequired()
                 .HasDefaultValueSql("GETUTCDATE()");
 
-            builder.HasOne<Product>()
-                .WithMany()
-                .HasForeignKey(pr => pr.ProductId)
-                .OnDelete(DeleteBehavior.Cascade);
+            builder.HasOne(pr => pr.Product)
+              .WithMany(p => p.Ratings)
+              .HasForeignKey(pr => pr.ProductId)
+              .OnDelete(DeleteBehavior.Restrict); // 👈 مهم
         }
     }
 }

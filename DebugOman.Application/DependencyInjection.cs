@@ -1,4 +1,5 @@
 ﻿using DebugOman.Application.Interfaces;
+using DebugOman.Application.Mappings;
 using DebugOman.Application.Services;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -8,6 +9,8 @@ namespace DebugOman.Application
     {
         public static IServiceCollection AddApplication(this IServiceCollection services)
         {
+            services.AddAutoMapper(cfg => cfg.AddProfile<ProductMappingProfile>());
+
             services.AddScoped<IDashboardService, DashboardService>();
             services.AddScoped<ICategoryService, CategoryService>();
             services.AddScoped<IBrandService, BrandService>();
@@ -20,7 +23,7 @@ namespace DebugOman.Application
             services.AddScoped<IProductPricingService, ProductPricingService>();
 
             services.AddScoped<ISupplierService, SupplierService>();
-            services.AddScoped<ISupplierProductService, SupplierProductService>();
+            services.AddScoped<IProductSupplierService, ProductSupplierService>();
             services.AddScoped<IDeliveryNoteService, DeliveryNoteService>();
             services.AddScoped<ICreditNoteService, CreditNoteService>();
 
@@ -46,6 +49,10 @@ namespace DebugOman.Application
             services.AddScoped<IAuditLogService, AuditLogService>();
             services.AddScoped<IRoleService, RoleService>();
             services.AddScoped<IPaymentMethodService, PaymentMethodService>();
+
+
+            services.AddScoped<ICacheService, CacheService>();
+
 
             return services;
         }

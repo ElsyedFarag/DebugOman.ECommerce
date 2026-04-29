@@ -1,13 +1,21 @@
-﻿using DebugOman.Domain.Entities;
+﻿using DebugOman.Application.ViewModels.Products;
+using DebugOman.Domain.Entities;
 
 namespace DebugOman.Application.Interfaces
 {
     public interface IProductVariantService
     {
-        Task<ProductVariant?> GetByIdAsync(int variantId);
-        Task<IEnumerable<ProductVariant>> GetByProductIdAsync(int productId);
-        Task<ProductVariant> AddAsync(ProductVariant variant);
+        // Get Operations
+        Task<ProductVariantViewModel?> GetByIdAsync(int variantId);
+        Task<IEnumerable<ProductVariantViewModel>> GetByProductIdAsync(int productId);
+
+        // Add/Update/Delete Operations
+        Task<ProductVariant> AddAsync(CreateVariantViewModel model);
         Task UpdateAsync(ProductVariant variant);
         Task DeleteAsync(int variantId);
+
+        // Stock Operations
+        Task<bool> UpdateStockAsync(int variantId, int quantity);
+        Task<bool> BulkUpdateStockAsync(Dictionary<int, int> stockUpdates);
     }
 }
