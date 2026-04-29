@@ -5,6 +5,7 @@ using DebugOman.Domain.Entities;
 using DebugOman.Domain.Enums;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
+using System.Security.Claims;
 using System.Text;
 using System.Text.Json;
 
@@ -25,6 +26,7 @@ namespace DebugOman.Web.Areas.Admin.Controllers
         private readonly ICategoryService _categoryService;
         private readonly IBrandService _brandService;
         private readonly ISupplierService _supplierService;
+        private readonly IAuditLogService _auditLogService;
         private readonly IMapper _mapper;
         private readonly IWebHostEnvironment _webHostEnvironment;
         private readonly ILogger<ProductsController> _logger;
@@ -43,6 +45,7 @@ namespace DebugOman.Web.Areas.Admin.Controllers
             ICategoryService categoryService,
             IBrandService brandService,
             ISupplierService supplierService,
+            IAuditLogService auditLogService,
             IMapper mapper,
             IWebHostEnvironment webHostEnvironment,
             ILogger<ProductsController> logger)
@@ -58,9 +61,22 @@ namespace DebugOman.Web.Areas.Admin.Controllers
             _categoryService = categoryService;
             _brandService = brandService;
             _supplierService = supplierService;
+            _auditLogService = auditLogService;
             _mapper = mapper;
             _webHostEnvironment = webHostEnvironment;
             _logger = logger;
+        }
+        #endregion
+
+        #region Helper Methods
+        private string GetCurrentUserId()
+        {
+            return User.FindFirstValue(ClaimTypes.NameIdentifier) ?? "Unknown";
+        }
+
+        private string GetCurrentUserName()
+        {
+            return User.Identity?.Name ?? "System";
         }
         #endregion
 
@@ -90,11 +106,24 @@ namespace DebugOman.Web.Areas.Admin.Controllers
                 ViewBag.SortBy = sortBy;
                 ViewBag.SortDescending = desc;
 
+                // تسجيل عملية عرض قائمة المنتجات
+                await _auditLogService.LogViewAsync(
+                    GetCurrentUserId(),
+                    GetCurrentUserName(),
+                    "Product",
+                    null
+                );
+
                 return View(viewModel);
             }
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error loading products index");
+                await _auditLogService.LogAsync(
+                    GetCurrentUserId(), GetCurrentUserName(), "View", "Product", null,
+                    $"Failed to load products list: {ex.Message}", null, null,
+                    "Products", "Index", false, ex.Message
+                );
                 TempData["ErrorMessage"] = "An error occurred while loading products.";
                 return View(new ProductListViewModel());
             }
@@ -108,6 +137,11 @@ namespace DebugOman.Web.Areas.Admin.Controllers
                 var product = await _productCoreService.GetByIdAsync(id);
                 if (product == null)
                 {
+                    await _auditLogService.LogAsync(
+                        GetCurrentUserId(), GetCurrentUserName(), "View", "Product", id.ToString(),
+                        $"Product with ID {id} not found", null, null,
+                        "Products", "Details", false, "Product not found"
+                    );
                     TempData["ErrorMessage"] = "Product not found.";
                     return RedirectToAction(nameof(Index));
                 }
@@ -127,11 +161,24 @@ namespace DebugOman.Web.Areas.Admin.Controllers
                 ViewBag.AverageRating = ratings.Any() ? ratings.Average(r => r.Stars) : 0;
                 ViewBag.VariantsCount = variants.Count();
 
+                // تسجيل عملية عرض تفاصيل المنتج
+                await _auditLogService.LogViewAsync(
+                    GetCurrentUserId(),
+                    GetCurrentUserName(),
+                    "Product",
+                    id.ToString()
+                );
+
                 return View(product);
             }
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error loading product details for ID: {ProductId}", id);
+                await _auditLogService.LogAsync(
+                    GetCurrentUserId(), GetCurrentUserName(), "View", "Product", id.ToString(),
+                    $"Failed to load product details: {ex.Message}", null, null,
+                    "Products", "Details", false, ex.Message
+                );
                 TempData["ErrorMessage"] = "An error occurred while loading product details.";
                 return RedirectToAction(nameof(Index));
             }
@@ -149,6 +196,11 @@ namespace DebugOman.Web.Areas.Admin.Controllers
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error loading create product form");
+                await _auditLogService.LogAsync(
+                    GetCurrentUserId(), GetCurrentUserName(), "View", "Product", null,
+                    $"Failed to load create form: {ex.Message}", null, null,
+                    "Products", "Create", false, ex.Message
+                );
                 TempData["ErrorMessage"] = "An error occurred while loading the form.";
                 return RedirectToAction(nameof(Index));
             }
@@ -163,7 +215,7 @@ namespace DebugOman.Web.Areas.Admin.Controllers
                 return BadRequest();
             }
 
-            model.CreatedBy = User.Identity?.Name ?? "System";
+            model.CreatedBy = GetCurrentUserName();
 
             if (!ModelState.IsValid)
             {
@@ -187,6 +239,15 @@ namespace DebugOman.Web.Areas.Admin.Controllers
                     await _inventoryService.UpdateFullStockAsync(createdProduct.Id, 0, 0, 5);
                 }
 
+                // تسجيل عملية إنشاء منتج جديد
+                await _auditLogService.LogCreateAsync(
+                    createdProduct,
+                    GetCurrentUserId(),
+                    GetCurrentUserName(),
+                    "Product",
+                    createdProduct.Id.ToString()
+                );
+
                 TempData["SuccessMessage"] = $"Product '{createdProduct.Name}' created successfully!";
 
                 if (model.AddImagesAfterCreate)
@@ -199,6 +260,12 @@ namespace DebugOman.Web.Areas.Admin.Controllers
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error creating product");
+                await _auditLogService.LogAsync(
+                    GetCurrentUserId(), GetCurrentUserName(), "Create", "Product", null,
+                    $"Failed to create product: {ex.Message}",
+                    JsonSerializer.Serialize(model), null,
+                    "Products", "Create", false, ex.Message
+                );
                 ModelState.AddModelError("", "An error occurred while creating the product. Please try again.");
                 await LoadCreateSelectLists(model);
                 return View(model);
@@ -213,6 +280,11 @@ namespace DebugOman.Web.Areas.Admin.Controllers
                 var product = await _productCoreService.GetByIdAsync(id);
                 if (product == null)
                 {
+                    await _auditLogService.LogAsync(
+                        GetCurrentUserId(), GetCurrentUserName(), "View", "Product", id.ToString(),
+                        $"Product with ID {id} not found for editing", null, null,
+                        "Products", "Edit", false, "Product not found"
+                    );
                     TempData["ErrorMessage"] = "Product not found.";
                     return RedirectToAction(nameof(Index));
                 }
@@ -236,7 +308,7 @@ namespace DebugOman.Web.Areas.Admin.Controllers
                     IsPublished = product.IsPublished,
                     IsFeatured = product.IsFeatured,
                     IsDigital = product.IsDigital,
-                    AllowPreOrder = product.AllowPreOrder,    
+                    AllowPreOrder = product.AllowPreOrder,
                     AllowBackOrder = product.AllowBackOrder,
                     BrandId = product.BrandId,
                     CategoryId = product.CategoryId,
@@ -251,6 +323,11 @@ namespace DebugOman.Web.Areas.Admin.Controllers
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error loading edit form for product ID: {ProductId}", id);
+                await _auditLogService.LogAsync(
+                    GetCurrentUserId(), GetCurrentUserName(), "View", "Product", id.ToString(),
+                    $"Failed to load edit form: {ex.Message}", null, null,
+                    "Products", "Edit", false, ex.Message
+                );
                 TempData["ErrorMessage"] = "An error occurred while loading the edit form.";
                 return RedirectToAction(nameof(Index));
             }
@@ -273,8 +350,22 @@ namespace DebugOman.Web.Areas.Admin.Controllers
 
             try
             {
-                model.UpdatedBy = User.Identity?.Name ?? "System";
+                var oldProduct = await _productCoreService.GetByIdAsync(id);
+
+                model.UpdatedBy = GetCurrentUserName();
                 await _productCoreService.UpdateAsync(model);
+
+                var newProduct = await _productCoreService.GetByIdAsync(id);
+
+                // تسجيل عملية تحديث المنتج
+                await _auditLogService.LogUpdateAsync(
+                    oldProduct,
+                    newProduct,
+                    GetCurrentUserId(),
+                    GetCurrentUserName(),
+                    "Product",
+                    id.ToString()
+                );
 
                 TempData["SuccessMessage"] = "Product updated successfully!";
                 return RedirectToAction(nameof(Details), new { id = model.Id });
@@ -282,6 +373,12 @@ namespace DebugOman.Web.Areas.Admin.Controllers
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error updating product ID: {ProductId}", id);
+                await _auditLogService.LogAsync(
+                    GetCurrentUserId(), GetCurrentUserName(), "Update", "Product", id.ToString(),
+                    $"Failed to update product: {ex.Message}",
+                    JsonSerializer.Serialize(model), null,
+                    "Products", "Edit", false, ex.Message
+                );
                 ModelState.AddModelError("", ex.Message);
                 await LoadEditSelectLists(model);
                 return View(model);
@@ -329,6 +426,15 @@ namespace DebugOman.Web.Areas.Admin.Controllers
                     return RedirectToAction(nameof(Index));
                 }
 
+                // تسجيل عملية حذف المنتج (Soft Delete)
+                await _auditLogService.LogDeleteAsync(
+                    product,
+                    GetCurrentUserId(),
+                    GetCurrentUserName(),
+                    "Product",
+                    id.ToString()
+                );
+
                 await _productCoreService.SoftDeleteAsync(id);
 
                 TempData["SuccessMessage"] = $"Product '{product.Name}' deleted successfully!";
@@ -337,6 +443,11 @@ namespace DebugOman.Web.Areas.Admin.Controllers
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error deleting product ID: {ProductId}", id);
+                await _auditLogService.LogAsync(
+                    GetCurrentUserId(), GetCurrentUserName(), "Delete", "Product", id.ToString(),
+                    $"Failed to delete product: {ex.Message}", null, null,
+                    "Products", "DeleteConfirmed", false, ex.Message
+                );
                 TempData["ErrorMessage"] = "An error occurred while deleting the product.";
                 return RedirectToAction(nameof(Index));
             }
@@ -362,6 +473,14 @@ namespace DebugOman.Web.Areas.Admin.Controllers
                     await _imageService.DeleteImageWithFileAsync(image.Id, filePath);
                 }
 
+                // تسجيل عملية الحذف الدائم
+                await _auditLogService.LogAsync(
+                    GetCurrentUserId(), GetCurrentUserName(), "PermanentDelete", "Product", id.ToString(),
+                    $"Product '{product.Name}' (SKU: {product.Sku}) permanently deleted with all associated data",
+                    JsonSerializer.Serialize(product), null,
+                    "Products", "PermanentDelete", true, null
+                );
+
                 await _productCoreService.DeleteAsync(id);
 
                 TempData["SuccessMessage"] = $"Product '{product.Name}' permanently deleted successfully!";
@@ -370,6 +489,11 @@ namespace DebugOman.Web.Areas.Admin.Controllers
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error permanently deleting product ID: {ProductId}", id);
+                await _auditLogService.LogAsync(
+                    GetCurrentUserId(), GetCurrentUserName(), "PermanentDelete", "Product", id.ToString(),
+                    $"Failed to permanently delete product: {ex.Message}", null, null,
+                    "Products", "PermanentDelete", false, ex.Message
+                );
                 TempData["ErrorMessage"] = "An error occurred while permanently deleting the product.";
                 return RedirectToAction(nameof(Index));
             }
@@ -387,6 +511,13 @@ namespace DebugOman.Web.Areas.Admin.Controllers
             {
                 if (productIds != null && productIds.Length > 0)
                 {
+                    // تسجيل عملية الحذف الجماعي
+                    await _auditLogService.LogAsync(
+                        GetCurrentUserId(), GetCurrentUserName(), "BulkDelete", "Product", string.Join(",", productIds),
+                        $"Bulk deleting {productIds.Length} products", null, null,
+                        "Products", "BulkDelete", true, null
+                    );
+
                     await _productCoreService.BulkDeleteAsync(productIds);
                     TempData["SuccessMessage"] = $"{productIds.Length} products deleted successfully!";
                 }
@@ -398,6 +529,11 @@ namespace DebugOman.Web.Areas.Admin.Controllers
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error in bulk delete");
+                await _auditLogService.LogAsync(
+                    GetCurrentUserId(), GetCurrentUserName(), "BulkDelete", "Product", productIds != null ? string.Join(",", productIds) : null,
+                    $"Failed to bulk delete products: {ex.Message}", null, null,
+                    "Products", "BulkDelete", false, ex.Message
+                );
                 TempData["ErrorMessage"] = "An error occurred during bulk delete.";
             }
 
@@ -412,6 +548,13 @@ namespace DebugOman.Web.Areas.Admin.Controllers
             {
                 if (productIds != null && productIds.Length > 0)
                 {
+                    await _auditLogService.LogAsync(
+                        GetCurrentUserId(), GetCurrentUserName(), "BulkUpdateStatus", "Product", string.Join(",", productIds),
+                        $"Bulk updating status to {(isActive ? "Active" : "Inactive")} for {productIds.Length} products",
+                        null, null,
+                        "Products", "BulkUpdateStatus", true, null
+                    );
+
                     await _productCoreService.BulkUpdateStatusAsync(productIds, isActive);
                     TempData["SuccessMessage"] = $"{productIds.Length} products updated successfully!";
                 }
@@ -437,6 +580,13 @@ namespace DebugOman.Web.Areas.Admin.Controllers
             {
                 if (productIds != null && productIds.Length > 0)
                 {
+                    await _auditLogService.LogAsync(
+                        GetCurrentUserId(), GetCurrentUserName(), "BulkUpdateFeatured", "Product", string.Join(",", productIds),
+                        $"Bulk updating featured status to {(isFeatured ? "Featured" : "Not Featured")} for {productIds.Length} products",
+                        null, null,
+                        "Products", "BulkUpdateFeatured", true, null
+                    );
+
                     await _productCoreService.BulkUpdateFeaturedAsync(productIds, isFeatured);
                     TempData["SuccessMessage"] = $"{productIds.Length} products updated successfully!";
                 }
@@ -462,6 +612,13 @@ namespace DebugOman.Web.Areas.Admin.Controllers
             {
                 if (productIds != null && productIds.Length > 0)
                 {
+                    await _auditLogService.LogAsync(
+                        GetCurrentUserId(), GetCurrentUserName(), "BulkUpdateCategory", "Product", string.Join(",", productIds),
+                        $"Bulk updating category to ID {categoryId} for {productIds.Length} products",
+                        null, null,
+                        "Products", "BulkUpdateCategory", true, null
+                    );
+
                     await _productCoreService.BulkUpdateCategoryAsync(productIds, categoryId);
                     TempData["SuccessMessage"] = $"{productIds.Length} products updated successfully!";
                 }
@@ -488,28 +645,40 @@ namespace DebugOman.Web.Areas.Admin.Controllers
         {
             try
             {
-                var product = await _productCoreService.GetByIdAsync(id);
-                if (product == null)
+                var oldProduct = await _productCoreService.GetByIdAsync(id);
+                if (oldProduct == null)
                 {
                     return Json(new { success = false, message = "Product not found" });
                 }
 
                 var updateModel = new ProductUpdateViewModel
                 {
-                    Id = product.Id,
-                    Sku = product.Sku,
-                    Name = product.Name,
-                    Slug = product.Slug,
-                    IsFeatured = !product.IsFeatured,
-                    IsActive = product.IsActive,
-                    IsPublished = product.IsPublished,
-                    Price = product.Price,
-                    Condition = product.Condition
+                    Id = oldProduct.Id,
+                    Sku = oldProduct.Sku,
+                    Name = oldProduct.Name,
+                    Slug = oldProduct.Slug,
+                    IsFeatured = !oldProduct.IsFeatured,
+                    IsActive = oldProduct.IsActive,
+                    IsPublished = oldProduct.IsPublished,
+                    Price = oldProduct.Price,
+                    Condition = oldProduct.Condition
                 };
 
                 await _productCoreService.UpdateAsync(updateModel);
 
-                return Json(new { success = true, isFeatured = !product.IsFeatured });
+                var newProduct = await _productCoreService.GetByIdAsync(id);
+
+                // تسجيل عملية تبديل حالة Featured
+                await _auditLogService.LogUpdateAsync(
+                    oldProduct,
+                    newProduct,
+                    GetCurrentUserId(),
+                    GetCurrentUserName(),
+                    "Product",
+                    id.ToString()
+                );
+
+                return Json(new { success = true, isFeatured = !oldProduct.IsFeatured });
             }
             catch (Exception ex)
             {
@@ -523,28 +692,39 @@ namespace DebugOman.Web.Areas.Admin.Controllers
         {
             try
             {
-                var product = await _productCoreService.GetByIdAsync(id);
-                if (product == null)
+                var oldProduct = await _productCoreService.GetByIdAsync(id);
+                if (oldProduct == null)
                 {
                     return Json(new { success = false, message = "Product not found" });
                 }
 
                 var updateModel = new ProductUpdateViewModel
                 {
-                    Id = product.Id,
-                    Sku = product.Sku,
-                    Name = product.Name,
-                    Slug = product.Slug,
-                    IsFeatured = product.IsFeatured,
-                    IsActive = !product.IsActive,
-                    IsPublished = product.IsPublished,
-                    Price = product.Price,
-                    Condition = product.Condition
+                    Id = oldProduct.Id,
+                    Sku = oldProduct.Sku,
+                    Name = oldProduct.Name,
+                    Slug = oldProduct.Slug,
+                    IsFeatured = oldProduct.IsFeatured,
+                    IsActive = !oldProduct.IsActive,
+                    IsPublished = oldProduct.IsPublished,
+                    Price = oldProduct.Price,
+                    Condition = oldProduct.Condition
                 };
 
                 await _productCoreService.UpdateAsync(updateModel);
 
-                return Json(new { success = true, isActive = !product.IsActive });
+                var newProduct = await _productCoreService.GetByIdAsync(id);
+
+                await _auditLogService.LogUpdateAsync(
+                    oldProduct,
+                    newProduct,
+                    GetCurrentUserId(),
+                    GetCurrentUserName(),
+                    "Product",
+                    id.ToString()
+                );
+
+                return Json(new { success = true, isActive = !oldProduct.IsActive });
             }
             catch (Exception ex)
             {
@@ -558,28 +738,39 @@ namespace DebugOman.Web.Areas.Admin.Controllers
         {
             try
             {
-                var product = await _productCoreService.GetByIdAsync(id);
-                if (product == null)
+                var oldProduct = await _productCoreService.GetByIdAsync(id);
+                if (oldProduct == null)
                 {
                     return Json(new { success = false, message = "Product not found" });
                 }
 
                 var updateModel = new ProductUpdateViewModel
                 {
-                    Id = product.Id,
-                    Sku = product.Sku,
-                    Name = product.Name,
-                    Slug = product.Slug,
-                    IsFeatured = product.IsFeatured,
-                    IsActive = product.IsActive,
-                    IsPublished = !product.IsPublished,
-                    Price = product.Price,
-                    Condition = product.Condition
+                    Id = oldProduct.Id,
+                    Sku = oldProduct.Sku,
+                    Name = oldProduct.Name,
+                    Slug = oldProduct.Slug,
+                    IsFeatured = oldProduct.IsFeatured,
+                    IsActive = oldProduct.IsActive,
+                    IsPublished = !oldProduct.IsPublished,
+                    Price = oldProduct.Price,
+                    Condition = oldProduct.Condition
                 };
 
                 await _productCoreService.UpdateAsync(updateModel);
 
-                return Json(new { success = true, isPublished = !product.IsPublished });
+                var newProduct = await _productCoreService.GetByIdAsync(id);
+
+                await _auditLogService.LogUpdateAsync(
+                    oldProduct,
+                    newProduct,
+                    GetCurrentUserId(),
+                    GetCurrentUserName(),
+                    "Product",
+                    id.ToString()
+                );
+
+                return Json(new { success = true, isPublished = !oldProduct.IsPublished });
             }
             catch (Exception ex)
             {
@@ -724,7 +915,21 @@ namespace DebugOman.Web.Areas.Admin.Controllers
                     return RedirectToAction(nameof(Stock), new { id });
                 }
 
+                var oldInventory = await _inventoryService.GetByProductIdAsync(id);
+
                 await _inventoryService.UpdateFullStockAsync(id, quantity, reservedQuantity, minimumStockThreshold);
+
+                var newInventory = await _inventoryService.GetByProductIdAsync(id);
+
+                // تسجيل عملية تحديث المخزون
+                await _auditLogService.LogUpdateAsync(
+                    oldInventory,
+                    newInventory,
+                    GetCurrentUserId(),
+                    GetCurrentUserName(),
+                    "Inventory",
+                    id.ToString()
+                );
 
                 TempData["SuccessMessage"] = "Stock updated successfully!";
                 return RedirectToAction(nameof(Details), new { id });
@@ -732,6 +937,12 @@ namespace DebugOman.Web.Areas.Admin.Controllers
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error updating stock for product ID: {ProductId}", id);
+                await _auditLogService.LogAsync(
+                    GetCurrentUserId(), GetCurrentUserName(), "Update", "Inventory", id.ToString(),
+                    $"Failed to update stock: {ex.Message}",
+                    $"Quantity: {quantity}, Reserved: {reservedQuantity}, Threshold: {minimumStockThreshold}", null,
+                    "Products", "Stock", false, ex.Message
+                );
                 TempData["ErrorMessage"] = ex.Message;
                 return RedirectToAction(nameof(Stock), new { id });
             }
@@ -742,13 +953,13 @@ namespace DebugOman.Web.Areas.Admin.Controllers
         {
             try
             {
-                var inventory = await _inventoryService.GetByProductIdAsync(id);
-                if (inventory == null)
+                var oldInventory = await _inventoryService.GetByProductIdAsync(id);
+                if (oldInventory == null)
                 {
                     return Json(new { success = false, message = "Inventory not found" });
                 }
 
-                var newQuantity = inventory.Quantity + adjustment;
+                var newQuantity = oldInventory.Quantity + adjustment;
                 if (newQuantity < 0)
                 {
                     return Json(new { success = false, message = "Cannot reduce stock below zero" });
@@ -756,6 +967,16 @@ namespace DebugOman.Web.Areas.Admin.Controllers
 
                 await _inventoryService.UpdateStockAsync(id, newQuantity);
                 var updatedInventory = await _inventoryService.GetByProductIdAsync(id);
+
+                // تسجيل عملية تعديل المخزون
+                await _auditLogService.LogUpdateAsync(
+                    oldInventory,
+                    updatedInventory,
+                    GetCurrentUserId(),
+                    GetCurrentUserName(),
+                    "Inventory",
+                    id.ToString()
+                );
 
                 return Json(new
                 {
@@ -832,11 +1053,24 @@ namespace DebugOman.Web.Areas.Admin.Controllers
                     model.GlobalAltText,
                     model.SetFirstAsPrimary);
 
+                // تسجيل عملية رفع الصور
+                await _auditLogService.LogAsync(
+                    GetCurrentUserId(), GetCurrentUserName(), "UploadImages", "ProductImage", model.ProductId.ToString(),
+                    $"Uploaded {uploadedImages.Count()} images for product ID {model.ProductId}",
+                    null, null,
+                    "Products", "AddImages", true, null
+                );
+
                 TempData["SuccessMessage"] = $"{uploadedImages.Count()} image(s) uploaded successfully!";
             }
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error uploading images for product ID: {ProductId}", model.ProductId);
+                await _auditLogService.LogAsync(
+                    GetCurrentUserId(), GetCurrentUserName(), "UploadImages", "ProductImage", model.ProductId.ToString(),
+                    $"Failed to upload images: {ex.Message}", null, null,
+                    "Products", "AddImages", false, ex.Message
+                );
                 TempData["ErrorMessage"] = ex.Message;
             }
 
@@ -849,6 +1083,14 @@ namespace DebugOman.Web.Areas.Admin.Controllers
             try
             {
                 await _imageService.SetPrimaryImageAsync(productId, imageId);
+
+                await _auditLogService.LogAsync(
+                    GetCurrentUserId(), GetCurrentUserName(), "SetPrimaryImage", "ProductImage", imageId.ToString(),
+                    $"Set image ID {imageId} as primary for product ID {productId}",
+                    null, null,
+                    "Products", "SetPrimaryImage", true, null
+                );
+
                 return Json(new { success = true });
             }
             catch (Exception ex)
@@ -864,6 +1106,16 @@ namespace DebugOman.Web.Areas.Admin.Controllers
             try
             {
                 var result = await _imageService.UpdateAltTextAsync(imageId, altText ?? string.Empty);
+
+                if (result)
+                {
+                    await _auditLogService.LogAsync(
+                        GetCurrentUserId(), GetCurrentUserName(), "UpdateAltText", "ProductImage", imageId.ToString(),
+                        $"Updated alt text to: {altText}", null, null,
+                        "Products", "UpdateAltText", true, null
+                    );
+                }
+
                 return Json(new { success = result });
             }
             catch (Exception ex)
@@ -884,6 +1136,13 @@ namespace DebugOman.Web.Areas.Admin.Controllers
                 }
 
                 await _imageService.ReorderImagesAsync(productId, orderMap);
+
+                await _auditLogService.LogAsync(
+                    GetCurrentUserId(), GetCurrentUserName(), "ReorderImages", "ProductImage", productId.ToString(),
+                    $"Reordered {orderMap.Count} images", null, null,
+                    "Products", "ReorderImages", true, null
+                );
+
                 return Json(new { success = true });
             }
             catch (Exception ex)
@@ -907,6 +1166,12 @@ namespace DebugOman.Web.Areas.Admin.Controllers
 
                 var filePath = Path.Combine(_webHostEnvironment.WebRootPath, image.ImageUrl.TrimStart('/'));
                 await _imageService.DeleteImageWithFileAsync(imageId, filePath);
+
+                await _auditLogService.LogAsync(
+                    GetCurrentUserId(), GetCurrentUserName(), "DeleteImage", "ProductImage", imageId.ToString(),
+                    $"Deleted image from product ID {productId}", null, null,
+                    "Products", "DeleteImage", true, null
+                );
 
                 TempData["SuccessMessage"] = "Image deleted successfully!";
             }
@@ -933,6 +1198,13 @@ namespace DebugOman.Web.Areas.Admin.Controllers
                     request.ImageIds,
                     request.ProductId,
                     _webHostEnvironment.WebRootPath);
+
+                await _auditLogService.LogAsync(
+                    GetCurrentUserId(), GetCurrentUserName(), "BulkDeleteImages", "ProductImage", request.ProductId.ToString(),
+                    $"Bulk deleted {deletedCount} images from product ID {request.ProductId}",
+                    $"Image IDs: {string.Join(",", request.ImageIds)}", null,
+                    "Products", "BulkDeleteImages", true, null
+                );
 
                 return Json(new { success = true, count = deletedCount });
             }
@@ -1024,13 +1296,29 @@ namespace DebugOman.Web.Areas.Admin.Controllers
 
             try
             {
-                await _variantService.AddAsync(model);
+                var newVariant = await _variantService.AddAsync(model);
+
+                // تسجيل عملية إضافة متغير جديد
+                await _auditLogService.LogCreateAsync(
+                    newVariant,
+                    GetCurrentUserId(),
+                    GetCurrentUserName(),
+                    "ProductVariant",
+                    newVariant.Id.ToString()
+                );
+
                 TempData["SuccessMessage"] = "Variant added successfully!";
                 return RedirectToAction(nameof(Variants), new { id = model.ProductId });
             }
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error adding variant");
+                await _auditLogService.LogAsync(
+                    GetCurrentUserId(), GetCurrentUserName(), "Create", "ProductVariant", model.ProductId.ToString(),
+                    $"Failed to add variant: {ex.Message}",
+                    JsonSerializer.Serialize(model), null,
+                    "Products", "AddVariant", false, ex.Message
+                );
                 ModelState.AddModelError("", ex.Message);
 
                 var product = await _productCoreService.GetByIdAsync(model.ProductId);
@@ -1092,6 +1380,8 @@ namespace DebugOman.Web.Areas.Admin.Controllers
 
             try
             {
+                var oldVariant = await _variantService.GetByIdAsync(id);
+
                 var variant = new ProductVariant
                 {
                     Id = id,
@@ -1105,12 +1395,31 @@ namespace DebugOman.Web.Areas.Admin.Controllers
                 };
 
                 await _variantService.UpdateAsync(variant);
+
+                var newVariant = await _variantService.GetByIdAsync(id);
+
+                // تسجيل عملية تحديث المتغير
+                await _auditLogService.LogUpdateAsync(
+                    oldVariant,
+                    newVariant,
+                    GetCurrentUserId(),
+                    GetCurrentUserName(),
+                    "ProductVariant",
+                    id.ToString()
+                );
+
                 TempData["SuccessMessage"] = "Variant updated successfully!";
                 return RedirectToAction(nameof(Variants), new { id = model.ProductId });
             }
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error updating variant ID: {VariantId}", id);
+                await _auditLogService.LogAsync(
+                    GetCurrentUserId(), GetCurrentUserName(), "Update", "ProductVariant", id.ToString(),
+                    $"Failed to update variant: {ex.Message}",
+                    JsonSerializer.Serialize(model), null,
+                    "Products", "EditVariant", false, ex.Message
+                );
                 ModelState.AddModelError("", ex.Message);
 
                 var product = await _productCoreService.GetByIdAsync(model.ProductId);
@@ -1126,12 +1435,30 @@ namespace DebugOman.Web.Areas.Admin.Controllers
         {
             try
             {
+                var variant = await _variantService.GetByIdAsync(id);
+                if (variant != null)
+                {
+                    // تسجيل عملية حذف المتغير
+                    await _auditLogService.LogDeleteAsync(
+                        variant,
+                        GetCurrentUserId(),
+                        GetCurrentUserName(),
+                        "ProductVariant",
+                        id.ToString()
+                    );
+                }
+
                 await _variantService.DeleteAsync(id);
                 TempData["SuccessMessage"] = "Variant deleted successfully!";
             }
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error deleting variant ID: {VariantId}", id);
+                await _auditLogService.LogAsync(
+                    GetCurrentUserId(), GetCurrentUserName(), "Delete", "ProductVariant", id.ToString(),
+                    $"Failed to delete variant: {ex.Message}", null, null,
+                    "Products", "DeleteVariant", false, ex.Message
+                );
                 TempData["ErrorMessage"] = ex.Message;
             }
 
@@ -1182,6 +1509,45 @@ namespace DebugOman.Web.Areas.Admin.Controllers
             }
         }
 
+        public async Task<IActionResult> UpdateVariantStock(int variantId, int quantity)
+        {
+            try
+            {
+                var oldVariant = await _variantService.GetByIdAsync(variantId);
+                var result = await _variantService.UpdateStockAsync(variantId, quantity);
+                var newVariant = await _variantService.GetByIdAsync(variantId);
+
+                if (result)
+                {
+                    await _auditLogService.LogUpdateAsync(
+                        oldVariant,
+                        newVariant,
+                        GetCurrentUserId(),
+                        GetCurrentUserName(),
+                        "ProductVariant",
+                        variantId.ToString()
+                    );
+                }
+
+                return Json(new { success = result });
+            }
+            catch (Exception ex)
+            {
+                return Json(new { success = false, message = ex.Message });
+            }
+        }
+
+        [HttpGet]
+        public async Task<IActionResult> CheckVariantSku(string sku, int productId, int? excludeVariantId = null)
+        {
+            var result = await _variantService.CheckVariantSkuAsync(sku, productId, excludeVariantId);
+
+            return Json(new
+            {
+                valid = result.IsValid,
+                message = result.Message
+            });
+        }
         #endregion
 
         #region Tag Actions
@@ -1228,8 +1594,17 @@ namespace DebugOman.Web.Areas.Admin.Controllers
                     return RedirectToAction(nameof(Tags), new { id = productId });
                 }
 
-                await _tagService.AddTagAsync(productId, tag);
-                TempData["SuccessMessage"] = "Tag added successfully!";
+                var result = await _tagService.AddTagAsync(productId, tag);
+
+                if (result)
+                {
+                    await _auditLogService.LogAsync(
+                        GetCurrentUserId(), GetCurrentUserName(), "AddTag", "ProductTag", productId.ToString(),
+                        $"Added tag '{tag}' to product ID {productId}", null, null,
+                        "Products", "AddTag", true, null
+                    );
+                    TempData["SuccessMessage"] = "Tag added successfully!";
+                }
             }
             catch (Exception ex)
             {
@@ -1263,8 +1638,17 @@ namespace DebugOman.Web.Areas.Admin.Controllers
                     return RedirectToAction(nameof(Tags), new { id = productId });
                 }
 
-                await _tagService.AddTagsBulkAsync(productId, tagList);
-                TempData["SuccessMessage"] = $"Added {tagList.Count} tags successfully!";
+                var result = await _tagService.AddTagsBulkAsync(productId, tagList);
+
+                if (result)
+                {
+                    await _auditLogService.LogAsync(
+                        GetCurrentUserId(), GetCurrentUserName(), "AddTagsBulk", "ProductTag", productId.ToString(),
+                        $"Added {tagList.Count} tags to product ID {productId}: {string.Join(", ", tagList)}", null, null,
+                        "Products", "AddTagsBulk", true, null
+                    );
+                    TempData["SuccessMessage"] = $"Added {tagList.Count} tags successfully!";
+                }
             }
             catch (Exception ex)
             {
@@ -1287,8 +1671,17 @@ namespace DebugOman.Web.Areas.Admin.Controllers
                     return RedirectToAction(nameof(Tags), new { id = productId });
                 }
 
-                await _tagService.RemoveTagAsync(productId, tag);
-                TempData["SuccessMessage"] = "Tag removed successfully!";
+                var result = await _tagService.RemoveTagAsync(productId, tag);
+
+                if (result)
+                {
+                    await _auditLogService.LogAsync(
+                        GetCurrentUserId(), GetCurrentUserName(), "RemoveTag", "ProductTag", productId.ToString(),
+                        $"Removed tag '{tag}' from product ID {productId}", null, null,
+                        "Products", "RemoveTag", true, null
+                    );
+                    TempData["SuccessMessage"] = "Tag removed successfully!";
+                }
             }
             catch (Exception ex)
             {
@@ -1306,6 +1699,13 @@ namespace DebugOman.Web.Areas.Admin.Controllers
             try
             {
                 var count = await _tagService.RemoveAllTagsAsync(productId);
+
+                await _auditLogService.LogAsync(
+                    GetCurrentUserId(), GetCurrentUserName(), "ClearAllTags", "ProductTag", productId.ToString(),
+                    $"Cleared all {count} tags from product ID {productId}", null, null,
+                    "Products", "ClearAllTags", true, null
+                );
+
                 TempData["SuccessMessage"] = $"{count} tags removed successfully!";
             }
             catch (Exception ex)
@@ -1356,7 +1756,21 @@ namespace DebugOman.Web.Areas.Admin.Controllers
         {
             try
             {
+                var rating = await _ratingService.GetRatingByIdAsync(ratingId);
+
                 await _ratingService.DeleteRatingAsync(ratingId);
+
+                if (rating != null)
+                {
+                    await _auditLogService.LogDeleteAsync(
+                        rating,
+                        GetCurrentUserId(),
+                        GetCurrentUserName(),
+                        "ProductRating",
+                        ratingId.ToString()
+                    );
+                }
+
                 TempData["SuccessMessage"] = "Rating deleted successfully!";
             }
             catch (Exception ex)
@@ -1416,12 +1830,36 @@ namespace DebugOman.Web.Areas.Admin.Controllers
                 var start = startDate ?? DateTime.UtcNow;
                 var end = endDate ?? start.AddDays(30);
 
+                var oldProduct = await _productCoreService.GetByIdAsync(productId);
                 await _pricingService.ApplyDiscountAsync(productId, discountPercentage, start, end);
+                var newProduct = await _productCoreService.GetByIdAsync(productId);
+
+                // تسجيل عملية تطبيق الخصم
+                await _auditLogService.LogUpdateAsync(
+                    oldProduct,
+                    newProduct,
+                    GetCurrentUserId(),
+                    GetCurrentUserName(),
+                    "Product",
+                    productId.ToString()
+                );
+
+                await _auditLogService.LogAsync(
+                    GetCurrentUserId(), GetCurrentUserName(), "ApplyDiscount", "Product", productId.ToString(),
+                    $"Applied {discountPercentage}% discount from {start} to {end}", null, null,
+                    "Products", "ApplyDiscount", true, null
+                );
+
                 TempData["SuccessMessage"] = $"Discount of {discountPercentage}% applied successfully!";
             }
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error applying discount for product ID: {ProductId}", productId);
+                await _auditLogService.LogAsync(
+                    GetCurrentUserId(), GetCurrentUserName(), "ApplyDiscount", "Product", productId.ToString(),
+                    $"Failed to apply discount: {ex.Message}", null, null,
+                    "Products", "ApplyDiscount", false, ex.Message
+                );
                 TempData["ErrorMessage"] = ex.Message;
             }
 
@@ -1433,7 +1871,19 @@ namespace DebugOman.Web.Areas.Admin.Controllers
         {
             try
             {
+                var oldProduct = await _productCoreService.GetByIdAsync(productId);
                 await _pricingService.RemoveDiscountAsync(productId);
+                var newProduct = await _productCoreService.GetByIdAsync(productId);
+
+                await _auditLogService.LogUpdateAsync(
+                    oldProduct,
+                    newProduct,
+                    GetCurrentUserId(),
+                    GetCurrentUserName(),
+                    "Product",
+                    productId.ToString()
+                );
+
                 return Json(new { success = true });
             }
             catch (Exception ex)
@@ -1453,9 +1903,27 @@ namespace DebugOman.Web.Areas.Admin.Controllers
                     return Json(new { success = false, error = "Price cannot be negative." });
                 }
 
+                var oldProduct = await _productCoreService.GetByIdAsync(productId);
                 await _pricingService.UpdatePriceAsync(productId, newPrice, reason);
-                var product = await _productCoreService.GetByIdAsync(productId);
-                var discountedPrice = product?.DiscountedPrice ?? newPrice;
+                var newProduct = await _productCoreService.GetByIdAsync(productId);
+
+                await _auditLogService.LogUpdateAsync(
+                    oldProduct,
+                    newProduct,
+                    GetCurrentUserId(),
+                    GetCurrentUserName(),
+                    "Product",
+                    productId.ToString()
+                );
+
+                await _auditLogService.LogAsync(
+                    GetCurrentUserId(), GetCurrentUserName(), "UpdatePrice", "Product", productId.ToString(),
+                    $"Updated price from {oldProduct?.Price:C} to {newPrice:C}. Reason: {reason ?? "No reason provided"}",
+                    null, null,
+                    "Products", "UpdatePrice", true, null
+                );
+
+                var discountedPrice = newProduct?.DiscountedPrice ?? newPrice;
 
                 return Json(new { success = true, newPrice, discountedPrice });
             }
@@ -1479,6 +1947,13 @@ namespace DebugOman.Web.Areas.Admin.Controllers
                     TempData["ErrorMessage"] = "Product not found.";
                     return RedirectToAction(nameof(Index));
                 }
+
+                await _auditLogService.LogExportAsync(
+                    GetCurrentUserId(),
+                    GetCurrentUserName(),
+                    "PriceHistory",
+                    "CSV"
+                );
 
                 var csv = new StringBuilder();
                 csv.AppendLine("Date,Old Price,New Price,Change,Change %,Reason");
@@ -1555,12 +2030,26 @@ namespace DebugOman.Web.Areas.Admin.Controllers
                     return RedirectToAction(nameof(Suppliers), new { id = productId });
                 }
 
-                await _productSupplierService.AssignSupplierToProductAsync(productId, supplierId, purchasePrice, minimumOrderQuantity, leadTimeDays, isPrimary);
+                var newAssignment = await _productSupplierService.AssignSupplierToProductAsync(productId, supplierId, purchasePrice, minimumOrderQuantity, leadTimeDays, isPrimary);
+
+                await _auditLogService.LogCreateAsync(
+                    newAssignment,
+                    GetCurrentUserId(),
+                    GetCurrentUserName(),
+                    "ProductSupplier",
+                    $"{productId}-{supplierId}"
+                );
+
                 TempData["SuccessMessage"] = "Supplier assigned successfully!";
             }
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error assigning supplier to product");
+                await _auditLogService.LogAsync(
+                    GetCurrentUserId(), GetCurrentUserName(), "AssignSupplier", "ProductSupplier", productId.ToString(),
+                    $"Failed to assign supplier {supplierId} to product {productId}: {ex.Message}", null, null,
+                    "Products", "AssignSupplier", false, ex.Message
+                );
                 TempData["ErrorMessage"] = ex.Message;
             }
 
@@ -1572,7 +2061,22 @@ namespace DebugOman.Web.Areas.Admin.Controllers
         {
             try
             {
+                var oldSupplier = await _productSupplierService.GetProductSupplierAsync(productId, supplierId);
                 var result = await _productSupplierService.UpdateProductSupplierAsync(productId, supplierId, purchasePrice, minimumOrderQuantity, leadTimeDays, isPrimary);
+                var newSupplier = await _productSupplierService.GetProductSupplierAsync(productId, supplierId);
+
+                if (result)
+                {
+                    await _auditLogService.LogUpdateAsync(
+                        oldSupplier,
+                        newSupplier,
+                        GetCurrentUserId(),
+                        GetCurrentUserName(),
+                        "ProductSupplier",
+                        $"{productId}-{supplierId}"
+                    );
+                }
+
                 return Json(new { success = result });
             }
             catch (Exception ex)
@@ -1588,7 +2092,21 @@ namespace DebugOman.Web.Areas.Admin.Controllers
         {
             try
             {
+                var supplier = await _productSupplierService.GetProductSupplierAsync(productId, supplierId);
+
                 await _productSupplierService.RemoveSupplierFromProductAsync(productId, supplierId);
+
+                if (supplier != null)
+                {
+                    await _auditLogService.LogDeleteAsync(
+                        supplier,
+                        GetCurrentUserId(),
+                        GetCurrentUserName(),
+                        "ProductSupplier",
+                        $"{productId}-{supplierId}"
+                    );
+                }
+
                 TempData["SuccessMessage"] = "Supplier removed successfully!";
             }
             catch (Exception ex)
@@ -1606,6 +2124,13 @@ namespace DebugOman.Web.Areas.Admin.Controllers
             try
             {
                 await _productSupplierService.SetPrimarySupplierAsync(productId, supplierId);
+
+                await _auditLogService.LogAsync(
+                    GetCurrentUserId(), GetCurrentUserName(), "SetPrimarySupplier", "ProductSupplier", productId.ToString(),
+                    $"Set supplier {supplierId} as primary for product {productId}", null, null,
+                    "Products", "SetPrimarySupplier", true, null
+                );
+
                 return Json(new { success = true });
             }
             catch (Exception ex)
@@ -1633,6 +2158,14 @@ namespace DebugOman.Web.Areas.Admin.Controllers
                     return RedirectToAction(nameof(Index));
                 }
 
+                // تسجيل عملية التصدير
+                await _auditLogService.LogExportAsync(
+                    GetCurrentUserId(),
+                    GetCurrentUserName(),
+                    "Product",
+                    format.ToUpper()
+                );
+
                 if (format.ToLower() == "excel")
                 {
                     var excelData = await GenerateExcelExport(productsList);
@@ -1646,6 +2179,11 @@ namespace DebugOman.Web.Areas.Admin.Controllers
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error exporting products");
+                await _auditLogService.LogAsync(
+                    GetCurrentUserId(), GetCurrentUserName(), "Export", "Product", null,
+                    $"Failed to export products: {ex.Message}", null, null,
+                    "Products", "Export", false, ex.Message
+                );
                 TempData["ErrorMessage"] = "An error occurred while exporting products.";
                 return RedirectToAction(nameof(Index));
             }
@@ -1693,7 +2231,6 @@ namespace DebugOman.Web.Areas.Admin.Controllers
 
         private async Task<byte[]> GenerateExcelExport(IEnumerable<ProductViewModel> products)
         {
-            // Simplified - you can implement full Excel generation using EPPlus or ClosedXML
             var csv = GenerateCsvExport(products);
             return Encoding.UTF8.GetBytes(csv);
         }
@@ -1707,16 +2244,6 @@ namespace DebugOman.Web.Areas.Admin.Controllers
     {
         public List<int> ImageIds { get; set; } = new();
         public int ProductId { get; set; }
-    }
-
-    // OrderLine entity for HasOrders check
-    public class OrderLine
-    {
-        public int Id { get; set; }
-        public int ProductId { get; set; }
-        public int OrderId { get; set; }
-        public int Quantity { get; set; }
-        public decimal UnitPrice { get; set; }
     }
 
     #endregion

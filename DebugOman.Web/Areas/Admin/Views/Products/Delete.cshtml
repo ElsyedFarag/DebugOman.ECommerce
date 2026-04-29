@@ -1,139 +1,132 @@
 ﻿@model ProductViewModel
 @{
-    ViewData["Title"] = $"Delete Product - {Model.Name}";
+    ViewData["Title"] = "Delete Product";
+
+    var inventory = ViewBag.Inventory as Inventory;
+    var hasOrders = ViewBag.HasOrders as bool? ?? false;
+
     ViewData["Breadcrumb"] = new List<(string Title, string Url)>
     {
         ("Dashboard", Url.Action("Index", "Dashboard", new { area = "Admin" })),
-        ("Products", Url.Action("Index")),
-        ($"{Model.Name}", Url.Action("Details", new { id = Model.Id })),
+        ("Products", Url.Action("Index", "Products", new { area = "Admin" })),
+        (Model.Name, Url.Action("Details", "Products", new { area = "Admin", id = Model.Id })),
         ("Delete", null)
     };
 }
 
 <div class="container-fluid">
-    <div class="card shadow-sm">
-        <div class="card-header bg-white">
-            <h4 class="card-title mb-0 text-danger">
-                <i class="bi bi-exclamation-triangle me-2"></i>Delete Product
-            </h4>
-        </div>
-        <div class="card-body">
-            <div class="alert alert-warning">
-                <i class="bi bi-info-circle me-2"></i>
-                <strong>Warning!</strong> You are about to delete the following product. This action can be undone (soft delete).
-            </div>
-
-            <div class="row mb-4">
-                <div class="col-md-3 text-center">
-                    @if (!string.IsNullOrEmpty(Model.PrimaryImageThumbnailUrl))
-                    {
-                        <img src="@Model.PrimaryImageThumbnailUrl" alt="@Model.Name" class="img-fluid rounded shadow-sm" style="max-height: 150px;" />
-                    }
-                    else
-                    {
-                        <div class="bg-light rounded d-flex align-items-center justify-content-center" style="height: 150px;">
-                            <i class="bi bi-image text-secondary" style="font-size: 48px;"></i>
-                        </div>
-                    }
+    <div class="row justify-content-center">
+        <div class="col-md-8">
+            <div class="card shadow-sm">
+                <div class="card-header bg-danger text-white">
+                    <h4 class="card-title mb-0">
+                        <i class="bi bi-exclamation-triangle"></i> Delete Product
+                    </h4>
                 </div>
-                <div class="col-md-9">
-                    <h3>@Model.Name</h3>
-                    <p class="text-muted">SKU: <code>@Model.Sku</code></p>
+                <div class="card-body">
+                    <div class="alert alert-warning">
+                        <i class="bi bi-info-circle"></i>
+                        <strong>Warning!</strong> You are about to delete the following product. This action can be undone later (soft delete).
+                    </div>
 
-                    <div class="row">
-                        <div class="col-md-6">
-                            <dl class="row">
-                                <dt class="col-sm-4">Category:</dt>
-                                <dd class="col-sm-8">@(Model.CategoryName ?? "-")</dd>
-                                <dt class="col-sm-4">Brand:</dt>
-                                <dd class="col-sm-8">@(Model.BrandName ?? "-")</dd>
-                                <dt class="col-sm-4">Price:</dt>
-                                <dd class="col-sm-8">@Model.Price.ToString("C")</dd>
-                            </dl>
+                    <div class="row mb-4">
+                        <div class="col-md-3 text-center">
+                            @if (!string.IsNullOrEmpty(Model.PrimaryImageUrl))
+                            {
+                                <img src="@Model.PrimaryThumbnailUrl" alt="@Model.Name" class="img-fluid rounded" style="max-height: 120px;" />
+                            }
+                            else
+                            {
+                                <div class="bg-light rounded d-flex align-items-center justify-content-center" style="height: 120px;">
+                                    <i class="bi bi-image text-muted fs-1"></i>
+                                </div>
+                            }
                         </div>
-                        <div class="col-md-6">
-                            <dl class="row">
-                                <dt class="col-sm-4">Stock:</dt>
-                                <dd class="col-sm-8">
-                                    @if (ViewBag.Inventory != null)
-                                    {
-                                        var inv = ViewBag.Inventory as Inventory;
-                                        <span>@inv.AvailableQuantity units</span>
-                                    }
-                                    else
-                                    {
-                                        <span>Not set</span>
-                                    }
-                                </dd>
-                                <dt class="col-sm-4">Orders:</dt>
-                                <dd class="col-sm-8">
-                                    @if (ViewBag.HasOrders)
-                                    {
-                                        <span class="badge bg-warning">
-                                            <i class="bi bi-cart me-1"></i> Has Orders
-                                        </span>
-                                    }
-                                    else
-                                    {
-                                        <span class="badge bg-success">
-                                            <i class="bi bi-check me-1"></i> No Orders
-                                        </span>
-                                    }
-                                </dd>
-                            </dl>
+                        <div class="col-md-9">
+                            <h3>@Model.Name</h3>
+                            <p class="text-muted">SKU: @Model.Sku</p>
+                            <p><strong>Price:</strong> @Model.Price.ToString("C")</p>
+                            @if (inventory != null)
+                            {
+                                <p><strong>Stock:</strong> @inventory.AvailableQuantity units available</p>
+                            }
                         </div>
                     </div>
-                </div>
-            </div>
 
-            @if (ViewBag.HasOrders)
-            {
-                <div class="alert alert-danger">
-                    <i class="bi bi-exclamation-octagon me-2"></i>
-                    <strong>Important!</strong> This product has existing orders. It cannot be permanently deleted, only soft deleted.
-                </div>
-            }
+                    @if (hasOrders)
+                    {
+                        <div class="alert alert-danger">
+                            <i class="bi bi-exclamation-octagon"></i>
+                            <strong>Cannot Delete!</strong> This product has existing orders and cannot be permanently deleted.
+                            You can only soft delete it.
+                        </div>
+                    }
 
-            <hr />
+                    <div class="alert alert-info">
+                        <i class="bi bi-question-circle"></i>
+                        <strong>What happens when you delete?</strong>
+                        <ul class="mt-2 mb-0">
+                            <li>Product will be moved to trash</li>
+                            <li>It will no longer appear in store</li>
+                            <li>You can restore it later from trash</li>
+                            <li>Product data including images will be preserved</li>
+                            <li>Customer reviews and order history remain intact</li>
+                        </ul>
+                    </div>
 
-            <form asp-action="DeleteConfirmed" method="post">
-                @Html.AntiForgeryToken()
-                <input type="hidden" name="id" value="@Model.Id" />
+                    <form asp-action="DeleteConfirmed" method="post" class="mt-4">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="id" value="@Model.Id" />
 
-                <div class="d-flex justify-content-between">
-                    <a asp-action="Details" asp-route-id="@Model.Id" class="btn btn-outline-secondary">
-                        <i class="bi bi-arrow-left me-1"></i> Cancel
-                    </a>
-                    <div>
-                        @if (!ViewBag.HasOrders)
-                        {
-                            <button type="button" class="btn btn-outline-danger me-2" onclick="permanentDelete(@Model.Id)">
-                                <i class="bi bi-trash3 me-1"></i> Permanent Delete
+                        <div class="d-flex gap-2">
+                            <button type="submit" class="btn btn-danger">
+                                <i class="bi bi-trash"></i> Soft Delete Product
                             </button>
-                        }
-                        <button type="submit" class="btn btn-danger">
-                            <i class="bi bi-archive me-1"></i> Soft Delete
-                        </button>
-                    </div>
+
+                            @if (!hasOrders)
+                            {
+                                <button type="button" class="btn btn-outline-danger" onclick="permanentDelete()">
+                                    <i class="bi bi-trash3"></i> Permanent Delete
+                                </button>
+                            }
+
+                            <a asp-action="Details" asp-route-id="@Model.Id" class="btn btn-secondary">
+                                <i class="bi bi-x-circle"></i> Cancel
+                            </a>
+                        </div>
+                    </form>
+
+                    @if (!hasOrders)
+                    {
+                        <form id="permanentDeleteForm" asp-action="PermanentDelete" method="post" style="display:none;">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="id" value="@Model.Id" />
+                        </form>
+                    }
                 </div>
-            </form>
+            </div>
         </div>
     </div>
 </div>
 
 @section Scripts {
     <script>
-        window.permanentDelete = async function(productId) {
-            const confirmed = await confirmDialog(
-                'Permanent Delete',
-                'Are you ABSOLUTELY sure? This will permanently delete the product and all associated data. This action CANNOT be undone!',
-                'Yes, Permanently Delete',
-                'Cancel'
-            );
-
-            if (confirmed) {
-                window.location.href = '@Url.Action("PermanentDelete")/' + productId;
-            }
-        };
+        function permanentDelete() {
+            Swal.fire({
+                title: 'Permanent Delete?',
+                html: `This will permanently delete <strong>@Model.Name</strong> and all associated data.<br>
+                       <span class="text-danger">This action CANNOT be undone!</span>`,
+                icon: 'error',
+                showCancelButton: true,
+                confirmButtonColor: '#d33',
+                cancelButtonColor: '#3085d6',
+                confirmButtonText: 'Yes, permanently delete!',
+                cancelButtonText: 'Cancel'
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    document.getElementById('permanentDeleteForm').submit();
+                }
+            });
+        }
     </script>
 }

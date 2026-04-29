@@ -80,7 +80,6 @@ namespace DebugOman.Application.Services
                             .Include(p => p.Variants)
                             .Include(p => p.Tags)
                             .Include(p => p.Inventories),
-
                         asNoTracking: true);
 
                 if (product == null)

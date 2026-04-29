@@ -15,6 +15,7 @@ namespace DebugOman.Application.Interfaces
         Task DeleteAsync(int variantId);
 
         // Stock Operations
+        Task<(bool IsValid, string? Message)> CheckVariantSkuAsync(string sku, int productId, int? excludeVariantId = null);
         Task<bool> UpdateStockAsync(int variantId, int quantity);
         Task<bool> BulkUpdateStockAsync(Dictionary<int, int> stockUpdates);
     }

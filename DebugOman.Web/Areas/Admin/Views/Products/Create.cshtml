@@ -1,275 +1,266 @@
 ﻿@model ProductCreateViewModel
 @{
     ViewData["Title"] = "Create New Product";
+
     ViewData["Breadcrumb"] = new List<(string Title, string Url)>
     {
         ("Dashboard", Url.Action("Index", "Dashboard", new { area = "Admin" })),
-        ("Products", Url.Action("Index")),
-        ("Create New", null)
+        ("Products", Url.Action("Index", "Products", new { area = "Admin" })),
+        ("Create", null)
     };
 }
 
 <div class="container-fluid">
     <div class="card shadow-sm">
-        <div class="card-header bg-white">
+        <div class="card-header">
             <h4 class="card-title mb-0">
-                <i class="bi bi-plus-circle me-2"></i>Create New Product
+                <i class="bi bi-plus-circle"></i> Create New Product
             </h4>
         </div>
         <div class="card-body">
-            <form asp-action="Create" method="post" id="createForm">
+            <form asp-action="Create" method="post" enctype="multipart/form-data">
                 @Html.AntiForgeryToken()
 
-                <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
+                <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
 
-                <ul class="nav nav-tabs mb-3" id="productTab" role="tablist">
-                    <li class="nav-item" role="presentation">
-                        <button class="nav-link active" id="basic-tab" data-bs-toggle="tab" data-bs-target="#basic" type="button" role="tab">
-                            <i class="bi bi-info-circle me-1"></i>Basic Info
-                        </button>
-                    </li>
-                    <li class="nav-item" role="presentation">
-                        <button class="nav-link" id="pricing-tab" data-bs-toggle="tab" data-bs-target="#pricing" type="button" role="tab">
-                            <i class="bi bi-tag me-1"></i>Pricing
-                        </button>
-                    </li>
-                    <li class="nav-item" role="presentation">
-                        <button class="nav-link" id="seo-tab" data-bs-toggle="tab" data-bs-target="#seo" type="button" role="tab">
-                            <i class="bi bi-search-heart me-1"></i>SEO
-                        </button>
-                    </li>
-                </ul>
+                <!-- Basic Information -->
+                <div class="section-title mb-3">
+                    <h5><i class="bi bi-info-circle"></i> Basic Information</h5>
+                    <hr />
+                </div>
 
-                <div class="tab-content" id="productTabContent">
-                    <!-- Basic Info Tab -->
-                    <div class="tab-pane fade show active" id="basic" role="tabpanel">
-                        <div class="row">
-                            <div class="col-md-6 mb-3">
-                                <label asp-for="Sku" class="form-label">SKU <span class="text-danger">*</span></label>
-                                <div class="input-group has-validation">
-                                    <span class="input-group-text"><i class="bi bi-upc-scan"></i></span>
-                                    <input asp-for="Sku" class="form-control" id="skuInput" />
-                                    <span class="input-group-text" id="skuStatus"></span>
-                                </div>
-                                <span asp-validation-for="Sku" class="text-danger"></span>
-                                <div id="skuValidationMessage" class="small mt-1"></div>
-                            </div>
-                            <div class="col-md-6 mb-3">
-                                <label asp-for="Name" class="form-label">Product Name <span class="text-danger">*</span></label>
-                                <div class="input-group">
-                                    <span class="input-group-text"><i class="bi bi-card-text"></i></span>
-                                    <input asp-for="Name" class="form-control" id="nameInput" />
-                                </div>
-                                <span asp-validation-for="Name" class="text-danger"></span>
-                            </div>
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <label asp-for="Sku" class="form-label fw-bold">
+                            <i class="bi bi-upc-scan"></i> SKU <span class="text-danger">*</span>
+                        </label>
+                        <input asp-for="Sku" class="form-control" placeholder="Enter unique SKU" />
+                        <span asp-validation-for="Sku" class="text-danger"></span>
+                        <small class="text-muted">Must be unique, 3-50 characters</small>
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <label asp-for="Name" class="form-label fw-bold">
+                            <i class="bi bi-tag"></i> Product Name <span class="text-danger">*</span>
+                        </label>
+                        <input asp-for="Name" class="form-control" placeholder="Enter product name" />
+                        <span asp-validation-for="Name" class="text-danger"></span>
+                    </div>
+                </div>
+
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <label asp-for="Slug" class="form-label fw-bold">
+                            <i class="bi bi-link-45deg"></i> Slug (URL)
+                        </label>
+                        <input asp-for="Slug" class="form-control" placeholder="auto-generated from name" />
+                        <span asp-validation-for="Slug" class="text-danger"></span>
+                        <small class="text-muted">Leave empty to auto-generate</small>
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <label asp-for="Condition" class="form-label fw-bold">
+                            <i class="bi bi-tags"></i> Condition
+                        </label>
+                        <select asp-for="Condition" class="form-select" asp-items="@Model.ConditionsList"></select>
+                    </div>
+                </div>
+
+                <!-- Description -->
+                <div class="section-title mb-3 mt-4">
+                    <h5><i class="bi bi-file-text"></i> Description</h5>
+                    <hr />
+                </div>
+
+                <div class="row">
+                    <div class="col-12 mb-3">
+                        <label asp-for="ShortDescription" class="form-label fw-bold">Short Description</label>
+                        <textarea asp-for="ShortDescription" class="form-control" rows="3" placeholder="Brief product description"></textarea>
+                        <span asp-validation-for="ShortDescription" class="text-danger"></span>
+                    </div>
+                    <div class="col-12 mb-3">
+                        <label asp-for="LongDescription" class="form-label fw-bold">Long Description</label>
+                        <textarea asp-for="LongDescription" class="form-control" rows="6" placeholder="Detailed product description"></textarea>
+                        <span asp-validation-for="LongDescription" class="text-danger"></span>
+                    </div>
+                </div>
+
+                <!-- Pricing -->
+                <div class="section-title mb-3 mt-4">
+                    <h5><i class="bi bi-currency-dollar"></i> Pricing</h5>
+                    <hr />
+                </div>
+
+                <div class="row">
+                    <div class="col-md-4 mb-3">
+                        <label asp-for="Price" class="form-label fw-bold">Regular Price</label>
+                        <div class="input-group">
+                            <span class="input-group-text">$</span>
+                            <input asp-for="Price" class="form-control" type="number" step="0.01" />
                         </div>
-
-                        <div class="row">
-                            <div class="col-md-6 mb-3">
-                                <label asp-for="Slug" class="form-label">Slug</label>
-                                <div class="input-group">
-                                    <span class="input-group-text"><i class="bi bi-link-45deg"></i></span>
-                                    <input asp-for="Slug" class="form-control" id="slugInput" />
-                                    <button type="button" class="btn btn-outline-secondary" id="generateSlugBtn">
-                                        <i class="bi bi-magic"></i> Generate
-                                    </button>
-                                </div>
-                                <span asp-validation-for="Slug" class="text-danger"></span>
-                                <small class="text-muted">Leave empty to auto-generate from name</small>
-                            </div>
-                            <div class="col-md-3 mb-3">
-                                <label asp-for="CategoryId" class="form-label">Category</label>
-                                <select asp-for="CategoryId" class="form-select select2" asp-items="Model.CategoriesList">
-                                    <option value="">-- Select Category --</option>
-                                </select>
-                            </div>
-                            <div class="col-md-3 mb-3">
-                                <label asp-for="BrandId" class="form-label">Brand</label>
-                                <select asp-for="BrandId" class="form-select select2" asp-items="Model.BrandsList">
-                                    <option value="">-- Select Brand --</option>
-                                </select>
-                            </div>
+                        <span asp-validation-for="Price" class="text-danger"></span>
+                    </div>
+                    <div class="col-md-4 mb-3">
+                        <label asp-for="CompareAtPrice" class="form-label fw-bold">Compare at Price</label>
+                        <div class="input-group">
+                            <span class="input-group-text">$</span>
+                            <input asp-for="CompareAtPrice" class="form-control" type="number" step="0.01" />
                         </div>
-
-                        <div class="mb-3">
-                            <label asp-for="ShortDescription" class="form-label">Short Description</label>
-                            <textarea asp-for="ShortDescription" rows="2" class="form-control" maxlength="500"></textarea>
-                            <div class="form-text">Maximum 500 characters</div>
-                            <span asp-validation-for="ShortDescription" class="text-danger"></span>
+                        <span asp-validation-for="CompareAtPrice" class="text-danger"></span>
+                    </div>
+                    <div class="col-md-4 mb-3">
+                        <label asp-for="CostPerUnit" class="form-label fw-bold">Cost per Unit</label>
+                        <div class="input-group">
+                            <span class="input-group-text">$</span>
+                            <input asp-for="CostPerUnit" class="form-control" type="number" step="0.01" />
                         </div>
+                        <span asp-validation-for="CostPerUnit" class="text-danger"></span>
+                    </div>
+                </div>
 
-                        <div class="mb-3">
-                            <label asp-for="LongDescription" class="form-label">Long Description</label>
-                            <textarea asp-for="LongDescription" rows="6" class="form-control" id="longDescription"></textarea>
-                            <span asp-validation-for="LongDescription" class="text-danger"></span>
+                <!-- Discount -->
+                <div class="row">
+                    <div class="col-md-4 mb-3">
+                        <label asp-for="DiscountPercentage" class="form-label fw-bold">Discount %</label>
+                        <div class="input-group">
+                            <input asp-for="DiscountPercentage" class="form-control" type="number" step="0.01" />
+                            <span class="input-group-text">%</span>
                         </div>
+                        <span asp-validation-for="DiscountPercentage" class="text-danger"></span>
+                    </div>
+                    <div class="col-md-4 mb-3">
+                        <label asp-for="DiscountStartDate" class="form-label fw-bold">Discount Start Date</label>
+                        <input asp-for="DiscountStartDate" class="form-control" type="datetime-local" />
+                    </div>
+                    <div class="col-md-4 mb-3">
+                        <label asp-for="DiscountEndDate" class="form-label fw-bold">Discount End Date</label>
+                        <input asp-for="DiscountEndDate" class="form-control" type="datetime-local" />
+                    </div>
+                </div>
 
-                        <div class="row">
-                            <div class="col-md-3 mb-3">
-                                <label asp-for="Condition" class="form-label">Condition</label>
-                                <select asp-for="Condition" class="form-select" asp-items="Model.ConditionsList"></select>
-                            </div>
-                            <div class="col-md-3 mb-3">
-                                <div class="form-check mt-4">
-                                    <input asp-for="IsPublished" class="form-check-input" />
-                                    <label asp-for="IsPublished" class="form-check-label">
-                                        <i class="bi bi-globe me-1"></i>Published
-                                    </label>
-                                </div>
-                            </div>
-                            <div class="col-md-3 mb-3">
-                                <div class="form-check mt-4">
-                                    <input asp-for="IsFeatured" class="form-check-input" />
-                                    <label asp-for="IsFeatured" class="form-check-label">
-                                        <i class="bi bi-star me-1"></i>Featured
-                                    </label>
-                                </div>
-                            </div>
-                            <div class="col-md-3 mb-3">
-                                <div class="form-check mt-4">
-                                    <input asp-for="IsDigital" class="form-check-input" />
-                                    <label asp-for="IsDigital" class="form-check-label">
-                                        <i class="bi bi-cloud-download me-1"></i>Digital Product
-                                    </label>
-                                </div>
-                            </div>
-                        </div>
-                        <div class="row">
-                            <div class="col-md-3 mb-3">
-                                <div class="form-check mt-4">
-                                    <input asp-for="AllowPreOrder" class="form-check-input" />
-                                    <label asp-for="AllowPreOrder" class="form-check-label">
-                                        <i class="bi bi-clock-history me-1"></i> Allow Pre-Order
-                                    </label>
-                                </div>
-                                <small class="text-muted">Customers can order before stock arrives</small>
-                            </div>
-                            <div class="col-md-3 mb-3">
-                                <div class="form-check mt-4">
-                                    <input asp-for="AllowBackOrder" class="form-check-input" />
-                                    <label asp-for="AllowBackOrder" class="form-check-label">
-                                        <i class="bi bi-arrow-return-left me-1"></i> Allow Back-Order
-                                    </label>
-                                </div>
-                                <small class="text-muted">Customers can order when out of stock</small>
-                            </div>
-                            <div class="col-md-3 mb-3">
-                                <div class="form-check mt-4">
-                                    <input asp-for="IsPublished" class="form-check-input" />
-                                    <label asp-for="IsPublished" class="form-check-label">
-                                        <i class="bi bi-globe me-1"></i> Published
-                                    </label>
-                                </div>
-                            </div>
-                            <div class="col-md-3 mb-3">
-                                <div class="form-check mt-4">
-                                    <input asp-for="IsFeatured" class="form-check-input" />
-                                    <label asp-for="IsFeatured" class="form-check-label">
-                                        <i class="bi bi-star me-1"></i> Featured
-                                    </label>
-                                </div>
-                            </div>
+                <!-- Categories -->
+                <div class="section-title mb-3 mt-4">
+                    <h5><i class="bi bi-folder"></i> Organization</h5>
+                    <hr />
+                </div>
+
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <label asp-for="CategoryId" class="form-label fw-bold">
+                            <i class="bi bi-folder"></i> Category
+                        </label>
+                        <select asp-for="CategoryId" class="form-select" asp-items="@Model.CategoriesList">
+                            <option value="">-- Select Category --</option>
+                        </select>
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <label asp-for="BrandId" class="form-label fw-bold">
+                            <i class="bi bi-building"></i> Brand
+                        </label>
+                        <select asp-for="BrandId" class="form-select" asp-items="@Model.BrandsList">
+                            <option value="">-- Select Brand --</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Status Flags -->
+                <div class="section-title mb-3 mt-4">
+                    <h5><i class="bi bi-toggle-on"></i> Status & Visibility</h5>
+                    <hr />
+                </div>
+
+                <div class="row">
+                    <div class="col-md-3 mb-3">
+                        <div class="form-check form-switch">
+                            <input asp-for="IsActive" class="form-check-input" type="checkbox" />
+                            <label asp-for="IsActive" class="form-check-label">
+                                <i class="bi bi-check-circle"></i> Active
+                            </label>
                         </div>
                     </div>
-
-                    <!-- Pricing Tab -->
-                    <div class="tab-pane fade" id="pricing" role="tabpanel">
-                        <div class="row">
-                            <div class="col-md-4 mb-3">
-                                <label asp-for="Price" class="form-label">Price <span class="text-danger">*</span></label>
-                                <div class="input-group">
-                                    <span class="input-group-text">$</span>
-                                    <input asp-for="Price" class="form-control" type="number" step="0.01" min="0" />
-                                </div>
-                                <span asp-validation-for="Price" class="text-danger"></span>
-                            </div>
-                            <div class="col-md-4 mb-3">
-                                <label asp-for="CompareAtPrice" class="form-label">Compare at Price</label>
-                                <div class="input-group">
-                                    <span class="input-group-text">$</span>
-                                    <input asp-for="CompareAtPrice" class="form-control" type="number" step="0.01" min="0" />
-                                </div>
-                                <small class="text-muted">Original price for comparison</small>
-                            </div>
-                            <div class="col-md-4 mb-3">
-                                <label asp-for="CostPerUnit" class="form-label">Cost per Unit</label>
-                                <div class="input-group">
-                                    <span class="input-group-text">$</span>
-                                    <input asp-for="CostPerUnit" class="form-control" type="number" step="0.01" min="0" />
-                                </div>
-                                <small class="text-muted">Your purchase cost</small>
-                            </div>
-                        </div>
-
-                        <div class="row">
-                            <div class="col-md-4 mb-3">
-                                <label asp-for="DiscountPercentage" class="form-label">Discount (%)</label>
-                                <div class="input-group">
-                                    <input asp-for="DiscountPercentage" class="form-control" type="number" step="0.01" min="0" max="100" id="discountPercent" />
-                                    <span class="input-group-text">%</span>
-                                </div>
-                                <span asp-validation-for="DiscountPercentage" class="text-danger"></span>
-                            </div>
-                            <div class="col-md-4 mb-3">
-                                <label asp-for="DiscountStartDate" class="form-label">Discount Start Date</label>
-                                <input asp-for="DiscountStartDate" class="form-control" type="datetime-local" id="discountStart" />
-                            </div>
-                            <div class="col-md-4 mb-3">
-                                <label asp-for="DiscountEndDate" class="form-label">Discount End Date</label>
-                                <input asp-for="DiscountEndDate" class="form-control" type="datetime-local" id="discountEnd" />
-                            </div>
-                        </div>
-
-                        <div class="alert alert-info" id="discountPreview" style="display: none;">
-                            <i class="bi bi-info-circle me-1"></i>
-                            Discounted price: <strong id="discountedPriceDisplay">$0.00</strong>
+                    <div class="col-md-3 mb-3">
+                        <div class="form-check form-switch">
+                            <input asp-for="IsPublished" class="form-check-input" type="checkbox" />
+                            <label asp-for="IsPublished" class="form-check-label">
+                                <i class="bi bi-globe"></i> Published
+                            </label>
                         </div>
                     </div>
-
-                    <!-- SEO Tab -->
-                    <div class="tab-pane fade" id="seo" role="tabpanel">
-                        <div class="mb-3">
-                            <label asp-for="MetaTitle" class="form-label">Meta Title</label>
-                            <input asp-for="MetaTitle" class="form-control" maxlength="100" />
-                            <div class="form-text">Recommended length: 50-60 characters</div>
-                            <span asp-validation-for="MetaTitle" class="text-danger"></span>
+                    <div class="col-md-3 mb-3">
+                        <div class="form-check form-switch">
+                            <input asp-for="IsFeatured" class="form-check-input" type="checkbox" />
+                            <label asp-for="IsFeatured" class="form-check-label">
+                                <i class="bi bi-star"></i> Featured
+                            </label>
                         </div>
-                        <div class="mb-3">
-                            <label asp-for="MetaDescription" class="form-label">Meta Description</label>
-                            <textarea asp-for="MetaDescription" rows="3" class="form-control" maxlength="300"></textarea>
-                            <div class="form-text">Recommended length: 150-160 characters</div>
-                            <span asp-validation-for="MetaDescription" class="text-danger"></span>
-                        </div>
-                        <div class="mb-3">
-                            <label asp-for="MetaKeywords" class="form-label">Meta Keywords</label>
-                            <input asp-for="MetaKeywords" class="form-control" placeholder="keyword1, keyword2, keyword3" />
-                            <div class="form-text">Separate keywords with commas</div>
+                    </div>
+                    <div class="col-md-3 mb-3">
+                        <div class="form-check form-switch">
+                            <input asp-for="IsDigital" class="form-check-input" type="checkbox" />
+                            <label asp-for="IsDigital" class="form-check-label">
+                                <i class="bi bi-download"></i> Digital Product
+                            </label>
                         </div>
                     </div>
                 </div>
 
-                <div class="mt-4">
-                    <div class="form-check mb-3">
-                        <input asp-for="AddImagesAfterCreate" class="form-check-input" />
-                        <label asp-for="AddImagesAfterCreate" class="form-check-label">
-                            <i class="bi bi-images me-1"></i>Add images after creation
-                        </label>
-                    </div>
-
-                    <hr />
-                    <div class="d-flex justify-content-between">
-                        <a asp-action="Index" class="btn btn-outline-secondary">
-                            <i class="bi bi-arrow-left me-1"></i> Back to List
-                        </a>
-                        <div>
-                            <button type="reset" class="btn btn-outline-secondary me-2">
-                                <i class="bi bi-arrow-repeat me-1"></i> Reset
-                            </button>
-                            <button type="submit" class="btn btn-primary" id="submitBtn">
-                                <i class="bi bi-save me-1"></i> Create Product
-                            </button>
+                <div class="row">
+                    <div class="col-md-3 mb-3">
+                        <div class="form-check form-switch">
+                            <input asp-for="AllowPreOrder" class="form-check-input" type="checkbox" />
+                            <label asp-for="AllowPreOrder" class="form-check-label">
+                                <i class="bi bi-clock"></i> Allow Pre-Order
+                            </label>
                         </div>
                     </div>
+                    <div class="col-md-3 mb-3">
+                        <div class="form-check form-switch">
+                            <input asp-for="AllowBackOrder" class="form-check-input" type="checkbox" />
+                            <label asp-for="AllowBackOrder" class="form-check-label">
+                                <i class="bi bi-arrow-return-left"></i> Allow Back-Order
+                            </label>
+                        </div>
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <div class="form-check">
+                            <input asp-for="AddImagesAfterCreate" class="form-check-input" type="checkbox" />
+                            <label asp-for="AddImagesAfterCreate" class="form-check-label">
+                                <i class="bi bi-images"></i> Add images after creation
+                            </label>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- SEO -->
+                <div class="section-title mb-3 mt-4">
+                    <h5><i class="bi bi-graph-up"></i> SEO Settings</h5>
+                    <hr />
+                </div>
+
+                <div class="row">
+                    <div class="col-12 mb-3">
+                        <label asp-for="MetaTitle" class="form-label fw-bold">Meta Title</label>
+                        <input asp-for="MetaTitle" class="form-control" placeholder="SEO title" />
+                        <small class="text-muted">Recommended: 50-60 characters</small>
+                    </div>
+                    <div class="col-12 mb-3">
+                        <label asp-for="MetaDescription" class="form-label fw-bold">Meta Description</label>
+                        <textarea asp-for="MetaDescription" class="form-control" rows="2" placeholder="SEO description"></textarea>
+                        <small class="text-muted">Recommended: 150-160 characters</small>
+                    </div>
+                    <div class="col-12 mb-3">
+                        <label asp-for="MetaKeywords" class="form-label fw-bold">Meta Keywords</label>
+                        <input asp-for="MetaKeywords" class="form-control" placeholder="keyword1, keyword2, keyword3" />
+                        <small class="text-muted">Comma-separated keywords</small>
+                    </div>
+                </div>
+
+                <!-- Buttons -->
+                <div class="mt-4">
+                    <button type="submit" class="btn btn-primary">
+                        <i class="bi bi-save"></i> Create Product
+                    </button>
+                    <a asp-action="Index" class="btn btn-secondary">
+                        <i class="bi bi-x-circle"></i> Cancel
+                    </a>
                 </div>
             </form>
         </div>
@@ -279,107 +270,52 @@
 @section Scripts {
     <partial name="_ValidationScriptsPartial" />
     <script>
-        $(document).ready(function() {
-            // Initialize Select2
-            $('.select2').select2({
-                theme: 'bootstrap-5',
-                width: '100%'
-            });
+        // Auto-generate slug from name
+        $('#Name').on('keyup', function() {
+            var name = $(this).val();
+            if ($('#Slug').val() === '') {
+                var slug = name.toLowerCase()
+                    .replace(/[^a-z0-9\s-]/g, '')
+                    .replace(/\s+/g, '-')
+                    .replace(/-+/g, '-')
+                    .trim('-');
+                $('#Slug').val(slug);
+            }
+        });
 
-            // Price and discount calculations
-            function calculateDiscountedPrice() {
-                const price = parseFloat($('#Price').val()) || 0;
-                const discount = parseFloat($('#discountPercent').val()) || 0;
+        // Validate discount dates
+        $('#DiscountPercentage, #DiscountStartDate, #DiscountEndDate').on('change', function() {
+            var discount = parseFloat($('#DiscountPercentage').val()) || 0;
+            var startDate = $('#DiscountStartDate').val();
+            var endDate = $('#DiscountEndDate').val();
 
-                if (discount > 0 && price > 0) {
-                    const discountedPrice = price - (price * discount / 100);
-                    $('#discountedPriceDisplay').text('$' + discountedPrice.toFixed(2));
-                    $('#discountPreview').show();
-                } else {
-                    $('#discountPreview').hide();
+            if (discount > 0) {
+                if (!startDate) {
+                    toastr.warning('Please set discount start date');
+                }
+                if (!endDate) {
+                    toastr.warning('Please set discount end date');
+                }
+                if (startDate && endDate && new Date(startDate) > new Date(endDate)) {
+                    toastr.error('Start date cannot be after end date');
                 }
             }
+        });
 
-            $('#Price, #discountPercent').on('input', calculateDiscountedPrice);
-
-            // Auto-generate slug
-            let slugTimeout;
-            $('#nameInput').on('input', function() {
-                clearTimeout(slugTimeout);
-                const slugInput = $('#slugInput');
-                if (slugInput.val() === '') {
-                    slugTimeout = setTimeout(() => {
-                        const slug = $(this).val()
-                            .toLowerCase()
-                            .replace(/[^a-z0-9\s-]/g, '')
-                            .replace(/\s+/g, '-')
-                            .replace(/-+/g, '-')
-                            .trim('-');
-                        slugInput.val(slug);
-                    }, 300);
-                }
-            });
-
-            $('#generateSlugBtn').on('click', function() {
-                const name = $('#nameInput').val();
-                if (name) {
-                    const slug = name.toLowerCase()
-                        .replace(/[^a-z0-9\s-]/g, '')
-                        .replace(/\s+/g, '-')
-                        .replace(/-+/g, '-')
-                        .trim('-');
-                    $('#slugInput').val(slug);
-                }
-            });
-
-            // SKU validation
-            let skuTimeout;
-            $('#skuInput').on('input', function() {
-                clearTimeout(skuTimeout);
-                const sku = $(this).val();
-                if (sku.length < 3) {
-                    $('#skuValidationMessage').html('');
-                    return;
-                }
-
-                skuTimeout = setTimeout(async () => {
-                    const response = await fetch(`@Url.Action("CheckSku")?sku=${encodeURIComponent(sku)}`);
-                    const data = await response.json();
-                    const messageDiv = $('#skuValidationMessage');
-                    const statusSpan = $('#skuStatus');
-
-                    if (data.valid) {
-                        messageDiv.html('<i class="bi bi-check-circle-fill text-success"></i> SKU is available');
-                        messageDiv.removeClass('text-danger').addClass('text-success');
-                        statusSpan.html('<i class="bi bi-check-circle-fill text-success"></i>');
-                        $('#submitBtn').prop('disabled', false);
-                    } else {
-                        messageDiv.html('<i class="bi bi-x-circle-fill text-danger"></i> SKU already exists');
-                        messageDiv.removeClass('text-success').addClass('text-danger');
-                        statusSpan.html('<i class="bi bi-x-circle-fill text-danger"></i>');
-                        $('#submitBtn').prop('disabled', true);
-                    }
-                }, 500);
-            });
-
-            // Validate discount dates
-            $('#discountStart, #discountEnd').on('change', function() {
-                const start = new Date($('#discountStart').val());
-                const end = new Date($('#discountEnd').val());
-                const discount = parseFloat($('#discountPercent').val()) || 0;
-
-                if (discount > 0) {
-                    if (start && end && start >= end) {
-                        Swal.fire({
-                            icon: 'error',
-                            title: 'Invalid Dates',
-                            text: 'Discount start date must be before end date'
-                        });
-                        $('#discountPercent').val(0);
-                        calculateDiscountedPrice();
-                    }
-                }
-            });
+        // SKU uniqueness check
+        $('#Sku').on('blur', function() {
+            var sku = $(this).val();
+            if (sku) {
+                $.get('@Url.Action("CheckSku")', { sku: sku })
+                    .done(function(response) {
+                        if (!response.valid) {
+                            toastr.error('SKU already exists! Please use a unique SKU.');
+                            $('#Sku').addClass('is-invalid');
+                        } else {
+                            $('#Sku').removeClass('is-invalid').addClass('is-valid');
+                        }
+                    });
+            }
         });
     </script>
 }

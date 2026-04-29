@@ -68,7 +68,6 @@ namespace DebugOman.Application.Services
                 var product = await _unitOfWork.Repository<Product>().GetByIdAsync(productId);
                 if (product == null) return false;
 
-                // Add price history for removal
                 var priceHistory = new ProductPriceHistory
                 {
                     ProductId = productId,

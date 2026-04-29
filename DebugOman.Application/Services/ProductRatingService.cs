@@ -1,4 +1,5 @@
 ﻿using DebugOman.Application.Interfaces;
+using DebugOman.Application.ViewModels.Products;
 using DebugOman.Domain.Entities;
 using Microsoft.Extensions.Logging;
 
@@ -84,7 +85,7 @@ namespace DebugOman.Application.Services
             }
         }
 
-        public async Task<bool> AddRatingAsync(int productId, int stars, string? comment)
+        public async Task<bool> AddRatingAsync(int productId, int stars, string? comment, string? reviewerName = null)
         {
             try
             {
@@ -96,6 +97,7 @@ namespace DebugOman.Application.Services
                     ProductId = productId,
                     Stars = stars,
                     Comment = comment,
+                    ReviewerName = reviewerName,
                     CreatedAt = DateTime.UtcNow
                 };
 
@@ -110,7 +112,11 @@ namespace DebugOman.Application.Services
                 throw;
             }
         }
-
+        public async Task<ProductRating> GetRatingByIdAsync(int ratingId)
+        {
+            var rating = await _unitOfWork.Repository<ProductRating>().GetByIdAsync(ratingId);
+            return rating ?? new ProductRating();
+        }
         public async Task<bool> DeleteRatingAsync(int ratingId)
         {
             try
@@ -151,5 +157,34 @@ namespace DebugOman.Application.Services
                 throw;
             }
         }
+
+
+        public async Task<bool> AddRatingAsync(int productId, int stars, string? comment)
+        {
+            try
+            {
+                if (stars < 1 || stars > 5)
+                    throw new ArgumentException("Stars must be between 1 and 5");
+
+                var rating = new ProductRating
+                {
+                    ProductId = productId,
+                    Stars = stars,
+                    Comment = comment,
+                    CreatedAt = DateTime.UtcNow
+                };
+
+                await _unitOfWork.Repository<ProductRating>().AddAsync(rating);
+                await _unitOfWork.SaveChangesAsync();
+
+                return true;
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error adding rating for product ID: {ProductId}", productId);
+                throw;
+            }
+        }
+
     }
 }

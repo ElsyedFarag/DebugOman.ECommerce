@@ -61,14 +61,13 @@ namespace DebugOman.Application.Services
                 {
                     var oldQuantity = inventory.Quantity;
                     inventory.Quantity = quantity;
-                    inventory.StockStatus = GetStockStatus(quantity, inventory.ReservedQuantity, inventory.MinimumStockThreshold);
+                    inventory.UpdateStockStatus();
                     inventory.UpdatedAt = DateTime.UtcNow;
                     _unitOfWork.Repository<Inventory>().Update(inventory);
 
-                    // Check for low stock alert
                     if (oldQuantity > inventory.MinimumStockThreshold && inventory.AvailableQuantity <= inventory.MinimumStockThreshold)
                     {
-                        //await _notificationService.SendLowStockAlertAsync(productId, inventory.AvailableQuantity, inventory.MinimumStockThreshold);
+                        // await _notificationService.SendLowStockAlertAsync(productId, inventory.AvailableQuantity, inventory.MinimumStockThreshold);
                     }
                 }
 
@@ -110,17 +109,16 @@ namespace DebugOman.Application.Services
                     inventory.Quantity = quantity;
                     inventory.ReservedQuantity = reservedQuantity;
                     inventory.MinimumStockThreshold = minimumStockThreshold;
-                    inventory.StockStatus = GetStockStatus(quantity, reservedQuantity, minimumStockThreshold);
+                    inventory.UpdateStockStatus();
                     inventory.UpdatedAt = DateTime.UtcNow;
                     _unitOfWork.Repository<Inventory>().Update(inventory);
                 }
 
                 await _unitOfWork.SaveChangesAsync();
 
-                // Send alert if newly low stock
                 if (oldThreshold != minimumStockThreshold && inventory.AvailableQuantity <= minimumStockThreshold && inventory.AvailableQuantity > 0)
                 {
-                    //await _notificationService.SendLowStockAlertAsync(productId, inventory.AvailableQuantity, minimumStockThreshold);
+                    // await _notificationService.SendLowStockAlertAsync(productId, inventory.AvailableQuantity, minimumStockThreshold);
                 }
 
                 return true;
@@ -147,7 +145,7 @@ namespace DebugOman.Application.Services
                     throw new InvalidOperationException($"Insufficient stock. Available: {inventory.AvailableQuantity}, Requested: {quantity}");
 
                 inventory.ReservedQuantity += quantity;
-                inventory.StockStatus = GetStockStatus(inventory.Quantity, inventory.ReservedQuantity, inventory.MinimumStockThreshold);
+                inventory.UpdateStockStatus();
                 inventory.UpdatedAt = DateTime.UtcNow;
 
                 _unitOfWork.Repository<Inventory>().Update(inventory);
@@ -177,7 +175,7 @@ namespace DebugOman.Application.Services
                     throw new InvalidOperationException($"Cannot release more than reserved. Reserved: {inventory.ReservedQuantity}");
 
                 inventory.ReservedQuantity -= quantity;
-                inventory.StockStatus = GetStockStatus(inventory.Quantity, inventory.ReservedQuantity, inventory.MinimumStockThreshold);
+                inventory.UpdateStockStatus();
                 inventory.UpdatedAt = DateTime.UtcNow;
 
                 _unitOfWork.Repository<Inventory>().Update(inventory);
@@ -209,7 +207,7 @@ namespace DebugOman.Application.Services
                 inventory.ReservedQuantity -= quantity;
                 inventory.SoldQuantity += quantity;
                 inventory.Quantity -= quantity;
-                inventory.StockStatus = GetStockStatus(inventory.Quantity, inventory.ReservedQuantity, inventory.MinimumStockThreshold);
+                inventory.UpdateStockStatus();
                 inventory.UpdatedAt = DateTime.UtcNow;
 
                 _unitOfWork.Repository<Inventory>().Update(inventory);
@@ -231,7 +229,7 @@ namespace DebugOman.Application.Services
                 var inventory = await GetByProductIdAsync(productId);
                 if (inventory == null) return false;
 
-                inventory.StockStatus = GetStockStatus(inventory.Quantity, inventory.ReservedQuantity, inventory.MinimumStockThreshold);
+                inventory.UpdateStockStatus();
                 inventory.UpdatedAt = DateTime.UtcNow;
 
                 _unitOfWork.Repository<Inventory>().Update(inventory);
@@ -315,7 +313,7 @@ namespace DebugOman.Application.Services
                     if (inventory != null)
                     {
                         inventory.MinimumStockThreshold = update.Value;
-                        inventory.StockStatus = GetStockStatus(inventory.Quantity, inventory.ReservedQuantity, update.Value);
+                        inventory.UpdateStockStatus();
                         _unitOfWork.Repository<Inventory>().Update(inventory);
                     }
                 }

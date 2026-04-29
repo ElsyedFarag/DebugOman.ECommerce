@@ -1,140 +1,173 @@
 ﻿@model UploadImagesViewModel
 @{
-    ViewData["Title"] = $"Product Images - {Model.ProductName}";
+    ViewData["Title"] = "Product Images";
+
+    var images = ViewBag.Images as IEnumerable<ProductImageViewModel> ?? new List<ProductImageViewModel>();
+    var primaryImage = ViewBag.PrimaryImage as ProductImageViewModel;
+
+    ViewData["Breadcrumb"] = new List<(string Title, string Url)>
+    {
+        ("Dashboard", Url.Action("Index", "Dashboard", new { area = "Admin" })),
+        ("Products", Url.Action("Index", "Products", new { area = "Admin" })),
+        (Model.ProductName, Url.Action("Details", "Products", new { area = "Admin", id = Model.ProductId })),
+        ("Images", null)
+    };
 }
 
 <div class="container-fluid">
-    <div class="card shadow-sm">
-        <div class="card-header bg-white">
-            <div class="d-flex justify-content-between align-items-center">
-                <h3 class="card-title mb-0">
-                    <i class="bi bi-images me-2"></i>Product Images: @Model.ProductName
-                </h3>
-                <div>
-                    <a asp-action="Edit" asp-route-id="@Model.ProductId" class="btn btn-outline-secondary btn-sm">
-                        <i class="bi bi-pencil me-1"></i> Edit Product
-                    </a>
-                    <a asp-action="Index" class="btn btn-outline-primary btn-sm">
-                        <i class="bi bi-arrow-left me-1"></i> Back to Products
-                    </a>
-                </div>
-            </div>
+    <!-- Page Header -->
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2 class="page-title">
+            <i class="bi bi-images"></i> Product Images - @Model.ProductName
+        </h2>
+        <div>
+            <a asp-action="Details" asp-route-id="@Model.ProductId" class="btn btn-outline-secondary">
+                <i class="bi bi-arrow-left"></i> Back to Product
+            </a>
         </div>
-        <div class="card-body">
-            <!-- Upload Form -->
-            <div class="card mb-4">
+    </div>
+
+    <div class="row">
+        <!-- Upload Section -->
+        <div class="col-md-4">
+            <div class="card shadow-sm mb-4">
                 <div class="card-header">
-                    <i class="bi bi-cloud-upload me-1"></i> Upload Images
+                    <h5 class="card-title mb-0">
+                        <i class="bi bi-cloud-upload"></i> Upload Images
+                    </h5>
                 </div>
                 <div class="card-body">
-                    <form asp-action="AddImages" method="post" enctype="multipart/form-data">
+                    <form asp-action="AddImages" method="post" enctype="multipart/form-data" id="uploadForm">
                         @Html.AntiForgeryToken()
                         <input type="hidden" asp-for="ProductId" />
+                        <input type="hidden" asp-for="ProductName" />
 
                         <div class="mb-3">
-                            <label asp-for="Images" class="form-label">Select Images</label>
-                            <input asp-for="Images" type="file" class="form-control" multiple accept="image/jpeg,image/png,image/gif,image/webp" />
-                            <small class="text-muted">Allowed formats: JPG, PNG, GIF, WEBP. Max size: 5MB per image</small>
+                            <label class="form-label fw-bold">
+                                <i class="bi bi-images"></i> Select Images
+                            </label>
+                            <input type="file" asp-for="Images" class="form-control" multiple accept="image/jpeg,image/png,image/gif,image/webp" />
+                            <small class="text-muted">Supported formats: JPG, PNG, GIF, WEBP (Max 5MB each)</small>
                         </div>
 
-                        <div class="row">
-                            <div class="col-md-6 mb-3">
-                                <label asp-for="GlobalAltText" class="form-label">Global Alt Text (Optional)</label>
-                                <input asp-for="GlobalAltText" class="form-control" placeholder="Alt text for all images" />
-                                <small class="text-muted">Will be applied to all uploaded images</small>
-                            </div>
-                            <div class="col-md-6 mb-3">
-                                <div class="form-check mt-4">
-                                    <input asp-for="SetFirstAsPrimary" class="form-check-input" />
-                                    <label asp-for="SetFirstAsPrimary" class="form-check-label">
-                                        <i class="bi bi-star me-1"></i> Set first image as primary
-                                    </label>
-                                </div>
+                        <div class="mb-3">
+                            <label asp-for="GlobalAltText" class="form-label fw-bold">
+                                <i class="bi bi-text-paragraph"></i> Global Alt Text (Optional)
+                            </label>
+                            <input asp-for="GlobalAltText" class="form-control" placeholder="Alt text for all images" />
+                            <small class="text-muted">If not set, filename will be used</small>
+                        </div>
+
+                        <div class="mb-3">
+                            <div class="form-check">
+                                <input asp-for="SetFirstAsPrimary" class="form-check-input" type="checkbox" />
+                                <label asp-for="SetFirstAsPrimary" class="form-check-label">
+                                    <i class="bi bi-star-fill text-warning"></i> Set first image as primary
+                                </label>
                             </div>
                         </div>
 
-                        <button type="submit" class="btn btn-primary">
-                            <i class="bi bi-cloud-upload me-1"></i> Upload Images
+                        <button type="submit" class="btn btn-primary w-100" id="uploadBtn">
+                            <i class="bi bi-cloud-upload"></i> Upload Images
                         </button>
                     </form>
                 </div>
             </div>
 
-            <!-- Images Gallery -->
-            <div class="card">
+            <!-- Image Guidelines -->
+            <div class="card shadow-sm">
+                <div class="card-header">
+                    <h6 class="mb-0"><i class="bi bi-info-circle"></i> Guidelines</h6>
+                </div>
+                <div class="card-body small">
+                    <ul class="mb-0">
+                        <li>Use high-quality images (minimum 800x800px)</li>
+                        <li>Supported formats: JPG, PNG, GIF, WEBP</li>
+                        <li>Maximum file size: 5MB per image</li>
+                        <li>First image will be shown as thumbnail</li>
+                        <li>Primary image appears on product page</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+
+        <!-- Images Gallery -->
+        <div class="col-md-8">
+            <div class="card shadow-sm">
                 <div class="card-header">
                     <div class="d-flex justify-content-between align-items-center">
-                        <span><i class="bi bi-grid-3x3-gap me-1"></i> Image Gallery</span>
-                        <button type="button" class="btn btn-danger btn-sm" id="bulkDeleteImagesBtn">
-                            <i class="bi bi-trash3 me-1"></i> Delete Selected
-                        </button>
+                        <h5 class="card-title mb-0">
+                            <i class="bi bi-grid-3x3-gap-fill"></i> Image Gallery (@images.Count() images)
+                        </h5>
+                        @if (images.Any())
+                        {
+                            <button type="button" class="btn btn-danger btn-sm" onclick="bulkDeleteImages()">
+                                <i class="bi bi-trash"></i> Delete Selected
+                            </button>
+                        }
                     </div>
                 </div>
                 <div class="card-body">
-                    @if (ViewBag.Images != null && ((IEnumerable<ProductImageViewModel>)ViewBag.Images).Any())
+                    @if (!images.Any())
                     {
-                        <div class="row" id="imagesGallery">
-                            @foreach (var image in ViewBag.Images)
+                        <div class="text-center py-5">
+                            <i class="bi bi-image display-1 text-muted"></i>
+                            <p class="text-muted mt-3">No images uploaded yet</p>
+                            <p class="text-muted small">Upload images from the left panel</p>
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="row sortable-gallery" id="sortableGallery">
+                            @foreach (var image in images.OrderBy(i => i.DisplayOrder))
                             {
-                                <div class="col-md-3 mb-3" data-image-id="@image.Id">
-                                    <div class="card h-100">
-                                        <img src="@image.ThumbnailUrl" class="card-img-top" alt="@image.AltText" style="height: 150px; object-fit: cover;">
-                                        <div class="card-body p-2">
-                                            <div class="form-check mb-2">
-                                                <input type="checkbox" class="form-check-input imageCheckbox" data-id="@image.Id" id="img_@image.Id" />
-                                                <label class="form-check-label small" for="img_@image.Id"> Select</label>
+                                <div class="col-md-4 col-sm-6 mb-4" data-id="@image.Id" data-order="@image.DisplayOrder">
+                                    <div class="image-card position-relative">
+                                        <div class="form-check position-absolute top-0 start-0 m-2 z-1">
+                                            <input type="checkbox" class="form-check-input image-checkbox" data-id="@image.Id" />
+                                        </div>
+                                        <div class="image-preview">
+                                            <img src="@image.ThumbnailUrl" alt="@image.AltText" class="img-fluid rounded-top" />
+                                        </div>
+                                        <div class="image-info p-2 bg-light rounded-bottom">
+                                            <div class="d-flex justify-content-between align-items-center">
+                                                <small class="text-truncate" style="max-width: 150px;" title="@image.AltText">
+                                                    @(image.AltText?.Length > 20 ? image.AltText.Substring(0, 20) + "..." : image.AltText)
+                                                </small>
+                                                @if (image.IsPrimary)
+                                                {
+                                                    <span class="badge bg-warning text-dark">
+                                                        <i class="bi bi-star-fill"></i> Primary
+                                                    </span>
+                                                }
+                                                else
+                                                {
+                                                    <button type="button" class="btn btn-sm btn-outline-warning set-primary" data-id="@image.Id">
+                                                        <i class="bi bi-star"></i> Set Primary
+                                                    </button>
+                                                }
                                             </div>
-                                            @if (image.IsPrimary)
-                                            {
-                                                <span class="badge bg-warning mb-2">
-                                                    <i class="bi bi-star-fill me-1"></i> Primary
-                                                </span>
-                                            }
-                                            else
-                                            {
-                                                <button type="button" class="btn btn-sm btn-outline-warning setPrimaryBtn mb-2" data-id="@image.Id">
-                                                    <i class="bi bi-star me-1"></i> Set Primary
+                                            <div class="mt-2">
+                                                <button type="button" class="btn btn-sm btn-outline-secondary w-100 mb-1 edit-alt"
+                                                        data-id="@image.Id" data-alt="@image.AltText">
+                                                    <i class="bi bi-pencil"></i> Edit Alt Text
                                                 </button>
-                                            }
-                                            <div class="mb-2">
-                                                <input type="text" class="form-control form-control-sm altTextInput" data-id="@image.Id" value="@image.AltText" placeholder="Alt text" />
-                                            </div>
-                                            <div class="d-flex justify-content-between">
-                                                <small class="text-muted">Order: @image.DisplayOrder</small>
-                                                <button type="button" class="btn btn-sm btn-danger deleteImageBtn" data-id="@image.Id">
-                                                    <i class="bi bi-trash3"></i>
+                                                <button type="button" class="btn btn-sm btn-outline-danger w-100 delete-image"
+                                                        data-id="@image.Id">
+                                                    <i class="bi bi-trash"></i> Delete
                                                 </button>
                                             </div>
+                                        </div>
+                                        <div class="drag-handle position-absolute top-50 end-0 translate-middle-y me-1">
+                                            <i class="bi bi-grip-vertical text-muted"></i>
                                         </div>
                                     </div>
                                 </div>
                             }
                         </div>
 
-                        <!-- Sortable reordering -->
-                        <div class="mt-3">
-                            <h6><i class="bi bi-arrow-up-down me-1"></i> Reorder Images</h6>
-                            <div class="row" id="sortableImages">
-                                @foreach (var image in ViewBag.Images)
-                                {
-                                    <div class="col-md-2 mb-2" data-id="@image.Id">
-                                        <div class="border rounded p-1 text-center cursor-move">
-                                            <img src="@image.ThumbnailUrl" style="height: 60px; width: 60px; object-fit: cover;" class="rounded">
-                                            <small class="d-block">@image.DisplayOrder</small>
-                                        </div>
-                                    </div>
-                                }
-                            </div>
-                            <button type="button" class="btn btn-primary btn-sm mt-2" id="saveOrderBtn">
-                                <i class="bi bi-save me-1"></i> Save Order
-                            </button>
-                        </div>
-                    }
-                    else
-                    {
-                        <div class="text-center py-5">
-                            <i class="bi bi-images" style="font-size: 48px;"></i>
-                            <p class="mt-2 text-muted">No images uploaded yet.</p>
+                        <div class="alert alert-info mt-3">
+                            <i class="bi bi-arrows-move"></i> <strong>Tip:</strong> Drag and drop images to reorder them. The order determines display sequence.
                         </div>
                     }
                 </div>
@@ -143,119 +176,235 @@
     </div>
 </div>
 
+<!-- Edit Alt Text Modal -->
+<div class="modal fade" id="editAltModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title"><i class="bi bi-pencil"></i> Edit Alt Text</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <input type="hidden" id="editImageId" />
+                <div class="mb-3">
+                    <label class="form-label fw-bold">Alt Text</label>
+                    <input type="text" id="editAltText" class="form-control" placeholder="Describe the image for SEO" />
+                    <small class="text-muted">Good alt text improves SEO and accessibility</small>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-primary" onclick="saveAltText()">Save Changes</button>
+            </div>
+        </div>
+    </div>
+</div>
+
 @section Scripts {
     <script src="https://cdn.jsdelivr.net/npm/sortablejs@latest/Sortable.min.js"></script>
     <script>
-        // Set Primary Image
-        document.querySelectorAll('.setPrimaryBtn').forEach(btn => {
-            btn.addEventListener('click', async function() {
-                const imageId = this.dataset.id;
-                const productId = @Model.ProductId;
+        // Initialize Sortable for drag & drop reordering
+        var gallery = document.getElementById('sortableGallery');
+        var sortable = new Sortable(gallery, {
+            animation: 300,
+            handle: '.drag-handle',
+            onEnd: function() {
+                saveOrder();
+            }
+        });
 
-                const response = await fetch('/Admin/Products/SetPrimaryImage', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ productId, imageId })
+        // Save image order
+        function saveOrder() {
+            var orderMap = {};
+            $('.col-md-4').each(function(index) {
+                var id = $(this).data('id');
+                orderMap[id] = index;
+            });
+
+            $.ajax({
+                url: '@Url.Action("ReorderImages")',
+                type: 'POST',
+                contentType: 'application/json',
+                data: JSON.stringify({ productId: @Model.ProductId, orderMap: orderMap }),
+                success: function(response) {
+                    if (response.success) {
+                        toastr.success('Image order saved');
+                    } else {
+                        toastr.error('Failed to save order');
+                    }
+                },
+                error: function() {
+                    toastr.error('An error occurred');
+                }
+            });
+        }
+
+        // Set primary image
+        $('.set-primary').click(function() {
+            var id = $(this).data('id');
+            $.post('@Url.Action("SetPrimaryImage")', { productId: @Model.ProductId, imageId: id })
+                .done(function(response) {
+                    if (response.success) {
+                        toastr.success('Primary image updated');
+                        setTimeout(() => location.reload(), 500);
+                    } else {
+                        toastr.error('Failed to set primary image');
+                    }
                 });
+        });
 
-                if (response.ok) {
-                    location.reload();
+        // Edit alt text
+        $('.edit-alt').click(function() {
+            var id = $(this).data('id');
+            var alt = $(this).data('alt');
+            $('#editImageId').val(id);
+            $('#editAltText').val(alt);
+            $('#editAltModal').modal('show');
+        });
+
+        function saveAltText() {
+            var id = $('#editImageId').val();
+            var altText = $('#editAltText').val();
+
+            $.post('@Url.Action("UpdateAltText")', { imageId: id, altText: altText })
+                .done(function(response) {
+                    if (response.success) {
+                        toastr.success('Alt text updated');
+                        $('#editAltModal').modal('hide');
+                        setTimeout(() => location.reload(), 500);
+                    } else {
+                        toastr.error('Failed to update alt text');
+                    }
+                });
+        }
+
+        // Delete single image
+        $('.delete-image').click(function() {
+            var id = $(this).data('id');
+            Swal.fire({
+                title: 'Delete Image?',
+                text: 'This action cannot be undone.',
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonColor: '#d33',
+                confirmButtonText: 'Yes, delete it!'
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    window.location.href = '@Url.Action("DeleteImage")?imageId=' + id + '&productId=@Model.ProductId';
                 }
             });
         });
 
-        // Update Alt Text
-        document.querySelectorAll('.altTextInput').forEach(input => {
-            let timeout;
-            input.addEventListener('input', function() {
-                clearTimeout(timeout);
-                timeout = setTimeout(async () => {
-                    const imageId = this.dataset.id;
-                    const altText = this.value;
-
-                    await fetch('/Admin/Products/UpdateAltText', {
-                        method: 'POST',
-                        headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({ imageId, altText })
-                    });
-
-                    showToast('Alt text updated', 'success');
-                }, 500);
+        // Bulk delete images
+        function bulkDeleteImages() {
+            var selectedIds = [];
+            $('.image-checkbox:checked').each(function() {
+                selectedIds.push($(this).data('id'));
             });
-        });
 
-        // Delete Single Image
-        document.querySelectorAll('.deleteImageBtn').forEach(btn => {
-            btn.addEventListener('click', async function() {
-                if (!confirm('Delete this image?')) return;
-
-                const imageId = this.dataset.id;
-                const productId = @Model.ProductId;
-
-                const formData = new FormData();
-                formData.append('imageId', imageId);
-                formData.append('productId', productId);
-
-                const response = await fetch('/Admin/Products/DeleteImage', {
-                    method: 'POST',
-                    body: formData
-                });
-
-                if (response.ok) {
-                    location.reload();
-                }
-            });
-        });
-
-        // Bulk Delete Images
-        document.getElementById('bulkDeleteImagesBtn')?.addEventListener('click', async function() {
-            const selectedIds = Array.from(document.querySelectorAll('.imageCheckbox:checked')).map(cb => cb.dataset.id);
             if (selectedIds.length === 0) {
-                alert('Please select at least one image');
+                toastr.warning('Please select images to delete');
                 return;
             }
 
-            if (!confirm(`Delete ${selectedIds.length} image(s)?`)) return;
-
-            const response = await fetch('/Admin/Products/BulkDeleteImages', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ imageIds: selectedIds, productId: @Model.ProductId })
+            Swal.fire({
+                title: 'Delete Selected Images?',
+                text: `You are about to delete ${selectedIds.length} image(s). This action cannot be undone.`,
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonColor: '#d33',
+                confirmButtonText: 'Yes, delete them!'
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    $.ajax({
+                        url: '@Url.Action("BulkDeleteImages")',
+                        type: 'POST',
+                        contentType: 'application/json',
+                        data: JSON.stringify({ imageIds: selectedIds, productId: @Model.ProductId }),
+                        success: function(response) {
+                            if (response.success) {
+                                toastr.success(`${response.count} image(s) deleted`);
+                                setTimeout(() => location.reload(), 500);
+                            } else {
+                                toastr.error(response.error || 'Failed to delete images');
+                            }
+                        },
+                        error: function() {
+                            toastr.error('An error occurred');
+                        }
+                    });
+                }
             });
-
-            if (response.ok) {
-                location.reload();
-            }
-        });
-
-        // Sortable Reordering
-        let sortable = new Sortable(document.getElementById('sortableImages'), {
-            animation: 150,
-            handle: '.cursor-move'
-        });
-
-        document.getElementById('saveOrderBtn')?.addEventListener('click', async function() {
-            const items = document.querySelectorAll('#sortableImages .col-md-2');
-            const orderMap = {};
-            items.forEach((item, index) => {
-                orderMap[item.dataset.id] = index;
-            });
-
-            const response = await fetch('/Admin/Products/ReorderImages', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ productId: @Model.ProductId, orderMap })
-            });
-
-            if (response.ok) {
-                showToast('Order saved successfully', 'success');
-                setTimeout(() => location.reload(), 1000);
-            }
-        });
-
-        function showToast(message, type) {
-            // Implement toast notification
-            alert(message);
         }
+
+        // Select all checkbox (if added)
+        $(document).ready(function() {
+            // You can add a "select all" checkbox in the header if needed
+        });
+
+        // Upload form validation
+        $('#uploadForm').submit(function(e) {
+            var files = $('#Images')[0].files;
+            if (files.length === 0) {
+                toastr.warning('Please select at least one image');
+                e.preventDefault();
+                return false;
+            }
+
+            var maxSize = 5 * 1024 * 1024;
+            for (var i = 0; i < files.length; i++) {
+                if (files[i].size > maxSize) {
+                    toastr.error(`File ${files[i].name} exceeds 5MB limit`);
+                    e.preventDefault();
+                    return false;
+                }
+            }
+
+            $('#uploadBtn').html('<i class="bi bi-hourglass-split"></i> Uploading...').prop('disabled', true);
+        });
     </script>
+
+    <style>
+        .image-card {
+            position: relative;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            overflow: hidden;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+            .image-card:hover {
+                transform: translateY(-2px);
+                box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+            }
+
+        .image-preview {
+            height: 180px;
+            overflow: hidden;
+            background: #f8f9fa;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+            .image-preview img {
+                width: 100%;
+                height: 100%;
+                object-fit: cover;
+            }
+
+        .drag-handle {
+            cursor: move;
+            opacity: 0.5;
+            transition: opacity 0.2s;
+        }
+
+            .drag-handle:hover {
+                opacity: 1;
+            }
+
+        .image-checkbox {
+            cursor: pointer;
+        }
+    </style>
 }

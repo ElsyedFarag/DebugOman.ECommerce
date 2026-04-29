@@ -96,17 +96,14 @@ namespace DebugOman.Application.Services
         {
             try
             {
-                // Check if already assigned
                 var existing = await GetProductSupplierAsync(productId, supplierId);
                 if (existing != null)
                     throw new InvalidOperationException("Supplier is already assigned to this product");
 
-                // Validate product exists
                 var product = await _unitOfWork.Repository<Product>().GetByIdAsync(productId);
                 if (product == null)
                     throw new InvalidOperationException("Product not found");
 
-                // Validate supplier exists
                 var supplier = await _unitOfWork.Repository<Supplier>().GetByIdAsync(supplierId);
                 if (supplier == null)
                     throw new InvalidOperationException("Supplier not found");
@@ -122,7 +119,6 @@ namespace DebugOman.Application.Services
                     CreatedAt = DateTime.UtcNow
                 };
 
-                // If this is primary, remove primary flag from other suppliers
                 if (isPrimary)
                 {
                     await RemovePrimaryFlagFromOtherSuppliers(productId);
@@ -249,20 +245,20 @@ namespace DebugOman.Application.Services
                         ps => ps.SupplierId == supplierId,
                         include: q => q
                             .Include(ps => ps.Product)
-                            .ThenInclude(p => p.Inventories),
+                            .ThenInclude(p => p!.Inventories),
                         asNoTracking: true);
 
                 return report.Select(ps => new SupplierProductReport
                 {
-                    ProductName = ps.Product.Name,
-                    ProductSku = ps.Product.Sku,
+                    ProductName = ps.Product?.Name ?? string.Empty,
+                    ProductSku = ps.Product?.Sku ?? string.Empty,
                     PurchasePrice = ps.PurchasePrice,
                     MinimumOrderQuantity = ps.MinimumOrderQuantity,
                     LeadTimeDays = ps.LeadTimeDays,
                     IsPrimary = ps.IsPrimary,
-                    CurrentSellingPrice = ps.Product.Price,
-                    ProfitMargin = ps.Product.Price - ps.PurchasePrice,
-                    CurrentStock = ps.Product.Inventories.FirstOrDefault()?.AvailableQuantity ?? 0
+                    CurrentSellingPrice = ps.Product?.Price ?? 0,
+                    ProfitMargin = (ps.Product?.Price ?? 0) - ps.PurchasePrice,
+                    CurrentStock = ps.Product?.Inventories?.FirstOrDefault()?.AvailableQuantity ?? 0
                 });
             }
             catch (Exception ex)
@@ -296,7 +292,7 @@ namespace DebugOman.Application.Services
             }
             catch (Exception ex)
             {
-                await _unitOfWork.CommitAsync();
+                await _unitOfWork.RollbackAsync();
                 _logger.LogError(ex, "Error bulk assigning products to supplier {SupplierId}", supplierId);
                 throw;
             }
@@ -326,7 +322,7 @@ namespace DebugOman.Application.Services
             }
             catch (Exception ex)
             {
-                await _unitOfWork.CommitAsync();
+                await _unitOfWork.RollbackAsync();
                 _logger.LogError(ex, "Error bulk updating purchase prices");
                 throw;
             }
@@ -344,4 +340,5 @@ namespace DebugOman.Application.Services
             }
         }
     }
+
 }

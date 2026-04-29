@@ -8,23 +8,34 @@ namespace DebugOman.Application.Mappings
     {
         public ProductMappingProfile()
         {
+            // Product mappings
             CreateMap<Product, ProductViewModel>()
                 .ForMember(dest => dest.BrandName, opt => opt.MapFrom(src => src.Brand != null ? src.Brand.Name : null))
                 .ForMember(dest => dest.CategoryName, opt => opt.MapFrom(src => src.Category != null ? src.Category.Name : null))
-                .ForMember(dest => dest.PrimaryImageUrl, opt => opt.MapFrom(src => src.Images.FirstOrDefault(i => i.IsPrimary) != null ? src.Images.First(i => i.IsPrimary).ImageUrl : null))
-                .ForMember(dest => dest.PrimaryImageThumbnailUrl, opt => opt.MapFrom(src => src.Images.FirstOrDefault(i => i.IsPrimary) != null ? src.Images.First(i => i.IsPrimary).ThumbnailUrl : null))
                 .ForMember(dest => dest.HasActiveDiscount, opt => opt.MapFrom(src => src.HasActiveDiscount()))
                 .ForMember(dest => dest.DiscountedPrice, opt => opt.MapFrom(src => src.GetDiscountedPrice()))
-                .ForMember(dest => dest.StockQuantity, opt => opt.MapFrom(src => src.GetTotalAvailableStock()))
-                .ForMember(dest => dest.StockStatus, opt => opt.MapFrom(src => src.GetStockStatus().ToString()))
-                .ForMember(dest => dest.IsPreOrderAvailable, opt => opt.MapFrom(src => src.AllowPreOrder))
-                .ForMember(dest => dest.IsBackOrderAvailable, opt => opt.MapFrom(src => src.AllowBackOrder))
+                .ForMember(dest => dest.PrimaryImageUrl, opt => opt.MapFrom(src => src.GetPrimaryImageUrl()))
+                .ForMember(dest => dest.PrimaryThumbnailUrl, opt => opt.MapFrom(src => src.GetPrimaryThumbnailUrl()))
+                .ForMember(dest => dest.StockQuantity, opt => opt.Ignore())
+                .ForMember(dest => dest.StockStatus, opt => opt.Ignore())
                 .ForMember(dest => dest.AverageRating, opt => opt.Ignore())
-                .ForMember(dest => dest.RatingsCount, opt => opt.Ignore());
+                .ForMember(dest => dest.RatingsCount, opt => opt.Ignore())
+                .ReverseMap();
 
-            CreateMap<ProductCreateViewModel, Product>()
+            CreateMap<Product, ProductCreateViewModel>()
+                .ForMember(dest => dest.CategoriesList, opt => opt.Ignore())
+                .ForMember(dest => dest.BrandsList, opt => opt.Ignore())
+                .ForMember(dest => dest.ConditionsList, opt => opt.Ignore())
+                .ForMember(dest => dest.AddImagesAfterCreate, opt => opt.Ignore())
+                .ReverseMap()
                 .ForMember(dest => dest.Slug, opt => opt.Ignore())
+                .ForMember(dest => dest.CreatedBy, opt => opt.MapFrom(src => src.CreatedBy))
                 .ForMember(dest => dest.CreatedAt, opt => opt.MapFrom(src => DateTime.UtcNow))
+                .ForMember(dest => dest.UpdatedAt, opt => opt.Ignore())
+                .ForMember(dest => dest.IsDeleted, opt => opt.Ignore())
+                .ForMember(dest => dest.DeletedAt, opt => opt.Ignore())
+                .ForMember(dest => dest.Brand, opt => opt.Ignore())
+                .ForMember(dest => dest.Category, opt => opt.Ignore())
                 .ForMember(dest => dest.Images, opt => opt.Ignore())
                 .ForMember(dest => dest.Variants, opt => opt.Ignore())
                 .ForMember(dest => dest.Tags, opt => opt.Ignore())
@@ -32,14 +43,77 @@ namespace DebugOman.Application.Mappings
                 .ForMember(dest => dest.ProductSuppliers, opt => opt.Ignore())
                 .ForMember(dest => dest.Ratings, opt => opt.Ignore());
 
-            CreateMap<ProductUpdateViewModel, Product>()
+            CreateMap<Product, ProductUpdateViewModel>()
+                .ReverseMap()
                 .ForMember(dest => dest.UpdatedAt, opt => opt.MapFrom(src => DateTime.UtcNow))
+                .ForMember(dest => dest.Brand, opt => opt.Ignore())
+                .ForMember(dest => dest.Category, opt => opt.Ignore())
+                .ForMember(dest => dest.Images, opt => opt.Ignore())
+                .ForMember(dest => dest.Variants, opt => opt.Ignore())
+                .ForMember(dest => dest.Tags, opt => opt.Ignore())
+                .ForMember(dest => dest.Inventories, opt => opt.Ignore())
+                .ForMember(dest => dest.ProductSuppliers, opt => opt.Ignore())
+                .ForMember(dest => dest.Ratings, opt => opt.Ignore())
+                .ForMember(dest => dest.CreatedBy, opt => opt.Ignore())
                 .ForMember(dest => dest.CreatedAt, opt => opt.Ignore())
-                .ForMember(dest => dest.CreatedBy, opt => opt.Ignore());
+                .ForMember(dest => dest.IsDeleted, opt => opt.Ignore())
+                .ForMember(dest => dest.DeletedAt, opt => opt.Ignore());
 
-            CreateMap<Product, ProductUpdateViewModel>();
-            CreateMap<ProductImage, ProductImageViewModel>();
-            CreateMap<ProductVariant, ProductVariantViewModel>();
+            // ProductImage mappings
+            CreateMap<ProductImage, ProductImageViewModel>()
+                .ReverseMap()
+                .ForMember(dest => dest.ImageFile, opt => opt.Ignore());
+
+            // ProductVariant mappings
+            CreateMap<ProductVariant, ProductVariantViewModel>()
+                .ForMember(dest => dest.FinalPrice, opt => opt.Ignore())
+                .ForMember(dest => dest.Attributes, opt => opt.Ignore())
+                .ReverseMap();
+
+            CreateMap<CreateVariantViewModel, ProductVariant>()
+                .ForMember(dest => dest.Id, opt => opt.Ignore())
+                .ForMember(dest => dest.AttributesJson, opt => opt.Ignore())
+                .ForMember(dest => dest.CreatedAt, opt => opt.MapFrom(src => DateTime.UtcNow))
+                .ForMember(dest => dest.UpdatedAt, opt => opt.Ignore())
+                .ForMember(dest => dest.Product, opt => opt.Ignore());
+
+            // ProductPriceHistory mapping
+            CreateMap<ProductPriceHistory, ProductPriceHistory>()
+                .ForMember(dest => dest.Id, opt => opt.Ignore());
+
+            // Inventory mapping
+            CreateMap<Inventory, Inventory>()
+                .ForMember(dest => dest.Id, opt => opt.Ignore())
+                .ForMember(dest => dest.AvailableQuantity, opt => opt.Ignore())
+                .ForMember(dest => dest.IsLowStock, opt => opt.Ignore())
+                .ForMember(dest => dest.IsOutOfStock, opt => opt.Ignore());
+
+            // ProductRating mapping
+            CreateMap<ProductRating, ProductRating>()
+                .ForMember(dest => dest.Id, opt => opt.Ignore())
+                .ForMember(dest => dest.Product, opt => opt.Ignore());
+
+            // ProductSupplier mapping
+            CreateMap<ProductSupplier, ProductSupplier>()
+                .ForMember(dest => dest.Product, opt => opt.Ignore())
+                .ForMember(dest => dest.Supplier, opt => opt.Ignore());
+
+            // ProductTag mapping
+            CreateMap<ProductTag, ProductTag>()
+                .ForMember(dest => dest.Id, opt => opt.Ignore())
+                .ForMember(dest => dest.Product, opt => opt.Ignore());
+
+            // Brand mapping (for reference)
+            CreateMap<Brand, Brand>()
+                .ForMember(dest => dest.Id, opt => opt.Ignore());
+
+            // Category mapping (for reference)
+            CreateMap<Category, Category>()
+                .ForMember(dest => dest.Id, opt => opt.Ignore());
+
+            // Supplier mapping (for reference)
+            CreateMap<Supplier, Supplier>()
+                .ForMember(dest => dest.Id, opt => opt.Ignore());
         }
     }
 }

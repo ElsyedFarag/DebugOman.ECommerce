@@ -58,7 +58,7 @@ namespace DebugOman.Application.Services
             }
         }
 
-        public async Task<bool> AddImageAsync(int productId,  IFormFile imageFile, string uploadsFolder, string altText, bool isPrimary, int displayOrder)
+        public async Task<bool> AddImageAsync(int productId, IFormFile imageFile, string uploadsFolder, string altText, bool isPrimary, int displayOrder)
         {
             try
             {
@@ -212,11 +212,9 @@ namespace DebugOman.Application.Services
                 var image = await _unitOfWork.Repository<ProductImage>().GetByIdAsync(imageId);
                 if (image == null) return false;
 
-                // Delete physical files
                 if (!string.IsNullOrEmpty(filePath) && File.Exists(filePath))
                     File.Delete(filePath);
 
-                // Delete thumbnail and medium versions
                 var thumbnailPath = Path.Combine(Path.GetDirectoryName(filePath)!, "thumb", Path.GetFileName(filePath));
                 var mediumPath = Path.Combine(Path.GetDirectoryName(filePath)!, "medium", Path.GetFileName(filePath));
 
@@ -313,7 +311,6 @@ namespace DebugOman.Application.Services
 
         private async Task<(string Original, string Thumbnail, string Medium)> SaveImageFile(IFormFile file, string uploadsFolder, string uniqueFileName)
         {
-            // Create directories
             var originalFolder = Path.Combine(uploadsFolder, "original");
             var thumbFolder = Path.Combine(uploadsFolder, "thumb");
             var mediumFolder = Path.Combine(uploadsFolder, "medium");
@@ -322,14 +319,12 @@ namespace DebugOman.Application.Services
             Directory.CreateDirectory(thumbFolder);
             Directory.CreateDirectory(mediumFolder);
 
-            // Save original
             var originalPath = Path.Combine(originalFolder, uniqueFileName);
             using (var fileStream = new FileStream(originalPath, FileMode.Create))
             {
                 await file.CopyToAsync(fileStream);
             }
 
-            // Create and save thumbnail
             var thumbPath = Path.Combine(thumbFolder, uniqueFileName);
             using (var image = Image.Load(originalPath))
             {
@@ -341,7 +336,6 @@ namespace DebugOman.Application.Services
                 await image.SaveAsync(thumbPath);
             }
 
-            // Create and save medium version
             var mediumPath = Path.Combine(mediumFolder, uniqueFileName);
             using (var image = Image.Load(originalPath))
             {

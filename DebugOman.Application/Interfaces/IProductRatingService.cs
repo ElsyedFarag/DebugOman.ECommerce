@@ -1,4 +1,5 @@
-﻿using DebugOman.Domain.Entities;
+﻿using DebugOman.Application.ViewModels.Products;
+using DebugOman.Domain.Entities;
 
 namespace DebugOman.Application.Interfaces
 {
@@ -8,6 +9,7 @@ namespace DebugOman.Application.Interfaces
         Task<double> GetAverageRatingAsync(int productId);
         Task<IEnumerable<ProductRating>> GetProductRatingsAsync(int productId);
         Task<RatingStatistics> GetRatingStatisticsAsync(int productId);
+        Task<ProductRating> GetRatingByIdAsync(int ratingId);
 
         // Add/Update/Delete Operations
         Task<bool> AddRatingAsync(int productId, int stars, string? comment);
@@ -15,14 +17,4 @@ namespace DebugOman.Application.Interfaces
         Task<bool> DeleteRatingAsync(int ratingId);
     }
 
-    public class RatingStatistics
-    {
-        public double AverageRating { get; set; }
-        public int TotalRatings { get; set; }
-        public int OneStarCount { get; set; }
-        public int TwoStarCount { get; set; }
-        public int ThreeStarCount { get; set; }
-        public int FourStarCount { get; set; }
-        public int FiveStarCount { get; set; }
-    }
 }

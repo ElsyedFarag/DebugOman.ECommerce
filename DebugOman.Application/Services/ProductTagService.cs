@@ -39,7 +39,6 @@ namespace DebugOman.Application.Services
             {
                 var normalizedTag = tag.ToLower().Trim();
 
-                // Check if tag already exists
                 var exists = await _unitOfWork.Repository<ProductTag>()
                     .ExistsAsync(t => t.ProductId == productId && t.Tag == normalizedTag);
 

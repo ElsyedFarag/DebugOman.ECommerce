@@ -2,6 +2,7 @@
 using DebugOman.Application.Interfaces;
 using DebugOman.Application.ViewModels.Products;
 using DebugOman.Domain.Entities;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using System.Text.Json;
 
@@ -65,7 +66,6 @@ namespace DebugOman.Application.Services
         {
             try
             {
-                // Check if SKU is unique
                 var exists = await _unitOfWork.Repository<ProductVariant>()
                     .ExistsAsync(v => v.Sku == model.Sku && v.ProductId == model.ProductId);
 
@@ -94,7 +94,36 @@ namespace DebugOman.Application.Services
                 throw;
             }
         }
+        public async Task<(bool IsValid, string? Message)> CheckVariantSkuAsync(string sku, int productId, int? excludeVariantId = null)
+        {
+            try
+            {
+                if (string.IsNullOrWhiteSpace(sku))
+                {
+                    return (false, "SKU is required");
+                }
 
+                var normalizedSku = sku.ToUpper();
+
+                var query = _unitOfWork.Repository<ProductVariant>()
+                    .Query()
+                    .Where(v => v.Sku == normalizedSku && v.ProductId == productId);
+
+                if (excludeVariantId.HasValue)
+                {
+                    query = query.Where(v => v.Id != excludeVariantId.Value);
+                }
+
+                var exists = await query.AnyAsync();
+
+                return (!exists, exists ? "SKU already exists for this product" : null);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error checking variant SKU uniqueness");
+                return (false, ex.Message);
+            }
+        }
         public async Task UpdateAsync(ProductVariant variant)
         {
             try
@@ -103,7 +132,6 @@ namespace DebugOman.Application.Services
                 if (existing == null)
                     throw new InvalidOperationException("Variant not found");
 
-                // Check SKU uniqueness if changed
                 if (existing.Sku != variant.Sku)
                 {
                     var exists = await _unitOfWork.Repository<ProductVariant>()
@@ -119,6 +147,7 @@ namespace DebugOman.Application.Services
                 existing.PriceAdjustment = variant.PriceAdjustment;
                 existing.Quantity = variant.Quantity;
                 existing.ImageUrl = variant.ImageUrl;
+                existing.UpdatedAt = DateTime.UtcNow;
 
                 _unitOfWork.Repository<ProductVariant>().Update(existing);
                 await _unitOfWork.SaveChangesAsync();
@@ -156,6 +185,7 @@ namespace DebugOman.Application.Services
                 if (variant == null) return false;
 
                 variant.Quantity = quantity;
+                variant.UpdatedAt = DateTime.UtcNow;
                 _unitOfWork.Repository<ProductVariant>().Update(variant);
                 await _unitOfWork.SaveChangesAsync();
 
@@ -180,6 +210,7 @@ namespace DebugOman.Application.Services
                     if (variant != null)
                     {
                         variant.Quantity = update.Value;
+                        variant.UpdatedAt = DateTime.UtcNow;
                         _unitOfWork.Repository<ProductVariant>().Update(variant);
                     }
                 }

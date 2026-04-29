@@ -47,5 +47,4 @@
                 StockStatus = StockStatus.InStock;
         }
     }
-
 }

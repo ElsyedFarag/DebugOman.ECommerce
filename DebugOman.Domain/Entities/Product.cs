@@ -24,7 +24,6 @@
 
         public string? LongDescription { get; set; }
 
-        // Pricing
         [Range(0, double.MaxValue, ErrorMessage = "Price must be positive")]
         [DataType(DataType.Currency)]
         [Column(TypeName = "decimal(18,2)")]
@@ -49,20 +48,15 @@
         [DataType(DataType.DateTime)]
         public DateTime? DiscountEndDate { get; set; }
 
-        // Product Condition
         public ProductCondition Condition { get; set; } = ProductCondition.New;
 
-        // Status Flags
         public bool IsActive { get; set; } = true;
         public bool IsPublished { get; set; }
         public bool IsFeatured { get; set; }
         public bool IsDigital { get; set; }
-
-        // Order Flags
         public bool AllowPreOrder { get; set; }
         public bool AllowBackOrder { get; set; }
 
-        // Relationships
         public int? BrandId { get; set; }
         [ForeignKey(nameof(BrandId))]
         public virtual Brand? Brand { get; set; }
@@ -71,7 +65,6 @@
         [ForeignKey(nameof(CategoryId))]
         public virtual Category? Category { get; set; }
 
-        // Collections
         public virtual ICollection<ProductImage> Images { get; set; } = new List<ProductImage>();
         public virtual ICollection<ProductVariant> Variants { get; set; } = new List<ProductVariant>();
         public virtual ICollection<ProductTag> Tags { get; set; } = new List<ProductTag>();
@@ -79,7 +72,6 @@
         public virtual ICollection<ProductSupplier> ProductSuppliers { get; set; } = new List<ProductSupplier>();
         public virtual ICollection<ProductRating> Ratings { get; set; } = new List<ProductRating>();
 
-        // SEO
         [MaxLength(100)]
         public string? MetaTitle { get; set; }
 
@@ -89,11 +81,9 @@
         [MaxLength(200)]
         public string? MetaKeywords { get; set; }
 
-        // Soft Delete
         public bool IsDeleted { get; set; }
         public DateTime? DeletedAt { get; set; }
 
-        // Audit
         [MaxLength(100)]
         public string? CreatedBy { get; set; }
 
@@ -103,9 +93,6 @@
         public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
         public DateTime? UpdatedAt { get; set; }
 
-        /// <summary>
-        /// Check if product has an active discount
-        /// </summary>
         public bool HasActiveDiscount()
         {
             var now = DateTime.UtcNow;
@@ -114,9 +101,6 @@
                    DiscountEndDate.HasValue && DiscountEndDate.Value >= now;
         }
 
-        /// <summary>
-        /// Get the discounted price if discount is active
-        /// </summary>
         public decimal GetDiscountedPrice()
         {
             if (!HasActiveDiscount())
@@ -125,41 +109,26 @@
             return Price - (Price * DiscountPercentage / 100);
         }
 
-        /// <summary>
-        /// Get total available stock from all inventories
-        /// </summary>
         public int GetTotalAvailableStock()
         {
             return Inventories?.Sum(i => i.AvailableQuantity) ?? 0;
         }
 
-        /// <summary>
-        /// Get total quantity from all inventories
-        /// </summary>
         public int GetTotalQuantity()
         {
             return Inventories?.Sum(i => i.Quantity) ?? 0;
         }
 
-        /// <summary>
-        /// Get total reserved quantity from all inventories
-        /// </summary>
         public int GetTotalReservedQuantity()
         {
             return Inventories?.Sum(i => i.ReservedQuantity) ?? 0;
         }
 
-        /// <summary>
-        /// Get total sold quantity from all inventories
-        /// </summary>
         public int GetTotalSoldQuantity()
         {
             return Inventories?.Sum(i => i.SoldQuantity) ?? 0;
         }
 
-        /// <summary>
-        /// Get the stock status based on available stock and order flags
-        /// </summary>
         public StockStatus GetStockStatus()
         {
             var totalStock = GetTotalAvailableStock();
@@ -179,17 +148,11 @@
             return StockStatus.OutOfStock;
         }
 
-        /// <summary>
-        /// Check if product is in stock (has available quantity)
-        /// </summary>
         public bool IsInStock()
         {
             return GetTotalAvailableStock() > 0;
         }
 
-        /// <summary>
-        /// Check if product is low stock
-        /// </summary>
         public bool IsLowStock()
         {
             var totalStock = GetTotalAvailableStock();
@@ -197,34 +160,22 @@
             return totalStock > 0 && totalStock <= threshold;
         }
 
-        /// <summary>
-        /// Check if product is out of stock and no pre-order or back-order available
-        /// </summary>
         public bool IsUnavailable()
         {
             return !IsInStock() && !AllowPreOrder && !AllowBackOrder;
         }
 
-        /// <summary>
-        /// Get profit margin per unit
-        /// </summary>
         public decimal GetProfitMargin()
         {
             return Price - CostPerUnit;
         }
 
-        /// <summary>
-        /// Get profit margin percentage
-        /// </summary>
         public decimal GetProfitMarginPercentage()
         {
             if (CostPerUnit == 0) return 0;
             return (GetProfitMargin() / CostPerUnit) * 100;
         }
 
-        /// <summary>
-        /// Get average rating
-        /// </summary>
         public double GetAverageRating()
         {
             if (Ratings == null || !Ratings.Any())
@@ -233,41 +184,26 @@
             return Ratings.Average(r => r.Stars);
         }
 
-        /// <summary>
-        /// Get total number of ratings
-        /// </summary>
         public int GetRatingsCount()
         {
             return Ratings?.Count ?? 0;
         }
 
-        /// <summary>
-        /// Get primary image URL
-        /// </summary>
         public string? GetPrimaryImageUrl()
         {
             return Images?.FirstOrDefault(i => i.IsPrimary)?.ImageUrl;
         }
 
-        /// <summary>
-        /// Get primary thumbnail URL
-        /// </summary>
         public string? GetPrimaryThumbnailUrl()
         {
             return Images?.FirstOrDefault(i => i.IsPrimary)?.ThumbnailUrl;
         }
 
-        /// <summary>
-        /// Check if product can be ordered
-        /// </summary>
         public bool CanBeOrdered()
         {
             return IsActive && IsPublished && !IsDeleted && (IsInStock() || AllowPreOrder || AllowBackOrder);
         }
 
-        /// <summary>
-        /// Get expected delivery message based on stock status
-        /// </summary>
         public string GetDeliveryMessage()
         {
             var status = GetStockStatus();
@@ -283,5 +219,4 @@
             };
         }
     }
-
 }
