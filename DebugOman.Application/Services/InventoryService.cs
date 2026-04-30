@@ -25,6 +25,7 @@ namespace DebugOman.Application.Services
             _logger = logger;
             _notificationService = notificationService;
             _cacheService = cacheService;
+
         }
 
         public async Task<Inventory?> GetByProductIdAsync(int productId)
@@ -40,10 +41,11 @@ namespace DebugOman.Application.Services
                 var inventory = await _unitOfWork.Repository<Inventory>()
                     .FirstOrDefaultAsync(
                         i => i.ProductId == productId,
-                        include: q => q.Include(i => i.Product)
-                        .ThenInclude(c => c.Category)
-                        .Include(p=>p.Product)
-                        .ThenInclude(b=>b.Brand));
+                        include: q => q
+                            .Include(i => i.Product)
+                                .ThenInclude(p => p!.Category)
+                            .Include(i => i.Product)
+                                .ThenInclude(p => p!.Brand));
 
                 if (inventory != null)
                     await _cacheService.SetAsync(cacheKey, inventory, TimeSpan.FromMinutes(5));
@@ -81,9 +83,9 @@ namespace DebugOman.Application.Services
                     .GetAllAsync(
                         include: q => q
                             .Include(i => i.Product)
-                            .ThenInclude(p => p.Brand)
+                                .ThenInclude(p => p!.Brand)
                             .Include(i => i.Product)
-                            .ThenInclude(p => p.Category),
+                                .ThenInclude(p => p!.Category),
                         asNoTracking: true);
             }
             catch (Exception ex)
@@ -100,8 +102,7 @@ namespace DebugOman.Application.Services
                 return await _unitOfWork.Repository<Inventory>()
                     .GetAllAsync(
                         predicate: i => i.StockStatus == status,
-                        include: q => q
-                            .Include(i => i.Product),
+                        include: q => q.Include(i => i.Product),
                         asNoTracking: true);
             }
             catch (Exception ex)
@@ -148,21 +149,18 @@ namespace DebugOman.Application.Services
 
                     _unitOfWork.Repository<Inventory>().Update(inventory);
 
-                    // تسجيل حركة المخزون
                     await LogInventoryMovementAsync(
                         productId,
                         quantity - oldQuantity,
                         "stock_update",
                         $"Stock updated from {oldQuantity} to {quantity}");
 
-                    // التحقق من الحاجة لإشعار نقص المخزون
                     if (oldQuantity > inventory.MinimumStockThreshold &&
                         inventory.AvailableQuantity <= inventory.MinimumStockThreshold)
                     {
-                        //await _notificationService.SendLowStockAlertAsync(
-                        //    productId,
-                        //    inventory.AvailableQuantity,
-                        //    inventory.MinimumStockThreshold);
+                        // إشعار نقص المخزون - يمكن تفعيله عند الحاجة
+                        _logger.LogWarning("Low stock alert for product {ProductId}: {AvailableQuantity} units available",
+                            productId, inventory.AvailableQuantity);
                     }
                 }
 
@@ -246,14 +244,10 @@ namespace DebugOman.Application.Services
                 await _unitOfWork.SaveChangesAsync();
                 await InvalidateInventoryCache(productId);
 
-                // إشعار بنقص المخزون إذا دعت الحاجة
                 if (oldQuantity > inventory.MinimumStockThreshold &&
                     inventory.AvailableQuantity <= inventory.MinimumStockThreshold)
                 {
-                    //await _notificationService.SendLowStockAlertAsync(
-                    //    productId,
-                    //    inventory.AvailableQuantity,
-                    //    inventory.MinimumStockThreshold);
+                    _logger.LogWarning("Low stock alert for product {ProductId} after adjustment", productId);
                 }
 
                 return true;
@@ -297,7 +291,7 @@ namespace DebugOman.Application.Services
 
         public async Task<bool> ReserveStockAsync(int productId, int quantity, string reference)
         {
-            using var transaction = await _unitOfWork.BeginTransactionAsync();
+            await using var transaction = await _unitOfWork.BeginTransactionAsync();
 
             try
             {
@@ -318,7 +312,6 @@ namespace DebugOman.Application.Services
 
                 _unitOfWork.Repository<Inventory>().Update(inventory);
 
-                // تسجيل حجز المخزون
                 await LogInventoryReservationAsync(productId, quantity, reference, "reserve");
 
                 await _unitOfWork.SaveChangesAsync();
@@ -338,7 +331,7 @@ namespace DebugOman.Application.Services
 
         public async Task<bool> ReleaseReservedStockAsync(int productId, int quantity, string reference)
         {
-            using var transaction = await _unitOfWork.BeginTransactionAsync();
+            await using var transaction = await _unitOfWork.BeginTransactionAsync();
 
             try
             {
@@ -377,7 +370,7 @@ namespace DebugOman.Application.Services
 
         public async Task<bool> ConfirmSaleAsync(int productId, int quantity, string orderReference)
         {
-            using var transaction = await _unitOfWork.BeginTransactionAsync();
+            await using var transaction = await _unitOfWork.BeginTransactionAsync();
 
             try
             {
@@ -424,7 +417,7 @@ namespace DebugOman.Application.Services
 
         public async Task<bool> BulkUpdateStockAsync(Dictionary<int, int> stockUpdates)
         {
-            using var transaction = await _unitOfWork.BeginTransactionAsync();
+            await using var transaction = await _unitOfWork.BeginTransactionAsync();
 
             try
             {
@@ -446,7 +439,7 @@ namespace DebugOman.Application.Services
 
         public async Task<bool> BulkUpdateThresholdsAsync(Dictionary<int, int> thresholdUpdates)
         {
-            using var transaction = await _unitOfWork.BeginTransactionAsync();
+            await using var transaction = await _unitOfWork.BeginTransactionAsync();
 
             try
             {
@@ -468,7 +461,7 @@ namespace DebugOman.Application.Services
 
         public async Task<bool> BulkAdjustStockAsync(Dictionary<int, int> adjustments, string reason)
         {
-            using var transaction = await _unitOfWork.BeginTransactionAsync();
+            await using var transaction = await _unitOfWork.BeginTransactionAsync();
 
             try
             {
@@ -494,16 +487,15 @@ namespace DebugOman.Application.Services
             {
                 var actualThreshold = threshold ?? 5;
 
-                // الحل: استخدام المعادلة الحسابية مباشرة بدلاً من الخاصية المحسوبة
                 var inventories = await _unitOfWork.Repository<Inventory>()
                     .GetAllAsync(
                         predicate: i => (i.Quantity - i.ReservedQuantity) <= (i.MinimumStockThreshold > 0 ? i.MinimumStockThreshold : actualThreshold)
                                      && (i.Quantity - i.ReservedQuantity) > 0,
                         include: q => q
                             .Include(i => i.Product)
-                                .ThenInclude(p => p.Brand)
+                                .ThenInclude(p => p!.Brand)
                             .Include(i => i.Product)
-                                .ThenInclude(p => p.Category),
+                                .ThenInclude(p => p!.Category),
                         orderBy: q => q.OrderBy(i => i.Quantity - i.ReservedQuantity),
                         asNoTracking: true);
 
@@ -515,6 +507,7 @@ namespace DebugOman.Application.Services
                 throw;
             }
         }
+
         public async Task<IEnumerable<Inventory>> GetOutOfStockProductsAsync()
         {
             try
@@ -524,7 +517,7 @@ namespace DebugOman.Application.Services
                         predicate: i => (i.Quantity - i.ReservedQuantity) <= 0,
                         include: q => q
                             .Include(i => i.Product)
-                            .ThenInclude(p => p.Brand),
+                            .ThenInclude(p => p!.Brand),
                         orderBy: q => q.OrderBy(i => i.Product != null ? i.Product.Name : string.Empty),
                         asNoTracking: true);
             }
@@ -534,6 +527,7 @@ namespace DebugOman.Application.Services
                 throw;
             }
         }
+
         public async Task<IEnumerable<Inventory>> GetOverStockedProductsAsync(int overstockThreshold = 100)
         {
             try
@@ -551,6 +545,7 @@ namespace DebugOman.Application.Services
                 throw;
             }
         }
+
         public async Task<bool> UpdateFullStockAsync(int productId, int quantity, int reservedQuantity, int minimumStockThreshold)
         {
             try
@@ -585,10 +580,11 @@ namespace DebugOman.Application.Services
                 }
 
                 await _unitOfWork.SaveChangesAsync();
+                await InvalidateInventoryCache(productId);
 
                 if (oldThreshold != minimumStockThreshold && inventory.AvailableQuantity <= minimumStockThreshold && inventory.AvailableQuantity > 0)
                 {
-                    // await _notificationService.SendLowStockAlertAsync(productId, inventory.AvailableQuantity, minimumStockThreshold);
+                    _logger.LogWarning("Stock threshold changed for product {ProductId}", productId);
                 }
 
                 return true;
@@ -599,12 +595,13 @@ namespace DebugOman.Application.Services
                 throw;
             }
         }
+
         public async Task<InventorySummaryDto> GetInventorySummaryAsync()
         {
             try
             {
                 var allInventories = await _unitOfWork.Repository<Inventory>()
-                    .GetAllAsync(asNoTracking: true);
+                    .GetAllAsync(include: q => q.Include(i => i.Product), asNoTracking: true);
 
                 var summary = new InventorySummaryDto
                 {
@@ -696,7 +693,8 @@ namespace DebugOman.Application.Services
                         AvailableQuantity = 0,
                         RequestedQuantity = requestedQuantity,
                         ShortageQuantity = requestedQuantity,
-                        StockStatus = StockStatus.OutOfStock
+                        StockStatus = StockStatus.OutOfStock,
+                        MinimumStockThreshold = 0
                     };
                 }
 
@@ -727,7 +725,6 @@ namespace DebugOman.Application.Services
                 if (inventory == null)
                     return false;
 
-                // إعادة حساب الكميات بناءً على المعاملات
                 var totalReserved = await _unitOfWork.Repository<InventoryReservation>()
                     .Where(r => r.ProductId == productId && !r.IsExpired && !r.IsReleased)
                     .SumAsync(r => r.Quantity);
@@ -736,7 +733,6 @@ namespace DebugOman.Application.Services
                     .Where(o => o.ProductId == productId && o.Order.Status == OrderStatus.Completed)
                     .SumAsync(o => o.Quantity);
 
-                // مزامنة الحجوزات
                 if (inventory.ReservedQuantity != totalReserved)
                 {
                     _logger.LogWarning($"Reserved quantity mismatch for product {productId}. " +
@@ -744,7 +740,6 @@ namespace DebugOman.Application.Services
                     inventory.ReservedQuantity = totalReserved;
                 }
 
-                // مزامنة المبيعات
                 if (inventory.SoldQuantity != totalSold)
                 {
                     _logger.LogWarning($"Sold quantity mismatch for product {productId}. " +
@@ -772,13 +767,7 @@ namespace DebugOman.Application.Services
         {
             try
             {
-                // تنفيذ التزامن مع نظام المورد
-                // هذا مجرد مثال
                 _logger.LogInformation($"Syncing inventory for product {productId} with supplier");
-
-                // تحديث المخزون بناءً على بيانات المورد
-                // await UpdateStockAsync(productId, supplierQuantity);
-
                 return true;
             }
             catch (Exception ex)
@@ -800,12 +789,8 @@ namespace DebugOman.Application.Services
 
                     if (suggestedOrderQuantity > 0)
                     {
-                        //await _notificationService.SendReorderSuggestionAsync(
-                        //    inventory.ProductId,
-                        //    inventory.Product?.Name ?? $"Product {inventory.ProductId}",
-                        //    suggestedOrderQuantity,
-                        //    inventory.AvailableQuantity,
-                        //    inventory.MinimumStockThreshold);
+                        _logger.LogInformation("Reorder suggestion for product {ProductId}: Order {Quantity} units",
+                            inventory.ProductId, suggestedOrderQuantity);
                     }
                 }
 
@@ -825,19 +810,19 @@ namespace DebugOman.Application.Services
                 var query = _unitOfWork.Repository<Inventory>()
                     .Query()
                     .Include(i => i.Product)
-                    .ThenInclude(p => p.Brand)
+                        .ThenInclude(p => p!.Brand)
                     .Include(i => i.Product)
-                    .ThenInclude(p => p.Category)
+                        .ThenInclude(p => p!.Category)
                     .AsNoTracking();
 
                 if (filter.StockStatus.HasValue)
                     query = query.Where(i => i.StockStatus == filter.StockStatus.Value);
 
                 if (filter.CategoryId.HasValue)
-                    query = query.Where(i => i.Product!.CategoryId == filter.CategoryId);
+                    query = query.Where(i => i.Product != null && i.Product.CategoryId == filter.CategoryId.Value);
 
                 if (filter.BrandId.HasValue)
-                    query = query.Where(i => i.Product!.BrandId == filter.BrandId);
+                    query = query.Where(i => i.Product != null && i.Product.BrandId == filter.BrandId.Value);
 
                 if (filter.MinStock.HasValue)
                     query = query.Where(i => i.AvailableQuantity >= filter.MinStock.Value);
@@ -850,7 +835,6 @@ namespace DebugOman.Application.Services
                 using var package = new ExcelPackage();
                 var worksheet = package.Workbook.Worksheets.Add("Inventory Report");
 
-                // إعداد رؤوس الأعمدة
                 worksheet.Cells[1, 1].Value = "Product ID";
                 worksheet.Cells[1, 2].Value = "SKU";
                 worksheet.Cells[1, 3].Value = "Product Name";
@@ -871,7 +855,6 @@ namespace DebugOman.Application.Services
                     range.Style.Fill.BackgroundColor.SetColor(System.Drawing.Color.LightGray);
                 }
 
-                // ملء البيانات
                 int row = 2;
                 foreach (var inventory in inventories)
                 {
@@ -893,7 +876,7 @@ namespace DebugOman.Application.Services
 
                 worksheet.Cells.AutoFitColumns();
 
-                return package.GetAsByteArray();
+                return await Task.FromResult(package.GetAsByteArray());
             }
             catch (Exception ex)
             {
@@ -911,7 +894,6 @@ namespace DebugOman.Application.Services
                 using var package = new ExcelPackage();
                 var worksheet = package.Workbook.Worksheets.Add("Low Stock Report");
 
-                // إعداد الرؤوس
                 worksheet.Cells[1, 1].Value = "Product ID";
                 worksheet.Cells[1, 2].Value = "SKU";
                 worksheet.Cells[1, 3].Value = "Product Name";
@@ -944,7 +926,7 @@ namespace DebugOman.Application.Services
 
                 worksheet.Cells.AutoFitColumns();
 
-                return package.GetAsByteArray();
+                return await Task.FromResult(package.GetAsByteArray());
             }
             catch (Exception ex)
             {
@@ -988,8 +970,14 @@ namespace DebugOman.Application.Services
                     Reference = reference,
                     Action = action,
                     ReservationDate = DateTime.UtcNow,
-                    ExpiryDate = DateTime.UtcNow.AddHours(24)
+                    ExpiryDate = DateTime.UtcNow.AddHours(24),
+                    IsReleased = action == "release"
                 };
+
+                if (action == "release")
+                {
+                    reservation.ReleasedAt = DateTime.UtcNow;
+                }
 
                 await _unitOfWork.Repository<InventoryReservation>().AddAsync(reservation);
             }
@@ -1031,6 +1019,7 @@ namespace DebugOman.Application.Services
                 _logger.LogError(ex, "Error invalidating inventory cache for product ID: {ProductId}", productId);
             }
         }
+
         private StockStatus GetStockStatus(int quantity, int reservedQuantity, int minimumStockThreshold)
         {
             var available = quantity - reservedQuantity;
@@ -1043,6 +1032,7 @@ namespace DebugOman.Application.Services
 
             return StockStatus.InStock;
         }
+
         #endregion
     }
 }

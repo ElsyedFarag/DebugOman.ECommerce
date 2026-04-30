@@ -1,6 +1,4 @@
-﻿@using DebugOman.Application.ViewModels.Inventory
-@model InventoryListViewModel
-
+﻿@model DebugOman.Application.ViewModels.Inventory.InventoryListViewModel
 @{
     ViewData["Title"] = "Inventory Management";
     ViewData["Breadcrumb"] = new List<(string Title, string Url)>
@@ -11,224 +9,241 @@
 }
 
 <div class="container-fluid">
-    <div class="row">
-        <div class="col-12">
-            <div class="card">
-                <div class="card-header bg-primary text-white">
-                    <div class="d-flex justify-content-between align-items-center">
-                        <h5 class="mb-0">
-                            <i class="bi bi-box-seam"></i> Inventory Management
-                        </h5>
-                        <div>
-                            <a asp-action="BulkUpdate" class="btn btn-light btn-sm">
-                                <i class="bi bi-database-fill-up"></i> Bulk Update
-                            </a>
-                            <a asp-action="Reports" class="btn btn-light btn-sm ms-2">
-                                <i class="bi bi-graph-up"></i> Reports
-                            </a>
-                            <a asp-action="CreateOrUpdate" class="btn btn-success btn-sm ms-2">
-                                <i class="bi bi-plus-lg"></i> Add Inventory
-                            </a>
-                        </div>
-                    </div>
-                </div>
+    <!-- Header Section -->
+    <div class="row mb-4">
+        <div class="col-md-8">
+            <h2>
+                <i class="bi bi-box-seam"></i> Inventory Management
+            </h2>
+            <p class="text-muted">Manage your product stock levels, reservations, and movements</p>
+        </div>
+        <div class="col-md-4 text-end">
+            <a href="@Url.Action("Create")" class="btn btn-primary">
+                <i class="bi bi-plus-circle"></i> Add Inventory
+            </a>
+            <a href="@Url.Action("BulkUpdate")" class="btn btn-secondary">
+                <i class="bi bi-pencil-square"></i> Bulk Update
+            </a>
+            <a href="@Url.Action("Reports")" class="btn btn-info">
+                <i class="bi bi-graph-up"></i> Reports
+            </a>
+        </div>
+    </div>
+
+    <!-- Summary Cards -->
+    <div class="row mb-4">
+        <div class="col-md-3">
+            <div class="card bg-primary text-white">
                 <div class="card-body">
-                    <!-- Summary Cards -->
-                    <div class="row mb-4">
-                        <div class="col-md-3">
-                            <div class="card bg-info text-white">
-                                <div class="card-body">
-                                    <div class="d-flex justify-content-between align-items-center">
-                                        <div>
-                                            <h6 class="mb-0">Total Products</h6>
-                                            <h3 class="mb-0">@Model.Summary.TotalProducts</h3>
-                                        </div>
-                                        <i class="bi bi-boxes" style="font-size: 2rem;"></i>
-                                    </div>
-                                </div>
-                            </div>
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <h6 class="card-title">Total Products</h6>
+                            <h2 class="mb-0">@Model.Summary?.TotalProducts</h2>
                         </div>
-                        <div class="col-md-3">
-                            <div class="card bg-success text-white">
-                                <div class="card-body">
-                                    <div class="d-flex justify-content-between align-items-center">
-                                        <div>
-                                            <h6 class="mb-0">Available Stock</h6>
-                                            <h3 class="mb-0">@Model.Summary.TotalAvailableQuantity</h3>
-                                        </div>
-                                        <i class="bi bi-check-circle" style="font-size: 2rem;"></i>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                        <div class="col-md-3">
-                            <div class="card bg-warning text-white">
-                                <div class="card-body">
-                                    <div class="d-flex justify-content-between align-items-center">
-                                        <div>
-                                            <h6 class="mb-0">Low Stock</h6>
-                                            <h3 class="mb-0">@Model.Summary.LowStockCount</h3>
-                                        </div>
-                                        <i class="bi bi-exclamation-triangle" style="font-size: 2rem;"></i>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                        <div class="col-md-3">
-                            <div class="card bg-danger text-white">
-                                <div class="card-body">
-                                    <div class="d-flex justify-content-between align-items-center">
-                                        <div>
-                                            <h6 class="mb-0">Out of Stock</h6>
-                                            <h3 class="mb-0">@Model.Summary.OutOfStockCount</h3>
-                                        </div>
-                                        <i class="bi bi-x-circle" style="font-size: 2rem;"></i>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
+                        <i class="bi bi-boxes fs-1"></i>
                     </div>
-
-                    <!-- Filters -->
-                    <div class="row mb-3">
-                        <div class="col-md-12">
-                            <form method="get" class="row g-3">
-                                <div class="col-md-4">
-                                    <input type="text" name="searchTerm" class="form-control"
-                                           placeholder="Search by product name or SKU..."
-                                           value="@Model.SearchTerm" />
-                                </div>
-                                <div class="col-md-3">
-                                    <select name="status" class="form-select" asp-items="Html.GetEnumSelectList<StockStatus>()">
-                                        <option value="">All Status</option>
-                                    </select>
-                                </div>
-                                <div class="col-md-3">
-                                    <select name="categoryId" class="form-select" asp-items="ViewBag.Categories">
-                                        <option value="">All Categories</option>
-                                    </select>
-                                </div>
-                                <div class="col-md-2">
-                                    <button type="submit" class="btn btn-primary w-100">
-                                        <i class="bi bi-search"></i> Filter
-                                    </button>
-                                </div>
-                            </form>
-                        </div>
-                    </div>
-
-                    <!-- Inventory Table -->
-                    <div class="table-responsive">
-                        <table class="table table-hover table-striped" id="inventoryTable">
-                            <thead>
-                                <tr>
-                                    <th>Product</th>
-                                    <th>SKU</th>
-                                    <th>Quantity</th>
-                                    <th>Reserved</th>
-                                    <th>Available</th>
-                                    <th>Sold</th>
-                                    <th>Threshold</th>
-                                    <th>Status</th>
-                                    <th>Actions</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                @foreach (var item in Model.Inventories)
-                                {
-                                    <tr>
-                                        <td>
-                                            <strong>@item.Product?.Name</strong>
-                                            <br />
-                                            <small class="text-muted">@item.Product?.Brand?.Name</small>
-                                        </td>
-                                        <td><code>@item.Product?.Sku</code></td>
-                                        <td>@item.Quantity</td>
-                                        <td>@item.ReservedQuantity</td>
-                                        <td>
-                                            <span class="fw-bold">@item.AvailableQuantity</span>
-                                        </td>
-                                        <td>@item.SoldQuantity</td>
-                                        <td>@item.MinimumStockThreshold</td>
-                                        <td>
-                                            @{
-                                                var badgeClass = item.StockStatus switch
-                                                {
-                                                    StockStatus.InStock => "success",
-                                                    StockStatus.LowStock => "warning",
-                                                    StockStatus.OutOfStock => "danger",
-                                                    StockStatus.PreOrder => "info",
-                                                    StockStatus.BackOrder => "secondary",
-                                                    _ => "secondary"
-                                                };
-                                            }
-                                            <span class="badge bg-@badgeClass">@item.StockStatus</span>
-                                        </td>
-                                        <td>
-                                            <div class="btn-group btn-group-sm">
-                                                <a asp-action="Details" asp-route-productId="@item.ProductId"
-                                                   class="btn btn-info" title="Details">
-                                                    <i class="bi bi-eye"></i>
-                                                </a>
-                                                <a asp-action="CreateOrUpdate" asp-route-productId="@item.ProductId"
-                                                   class="btn btn-primary" title="Edit">
-                                                    <i class="bi bi-pencil"></i>
-                                                </a>
-                                                <a asp-action="AdjustStock" asp-route-productId="@item.ProductId"
-                                                   class="btn btn-warning" title="Adjust Stock">
-                                                    <i class="bi bi-arrow-left-right"></i>
-                                                </a>
-                                            </div>
-                                        </td>
-                                    </tr>
-                                }
-                            </tbody>
-                        </table>
-                    </div>
-
-                    <!-- Pagination -->
-                    @if (Model.TotalPages > 1)
-                    {
-                        <nav>
-                            <ul class="pagination justify-content-center">
-                                @if (Model.CurrentPage > 1)
-                                {
-                                    <li class="page-item">
-                                        <a class="page-link" asp-action="Index"
-                                           asp-route-page="@(Model.CurrentPage - 1)"
-                                           asp-route-searchTerm="@Model.SearchTerm"
-                                           asp-route-status="@Model.SelectedStatus"
-                                           asp-route-categoryId="@Model.SelectedCategoryId">
-                                            <i class="bi bi-chevron-right"></i>
-                                        </a>
-                                    </li>
-                                }
-                                @for (int i = 1; i <= Model.TotalPages; i++)
-                                {
-                                    <li class="page-item @(i == Model.CurrentPage ? "active" : "")">
-                                        <a class="page-link" asp-action="Index"
-                                           asp-route-page="@i"
-                                           asp-route-searchTerm="@Model.SearchTerm"
-                                           asp-route-status="@Model.SelectedStatus"
-                                           asp-route-categoryId="@Model.SelectedCategoryId">@i</a>
-                                    </li>
-                                }
-                                @if (Model.CurrentPage < Model.TotalPages)
-                                {
-                                    <li class="page-item">
-                                        <a class="page-link" asp-action="Index"
-                                           asp-route-page="@(Model.CurrentPage + 1)"
-                                           asp-route-searchTerm="@Model.SearchTerm"
-                                           asp-route-status="@Model.SelectedStatus"
-                                           asp-route-categoryId="@Model.SelectedCategoryId">
-                                            <i class="bi bi-chevron-left"></i>
-                                        </a>
-                                    </li>
-                                }
-                            </ul>
-                        </nav>
-                    }
                 </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card bg-success text-white">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <h6 class="card-title">Available Stock</h6>
+                            <h2 class="mb-0">@Model.Summary?.TotalAvailableQuantity.ToString("N0")</h2>
+                        </div>
+                        <i class="bi bi-check-circle fs-1"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card bg-warning text-white">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <h6 class="card-title">Low Stock</h6>
+                            <h2 class="mb-0">@Model.Summary?.LowStockCount</h2>
+                        </div>
+                        <i class="bi bi-exclamation-triangle fs-1"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card bg-danger text-white">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <h6 class="card-title">Out of Stock</h6>
+                            <h2 class="mb-0">@Model.Summary?.OutOfStockCount</h2>
+                        </div>
+                        <i class="bi bi-x-circle fs-1"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Filters -->
+    <div class="card mb-4">
+        <div class="card-body">
+            <form method="get" class="row g-3">
+                <div class="col-md-4">
+                    <label class="form-label">
+                        <i class="bi bi-search"></i> Search
+                    </label>
+                    <input type="text" name="searchTerm" class="form-control"
+                           placeholder="Search by product name or SKU..."
+                           value="@Model.SearchTerm" />
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">
+                        <i class="bi bi-tag"></i> Status
+                    </label>
+                    <select name="status" class="form-select" asp-items="Html.GetEnumSelectList<StockStatus>()">
+                        <option value="">All Status</option>
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">
+                        <i class="bi bi-folder"></i> Category
+                    </label>
+                    <select name="categoryId" class="form-select" asp-items="ViewBag.Categories">
+                        <option value="">All Categories</option>
+                    </select>
+                </div>
+                <div class="col-md-2 d-flex align-items-end">
+                    <button type="submit" class="btn btn-primary w-100">
+                        <i class="bi bi-funnel"></i> Filter
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Inventory Table -->
+    <div class="card">
+        <div class="card-body">
+            <div class="table-responsive">
+                <table class="table table-hover table-striped">
+                    <thead class="table-dark">
+                        <tr>
+                            <th>SKU</th>
+                            <th>Product Name</th>
+                            <th>Category</th>
+                            <th>Quantity</th>
+                            <th>Reserved</th>
+                            <th>Available</th>
+                            <th>Min Threshold</th>
+                            <th>Status</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var item in Model.Inventories)
+                        {
+                            var statusClass = item.StockStatus == StockStatus.InStock ? "success" :
+                            (item.StockStatus == StockStatus.LowStock ? "warning" : "danger");
+                            <tr>
+                                <td>@item.Product?.Sku</td>
+                                <td>@item.Product?.Name</td>
+                                <td>@item.Product?.Category?.Name</td>
+                                <td>@item.Quantity.ToString("N0")</td>
+                                <td>@item.ReservedQuantity.ToString("N0")</td>
+                                <td>
+                                    <strong class="text-@statusClass">
+                                        @item.AvailableQuantity.ToString("N0")
+                                    </strong>
+                                </td>
+                                <td>@item.MinimumStockThreshold</td>
+                                <td>
+                                    <span class="badge bg-@statusClass">
+                                        <i class="bi bi-@(item.StockStatus == StockStatus.InStock ? "check-circle" :
+                                                     (item.StockStatus == StockStatus.LowStock ? "exclamation-triangle" : "x-circle"))"></i>
+                                        @item.StockStatus
+                                    </span>
+                                </td>
+                                <td>
+                                    <div class="btn-group btn-group-sm">
+                                        <a href="@Url.Action("Details", new { productId = item.ProductId })"
+                                           class="btn btn-info" title="Details">
+                                            <i class="bi bi-eye"></i>
+                                        </a>
+                                        <a href="@Url.Action("Edit", new { productId = item.ProductId })"
+                                           class="btn btn-primary" title="Edit">
+                                            <i class="bi bi-pencil"></i>
+                                        </a>
+                                        <a href="@Url.Action("AdjustStock", new { productId = item.ProductId })"
+                                           class="btn btn-warning" title="Adjust Stock">
+                                            <i class="bi bi-arrow-left-right"></i>
+                                        </a>
+                                        <button type="button" class="btn btn-success"
+                                                onclick="showReserveModal(@item.ProductId, '@item.Product?.Name')"
+                                                title="Reserve Stock">
+                                            <i class="bi bi-lock"></i>
+                                        </button>
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Pagination -->
+            @if (Model.TotalPages > 1)
+            {
+                <nav>
+                    <ul class="pagination justify-content-center">
+                        @for (int i = 1; i <= Model.TotalPages; i++)
+                        {
+                            <li class="page-item @(i == Model.CurrentPage ? "active" : "")">
+                                <a class="page-link" href="?page=@i&searchTerm=@Model.SearchTerm&status=@Model.SelectedStatus&categoryId=@Model.SelectedCategoryId">
+                                    @i
+                                </a>
+                            </li>
+                        }
+                    </ul>
+                </nav>
+            }
+        </div>
+    </div>
+</div>
+
+<!-- Reserve Stock Modal -->
+<div class="modal fade" id="reserveModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header bg-primary text-white">
+                <h5 class="modal-title">
+                    <i class="bi bi-lock"></i> Reserve Stock
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <input type="hidden" id="reserveProductId" />
+                <div class="mb-3">
+                    <label>Product</label>
+                    <input type="text" id="reserveProductName" class="form-control" readonly />
+                </div>
+                <div class="mb-3">
+                    <label>Quantity</label>
+                    <input type="number" id="reserveQuantity" class="form-control" min="1" />
+                </div>
+                <div class="mb-3">
+                    <label>Reference</label>
+                    <input type="text" id="reserveReference" class="form-control" placeholder="Order # or Reference" />
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                    <i class="bi bi-x-circle"></i> Cancel
+                </button>
+                <button type="button" class="btn btn-primary" onclick="reserveStock()">
+                    <i class="bi bi-check-circle"></i> Reserve
+                </button>
             </div>
         </div>
     </div>
@@ -236,13 +251,41 @@
 
 @section Scripts {
     <script>
-        $(document).ready(function() {
-            $('#inventoryTable').DataTable({
-                paging: false,
-                searching: false,
-                info: false,
-                order: []
+        function showReserveModal(productId, productName) {
+            $('#reserveProductId').val(productId);
+            $('#reserveProductName').val(productName);
+            $('#reserveQuantity').val(1);
+            $('#reserveReference').val('');
+            $('#reserveModal').modal('show');
+        }
+
+        function reserveStock() {
+            var productId = $('#reserveProductId').val();
+            var quantity = $('#reserveQuantity').val();
+            var reference = $('#reserveReference').val();
+
+            if (!quantity || quantity < 1) {
+                toastr.error('Please enter a valid quantity');
+                return;
+            }
+
+            $.ajax({
+                url: '@Url.Action("ReserveStock")',
+                type: 'POST',
+                data: { productId: productId, quantity: quantity, reference: reference },
+                success: function (response) {
+                    if (response.success) {
+                        toastr.success(response.message);
+                        $('#reserveModal').modal('hide');
+                        setTimeout(() => location.reload(), 1000);
+                    } else {
+                        toastr.error(response.message);
+                    }
+                },
+                error: function () {
+                    toastr.error('An error occurred while reserving stock');
+                }
             });
-        });
+        }
     </script>
 }

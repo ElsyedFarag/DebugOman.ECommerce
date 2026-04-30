@@ -1,93 +1,64 @@
-﻿@using DebugOman.Application.ViewModels.Inventory
-@model StockAdjustmentViewModel
-
+﻿@model DebugOman.Application.ViewModels.Inventory.StockAdjustmentViewModel
 @{
     ViewData["Title"] = "Adjust Stock";
     ViewData["Breadcrumb"] = new List<(string Title, string Url)>
     {
         ("Dashboard", Url.Action("Index", "Dashboard", new { area = "Admin" })),
         ("Inventory", Url.Action("Index", "Inventory", new { area = "Admin" })),
-        (Model.ProductName ?? "Adjust Stock", Url.Action("Details", "Inventory", new { productId = Model.ProductId })),
+        ($"{Model.ProductName}", Url.Action("Details", "Inventory", new { area = "Admin", productId = Model.ProductId })),
         ("Adjust Stock", null)
     };
 }
 
 <div class="container-fluid">
     <div class="row justify-content-center">
-        <div class="col-md-8">
+        <div class="col-md-6">
             <div class="card">
                 <div class="card-header bg-warning text-white">
-                    <h5 class="mb-0">
+                    <h4 class="mb-0">
                         <i class="bi bi-arrow-left-right"></i> Adjust Stock
-                    </h5>
+                    </h4>
                 </div>
                 <div class="card-body">
-                    <!-- Current Stock Info -->
-                    <div class="alert alert-info mb-4">
-                        <div class="row">
-                            <div class="col-md-4">
-                                <small class="text-muted">Product</small>
-                                <br />
-                                <strong>@Model.ProductName</strong>
-                            </div>
-                            <div class="col-md-4">
-                                <small class="text-muted">Current Quantity</small>
-                                <br />
-                                <span class="fs-4 fw-bold">@Model.CurrentQuantity</span>
-                            </div>
-                            <div class="col-md-4">
-                                <small class="text-muted">Available Stock</small>
-                                <br />
-                                <span class="fs-4 fw-bold text-success">@Model.AvailableQuantity</span>
-                            </div>
-                        </div>
+                    <div class="alert alert-info">
+                        <i class="bi bi-info-circle"></i>
+                        Product: <strong>@Model.ProductName</strong><br />
+                        Current Quantity: <strong>@Model.CurrentQuantity.ToString("N0")</strong><br />
+                        Available Quantity: <strong>@Model.AvailableQuantity.ToString("N0")</strong>
                     </div>
 
                     <form asp-action="AdjustStock" method="post">
                         <input type="hidden" asp-for="ProductId" />
-                        <input type="hidden" asp-for="ProductName" />
                         <input type="hidden" asp-for="CurrentQuantity" />
                         <input type="hidden" asp-for="AvailableQuantity" />
+                        <input type="hidden" asp-for="ProductName" />
 
                         <div class="mb-3">
-                            <label asp-for="AdjustmentQuantity" class="form-label fw-bold">
-                                <i class="bi bi-calculator"></i> Adjustment Quantity
+                            <label asp-for="AdjustmentQuantity" class="form-label">
+                                <i class="bi bi-plus-slash-minus"></i> Adjustment Quantity
                             </label>
-                            <div class="input-group">
-                                <span class="input-group-text">
-                                    <i class="bi bi-plus-slash-minus"></i>
-                                </span>
-                                <input asp-for="AdjustmentQuantity" type="number" class="form-control"
-                                       placeholder="Enter adjustment quantity (positive or negative)" />
-                            </div>
+                            <input asp-for="AdjustmentQuantity" class="form-control" type="number" />
                             <span asp-validation-for="AdjustmentQuantity" class="text-danger"></span>
                             <small class="text-muted">
-                                <i class="bi bi-info-circle"></i>
-                                Use positive number to add stock, negative number to remove stock
+                                Positive value = Add stock, Negative value = Remove stock
                             </small>
                         </div>
 
                         <div class="mb-3">
-                            <label asp-for="Reason" class="form-label fw-bold">
-                                <i class="bi bi-pencil"></i> Reason for Adjustment
+                            <label asp-for="Reason" class="form-label">
+                                <i class="bi bi-chat-text"></i> Reason
                             </label>
                             <textarea asp-for="Reason" class="form-control" rows="3"
-                                      placeholder="Explain why this stock adjustment is being made..."></textarea>
+                                      placeholder="Why are you adjusting the stock?"></textarea>
                             <span asp-validation-for="Reason" class="text-danger"></span>
-                            <small class="text-muted">Required: Provide a detailed reason for audit purposes</small>
-                        </div>
-
-                        <div class="alert alert-warning mt-3" id="warningMessage" style="display: none;">
-                            <i class="bi bi-exclamation-triangle"></i>
-                            <span id="warningText"></span>
                         </div>
 
                         <div class="mt-4">
-                            <button type="submit" class="btn btn-warning" id="submitBtn">
-                                <i class="bi bi-check-lg"></i> Apply Adjustment
+                            <button type="submit" class="btn btn-warning">
+                                <i class="bi bi-check-circle"></i> Apply Adjustment
                             </button>
-                            <a asp-action="Details" asp-route-productId="@Model.ProductId" class="btn btn-secondary">
-                                <i class="bi bi-x-lg"></i> Cancel
+                            <a href="@Url.Action("Details", new { productId = Model.ProductId })" class="btn btn-secondary">
+                                <i class="bi bi-x-circle"></i> Cancel
                             </a>
                         </div>
                     </form>
@@ -99,32 +70,4 @@
 
 @section Scripts {
     <partial name="_ValidationScriptsPartial" />
-    <script>
-        $(document).ready(function() {
-            $('#AdjustmentQuantity').on('change keyup', function() {
-                var adjustment = parseInt($(this).val()) || 0;
-                var currentQuantity = @Model.CurrentQuantity;
-                var newQuantity = currentQuantity + adjustment;
-
-                if (newQuantity < 0) {
-                    $('#warningMessage').show();
-                    $('#warningText').text('Warning: This adjustment will result in negative stock quantity!');
-                    $('#submitBtn').prop('disabled', true);
-                } else if (adjustment === 0) {
-                    $('#warningMessage').hide();
-                    $('#submitBtn').prop('disabled', false);
-                } else if (adjustment > 0) {
-                    $('#warningMessage').show();
-                    $('#warningText').text(`Info: You are adding ${adjustment} units. New quantity will be ${newQuantity}`);
-                    $('#warningMessage').removeClass('alert-warning').addClass('alert-info');
-                    $('#submitBtn').prop('disabled', false);
-                } else if (adjustment < 0) {
-                    $('#warningMessage').show();
-                    $('#warningText').text(`Warning: You are removing ${Math.abs(adjustment)} units. New quantity will be ${newQuantity}`);
-                    $('#warningMessage').removeClass('alert-info').addClass('alert-warning');
-                    $('#submitBtn').prop('disabled', false);
-                }
-            });
-        });
-    </script>
 }

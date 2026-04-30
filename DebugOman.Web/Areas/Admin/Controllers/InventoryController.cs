@@ -3,6 +3,7 @@ using DebugOman.Domain.Enums;
 using Microsoft.AspNetCore.Mvc;
 using DebugOman.Application.ViewModels.Inventory;
 using DebugOman.Application.DTOs.Inventory;
+using Microsoft.AspNetCore.Mvc.Rendering;
 
 namespace DebugOman.Web.Areas.Admin.Controllers
 {
@@ -23,33 +24,30 @@ namespace DebugOman.Web.Areas.Admin.Controllers
             _logger = logger;
         }
 
-        // عرض قائمة المخزون
         public async Task<IActionResult> Index(string? searchTerm, StockStatus? status, int? categoryId, int page = 1, int pageSize = 20)
         {
             try
             {
-                var inventories = await _inventoryService.GetAllInventoriesAsync();
+                var inventories = (await _inventoryService.GetAllInventoriesAsync()).ToList();
                 var summary = await _inventoryService.GetInventorySummaryAsync();
 
-                // تطبيق الفلاتر
                 if (!string.IsNullOrWhiteSpace(searchTerm))
                 {
                     inventories = inventories.Where(i =>
                         (i.Product?.Name?.Contains(searchTerm, StringComparison.OrdinalIgnoreCase) ?? false) ||
-                        (i.Product?.Sku?.Contains(searchTerm, StringComparison.OrdinalIgnoreCase) ?? false));
+                        (i.Product?.Sku?.Contains(searchTerm, StringComparison.OrdinalIgnoreCase) ?? false)).ToList();
                 }
 
                 if (status.HasValue)
                 {
-                    inventories = inventories.Where(i => i.StockStatus == status.Value);
+                    inventories = inventories.Where(i => i.StockStatus == status.Value).ToList();
                 }
 
                 if (categoryId.HasValue)
                 {
-                    inventories = inventories.Where(i => i.Product?.CategoryId == categoryId);
+                    inventories = inventories.Where(i => i.Product?.CategoryId == categoryId.Value).ToList();
                 }
 
-                // التقسيم إلى صفحات
                 var totalCount = inventories.Count();
                 var pagedInventories = inventories
                     .Skip((page - 1) * pageSize)
@@ -79,7 +77,6 @@ namespace DebugOman.Web.Areas.Admin.Controllers
             }
         }
 
-        // تفاصيل المخزون لمنتج معين
         public async Task<IActionResult> Details(int productId)
         {
             try
@@ -109,54 +106,53 @@ namespace DebugOman.Web.Areas.Admin.Controllers
                 return RedirectToAction(nameof(Index));
             }
         }
-
-        // إنشاء أو تحديث المخزون
         [HttpGet]
-        public async Task<IActionResult> CreateOrUpdate(int? productId)
+        public async Task<IActionResult> Create()
         {
             try
             {
-                if (productId.HasValue)
+                var products = await _productService.GetAllAsync();
+                if (products == null || !products.Any())
                 {
-                    var inventory = await _inventoryService.GetByProductIdAsync(productId.Value);
-                    if (inventory != null)
-                    {
-                        var model = new InventoryEditViewModel
-                        {
-                            ProductId = inventory.ProductId,
-                            Quantity = inventory.Quantity,
-                            MinimumStockThreshold = inventory.MinimumStockThreshold,
-                            ProductName = inventory.Product?.Name,
-                            ProductSku = inventory.Product?.Sku
-                        };
-                        return View(model);
-                    }
+                    TempData["Error"] = "No products found. Please create a product first.";
+                    return RedirectToAction("Create", "Product", new { area = "Admin" });
                 }
 
-                // الحصول على قائمة المنتجات للاختيار
-                var products = await _productService.GetAllAsync();
-                ViewBag.Products = products;
+                ViewBag.Products = products.Select(p => new SelectListItem
+                {
+                    Value = p.Id.ToString(),
+                    Text = $"{p.Name} (SKU: {p.Sku})"
+                }).ToList();
 
-                return View(new InventoryEditViewModel());
+                return View(new InventoryCreateViewModel());
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Error loading inventory edit form");
-                TempData["Error"] = "An error occurred";
+                _logger.LogError(ex, "Error loading inventory create form");
+                TempData["Error"] = "An error occurred while loading the form";
                 return RedirectToAction(nameof(Index));
             }
         }
 
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> CreateOrUpdate(InventoryEditViewModel model)
+        public async Task<IActionResult> Create(InventoryCreateViewModel model)
         {
             try
             {
+                if (model.ProductId <= 0)
+                {
+                    ModelState.AddModelError("ProductId", "Please select a valid product");
+                }
+
                 if (!ModelState.IsValid)
                 {
                     var products = await _productService.GetAllAsync();
-                    ViewBag.Products = products;
+                    ViewBag.Products = products.Select(p => new SelectListItem
+                    {
+                        Value = p.Id.ToString(),
+                        Text = $"{p.Name} (SKU: {p.Sku})"
+                    }).ToList();
                     return View(model);
                 }
 
@@ -165,21 +161,115 @@ namespace DebugOman.Web.Areas.Admin.Controllers
                     model.Quantity,
                     model.MinimumStockThreshold);
 
-                TempData["Success"] = $"Inventory for product '{inventory.Product?.Name}' has been saved successfully";
+                TempData["Success"] = $"Inventory for product '{inventory.Product?.Name}' has been created successfully";
                 return RedirectToAction(nameof(Details), new { productId = model.ProductId });
+            }
+            catch (InvalidOperationException ex)
+            {
+                _logger.LogWarning(ex, "Validation error while creating inventory");
+                ModelState.AddModelError("", ex.Message);
+
+                var products = await _productService.GetAllAsync();
+                ViewBag.Products = products.Select(p => new SelectListItem
+                {
+                    Value = p.Id.ToString(),
+                    Text = $"{p.Name} (SKU: {p.Sku})"
+                }).ToList();
+
+                return View(model);
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Error saving inventory");
-                ModelState.AddModelError("", "An error occurred while saving inventory");
+                _logger.LogError(ex, "Error creating inventory");
+                ModelState.AddModelError("", "An error occurred while creating inventory. Please try again.");
 
                 var products = await _productService.GetAllAsync();
-                ViewBag.Products = products;
+                ViewBag.Products = products.Select(p => new SelectListItem
+                {
+                    Value = p.Id.ToString(),
+                    Text = $"{p.Name} (SKU: {p.Sku})"
+                }).ToList();
+
                 return View(model);
             }
         }
 
-        // تعديل كمية المخزون
+        [HttpGet]
+        public async Task<IActionResult> Edit(int productId)
+        {
+            try
+            {
+                if (productId <= 0)
+                {
+                    TempData["Error"] = "Invalid product ID";
+                    return RedirectToAction(nameof(Index));
+                }
+
+                var inventory = await _inventoryService.GetByProductIdAsync(productId);
+                if (inventory == null)
+                {
+                    TempData["Error"] = "Inventory not found for this product";
+                    return RedirectToAction(nameof(Index));
+                }
+
+                var model = new InventoryEditViewModel
+                {
+                    ProductId = inventory.ProductId,
+                    Quantity = inventory.Quantity,
+                    ReservedQuantity = inventory.ReservedQuantity,
+                    SoldQuantity = inventory.SoldQuantity,
+                    MinimumStockThreshold = inventory.MinimumStockThreshold,
+                    ProductName = inventory.Product?.Name,
+                    ProductSku = inventory.Product?.Sku,
+                    ProductBrand = inventory.Product?.Brand?.Name,
+                    ProductCategory = inventory.Product?.Category?.Name,
+                    AvailableQuantity = inventory.AvailableQuantity,
+                    StockStatus = inventory.StockStatus
+                };
+
+                return View(model);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error loading inventory edit form for product ID: {ProductId}", productId);
+                TempData["Error"] = "An error occurred while loading the form";
+                return RedirectToAction(nameof(Index));
+            }
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> Edit(InventoryEditViewModel model)
+        {
+            try
+            {
+                if (!ModelState.IsValid)
+                {
+                    return View(model);
+                }
+
+                var inventory = await _inventoryService.CreateOrUpdateInventoryAsync(
+                    model.ProductId,
+                    model.Quantity,
+                    model.MinimumStockThreshold);
+
+                TempData["Success"] = $"Inventory for product '{inventory.Product?.Name}' has been updated successfully";
+                return RedirectToAction(nameof(Details), new { productId = model.ProductId });
+            }
+            catch (InvalidOperationException ex)
+            {
+                _logger.LogWarning(ex, "Validation error while updating inventory");
+                ModelState.AddModelError("", ex.Message);
+                return View(model);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error updating inventory for product ID: {ProductId}", model.ProductId);
+                ModelState.AddModelError("", "An error occurred while updating inventory. Please try again.");
+                return View(model);
+            }
+        }
+
         [HttpGet]
         public async Task<IActionResult> AdjustStock(int productId)
         {
@@ -232,7 +322,6 @@ namespace DebugOman.Web.Areas.Admin.Controllers
             }
         }
 
-        // تعديل الحد الأدنى للمخزون
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> UpdateThreshold(int productId, int threshold)
@@ -251,7 +340,6 @@ namespace DebugOman.Web.Areas.Admin.Controllers
             }
         }
 
-        // تقارير المخزون
         public async Task<IActionResult> Reports()
         {
             try
@@ -279,7 +367,6 @@ namespace DebugOman.Web.Areas.Admin.Controllers
             }
         }
 
-        // تصدير التقارير
         [HttpGet]
         public async Task<IActionResult> ExportReport(StockStatus? status, int? categoryId, int? brandId)
         {
@@ -323,7 +410,6 @@ namespace DebugOman.Web.Areas.Admin.Controllers
             }
         }
 
-        // API Endpoints للـ AJAX
         [HttpGet]
         public async Task<IActionResult> GetInventorySummary()
         {
@@ -392,11 +478,10 @@ namespace DebugOman.Web.Areas.Admin.Controllers
             }
         }
 
-        // تحديث جماعي
         [HttpGet]
         public IActionResult BulkUpdate()
         {
-            return View();
+            return View(new BulkInventoryUpdateViewModel());
         }
 
         [HttpPost]
@@ -405,20 +490,25 @@ namespace DebugOman.Web.Areas.Admin.Controllers
         {
             try
             {
-                if (model.UpdateType == "stock" && model.StockUpdates != null)
+                if (model.UpdateType == "stock" && model.StockUpdates != null && model.StockUpdates.Any())
                 {
                     await _inventoryService.BulkUpdateStockAsync(model.StockUpdates);
                     TempData["Success"] = $"Bulk stock update completed for {model.StockUpdates.Count} products";
                 }
-                else if (model.UpdateType == "threshold" && model.ThresholdUpdates != null)
+                else if (model.UpdateType == "threshold" && model.ThresholdUpdates != null && model.ThresholdUpdates.Any())
                 {
                     await _inventoryService.BulkUpdateThresholdsAsync(model.ThresholdUpdates);
                     TempData["Success"] = $"Bulk threshold update completed for {model.ThresholdUpdates.Count} products";
                 }
-                else if (model.UpdateType == "adjustment" && model.Adjustments != null)
+                else if (model.UpdateType == "adjustment" && model.Adjustments != null && model.Adjustments.Any())
                 {
                     await _inventoryService.BulkAdjustStockAsync(model.Adjustments, model.AdjustmentReason ?? "Bulk adjustment");
                     TempData["Success"] = $"Bulk stock adjustment completed for {model.Adjustments.Count} products";
+                }
+                else
+                {
+                    TempData["Error"] = "No valid updates provided";
+                    return View(model);
                 }
 
                 return RedirectToAction(nameof(Index));
@@ -430,9 +520,10 @@ namespace DebugOman.Web.Areas.Admin.Controllers
                 return View(model);
             }
         }
+
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> BulkUpdate(string updateType, string? stockUpdatesJson, string? thresholdUpdatesJson, string? adjustmentsJson, string? adjustmentReason)
+        public async Task<IActionResult> BulkUpdateJson(string updateType, string? stockUpdatesJson, string? thresholdUpdatesJson, string? adjustmentsJson, string? adjustmentReason)
         {
             try
             {
@@ -463,6 +554,11 @@ namespace DebugOman.Web.Areas.Admin.Controllers
                         TempData["Success"] = $"Bulk stock adjustment completed for {adjustments.Count} products";
                     }
                 }
+                else
+                {
+                    TempData["Error"] = "No valid updates provided";
+                    return RedirectToAction(nameof(BulkUpdate));
+                }
 
                 return RedirectToAction(nameof(Index));
             }
@@ -473,7 +569,6 @@ namespace DebugOman.Web.Areas.Admin.Controllers
                 return RedirectToAction(nameof(BulkUpdate));
             }
         }
-
 
         [HttpGet]
         public async Task<IActionResult> ExportFullReport(StockStatus? status, int? categoryId, int? brandId)
@@ -497,6 +592,96 @@ namespace DebugOman.Web.Areas.Admin.Controllers
                 _logger.LogError(ex, "Error exporting full report");
                 TempData["Error"] = "Failed to export report";
                 return RedirectToAction(nameof(Reports));
+            }
+        }
+
+        [HttpPost]
+        public async Task<IActionResult> ReserveStock(int productId, int quantity, string reference)
+        {
+            try
+            {
+                var result = await _inventoryService.ReserveStockAsync(productId, quantity, reference);
+                if (result)
+                {
+                    TempData["Success"] = $"Successfully reserved {quantity} units of stock";
+                    return Json(new { success = true, message = "Stock reserved successfully" });
+                }
+                return Json(new { success = false, message = "Failed to reserve stock" });
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error reserving stock");
+                return Json(new { success = false, message = ex.Message });
+            }
+        }
+
+        [HttpPost]
+        public async Task<IActionResult> ReleaseReservedStock(int productId, int quantity, string reference)
+        {
+            try
+            {
+                var result = await _inventoryService.ReleaseReservedStockAsync(productId, quantity, reference);
+                if (result)
+                {
+                    TempData["Success"] = $"Successfully released {quantity} units of reserved stock";
+                    return Json(new { success = true, message = "Reserved stock released successfully" });
+                }
+                return Json(new { success = false, message = "Failed to release reserved stock" });
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error releasing reserved stock");
+                return Json(new { success = false, message = ex.Message });
+            }
+        }
+
+        [HttpPost]
+        public async Task<IActionResult> ConfirmSale(int productId, int quantity, string orderReference)
+        {
+            try
+            {
+                var result = await _inventoryService.ConfirmSaleAsync(productId, quantity, orderReference);
+                if (result)
+                {
+                    TempData["Success"] = $"Sale confirmed for {quantity} units";
+                    return Json(new { success = true, message = "Sale confirmed successfully" });
+                }
+                return Json(new { success = false, message = "Failed to confirm sale" });
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error confirming sale");
+                return Json(new { success = false, message = ex.Message });
+            }
+        }
+
+        [HttpGet]
+        public async Task<IActionResult> GetMovementHistory(int productId, DateTime? startDate, DateTime? endDate)
+        {
+            try
+            {
+                var movements = await _inventoryService.GetInventoryMovementHistoryAsync(productId, startDate, endDate);
+                return Json(new { success = true, data = movements });
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error getting movement history");
+                return Json(new { success = false, error = ex.Message });
+            }
+        }
+
+        [HttpGet]
+        public async Task<IActionResult> ValidateStock(int productId, int quantity)
+        {
+            try
+            {
+                var isValid = await _inventoryService.ValidateStockAvailabilityAsync(productId, quantity);
+                return Json(new { success = true, isValid = isValid });
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error validating stock");
+                return Json(new { success = false, error = ex.Message });
             }
         }
     }

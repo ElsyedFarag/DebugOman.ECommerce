@@ -1,6 +1,5 @@
 ﻿using DebugOman.Domain.Enums;
 
-
 namespace DebugOman.Application.DTOs.Inventory
 {
     public class InventorySummaryDto
@@ -24,9 +23,9 @@ namespace DebugOman.Application.DTOs.Inventory
         public int Quantity { get; set; }
         public string MovementType { get; set; } = string.Empty;
         public string Reference { get; set; } = string.Empty;
-        public string Reason { get; set; } = string.Empty;
+        public string? Reason { get; set; }
         public DateTime MovementDate { get; set; }
-        public string CreatedBy { get; set; } = string.Empty;
+        public string? CreatedBy { get; set; }
     }
 
     public class StockAvailabilityDto

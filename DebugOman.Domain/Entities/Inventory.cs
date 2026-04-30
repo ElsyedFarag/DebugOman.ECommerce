@@ -64,7 +64,7 @@
 
         [Required]
         [MaxLength(50)]
-        public string MovementType { get; set; } = string.Empty; // stock_update, adjustment, restock, etc.
+        public string MovementType { get; set; } = string.Empty;
 
         [MaxLength(100)]
         public string Reference { get; set; } = string.Empty;

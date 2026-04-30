@@ -9,14 +9,14 @@ namespace DebugOman.Application.Services
 {
     public class PurchaseOrderService : IPurchaseOrderService
     {
-        private readonly IProductSupplierService _productSupplierService; // إضافة الخدمة
+        private readonly IProductSupplierService _productSupplierService;
         private readonly IUnitOfWork _unitOfWork;
 
         public PurchaseOrderService(
-            IProductSupplierService productSupplierService, // إضافة المعامل
+            IProductSupplierService productSupplierService,
             IUnitOfWork unitOfWork)
         {
-            _productSupplierService = productSupplierService; // تعيين الخدمة
+            _productSupplierService = productSupplierService;
             _unitOfWork = unitOfWork;
         }
 
@@ -609,7 +609,6 @@ namespace DebugOman.Application.Services
                 _unitOfWork.Repository<Inventory>().Update(inventory);
             }
 
-            // Optional: Track average cost in a separate table or field
             // You might want to add LastPurchaseCost field to Product or Inventory
             var product = await _unitOfWork.Repository<Product>().GetByIdAsync(productId);
             if (product != null && quantityChange > 0)

@@ -4,6 +4,9 @@ using DebugOman.Infrastructure;
 using DebugOman.Infrastructure.Data;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using NuGet.Packaging;
+using OfficeOpenXml;
+using System.ComponentModel;
 using System.Globalization;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -21,10 +24,7 @@ builder.Services
 
 builder.Services.AddDatabaseDeveloperPageExceptionFilter();
 
-
-
 builder.Services.AddControllersWithViews();
-
 
 builder.Services.AddApplication();
 builder.Services.AddInfrastructure();
@@ -37,6 +37,7 @@ builder.Services.AddSignalR(options =>
     options.ClientTimeoutInterval = TimeSpan.FromSeconds(30);
 });
 
+Environment.SetEnvironmentVariable("EPPlusLicenseContext", "NonCommercial");
 
 builder.Services.AddControllersWithViews();
 builder.Services.AddRazorPages();
@@ -64,7 +65,6 @@ app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapHub<NotificationHub>("/notificationHub");
-
 
 using (var scope = app.Services.CreateScope())
 {

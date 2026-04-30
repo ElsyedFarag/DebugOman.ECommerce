@@ -1,13 +1,13 @@
 ﻿@using DebugOman.Application.ViewModels.Inventory
-@model InventoryEditViewModel
+@model InventoryCreateViewModel
 
 @{
-    ViewData["Title"] = Model.ProductId > 0 ? "Edit Inventory" : "Add New Inventory";
+    ViewData["Title"] = "Create Inventory";
     ViewData["Breadcrumb"] = new List<(string Title, string Url)>
     {
         ("Dashboard", Url.Action("Index", "Dashboard", new { area = "Admin" })),
         ("Inventory", Url.Action("Index", "Inventory", new { area = "Admin" })),
-        (ViewData["Title"]?.ToString() ?? "Create", null)
+        ("Create", null)
     };
 }
 
@@ -17,35 +17,19 @@
             <div class="card">
                 <div class="card-header bg-primary text-white">
                     <h5 class="mb-0">
-                        <i class="bi @(Model.ProductId > 0 ? "bi-pencil-square" : "bi-plus-circle")"></i>
-                        @ViewData["Title"]
+                        <i class="bi bi-plus-circle"></i>
+                        Create New Inventory
                     </h5>
                 </div>
                 <div class="card-body">
-                    <form asp-action="CreateOrUpdate" method="post">
-                        <input type="hidden" asp-for="ProductId" />
-
+                    <form asp-action="Create" method="post">
                         <div class="mb-3">
                             <label asp-for="ProductId" class="form-label fw-bold">
                                 <i class="bi bi-tag"></i> Product
                             </label>
-                            @if (Model.ProductId > 0 && !string.IsNullOrEmpty(Model.ProductName))
-                            {
-                                <div class="form-control bg-light">
-                                    <strong>@Model.ProductName</strong>
-                                    @if (!string.IsNullOrEmpty(Model.ProductSku))
-                                    {
-                                        <br />
-                                        <small class="text-muted">SKU: @Model.ProductSku</small>
-                                    }
-                                </div>
-                            }
-                            else
-                            {
-                                <select asp-for="ProductId" class="form-select select2" asp-items="ViewBag.Products" required>
-                                    <option value="">-- Select Product --</option>
-                                </select>
-                            }
+                            <select asp-for="ProductId" class="form-select select2" asp-items="ViewBag.Products" required>
+                                <option value="">-- Select Product --</option>
+                            </select>
                             <span asp-validation-for="ProductId" class="text-danger"></span>
                         </div>
 
@@ -83,13 +67,17 @@
 
                         <div class="alert alert-info mt-3">
                             <i class="bi bi-info-circle"></i>
-                            <strong>Note:</strong> Reserved and Sold quantities will be set to 0 for new inventory items.
-                            You can adjust them later through sales and order processing.
+                            <strong>Note:</strong>
+                            <ul class="mb-0 mt-2">
+                                <li>Reserved and Sold quantities will be set to 0 for new inventory items</li>
+                                <li>You can adjust stock levels later through the stock adjustment feature</li>
+                                <li>Minimum stock threshold helps you avoid running out of stock</li>
+                            </ul>
                         </div>
 
                         <div class="mt-4">
                             <button type="submit" class="btn btn-success">
-                                <i class="bi bi-check-lg"></i> @(Model.ProductId > 0 ? "Update" : "Create") Inventory
+                                <i class="bi bi-check-lg"></i> Create Inventory
                             </button>
                             <a asp-action="Index" class="btn btn-secondary">
                                 <i class="bi bi-x-lg"></i> Cancel
@@ -106,6 +94,7 @@
     <partial name="_ValidationScriptsPartial" />
     <script>
         $(document).ready(function() {
+            // Initialize Select2
             $('.select2').select2({
                 theme: 'bootstrap-5',
                 placeholder: 'Search for a product...',

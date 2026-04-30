@@ -40,17 +40,14 @@ namespace DebugOman.Web.Areas.Admin.Controllers
             bool hasSearch = !string.IsNullOrWhiteSpace(search);
             bool hasStatus = Enum.TryParse<PurchaseOrderStatus>(status, out var statusEnum);
 
-            // 🔥 1. لو فيه Filters متعددة → استخدم Combined Search
             if (hasSearch || hasDateFilter)
             {
                 orders = await _purchaseOrderService.SearchOrdersAsync(search, fromDate, toDate);
             }
-            // 🔥 2. فلترة حسب الحالة فقط
             else if (hasStatus)
             {
                 orders = await _purchaseOrderService.GetOrdersByStatusAsync(statusEnum);
             }
-            // 🔥 3. كل البيانات
             else
             {
                 orders = await _purchaseOrderService.GetAllAsync();
