@@ -1,78 +1,875 @@
 ﻿<!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>@ViewData["Title"] - DebugOman.Web</title>
-    <script type="importmap"></script>
-    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
-    <link rel="stylesheet" href="~/lib/bootstrap-icons/font/bootstrap-icons.min.css" />
-    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
-    <link rel="stylesheet" href="~/DebugOman.Web.styles.css" asp-append-version="true" />
-    <script src="https://unpkg.com/htmx.org@1.9.10"></script>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>DebugOman | Modern E‑commerce</title>
+    <!-- Google Fonts & simple icons (Font Awesome CDN) -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300;14..32,400;14..32,500;14..32,600;14..32,700;14..32,800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <!-- Swiper CSS (lightweight slider) -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/swiper@11/swiper-bundle.min.css" />
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+            background-color: #fafbfc;
+            color: #1f2a3e;
+            line-height: 1.4;
+        }
+
+        /* CSS Variables – Modern palette, inspired by Noon but unique identity */
+        :root {
+            --primary: #1e2f4e; /* deep navy – brand anchor */
+            --primary-dark: #142136;
+            --secondary: #2a9d8f; /* fresh teal – modern accent */
+            --secondary-light: #e0f2ef;
+            --accent: #f4a261; /* warm orange for deals */
+            --accent-danger: #e76f51;
+            --gray-bg: #f8f9fc;
+            --card-white: #ffffff;
+            --text-dark: #1e2a3a;
+            --text-muted: #5a6874;
+            --border-light: #eef2f6;
+            --shadow-sm: 0 8px 20px rgba(0, 0, 0, 0.02), 0 2px 6px rgba(0, 0, 0, 0.03);
+            --shadow-md: 0 12px 28px rgba(0, 0, 0, 0.06), 0 2px 4px rgba(0, 0, 0, 0.02);
+            --shadow-hover: 0 20px 30px -12px rgba(0, 0, 0, 0.12);
+            --radius: 20px;
+            --radius-card: 18px;
+            --transition: all 0.25s cubic-bezier(0.2, 0, 0, 1);
+        }
+
+        /* Smooth scroll + sticky header */
+        html {
+            scroll-behavior: smooth;
+        }
+
+        /* custom container */
+        .container-custom {
+            max-width: 1280px;
+            margin: 0 auto;
+            padding: 0 24px;
+        }
+
+        /* ========= HEADER (STICKY) ========= */
+        .sticky-header {
+            position: sticky;
+            top: 0;
+            z-index: 1010;
+            background: rgba(255, 255, 255, 0.96);
+            backdrop-filter: blur(12px);
+            border-bottom: 1px solid var(--border-light);
+            box-shadow: var(--shadow-sm);
+        }
+
+        .header-top {
+            padding: 12px 0;
+        }
+
+        .logo-area img {
+            height: 44px;
+            width: auto;
+            border-radius: 12px;
+            transition: transform 0.2s;
+        }
+
+            .logo-area img:hover {
+                transform: scale(1.02);
+            }
+
+        /* search bar prominent */
+        .search-wrapper {
+            flex: 1;
+            max-width: 560px;
+            margin: 0 20px;
+        }
+
+        .search-box {
+            display: flex;
+            align-items: center;
+            background: var(--card-white);
+            border: 2px solid var(--border-light);
+            border-radius: 60px;
+            transition: all 0.2s;
+            box-shadow: var(--shadow-sm);
+        }
+
+            .search-box:focus-within {
+                border-color: var(--secondary);
+                box-shadow: 0 0 0 3px rgba(42, 157, 143, 0.15);
+            }
+
+            .search-box input {
+                flex: 1;
+                border: none;
+                padding: 14px 20px;
+                font-size: 0.95rem;
+                background: transparent;
+                border-radius: 60px;
+                outline: none;
+                font-weight: 500;
+            }
+
+            .search-box button {
+                background: transparent;
+                border: none;
+                padding: 12px 22px;
+                cursor: pointer;
+                color: var(--secondary);
+                font-size: 1.2rem;
+                transition: color 0.2s;
+            }
+
+                .search-box button:hover {
+                    color: var(--primary);
+                }
+
+        /* header icons */
+        .header-icons {
+            display: flex;
+            gap: 20px;
+        }
+
+        .icon-item {
+            text-align: center;
+            text-decoration: none;
+            color: var(--text-dark);
+            font-size: 0.75rem;
+            font-weight: 500;
+            transition: var(--transition);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 4px;
+        }
+
+            .icon-item i {
+                font-size: 1.55rem;
+                color: var(--primary);
+            }
+
+            .icon-item:hover {
+                color: var(--secondary);
+                transform: translateY(-2px);
+            }
+
+        .cart-relative {
+            position: relative;
+        }
+
+        .cart-badge {
+            position: absolute;
+            top: -8px;
+            right: -12px;
+            background: var(--accent-danger);
+            color: white;
+            font-size: 0.7rem;
+            font-weight: bold;
+            border-radius: 30px;
+            padding: 2px 7px;
+            min-width: 20px;
+            text-align: center;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+        }
+
+        /* category bar */
+        .category-bar {
+            background: white;
+            border-bottom: 1px solid var(--border-light);
+            padding: 10px 0;
+            overflow-x: auto;
+            white-space: nowrap;
+            scrollbar-width: thin;
+        }
+
+        .category-links {
+            display: flex;
+            gap: 28px;
+            align-items: center;
+        }
+
+            .category-links a {
+                text-decoration: none;
+                color: var(--text-muted);
+                font-weight: 500;
+                font-size: 0.85rem;
+                transition: color 0.2s;
+                display: inline-flex;
+                align-items: center;
+                gap: 6px;
+            }
+
+                .category-links a i {
+                    font-size: 0.9rem;
+                }
+
+                .category-links a:hover {
+                    color: var(--secondary);
+                }
+
+        /* Hero slider (soft shadows, rounded edges) */
+        .hero-slider {
+            margin: 32px 0 40px;
+            border-radius: var(--radius);
+            overflow: hidden;
+            box-shadow: var(--shadow-md);
+        }
+
+        .swiper-slide {
+            border-radius: var(--radius);
+        }
+
+        .hero-card {
+            background-size: cover;
+            background-position: center;
+            min-height: 420px;
+            display: flex;
+            align-items: center;
+            position: relative;
+            border-radius: var(--radius);
+        }
+
+        .hero-overlay {
+            background: linear-gradient(95deg, rgba(0,0,0,0.65) 0%, rgba(0,0,0,0.2) 100%);
+            width: 100%;
+            height: 100%;
+            border-radius: var(--radius);
+            padding: 48px 60px;
+        }
+
+        .hero-badge {
+            background: var(--accent);
+            padding: 5px 14px;
+            border-radius: 60px;
+            font-size: 0.75rem;
+            font-weight: 700;
+            color: #1e2a3a;
+            display: inline-block;
+            margin-bottom: 18px;
+        }
+
+        .hero-title {
+            font-size: 2.6rem;
+            font-weight: 800;
+            color: white;
+            line-height: 1.2;
+            margin-bottom: 18px;
+        }
+
+        .hero-btn {
+            background: var(--secondary);
+            border: none;
+            padding: 12px 28px;
+            border-radius: 40px;
+            font-weight: 700;
+            color: white;
+            transition: var(--transition);
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            cursor: pointer;
+            text-decoration: none;
+        }
+
+            .hero-btn:hover {
+                background: var(--primary);
+                transform: translateY(-2px);
+                box-shadow: 0 8px 20px rgba(0,0,0,0.2);
+                color: white;
+            }
+
+        /* section headlines */
+        .section-head {
+            display: flex;
+            justify-content: space-between;
+            align-items: baseline;
+            margin-bottom: 28px;
+            flex-wrap: wrap;
+        }
+
+            .section-head h2 {
+                font-size: 1.8rem;
+                font-weight: 700;
+                letter-spacing: -0.3px;
+                color: var(--primary);
+            }
+
+        /* Product card – modern, with hover, soft shadow, rounded corners */
+        .product-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+            gap: 28px;
+        }
+
+        .product-card {
+            background: var(--card-white);
+            border-radius: var(--radius-card);
+            overflow: hidden;
+            transition: var(--transition);
+            box-shadow: var(--shadow-sm);
+            border: 1px solid var(--border-light);
+            display: flex;
+            flex-direction: column;
+            position: relative;
+        }
+
+            .product-card:hover {
+                transform: translateY(-6px);
+                box-shadow: var(--shadow-hover);
+                border-color: transparent;
+            }
+
+        .product-img {
+            background: #f5f7fb;
+            padding: 32px 20px;
+            text-align: center;
+            height: 220px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+            .product-img img {
+                max-height: 140px;
+                object-fit: contain;
+                transition: transform 0.3s ease;
+            }
+
+        .product-card:hover .product-img img {
+            transform: scale(1.04);
+        }
+
+        .product-info {
+            padding: 18px 18px 22px;
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .product-title {
+            font-weight: 700;
+            font-size: 1rem;
+            margin-bottom: 10px;
+            color: var(--text-dark);
+            line-height: 1.4;
+        }
+
+        .rating {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            margin-bottom: 8px;
+            font-size: 0.8rem;
+            color: #f4b942;
+        }
+
+        .price-row {
+            display: flex;
+            align-items: baseline;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin: 12px 0 16px;
+        }
+
+        .current-price {
+            font-size: 1.45rem;
+            font-weight: 800;
+            color: var(--secondary);
+        }
+
+        .old-price {
+            font-size: 0.85rem;
+            color: var(--text-muted);
+            text-decoration: line-through;
+        }
+
+        .discount-badge {
+            background: var(--accent-danger);
+            color: white;
+            padding: 3px 8px;
+            border-radius: 60px;
+            font-size: 0.7rem;
+            font-weight: 700;
+        }
+
+        .btn-add {
+            background: var(--secondary-light);
+            border: none;
+            border-radius: 50px;
+            padding: 12px 0;
+            font-weight: 700;
+            color: var(--secondary);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            transition: var(--transition);
+            cursor: pointer;
+            margin-top: auto;
+        }
+
+            .btn-add:hover {
+                background: var(--secondary);
+                color: white;
+            }
+
+        /* banners / info section */
+        .feature-banner {
+            background: linear-gradient(135deg, #1e2f4e 0%, #2a9d8f 100%);
+            border-radius: var(--radius);
+            padding: 46px 40px;
+            margin: 48px 0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 20px;
+            color: white;
+            box-shadow: var(--shadow-md);
+        }
+
+            .feature-banner h3 {
+                font-size: 1.8rem;
+                font-weight: 800;
+            }
+
+            .feature-banner a {
+                background: white;
+                padding: 12px 28px;
+                border-radius: 40px;
+                text-decoration: none;
+                font-weight: 700;
+                color: var(--primary);
+                transition: 0.2s;
+            }
+
+        /* footer professional */
+        .footer {
+            background: var(--primary);
+            color: #cdd9ed;
+            margin-top: 60px;
+            padding: 48px 0 24px;
+            border-radius: 28px 28px 0 0;
+        }
+
+        .footer-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 32px;
+            margin-bottom: 40px;
+        }
+
+        .footer h5 {
+            color: white;
+            font-weight: 700;
+            margin-bottom: 18px;
+            font-size: 1.1rem;
+        }
+
+        .footer-links {
+            list-style: none;
+        }
+
+            .footer-links li {
+                margin-bottom: 12px;
+            }
+
+            .footer-links a {
+                color: #b9cef0;
+                text-decoration: none;
+                transition: 0.2s;
+                font-size: 0.85rem;
+            }
+
+                .footer-links a:hover {
+                    color: var(--accent);
+                    padding-left: 3px;
+                }
+
+        .social-icons a {
+            display: inline-flex;
+            background: rgba(255,255,255,0.1);
+            width: 38px;
+            height: 38px;
+            border-radius: 50%;
+            align-items: center;
+            justify-content: center;
+            margin-right: 12px;
+            color: white;
+            transition: 0.2s;
+        }
+
+            .social-icons a:hover {
+                background: var(--secondary);
+                transform: translateY(-3px);
+            }
+
+        /* Toast message */
+        .toast-msg {
+            position: fixed;
+            bottom: 28px;
+            right: 28px;
+            background: var(--primary-dark);
+            color: white;
+            padding: 12px 24px;
+            border-radius: 48px;
+            font-weight: 600;
+            z-index: 2000;
+            box-shadow: var(--shadow-md);
+            animation: slideUp 0.25s ease;
+            backdrop-filter: blur(8px);
+        }
+
+        @@keyframes slideUp {
+            from
+
+        {
+            opacity: 0;
+            transform: translateY(30px);
+        }
+
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        }
+
+        /* responsive */
+        @@media (max-width: 768px) {
+            .container-custom
+
+        {
+            padding: 0 18px;
+        }
+
+        .hero-title {
+            font-size: 1.8rem;
+        }
+
+        .hero-overlay {
+            padding: 32px 24px;
+        }
+
+        .header-icons .icon-item span {
+            display: none;
+        }
+
+        .header-icons .icon-item i {
+            font-size: 1.5rem;
+        }
+
+        .search-wrapper {
+            margin: 0 10px;
+        }
+
+        .section-head h2 {
+            font-size: 1.4rem;
+        }
+
+        .product-grid {
+            gap: 16px;
+        }
+
+        .feature-banner {
+            flex-direction: column;
+            text-align: center;
+        }
+
+        }
+        @@media (max-width: 480px) {
+            .hero-card
+
+        {
+            min-height: 320px;
+        }
+
+        .hero-title {
+            font-size: 1.3rem;
+        }
+
+        }
+    </style>
 </head>
 <body>
-    <header>
-        <nav class="navbar navbar-expand-sm navbar-toggleable-sm navbar-light bg-white border-bottom box-shadow mb-3">
-            <div class="container-fluid">
-                <a class="navbar-brand" asp-area="" asp-controller="Home" asp-action="Index">DebugOman.Web</a>
-                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target=".navbar-collapse" aria-controls="navbarSupportedContent"
-                        aria-expanded="false" aria-label="Toggle navigation">
-                    <span class="navbar-toggler-icon"></span>
-                </button>
-                <div class="navbar-collapse collapse d-sm-inline-flex justify-content-between">
-                    <ul class="navbar-nav flex-grow-1">
-                        <li class="nav-item">
-                            <a class="nav-link text-dark" asp-area="" asp-controller="Home" asp-action="Index">Home</a>
-                        </li>
-                        <li class="nav-item">
-                            <a class="nav-link text-dark" asp-area="" asp-controller="Home" asp-action="Privacy">Privacy</a>
-                        </li>
-                        <li class="nav-item">
-                            <a class="nav-link text-dark"
-                               hx-get="/Products"
-                               hx-target="#app"
-                               hx-push-url="true">
-                                Products
-                            </a>
-                        </li>
-                        <li class="nav-item">
-                            <a class="nav-link text-dark" asp-area="Admin" asp-controller="Dashboard" asp-action="Index">Admin</a>
-                        </li>
-                    </ul>
-                    <partial name="_LoginPartial" />
+
+    <!-- STICKY HEADER (professional) -->
+    <header class="sticky-header">
+        <div class="container-custom header-top">
+            <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 14px;">
+                <!-- Logo -->
+                <div class="logo-area">
+                    <a href="/">
+                        <img src="https://placehold.co/180x50/1e2f4e/ffffff?text=DebugOman&font=montserrat" alt="DebugOman" style="background: #1e2f4e; border-radius: 14px;">
+                    </a>
+                </div>
+                <!-- Search bar prominent -->
+                <div class="search-wrapper">
+                    <div class="search-box">
+                        <input type="text" id="searchInput" placeholder="Search for TVs, phones, laptops...">
+                        <button id="searchBtn"><i class="fas fa-search"></i></button>
+                    </div>
+                </div>
+                <!-- Icons : account, wishlist, cart -->
+                <div class="header-icons">
+                    <a href="#" class="icon-item"><i class="far fa-user"></i><span>Account</span></a>
+                    <a href="#" class="icon-item"><i class="far fa-heart"></i><span>Wishlist</span></a>
+                    <div class="icon-item cart-relative" id="cartIcon">
+                        <i class="fas fa-shopping-bag"></i>
+                        <span class="cart-badge" id="cartCount">0</span>
+                        <span>Cart</span>
+                    </div>
                 </div>
             </div>
-        </nav>
+        </div>
+        <!-- Category bar (mega inspiration) -->
+        <div class="category-bar">
+            <div class="container-custom">
+                <div class="category-links">
+                    <a href="#"><i class="fas fa-bars"></i> All Categories</a>
+                    <a href="#"><i class="fas fa-bolt"></i> Flash Sale</a>
+                    <a href="#"><i class="fas fa-tv"></i> Smart TVs</a>
+                    <a href="#"><i class="fas fa-mobile-alt"></i> Smartphones</a>
+                    <a href="#"><i class="fas fa-laptop"></i> Laptops</a>
+                    <a href="#"><i class="fas fa-headphones"></i> Audio</a>
+                    <a href="#"><i class="fas fa-percent"></i> Offers</a>
+                </div>
+            </div>
+        </div>
     </header>
-    <div class="container">
-        <main id="app" role="main" class="pb-3">
-            @RenderBody()
-        </main>
-    </div>
 
-    <footer class="border-top footer text-muted">
-        <div class="container">
-            &copy; 2026 - DebugOman.Web - <a asp-area="" asp-controller="Home" asp-action="Privacy">Privacy</a>
+    <main class="container-custom">
+        <!-- Hero Slider - modern, autoplay + smooth -->
+        <div class="hero-slider swiper heroSwiper">
+            <div class="swiper-wrapper">
+                <div class="swiper-slide">
+                    <div class="hero-card" style="background-image: linear-gradient(0deg, rgba(0,0,0,0.4), rgba(0,0,0,0.2)), url('https://images.unsplash.com/photo-1593359677879-a4bb92f829d1?w=1400&h=500&fit=crop');">
+                        <div class="hero-overlay">
+                            <div class="hero-badge"><i class="fas fa-tag"></i> Limited Deal</div>
+                            <div class="hero-title">Smart TVs up to <br> 55% OFF</div>
+                            <a href="https://www.noon.com/egypt-en/" target="_blank" class="hero-btn">Shop Now <i class="fas fa-arrow-right"></i></a>
+                        </div>
+                    </div>
+                </div>
+                <div class="swiper-slide">
+                    <div class="hero-card" style="background-image: linear-gradient(0deg, rgba(0,0,0,0.4), rgba(0,0,0,0.2)), url('https://images.unsplash.com/photo-1550009158-9ebf69173e03?w=1400&h=500&fit=crop');">
+                        <div class="hero-overlay">
+                            <div class="hero-badge"><i class="fas fa-fire"></i> Flash Sale</div>
+                            <div class="hero-title">iPhone 15 Series <br> Best Price Guarantee</div>
+                            <a href="https://www.noon.com/egypt-en/" target="_blank" class="hero-btn">Explore <i class="fas fa-arrow-right"></i></a>
+                        </div>
+                    </div>
+                </div>
+                <div class="swiper-slide">
+                    <div class="hero-card" style="background-image: linear-gradient(0deg, rgba(0,0,0,0.4), rgba(0,0,0,0.2)), url('https://images.unsplash.com/photo-1546435770-a3e426bf472b?w=1400&h=500&fit=crop');">
+                        <div class="hero-overlay">
+                            <div class="hero-badge"><i class="fas fa-headphones"></i> Premium Audio</div>
+                            <div class="hero-title">Sony & JBL <br>Up to 40% discount</div>
+                            <a href="https://www.noon.com/egypt-en/" target="_blank" class="hero-btn">Shop Audio <i class="fas fa-arrow-right"></i></a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="swiper-button-next"></div>
+            <div class="swiper-button-prev"></div>
+            <div class="swiper-pagination"></div>
+        </div>
+
+        <!-- Featured products grid (modern cards) -->
+        <div class="section-head">
+            <h2><i class="fas fa-bolt" style="color: var(--accent);"></i> Trending Now</h2>
+            <a href="#" style="color: var(--secondary); font-weight: 600;">View all →</a>
+        </div>
+        <div class="product-grid" id="productGrid">
+            <!-- products injected dynamically via JS -->
+        </div>
+
+        <!-- Special banner (inspired by noon but unique) -->
+        <div class="feature-banner">
+            <div>
+                <h3>Download the App & Get Extra 10% OFF</h3>
+                <p style="margin-top: 8px; opacity: 0.9;">Exclusive mobile deals, faster checkout</p>
+            </div>
+            <a href="#"><i class="fab fa-google-play"></i> Google Play</a>
+        </div>
+
+        <!-- Extra help section -->
+        <div style="display: flex; gap: 20px; flex-wrap: wrap; justify-content: space-between; margin: 36px 0;">
+            <div style="flex:1; background: white; border-radius: var(--radius-card); padding: 28px; text-align: center; box-shadow: var(--shadow-sm);">
+                <i class="fas fa-truck-fast" style="font-size: 2rem; color: var(--secondary);"></i>
+                <h4 style="margin-top: 12px;">Free Shipping</h4>
+                <p class="text-muted">On orders above EGP 1,500</p>
+            </div>
+            <div style="flex:1; background: white; border-radius: var(--radius-card); padding: 28px; text-align: center; box-shadow: var(--shadow-sm);">
+                <i class="fas fa-shield-alt" style="font-size: 2rem; color: var(--secondary);"></i>
+                <h4 style="margin-top: 12px;">Secure Payment</h4>
+                <p class="text-muted">100% protected checkout</p>
+            </div>
+            <div style="flex:1; background: white; border-radius: var(--radius-card); padding: 28px; text-align: center; box-shadow: var(--shadow-sm);">
+                <i class="fas fa-rotate-left" style="font-size: 2rem; color: var(--secondary);"></i>
+                <h4 style="margin-top: 12px;">15-Day Returns</h4>
+                <p class="text-muted">Easy return policy</p>
+            </div>
+        </div>
+    </main>
+    @RenderBody()
+    <!-- Footer professional -->
+    <footer class="footer">
+        <div class="container-custom">
+            <div class="footer-grid">
+                <div>
+                    <h5>DebugOman</h5>
+                    <p style="font-size: 0.85rem;">Modern e‑commerce experience inspired by global platforms. Quality assured.</p>
+                    <div class="social-icons">
+                        <a href="#"><i class="fab fa-facebook-f"></i></a>
+                        <a href="#"><i class="fab fa-instagram"></i></a>
+                        <a href="#"><i class="fab fa-twitter"></i></a>
+                        <a href="#"><i class="fab fa-linkedin-in"></i></a>
+                    </div>
+                </div>
+                <div>
+                    <h5>Shop</h5>
+                    <ul class="footer-links">
+                        <li><a href="#">Smart TVs</a></li>
+                        <li><a href="#">Phones</a></li>
+                        <li><a href="#">Laptops</a></li>
+                        <li><a href="#">Audio & Headphones</a></li>
+                    </ul>
+                </div>
+                <div>
+                    <h5>Support</h5>
+                    <ul class="footer-links">
+                        <li><a href="#">Help Center</a></li>
+                        <li><a href="#">Return Policy</a></li>
+                        <li><a href="#">Track Order</a></li>
+                        <li><a href="#">Contact Us</a></li>
+                    </ul>
+                </div>
+                <div>
+                    <h5>Information</h5>
+                    <ul class="footer-links">
+                        <li><a href="#">About DebugOman</a></li>
+                        <li><a href="#">Privacy Policy</a></li>
+                        <li><a href="#">Terms of Service</a></li>
+                        <li><a href="#">Affiliate Program</a></li>
+                    </ul>
+                </div>
+            </div>
+            <hr style="border-color: rgba(255,255,255,0.2); margin: 20px 0;">
+            <div style="text-align: center; font-size: 0.8rem;">&copy; 2026 DebugOman – Inspired by modern e‑commerce. All rights reserved.</div>
         </div>
     </footer>
 
+    <!-- Swiper JS -->
+    <script src="https://cdn.jsdelivr.net/npm/swiper@11/swiper-bundle.min.js"></script>
     <script>
-        document.addEventListener("DOMContentLoaded", function () {
-            document.querySelectorAll(".utc-time").forEach(function (el) {
-                const utc = el.innerText;
-                if (!utc) return;
-                const date = new Date(utc);
-                el.innerText = date.toLocaleString();
-            });
-        });
-    </script>
+        (function() {
+            // ---------- Products Data ----------
+            const products = [
+                { id: 1, name: "Samsung 55\" Neo QLED 4K", price: 4599, oldPrice: 6999, rating: 4.8, img: "https://placehold.co/400x300/1e2f4e/ffffff?text=QLED+TV", discount: 34 },
+                { id: 2, name: "iPhone 15 Pro Max 256GB", price: 48999, oldPrice: 56999, rating: 4.9, img: "https://placehold.co/400x300/2a9d8f/ffffff?text=iPhone+15", discount: 14 },
+                { id: 3, name: "Sony WH-1000XM5", price: 11499, oldPrice: 16499, rating: 4.7, img: "https://placehold.co/400x300/f4a261/ffffff?text=Sony+Headphones", discount: 30 },
+                { id: 4, name: "MacBook Air M2 13\"", price: 38999, oldPrice: 45999, rating: 4.8, img: "https://placehold.co/400x300/1e2f4e/ffffff?text=MacBook+Air", discount: 15 },
+                { id: 5, name: "Samsung Galaxy S24 Ultra", price: 41999, oldPrice: 49999, rating: 4.9, img: "https://placehold.co/400x300/2a9d8f/ffffff?text=S24+Ultra", discount: 16 },
+                { id: 6, name: "LG 65\" OLED evo C3", price: 17999, oldPrice: 25999, rating: 4.9, img: "https://placehold.co/400x300/f4a261/ffffff?text=LG+OLED", discount: 31 }
+            ];
 
-    <script src="~/lib/jquery/dist/jquery.min.js"></script>
-    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
-    <script src="~/js/site.js" asp-append-version="true"></script>
-    @await RenderSectionAsync("Scripts", required: false)
-    @*     @await Html.PartialAsync("_SupportButton")
- *@
+            const productGrid = document.getElementById('productGrid');
+            function renderProducts() {
+                productGrid.innerHTML = products.map(prod => {
+                    const discPercent = Math.round((1 - prod.price/prod.oldPrice)*100);
+                    return `
+                        <div class="product-card" data-id="${prod.id}">
+                            <div class="product-img">
+                                <img src="${prod.img}" alt="${prod.name}" loading="lazy">
+                            </div>
+                            <div class="product-info">
+                                <div class="rating"><i class="fas fa-star"></i><i class="fas fa-star"></i><i class="fas fa-star"></i><i class="fas fa-star"></i><i class="fas fa-star-half-alt"></i> ${prod.rating}</div>
+                                <div class="product-title">${prod.name}</div>
+                                <div class="price-row">
+                                    <span class="current-price">EGP ${prod.price.toLocaleString()}</span>
+                                    <span class="old-price">EGP ${prod.oldPrice.toLocaleString()}</span>
+                                    <span class="discount-badge">-${discPercent}%</span>
+                                </div>
+                                <button class="btn-add" data-product='${JSON.stringify({id:prod.id,name:prod.name,price:prod.price})}'><i class="fas fa-cart-plus"></i> Add to Cart</button>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+            }
+            renderProducts();
+
+            // cart state
+            let cart = [];
+            const cartCountSpan = document.getElementById('cartCount');
+            function updateCartUI() {
+                cartCountSpan.innerText = cart.length;
+            }
+            function showMessage(msg, type = 'success') {
+                const toast = document.createElement('div');
+                toast.className = 'toast-msg';
+                toast.innerHTML = `<i class="fas ${type === 'success' ? 'fa-check-circle' : 'fa-info-circle'}"></i> ${msg}`;
+                document.body.appendChild(toast);
+                setTimeout(() => toast.remove(), 2200);
+            }
+
+            // Add to cart event delegation
+            document.body.addEventListener('click', (e) => {
+                const addBtn = e.target.closest('.btn-add');
+                if(addBtn && addBtn.dataset.product) {
+                    const product = JSON.parse(addBtn.dataset.product);
+                    cart.push(product);
+                    updateCartUI();
+                    showMessage(`✓ ${product.name.length > 28 ? product.name.slice(0,25)+'…' : product.name} added to cart`);
+                    // subtle animation
+                    addBtn.style.transform = 'scale(0.96)';
+                    setTimeout(() => addBtn.style.transform = '', 150);
+                }
+            });
+
+            // cart icon click preview
+            const cartIcon = document.getElementById('cartIcon');
+            cartIcon.addEventListener('click', (e) => {
+                e.preventDefault();
+                if(cart.length === 0) showMessage('🛒 Your cart is empty', 'info');
+                else {
+                    let total = cart.reduce((sum,item) => sum + item.price, 0);
+                    showMessage(`🛍️ ${cart.length} item(s) | Total EGP ${total.toLocaleString()}`, 'success');
+                }
+            });
+
+            // Search functionality (inspired by noon)
+            const searchBtn = document.getElementById('searchBtn');
+            const searchInput = document.getElementById('searchInput');
+            function performSearch() {
+                let query = searchInput.value.trim();
+                if(query) {
+                    window.open(`https://www.noon.com/egypt-en/search/?q=${encodeURIComponent(query)}`, '_blank');
+                } else {
+                    showMessage('Please type something to search on noon', 'info');
+                }
+            }
+            searchBtn.addEventListener('click', performSearch);
+            searchInput.addEventListener('keypress', (e) => { if(e.key === 'Enter') performSearch(); });
+
+            // init Swiper with smooth transitions
+            new Swiper('.heroSwiper', {
+                loop: true,
+                autoplay: { delay: 5000, disableOnInteraction: false },
+                navigation: { nextEl: '.swiper-button-next', prevEl: '.swiper-button-prev' },
+                pagination: { el: '.swiper-pagination', clickable: true },
+                effect: 'slide',
+                speed: 700
+            });
+
+            // hover shadows / border radius already set in css
+            // additional small interaction: sticky header already done.
+        })();
+    </script>
 </body>
 </html>

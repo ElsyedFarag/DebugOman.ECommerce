@@ -4,6 +4,7 @@ using DebugOman.Application.Interfaces;
 using DebugOman.Domain.Entities;
 using DebugOman.Domain.Enums;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
 
 namespace DebugOman.Application.Services
 {
@@ -11,13 +12,19 @@ namespace DebugOman.Application.Services
     {
         private readonly IProductSupplierService _productSupplierService;
         private readonly IUnitOfWork _unitOfWork;
+        private readonly IInventoryService _inventoryService;
+        private readonly ILogger<PurchaseOrderService> _logger;
 
         public PurchaseOrderService(
             IProductSupplierService productSupplierService,
-            IUnitOfWork unitOfWork)
+            IUnitOfWork unitOfWork,
+            IInventoryService inventoryService,
+            ILogger<PurchaseOrderService> logger)
         {
             _productSupplierService = productSupplierService;
             _unitOfWork = unitOfWork;
+            _inventoryService = inventoryService;
+            _logger = logger;
         }
 
         // ========================
@@ -32,7 +39,7 @@ namespace DebugOman.Application.Services
                     .Include(po => po.Supplier)
                     .Include(po => po.PurchaseOrderLines)
                         .ThenInclude(line => line.Product),
-                asNoTracking: true) ?? new();
+                asNoTracking: true) ?? new PurchaseOrder();
         }
 
         public async Task<IEnumerable<PurchaseOrder>> GetAllAsync()
@@ -47,24 +54,20 @@ namespace DebugOman.Application.Services
 
         public async Task<PurchaseOrder> CreateAsync(PurchaseOrder order)
         {
-            // Validate supplier exists
             var supplier = await _unitOfWork.Repository<Supplier>().GetByIdAsync(order.SupplierId);
             if (supplier == null)
                 throw new Exception("Supplier not found");
 
-            // Generate PO Number if not provided
             if (string.IsNullOrEmpty(order.PONumber))
             {
                 order.PONumber = await GeneratePONumberAsync();
             }
 
-            // Validate PO Number uniqueness
             if (!await IsPONumberUniqueAsync(order.PONumber))
                 throw new Exception($"PO Number '{order.PONumber}' already exists");
 
-            // Calculate totals
             order.SubTotal = order.PurchaseOrderLines.Sum(l => l.TotalCost);
-            order.Tax = order.SubTotal * 0.05m; // 5% tax
+            order.Tax = order.SubTotal * 0.05m;
             order.TotalAmount = order.SubTotal + order.Tax;
             order.OrderDate = DateTime.UtcNow;
             order.CreatedAt = DateTime.UtcNow;
@@ -234,95 +237,91 @@ namespace DebugOman.Application.Services
         }
 
         // ========================
-        // Receiving Goods (Modified to use SupplierProductService)
+        // Receiving Goods (Using InventoryService)
         // ========================
 
         public async Task<GoodsReceiveNote> ReceiveGoodsAsync(int orderId, List<ReceiveItemDto> items, string receivedBy)
         {
-            var order = await GetOrderWithDetailsAsync(orderId);
-            if (order == null)
-                throw new Exception("Purchase Order not found");
+            // بدء ترانزكشن
+            await using var transaction = await _unitOfWork.BeginTransactionAsync();
 
-            if (order.Status != PurchaseOrderStatus.Ordered && order.Status != PurchaseOrderStatus.PartiallyReceived)
-                throw new Exception("Only ordered or partially received orders can receive goods");
-
-            // Get supplier product prices for verification
-            var supplierProducts = await _productSupplierService.GetProductSuppliersAsync(order.SupplierId);
-            var supplierPriceMap = supplierProducts.ToDictionary(sp => sp.ProductId, sp => sp.PurchasePrice);
-
-            // Create Goods Receive Note
-            var receiveNote = new GoodsReceiveNote
+            try
             {
-                PurchaseOrderId = orderId,
-                ReceiveDate = DateTime.UtcNow,
-                ReceivedBy = receivedBy,
-                Status = GoodsReceiveStatus.Completed
-            };
+                // جلب الـ order مع التتبع ولكن بدون تضمين Product
+                var order = await _unitOfWork.Repository<PurchaseOrder>().FirstOrDefaultAsync(
+                    predicate: po => po.Id == orderId,
+                    include: q => q
+                        .Include(po => po.Supplier)
+                        .Include(po => po.PurchaseOrderLines)); // بدون ThenInclude Product
 
-            await _unitOfWork.Repository<GoodsReceiveNote>().AddAsync(receiveNote);
-            await _unitOfWork.SaveChangesAsync();
+                if (order == null)
+                    throw new Exception("Purchase Order not found");
 
-            decimal totalReceived = 0;
+                if (order.Status != PurchaseOrderStatus.Ordered && order.Status != PurchaseOrderStatus.PartiallyReceived)
+                    throw new Exception("Only ordered or partially received orders can receive goods");
 
-            foreach (var item in items)
-            {
-                var orderLine = order.PurchaseOrderLines.FirstOrDefault(l => l.ProductId == item.ProductId);
-                if (orderLine == null)
-                    throw new Exception($"Product ID {item.ProductId} not found in order");
-
-                // Check if receiving more than ordered
-                var newReceived = orderLine.ReceivedQuantity + item.Quantity;
-                if (newReceived > orderLine.Quantity)
-                    throw new Exception($"Cannot receive more than ordered quantity for product {orderLine.Product?.Name}");
-
-                // Verify unit cost against supplier's purchase price
-                if (supplierPriceMap.TryGetValue(item.ProductId, out var supplierPrice))
+                // Create Goods Receive Note
+                var receiveNote = new GoodsReceiveNote
                 {
-                    // Allow small price variance (e.g., 5%)
-                    var priceVariance = Math.Abs(item.UnitCost - supplierPrice) / supplierPrice;
-                    if (priceVariance > 0.05m)
+                    PurchaseOrderId = orderId,
+                    ReceiveDate = DateTime.UtcNow,
+                    ReceivedBy = receivedBy,
+                    Status = GoodsReceiveStatus.Completed
+                };
+
+                await _unitOfWork.Repository<GoodsReceiveNote>().AddAsync(receiveNote);
+                await _unitOfWork.SaveChangesAsync();
+
+                foreach (var item in items)
+                {
+                    var orderLine = order.PurchaseOrderLines.FirstOrDefault(l => l.ProductId == item.ProductId);
+                    if (orderLine == null)
+                        throw new Exception($"Product ID {item.ProductId} not found in order");
+
+                    var newReceived = orderLine.ReceivedQuantity + item.Quantity;
+                    if (newReceived > orderLine.Quantity)
+                        throw new Exception($"Cannot receive more than ordered quantity for product");
+
+                    orderLine.ReceivedQuantity = newReceived;
+                    _unitOfWork.Repository<PurchaseOrderLine>().Update(orderLine);
+
+                    var receiveLine = new GoodsReceiveLine
                     {
-                        // Log warning but don't block - you can add logic here
-                        Console.WriteLine($"Price variance detected for product {orderLine.Product?.Name}: Expected {supplierPrice:C}, Received {item.UnitCost:C}");
-                    }
+                        GoodsReceiveNoteId = receiveNote.Id,
+                        ProductId = item.ProductId,
+                        Quantity = item.Quantity,
+                        UnitCost = item.UnitCost,
+                        TotalCost = item.Quantity * item.UnitCost
+                    };
+                    await _unitOfWork.Repository<GoodsReceiveLine>().AddAsync(receiveLine);
+
+                    // تحديث المخزون باستخدام InventoryService
+                    await UpdateInventoryFromPurchaseAsync(item.ProductId, item.Quantity, item.UnitCost, order.PONumber);
                 }
 
-                // Update received quantity
-                orderLine.ReceivedQuantity = newReceived;
-                _unitOfWork.Repository<PurchaseOrderLine>().Update(orderLine);
-
-                // Create receive line
-                var receiveLine = new GoodsReceiveLine
+                var allLinesReceived = order.PurchaseOrderLines.All(l => l.ReceivedQuantity >= l.Quantity);
+                if (allLinesReceived)
                 {
-                    GoodsReceiveNoteId = receiveNote.Id,
-                    ProductId = item.ProductId,
-                    Quantity = item.Quantity,
-                    UnitCost = item.UnitCost,
-                    TotalCost = item.Quantity * item.UnitCost
-                };
-                await _unitOfWork.Repository<GoodsReceiveLine>().AddAsync(receiveLine);
+                    order.Status = PurchaseOrderStatus.Completed;
+                }
+                else if (order.PurchaseOrderLines.Any(l => l.ReceivedQuantity > 0))
+                {
+                    order.Status = PurchaseOrderStatus.PartiallyReceived;
+                }
 
-                totalReceived += receiveLine.TotalCost;
+                _unitOfWork.Repository<PurchaseOrder>().Update(order);
+                await _unitOfWork.SaveChangesAsync();
 
-                // Update Inventory with the purchase price (use the actual received price)
-                await UpdateInventoryWithCostAsync(item.ProductId, item.Quantity, item.UnitCost);
+                await transaction.CommitAsync();
+
+                return receiveNote;
             }
-
-            // Update order status
-            var allLinesReceived = order.PurchaseOrderLines.All(l => l.ReceivedQuantity >= l.Quantity);
-            if (allLinesReceived)
+            catch (Exception ex)
             {
-                order.Status = PurchaseOrderStatus.Completed;
+                await transaction.RollbackAsync();
+                _logger.LogError(ex, "Error receiving goods for order {OrderId}", orderId);
+                throw;
             }
-            else if (order.PurchaseOrderLines.Any(l => l.ReceivedQuantity > 0))
-            {
-                order.Status = PurchaseOrderStatus.PartiallyReceived;
-            }
-
-            _unitOfWork.Repository<PurchaseOrder>().Update(order);
-            await _unitOfWork.SaveChangesAsync();
-
-            return receiveNote;
         }
 
         public async Task<GoodsReceiveNote> GetReceiveNoteByIdAsync(int receiveNoteId)
@@ -346,55 +345,66 @@ namespace DebugOman.Application.Services
         }
 
         // ========================
-        // Returns
+        // Returns (Using InventoryService)
         // ========================
 
         public async Task<PurchaseReturn> ReturnGoodsAsync(int orderId, List<ReturnItemDto> items, string reason)
         {
-            var order = await GetOrderWithDetailsAsync(orderId);
-            if (order == null)
-                throw new Exception("Purchase Order not found");
+            await using var transaction = await _unitOfWork.BeginTransactionAsync();
 
-            // Create Purchase Return
-            var purchaseReturn = new PurchaseReturn
+            try
             {
-                PurchaseOrderId = orderId,
-                ReturnDate = DateTime.UtcNow,
-                Reason = reason,
-                TotalAmount = 0
-            };
+                var order = await GetOrderWithDetailsAsync(orderId);
+                if (order == null)
+                    throw new Exception("Purchase Order not found");
 
-            await _unitOfWork.Repository<PurchaseReturn>().AddAsync(purchaseReturn);
-            await _unitOfWork.SaveChangesAsync();
-
-            decimal totalAmount = 0;
-
-            foreach (var item in items)
-            {
-                // Validate return quantity
-                if (!await CanReturnGoodsAsync(orderId, item.ProductId, item.Quantity))
-                    throw new Exception($"Cannot return {item.Quantity} units of product ID {item.ProductId}");
-
-                var returnLine = new PurchaseReturnLine
+                var purchaseReturn = new PurchaseReturn
                 {
-                    PurchaseReturnId = purchaseReturn.Id,
-                    ProductId = item.ProductId,
-                    Quantity = item.Quantity,
-                    UnitCost = item.UnitCost,
-                    TotalCost = item.Quantity * item.UnitCost
+                    PurchaseOrderId = orderId,
+                    ReturnDate = DateTime.UtcNow,
+                    Reason = reason,
+                    TotalAmount = 0
                 };
-                await _unitOfWork.Repository<PurchaseReturnLine>().AddAsync(returnLine);
-                totalAmount += returnLine.TotalCost;
 
-                // Update Inventory (decrease stock) - use the original cost
-                await UpdateInventoryAsync(item.ProductId, -item.Quantity);
+                await _unitOfWork.Repository<PurchaseReturn>().AddAsync(purchaseReturn);
+                await _unitOfWork.SaveChangesAsync();
+
+                decimal totalAmount = 0;
+
+                foreach (var item in items)
+                {
+                    if (!await CanReturnGoodsAsync(orderId, item.ProductId, item.Quantity))
+                        throw new Exception($"Cannot return {item.Quantity} units of product ID {item.ProductId}");
+
+                    var returnLine = new PurchaseReturnLine
+                    {
+                        PurchaseReturnId = purchaseReturn.Id,
+                        ProductId = item.ProductId,
+                        Quantity = item.Quantity,
+                        UnitCost = item.UnitCost,
+                        TotalCost = item.Quantity * item.UnitCost
+                    };
+                    await _unitOfWork.Repository<PurchaseReturnLine>().AddAsync(returnLine);
+                    totalAmount += returnLine.TotalCost;
+
+                    // Update Inventory using InventoryService (decrease stock)
+                    await UpdateInventoryFromReturnAsync(item.ProductId, item.Quantity, order.PONumber);
+                }
+
+                purchaseReturn.TotalAmount = totalAmount;
+                _unitOfWork.Repository<PurchaseReturn>().Update(purchaseReturn);
+                await _unitOfWork.SaveChangesAsync();
+
+                await transaction.CommitAsync();
+
+                return purchaseReturn;
             }
-
-            purchaseReturn.TotalAmount = totalAmount;
-            _unitOfWork.Repository<PurchaseReturn>().Update(purchaseReturn);
-            await _unitOfWork.SaveChangesAsync();
-
-            return purchaseReturn;
+            catch (Exception ex)
+            {
+                await transaction.RollbackAsync();
+                _logger.LogError(ex, "Error returning goods for order {OrderId}", orderId);
+                throw;
+            }
         }
 
         public async Task<PurchaseReturn> GetReturnByIdAsync(int returnId)
@@ -405,7 +415,7 @@ namespace DebugOman.Application.Services
                     .Include(pr => pr.PurchaseOrder)
                     .Include(pr => pr.PurchaseReturnLines)
                         .ThenInclude(line => line.Product),
-                asNoTracking: true) ?? new();
+                asNoTracking: true) ?? new PurchaseReturn();
         }
 
         public async Task<IEnumerable<PurchaseReturn>> GetReturnsByOrderAsync(int orderId)
@@ -449,7 +459,6 @@ namespace DebugOman.Application.Services
 
             var receivedQuantity = orderLine.ReceivedQuantity;
 
-            // Calculate already returned quantity
             var returns = await GetReturnsByOrderAsync(orderId);
             var returnedQuantity = returns
                 .SelectMany(r => r.PurchaseReturnLines)
@@ -545,80 +554,38 @@ namespace DebugOman.Application.Services
             return newPONumber;
         }
 
-        private async Task UpdateInventoryAsync(int productId, int quantityChange)
+        // Update Inventory using InventoryService when receiving goods
+        private async Task UpdateInventoryFromPurchaseAsync(int productId, int quantity, decimal unitCost, string poNumber)
         {
-            var inventory = await _unitOfWork.Repository<Inventory>().FirstOrDefaultAsync(i => i.ProductId == productId);
-
-            if (inventory == null)
+            try
             {
-                inventory = new Inventory
-                {
-                    ProductId = productId,
-                    Quantity = quantityChange > 0 ? quantityChange : 0,
-                    ReservedQuantity = 0,
-                    SoldQuantity = 0,
-                    MinimumStockThreshold = 0,
-                    StockStatus = quantityChange > 0 ? StockStatus.InStock : StockStatus.OutOfStock,
-                    UpdatedAt = DateTime.UtcNow
-                };
-                await _unitOfWork.Repository<Inventory>().AddAsync(inventory);
+                // استخدام InventoryService الذي يدير التتبع بنفسه
+                await _inventoryService.AdjustStockAsync(productId, quantity, $"Purchase Order {poNumber} - Received {quantity} units at {unitCost:C}");
+
+                _logger.LogInformation($"Inventory updated for product {productId}: +{quantity} units from PO {poNumber}");
             }
-            else
+            catch (Exception ex)
             {
-                inventory.Quantity += quantityChange;
-                if (inventory.Quantity < 0) inventory.Quantity = 0;
-
-                inventory.StockStatus = inventory.Quantity <= 0 ? StockStatus.OutOfStock :
-                                       inventory.IsLowStock ? StockStatus.LowStock : StockStatus.InStock;
-                inventory.UpdatedAt = DateTime.UtcNow;
-
-                _unitOfWork.Repository<Inventory>().Update(inventory);
+                _logger.LogError(ex, $"Error updating inventory for product {productId} from PO {poNumber}");
+                throw;
             }
-
-            await _unitOfWork.SaveChangesAsync();
         }
 
-        // New method: Update inventory with cost tracking
-        private async Task UpdateInventoryWithCostAsync(int productId, int quantityChange, decimal unitCost)
+        // Update Inventory using InventoryService when returning goods
+        private async Task UpdateInventoryFromReturnAsync(int productId, int quantity, string poNumber)
         {
-            var inventory = await _unitOfWork.Repository<Inventory>().FirstOrDefaultAsync(i => i.ProductId == productId);
-
-            if (inventory == null)
+            try
             {
-                inventory = new Inventory
-                {
-                    ProductId = productId,
-                    Quantity = quantityChange > 0 ? quantityChange : 0,
-                    ReservedQuantity = 0,
-                    SoldQuantity = 0,
-                    MinimumStockThreshold = 0,
-                    StockStatus = quantityChange > 0 ? StockStatus.InStock : StockStatus.OutOfStock,
-                    UpdatedAt = DateTime.UtcNow
-                };
-                await _unitOfWork.Repository<Inventory>().AddAsync(inventory);
+                // Decrease inventory by the returned quantity
+                await _inventoryService.AdjustStockAsync(productId, -quantity, $"Return from Purchase Order {poNumber}");
+
+                _logger.LogInformation($"Inventory updated for product {productId}: -{quantity} units returned from PO {poNumber}");
             }
-            else
+            catch (Exception ex)
             {
-                inventory.Quantity += quantityChange;
-                if (inventory.Quantity < 0) inventory.Quantity = 0;
-
-                inventory.StockStatus = inventory.Quantity <= 0 ? StockStatus.OutOfStock :
-                                       inventory.IsLowStock ? StockStatus.LowStock : StockStatus.InStock;
-                inventory.UpdatedAt = DateTime.UtcNow;
-
-                _unitOfWork.Repository<Inventory>().Update(inventory);
+                _logger.LogError(ex, $"Error updating inventory for product {productId} return from PO {poNumber}");
+                throw;
             }
-
-            // You might want to add LastPurchaseCost field to Product or Inventory
-            var product = await _unitOfWork.Repository<Product>().GetByIdAsync(productId);
-            if (product != null && quantityChange > 0)
-            {
-                // You can add a LastPurchaseCost property to Product entity
-                // product.LastPurchaseCost = unitCost;
-                _unitOfWork.Repository<Product>().Update(product);
-            }
-
-            await _unitOfWork.SaveChangesAsync();
         }
     }
 }

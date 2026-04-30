@@ -67,7 +67,6 @@
                     <a asp-area="Admin" asp-controller="Quotation" asp-action="Index" class="nav-sub-link">
                         <i class="bi bi-file-text"></i>
                         <span>Quotations</span>
-                        <span class="nav-badge warning">New</span>
                     </a>
                     <a asp-area="Admin" asp-controller="Orders" asp-action="Index" class="nav-sub-link">
                         <i class="bi bi-bag"></i>
@@ -94,7 +93,6 @@
                     <a asp-area="Admin" asp-controller="Suppliers" asp-action="Index" class="nav-sub-link">
                         <i class="bi bi-truck"></i>
                         <span>Suppliers</span>
-                        <span class="nav-badge info">Manage</span>
                     </a>
                     <a asp-area="Admin" asp-controller="PurchaseOrders" asp-action="Index" class="nav-sub-link">
                         <i class="bi bi-cart-check"></i>
@@ -102,8 +100,7 @@
                     </a>
                     <a asp-area="Admin" asp-controller="PurchaseReturns" asp-action="Index" class="nav-sub-link">
                         <i class="bi bi-arrow-return-left"></i>
-                        <span>Purchase Returns</span>
-                        <span class="nav-badge warning">New</span>
+                        <span>Returns</span>
                     </a>
                 </div>
             </div>
@@ -121,7 +118,6 @@
                     <a asp-area="Admin" asp-controller="DeliveryNote" asp-action="Index" class="nav-sub-link">
                         <i class="bi bi-truck"></i>
                         <span>Delivery Notes</span>
-                        <span class="nav-badge info">New</span>
                     </a>
                     <a asp-area="Admin" asp-controller="DeliveryNote" asp-action="Statistics" class="nav-sub-link">
                         <i class="bi bi-graph-up"></i>
@@ -159,7 +155,6 @@
                     <a asp-area="Admin" asp-controller="Invoices" asp-action="Index" class="nav-sub-link">
                         <i class="bi bi-receipt"></i>
                         <span>Invoices</span>
-                        <span class="nav-badge info">New</span>
                     </a>
                     <a asp-area="Admin" asp-controller="Payments" asp-action="Index" class="nav-sub-link">
                         <i class="bi bi-cash-stack"></i>
@@ -193,7 +188,6 @@
                     <a asp-area="Admin" asp-controller="CreditNote" asp-action="Index" class="nav-sub-link">
                         <i class="bi bi-card-list"></i>
                         <span>All Credit Notes</span>
-                        <span class="nav-badge warning">New</span>
                     </a>
                     <a asp-area="Admin" asp-controller="CreditNote" asp-action="CreateReturnFromDelivery" class="nav-sub-link">
                         <i class="bi bi-arrow-return-left"></i>
@@ -303,7 +297,7 @@
                         <i class="bi bi-arrow-return-left"></i>
                         <span>Returns Report</span>
                     </a>
-                    <a asp-area="Admin" asp-controller="InventoryReport" asp-action="Index" class="nav-sub-link">
+                    <a asp-area="Admin" asp-controller="Inventory" asp-action="Reports" class="nav-sub-link">
                         <i class="bi bi-boxes"></i>
                         <span>Inventory Report</span>
                     </a>

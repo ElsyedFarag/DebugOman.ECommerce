@@ -6,16 +6,13 @@ namespace DebugOman.Web.Controllers;
 
 public class HomeController : Controller
 {
-    private readonly ILogger<HomeController> _logger;
-
-    public HomeController(ILogger<HomeController> logger)
-    {
-        _logger = logger;
-    }
 
     public IActionResult Index()
     {
-        return View();
+        return PhysicalFile(
+            Path.Combine(Directory.GetCurrentDirectory(), "wwwroot/iot-robotics-hub/index.html"),
+            "text/html"
+        );
     }
 
     public IActionResult Privacy()

@@ -1,0 +1,13 @@
+{
+  "files": {
+    "main.css": "/iot-robotics-hub/static/css/main.a579219d.css",
+    "main.js": "/iot-robotics-hub/static/js/main.a54ef666.js",
+    "index.html": "/iot-robotics-hub/index.html",
+    "main.a579219d.css.map": "/iot-robotics-hub/static/css/main.a579219d.css.map",
+    "main.a54ef666.js.map": "/iot-robotics-hub/static/js/main.a54ef666.js.map"
+  },
+  "entrypoints": [
+    "static/css/main.a579219d.css",
+    "static/js/main.a54ef666.js"
+  ]
+}
