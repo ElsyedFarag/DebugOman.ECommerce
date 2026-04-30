@@ -27,6 +27,9 @@ public class ApplicationDbContext : IdentityDbContext<IdentityUser>
     public DbSet<ProductVariant> ProductVariants { get; set; }
     public DbSet<ProductTag> ProductTags { get; set; }
     public DbSet<Inventory> Inventories { get; set; }
+    public DbSet<InventoryMovement> InventoryMovements { get; set; }
+    public DbSet<InventoryReservation> InventoryReservations { get; set; }
+    public DbSet<InventorySale> InventorySales { get; set; }
     public DbSet<ProductRating> ProductRatings { get; set; }
     public DbSet<ProductPriceHistory> ProductPriceHistories { get; set; }
     public DbSet<Supplier> Suppliers { get; set; }

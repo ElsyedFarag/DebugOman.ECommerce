@@ -1,0 +1,303 @@
+﻿@using DebugOman.Application.ViewModels.Inventory
+@model InventoryReportsViewModel
+
+@{
+    ViewData["Title"] = "Inventory Reports";
+    ViewData["Breadcrumb"] = new List<(string Title, string Url)>
+    {
+        ("Dashboard", Url.Action("Index", "Dashboard", new { area = "Admin" })),
+        ("Inventory", Url.Action("Index", "Inventory", new { area = "Admin" })),
+        ("Reports", null)
+    };
+}
+
+<div class="container-fluid">
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header bg-info text-white">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <h5 class="mb-0">
+                            <i class="bi bi-graph-up"></i> Inventory Reports & Analytics
+                        </h5>
+                        <div>
+                            <button onclick="exportReport()" class="btn btn-light btn-sm me-2">
+                                <i class="bi bi-file-earmark-excel"></i> Export Full Report
+                            </button>
+                            <button onclick="exportLowStock()" class="btn btn-light btn-sm">
+                                <i class="bi bi-file-earmark-excel"></i> Export Low Stock
+                            </button>
+                        </div>
+                    </div>
+                </div>
+                <div class="card-body">
+                    <!-- Summary Cards -->
+                    <div class="row mb-4">
+                        <div class="col-md-3">
+                            <div class="card bg-primary text-white">
+                                <div class="card-body">
+                                    <h6 class="mb-0">Total Inventory Value</h6>
+                                    <h3 class="mb-0">$@Model.Summary.TotalValue.ToString("N2")</h3>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="card bg-info text-white">
+                                <div class="card-body">
+                                    <h6 class="mb-0">Total Stock Units</h6>
+                                    <h3 class="mb-0">@Model.Summary.TotalQuantity</h3>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="card bg-warning text-white">
+                                <div class="card-body">
+                                    <h6 class="mb-0">Low Stock Items</h6>
+                                    <h3 class="mb-0">@Model.LowStockProducts.Count()</h3>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="card bg-danger text-white">
+                                <div class="card-body">
+                                    <h6 class="mb-0">Out of Stock</h6>
+                                    <h3 class="mb-0">@Model.OutOfStockProducts.Count()</h3>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Low Stock Products -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header bg-warning">
+                    <h5 class="mb-0">
+                        <i class="bi bi-exclamation-triangle"></i> Low Stock Products (Critical)
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-hover" id="lowStockTable">
+                            <thead>
+                                <tr>
+                                    <th>Product</th>
+                                    <th>SKU</th>
+                                    <th>Available Stock</th>
+                                    <th>Threshold</th>
+                                    <th>Suggested Order</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var item in Model.LowStockProducts)
+                                {
+                                    var suggestedOrder = item.MinimumStockThreshold * 2 - item.AvailableQuantity;
+                                    <tr>
+                                        <td>@item.Product?.Name</td>
+                                        <td><code>@item.Product?.Sku</code></td>
+                                        <td class="text-danger fw-bold">@item.AvailableQuantity</td>
+                                        <td>@item.MinimumStockThreshold</td>
+                                        <td class="text-warning fw-bold">@(suggestedOrder > 0 ? suggestedOrder : 0)</td>
+                                        <td>
+                                            <a asp-action="AdjustStock" asp-route-productId="@item.ProductId"
+                                               class="btn btn-sm btn-primary">
+                                                <i class="bi bi-plus-circle"></i> Restock
+                                            </a>
+                                        </td>
+                                    </tr>
+                                }
+                                @if (!Model.LowStockProducts.Any())
+                                {
+                                    <tr>
+                                        <td colspan="6" class="text-center text-success">
+                                            <i class="bi bi-check-circle"></i> No low stock products found
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Out of Stock Products -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header bg-danger text-white">
+                    <h5 class="mb-0">
+                        <i class="bi bi-x-circle"></i> Out of Stock Products
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-hover" id="outOfStockTable">
+                            <thead>
+                                <tr>
+                                    <th>Product</th>
+                                    <th>SKU</th>
+                                    <th>Last Quantity</th>
+                                    <th>Total Sold</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var item in Model.OutOfStockProducts)
+                                {
+                                    <tr>
+                                        <td>@item.Product?.Name</td>
+                                        <td><code>@item.Product?.Sku</code></td>
+                                        <td>@item.Quantity</td>
+                                        <td>@item.SoldQuantity</td>
+                                        <td>
+                                            <a asp-action="AdjustStock" asp-route-productId="@item.ProductId"
+                                               class="btn btn-sm btn-success">
+                                                <i class="bi bi-plus-circle"></i> Add Stock
+                                            </a>
+                                        </td>
+                                    </tr>
+                                }
+                                @if (!Model.OutOfStockProducts.Any())
+                                {
+                                    <tr>
+                                        <td colspan="5" class="text-center text-success">
+                                            <i class="bi bi-check-circle"></i> No out of stock products found
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Overstocked Products -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header bg-secondary text-white">
+                    <h5 class="mb-0">
+                        <i class="bi bi-bar-chart-steps"></i> Overstocked Products
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-hover" id="overstockedTable">
+                            <thead>
+                                <tr>
+                                    <th>Product</th>
+                                    <th>SKU</th>
+                                    <th>Available Stock</th>
+                                    <th>Stock Value</th>
+                                    <th>Monthly Sales</th>
+                                    <th>Days of Inventory</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var item in Model.OverStockedProducts)
+                                {
+                                    var stockValue = (item.Product?.Price ?? 0) * item.Quantity;
+                                    <tr>
+                                        <td>@item.Product?.Name</td>
+                                        <td><code>@item.Product?.Sku</code></td>
+                                        <td class="text-info fw-bold">@item.AvailableQuantity</td>
+                                        <td>$@stockValue.ToString("N2")</td>
+                                        <td>N/A</td>
+                                        <td>N/A</td>
+                                    </tr>
+                                }
+                                @if (!Model.OverStockedProducts.Any())
+                                {
+                                    <tr>
+                                        <td colspan="6" class="text-center text-muted">
+                                            <i class="bi bi-info-circle"></i> No overstocked products found
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Actions -->
+    <div class="row">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between">
+                        <button onclick="generateReorderSuggestions()" class="btn btn-warning">
+                            <i class="bi bi-cart-plus"></i> Generate Reorder Suggestions
+                        </button>
+                        <div>
+                            <button onclick="window.location.href='@Url.Action("ExportLowStock", "Inventory")'" class="btn btn-danger">
+                                <i class="bi bi-file-earmark-excel"></i> Export Low Stock Report
+                            </button>
+                            <button onclick="window.location.href='@Url.Action("ExportFullReport", "Inventory")'" class="btn btn-success ms-2">
+                                <i class="bi bi-file-earmark-excel"></i> Export Full Inventory Report
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        $(document).ready(function() {
+            $('#lowStockTable').DataTable({
+                pageLength: 10,
+                order: [[2, 'asc']]
+            });
+            $('#outOfStockTable').DataTable({
+                pageLength: 10
+            });
+            $('#overstockedTable').DataTable({
+                pageLength: 10
+            });
+        });
+
+        function generateReorderSuggestions() {
+            Swal.fire({
+                title: 'Generate Reorder Suggestions?',
+                text: "This will analyze low stock products and send reorder suggestions to the purchasing team.",
+                icon: 'question',
+                showCancelButton: true,
+                confirmButtonColor: '#3085d6',
+                cancelButtonColor: '#d33',
+                confirmButtonText: 'Yes, generate!'
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    $.post('@Url.Action("GenerateReorderSuggestions", "Inventory")')
+                        .done(function() {
+                            Swal.fire('Success!', 'Reorder suggestions have been generated and notifications sent.', 'success');
+                        })
+                        .fail(function() {
+                            Swal.fire('Error!', 'Failed to generate reorder suggestions.', 'error');
+                        });
+                }
+            });
+        }
+
+        function exportReport() {
+            window.location.href = '@Url.Action("ExportFullReport", "Inventory")';
+        }
+
+        function exportLowStock() {
+            window.location.href = '@Url.Action("ExportLowStock", "Inventory")';
+        }
+    </script>
+}

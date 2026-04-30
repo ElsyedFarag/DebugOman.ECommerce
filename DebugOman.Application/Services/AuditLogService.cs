@@ -32,19 +32,33 @@ namespace DebugOman.Application.Services
         }
 
         public async Task LogAsync(
-            string userId,
-            string userName,
-            string action,
-            string entity,
-            string? entityId = null,
-            string? description = null,
-            string? oldValues = null,
-            string? newValues = null,
-            string? controller = null,
-            string? actionMethod = null,
-            bool isSuccess = true,
-            string? errorMessage = null)
+     string userId,
+     string userName,
+     string action,
+     string entity,
+     string? entityId = null,
+     string? description = null,
+     string? oldValues = null,
+     string? newValues = null,
+     string? controller = null,
+     string? actionMethod = null,
+     bool isSuccess = true,
+     string? errorMessage = null)
         {
+            // Truncate description to maximum allowed length (e.g., 500 characters)
+            const int maxDescriptionLength = 500;
+            if (!string.IsNullOrEmpty(description) && description.Length > maxDescriptionLength)
+            {
+                description = description.Substring(0, maxDescriptionLength - 3) + "...";
+            }
+
+            // Also truncate error messages
+            const int maxErrorMessageLength = 500;
+            if (!string.IsNullOrEmpty(errorMessage) && errorMessage.Length > maxErrorMessageLength)
+            {
+                errorMessage = errorMessage.Substring(0, maxErrorMessageLength - 3) + "...";
+            }
+
             var auditLog = new AuditLog
             {
                 UserId = userId,
