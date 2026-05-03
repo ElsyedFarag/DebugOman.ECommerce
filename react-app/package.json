@@ -2,7 +2,6 @@
   "name": "iot-robotics-hub",
   "version": "1.0.0",
   "private": true,
-  "homepage":"/iot-robotics-hub",
   "dependencies": {
     "@heroicons/react": "^2.0.18",
     "framer-motion": "^10.16.16",

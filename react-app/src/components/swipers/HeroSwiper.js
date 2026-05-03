@@ -59,9 +59,9 @@ const HeroSwiper = () => {
   ];
 
   return (
-    <div
+      <div
       className="hero-swiper-container"
-      style={{ position: "relative", zIndex: 1 }}
+      style={{ position: "relative", zIndex: 1 }}  // تأكد من أن هذا 1
     >
       <Swiper
         modules={[Autoplay, Pagination, Navigation, EffectFade]}
@@ -77,7 +77,7 @@ const HeroSwiper = () => {
         }}
         loop={true}
         className="hero-swiper h-[500px] md:h-[600px]"
-        style={{ position: "relative", zIndex: 1 }}
+        style={{ position: "relative", zIndex: 1 }}  // تأكد من أن هذا 1
       >
         {slides.map((slide, index) => (
           <SwiperSlide key={slide.id}>

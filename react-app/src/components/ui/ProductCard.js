@@ -20,13 +20,13 @@ const ProductCard = ({ product, index = 0 }) => {
 
   const handleAddToCart = (e) => {
     e.preventDefault();
-    // منع الإضافة المتكررة
+    // Prevent duplicate adding
     if (isAddingRef.current) return;
     
     isAddingRef.current = true;
     addToCart(product);
     
-    // إعادة تعيين بعد ثانية
+    // Reset after a second
     setTimeout(() => {
       isAddingRef.current = false;
     }, 1000);

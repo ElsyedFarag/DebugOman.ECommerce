@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useNavigate, useLocation } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import { useCart } from "../../contexts/CartContext";
 import { useAuth } from "../../contexts/AuthContext";
@@ -27,6 +27,46 @@ import {
   EnvelopeIcon,
 } from "@heroicons/react/24/outline";
 
+// Bottom Navigation Bar Component for Mobile
+const BottomNavBar = () => {
+  const navigate = useNavigate();
+  const location = useLocation();
+  const { cartCount } = useCart();
+
+  const navItems = [
+    { path: "/", icon: HomeIcon, label: "Home" },
+    { path: "/products", icon: MagnifyingGlassIcon, label: "Shop" },
+    { path: "/cart", icon: ShoppingCartIcon, label: "Cart", badge: cartCount },
+    { path: "/about", icon: InformationCircleIcon, label: "About" },
+    { path: "/contact", icon: EnvelopeIcon, label: "Contact" },
+  ];
+
+  return (
+    <div className="bottom-nav">
+      {navItems.map((item) => {
+        const isActive = location.pathname === item.path;
+        return (
+          <button
+            key={item.path}
+            onClick={() => navigate(item.path)}
+            className={`bottom-nav-item ${isActive ? "active" : ""}`}
+          >
+            <div className="relative">
+              <item.icon className="w-5 h-5" />
+              {item.badge > 0 && (
+                <span className="absolute -top-2 -right-2 bg-gradient-to-r from-indigo-600 to-purple-600 text-white text-xs rounded-full h-5 w-5 flex items-center justify-center shadow-lg">
+                  {item.badge > 99 ? "99+" : item.badge}
+                </span>
+              )}
+            </div>
+            <span>{item.label}</span>
+          </button>
+        );
+      })}
+    </div>
+  );
+};
+
 const Navbar = () => {
   const { cartCount } = useCart();
   const { user, logout, isAuthenticated } = useAuth();
@@ -39,12 +79,14 @@ const Navbar = () => {
   const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
   const [isSearching, setIsSearching] = useState(false);
   const [megaMenuPosition, setMegaMenuPosition] = useState({ top: 0, left: 0 });
+  const [isUserDropdownOpen, setIsUserDropdownOpen] = useState(false);
 
   const searchRef = useClickOutside(() => setIsSearchOpen(false));
   const megaMenuRef = useClickOutside(() => setOpenMegaMenu(false));
+  const userDropdownRef = useClickOutside(() => setIsUserDropdownOpen(false));
   const debouncedSearch = useDebounce(searchQuery, 300);
 
-  // منع التمرير عندما يكون الميجا مينو مفتوحاً
+  // Prevent scroll when mega menu is open
   useEffect(() => {
     if (openMegaMenu) {
       document.body.style.overflow = "hidden";
@@ -56,7 +98,7 @@ const Navbar = () => {
     };
   }, [openMegaMenu]);
 
-  // حساب موقع الميجا مينو
+  // Calculate mega menu position
   useEffect(() => {
     if (openMegaMenu) {
       const button = document.querySelector("#mega-menu-button");
@@ -96,6 +138,7 @@ const Navbar = () => {
     logout();
     toast.success("Logged out successfully 👋");
     navigate("/");
+    setIsUserDropdownOpen(false);
   };
 
   const handleSearchSubmit = (e) => {
@@ -115,12 +158,48 @@ const Navbar = () => {
   };
 
   const categories = [
-    { name: "IoT Devices", icon: DevicePhoneMobileIcon, color: "from-blue-500 to-cyan-500", count: 45, description: "Smart home & connected devices" },
-    { name: "Robotics Kits", icon: CubeIcon, color: "from-green-500 to-emerald-500", count: 28, description: "Build your own robot" },
-    { name: "Sensors", icon: BoltIcon, color: "from-yellow-500 to-orange-500", count: 67, description: "Detection & measurement" },
-    { name: "Microcontrollers", icon: CpuChipIcon, color: "from-purple-500 to-pink-500", count: 34, description: "Brain of your projects" },
-    { name: "Transistors", icon: SparklesIcon, color: "from-red-500 to-rose-500", count: 89, description: "Amplification & switching" },
-    { name: "Accessories", icon: WrenchScrewdriverIcon, color: "from-indigo-500 to-violet-500", count: 56, description: "Tools & components" },
+    {
+      name: "IoT Devices",
+      icon: DevicePhoneMobileIcon,
+      color: "from-blue-500 to-cyan-500",
+      count: 45,
+      description: "Smart home & connected devices",
+    },
+    {
+      name: "Robotics Kits",
+      icon: CubeIcon,
+      color: "from-green-500 to-emerald-500",
+      count: 28,
+      description: "Build your own robot",
+    },
+    {
+      name: "Sensors",
+      icon: BoltIcon,
+      color: "from-yellow-500 to-orange-500",
+      count: 67,
+      description: "Detection & measurement",
+    },
+    {
+      name: "Microcontrollers",
+      icon: CpuChipIcon,
+      color: "from-purple-500 to-pink-500",
+      count: 34,
+      description: "Brain of your projects",
+    },
+    {
+      name: "Transistors",
+      icon: SparklesIcon,
+      color: "from-red-500 to-rose-500",
+      count: 89,
+      description: "Amplification & switching",
+    },
+    {
+      name: "Accessories",
+      icon: WrenchScrewdriverIcon,
+      color: "from-indigo-500 to-violet-500",
+      count: 56,
+      description: "Tools & components",
+    },
   ];
 
   const MegaMenuContent = () => (
@@ -154,13 +233,21 @@ const Navbar = () => {
                   onClick={() => setOpenMegaMenu(false)}
                   className="flex items-start gap-3 p-3 rounded-lg hover:bg-gray-700 transition-all group"
                 >
-                  <div className={`w-10 h-10 rounded-lg bg-gradient-to-r ${category.color} flex items-center justify-center group-hover:scale-110 transition-transform`}>
+                  <div
+                    className={`w-10 h-10 rounded-lg bg-gradient-to-r ${category.color} flex items-center justify-center group-hover:scale-110 transition-transform`}
+                  >
                     <category.icon className="w-5 h-5 text-white" />
                   </div>
                   <div className="flex-1">
-                    <div className="font-semibold text-gray-200">{category.name}</div>
-                    <div className="text-xs text-gray-500">{category.description}</div>
-                    <div className="text-xs text-indigo-400 mt-1">{category.count} products</div>
+                    <div className="font-semibold text-gray-200">
+                      {category.name}
+                    </div>
+                    <div className="text-xs text-gray-500">
+                      {category.description}
+                    </div>
+                    <div className="text-xs text-indigo-400 mt-1">
+                      {category.count} products
+                    </div>
                   </div>
                 </Link>
               </motion.div>
@@ -190,6 +277,75 @@ const Navbar = () => {
     </motion.div>
   );
 
+  // User Dropdown Content
+  const UserDropdownContent = () => (
+    <motion.div
+      initial={{ opacity: 0, y: -10, scale: 0.95 }}
+      animate={{ opacity: 1, y: 0, scale: 1 }}
+      exit={{ opacity: 0, y: -10, scale: 0.95 }}
+      transition={{ duration: 0.2 }}
+      className="absolute right-0 mt-2 w-64 bg-gray-800 rounded-xl shadow-2xl border border-gray-700 overflow-hidden z-[100000]"
+      style={{
+        position: "absolute",
+        top: "100%",
+        right: 0,
+        zIndex: 100000,
+      }}
+    >
+      <div className="p-4 border-b border-gray-700 bg-gradient-to-r from-indigo-900/30 to-purple-900/30">
+        <div className="flex items-center gap-3">
+          <div className="w-10 h-10 rounded-full bg-gradient-to-r from-indigo-500 to-purple-500 flex items-center justify-center">
+            <UserIcon className="w-5 h-5 text-white" />
+          </div>
+          <div>
+            <p className="text-sm text-gray-200 font-semibold">
+              {user?.name || user?.email?.split("@")[0]}
+            </p>
+            <p className="text-xs text-gray-500 truncate">{user?.email}</p>
+          </div>
+        </div>
+      </div>
+      <div className="p-2">
+        <Link
+          to="/profile"
+          onClick={() => setIsUserDropdownOpen(false)}
+          className="flex items-center gap-3 px-3 py-2 text-gray-300 hover:bg-gray-700 rounded-lg transition-colors"
+        >
+          <UserIcon className="w-4 h-4" />
+          <span>My Profile</span>
+        </Link>
+        <Link
+          to="/orders"
+          onClick={() => setIsUserDropdownOpen(false)}
+          className="flex items-center gap-3 px-3 py-2 text-gray-300 hover:bg-gray-700 rounded-lg transition-colors"
+        >
+          <ShoppingCartIcon className="w-4 h-4" />
+          <span>My Orders</span>
+        </Link>
+        <div className="border-t border-gray-700 my-2"></div>
+        <button
+          onClick={handleLogout}
+          className="flex items-center gap-3 px-3 py-2 text-red-400 hover:bg-red-500/10 rounded-lg transition-colors w-full"
+        >
+          <svg
+            className="w-4 h-4"
+            fill="none"
+            stroke="currentColor"
+            viewBox="0 0 24 24"
+          >
+            <path
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              strokeWidth={2}
+              d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"
+            />
+          </svg>
+          <span>Sign Out</span>
+        </button>
+      </div>
+    </motion.div>
+  );
+
   return (
     <>
       <nav className="relative z-50">
@@ -197,14 +353,25 @@ const Navbar = () => {
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div className="flex justify-between items-center h-16">
               {/* Logo */}
-              <Link to="/" className="flex items-center space-x-2 group flex-shrink-0">
-                <motion.div whileHover={{ rotate: 360 }} transition={{ duration: 0.5 }} className="relative">
+              <Link
+                to="/"
+                className="flex items-center space-x-2 group flex-shrink-0"
+              >
+                <motion.div
+                  whileHover={{ rotate: 360 }}
+                  transition={{ duration: 0.5 }}
+                  className="relative"
+                >
                   <CpuChipIcon className="h-8 w-8 text-indigo-500" />
                   <div className="absolute -inset-1 bg-indigo-500/20 rounded-full blur group-hover:opacity-100 opacity-0 transition-opacity duration-300"></div>
                 </motion.div>
                 <div className="hidden sm:block">
-                  <span className="text-xl font-bold gradient-text">IoT Robotics Hub</span>
-                  <p className="text-xs text-gray-500 hidden lg:block">Electronics & Components</p>
+                  <span className="text-xl font-bold gradient-text">
+                    IoT Robotics Hub
+                  </span>
+                  <p className="text-xs text-gray-500 hidden lg:block">
+                    Electronics & Components
+                  </p>
                 </div>
               </Link>
 
@@ -219,12 +386,17 @@ const Navbar = () => {
                 >
                   <Bars3Icon className="h-5 w-5" />
                   <span>Categories</span>
-                  <ChevronDownIcon className={`h-4 w-4 transition-transform duration-200 ${openMegaMenu ? "rotate-180" : ""}`} />
+                  <ChevronDownIcon
+                    className={`h-4 w-4 transition-transform duration-200 ${openMegaMenu ? "rotate-180" : ""}`}
+                  />
                 </motion.button>
               </div>
 
               {/* Search Bar */}
-              <div className="hidden lg:flex flex-1 max-w-2xl mx-6" ref={searchRef}>
+              <div
+                className="hidden lg:flex flex-1 max-w-2xl mx-6"
+                ref={searchRef}
+              >
                 <form onSubmit={handleSearchSubmit} className="relative w-full">
                   <input
                     type="text"
@@ -239,49 +411,60 @@ const Navbar = () => {
                   </kbd>
 
                   <AnimatePresence>
-                    {isSearchOpen && (searchResults.length > 0 || isSearching) && (
-                      <motion.div
-                        initial={{ opacity: 0, y: -10 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        exit={{ opacity: 0, y: -10 }}
-                        className="absolute top-full left-0 right-0 mt-2 bg-gray-800 rounded-lg shadow-2xl border border-gray-700 overflow-hidden z-[9999]"
-                      >
-                        {isSearching ? (
-                          <div className="p-4 text-center">
-                            <div className="spinner-sm mx-auto"></div>
-                            <p className="text-gray-400 mt-2">Searching...</p>
-                          </div>
-                        ) : (
-                          <>
-                            {searchResults.map((product) => (
+                    {isSearchOpen &&
+                      (searchResults.length > 0 || isSearching) && (
+                        <motion.div
+                          initial={{ opacity: 0, y: -10 }}
+                          animate={{ opacity: 1, y: 0 }}
+                          exit={{ opacity: 0, y: -10 }}
+                          className="absolute top-full left-0 right-0 mt-2 bg-gray-800 rounded-lg shadow-2xl border border-gray-700 overflow-hidden z-[9999]"
+                        >
+                          {isSearching ? (
+                            <div className="p-4 text-center">
+                              <div className="spinner-sm mx-auto"></div>
+                              <p className="text-gray-400 mt-2">Searching...</p>
+                            </div>
+                          ) : (
+                            <>
+                              {searchResults.map((product) => (
+                                <button
+                                  key={product.id}
+                                  onClick={() => handleResultClick(product.id)}
+                                  className="w-full text-left p-3 hover:bg-gray-700 transition-colors flex items-center gap-3 border-b border-gray-700"
+                                >
+                                  <img
+                                    src={product.image}
+                                    alt={product.name}
+                                    className="w-12 h-12 object-cover rounded"
+                                  />
+                                  <div className="flex-1">
+                                    <div className="font-semibold text-gray-200">
+                                      {product.name}
+                                    </div>
+                                    <div className="text-sm text-gray-400">
+                                      {product.category}
+                                    </div>
+                                    <div className="text-indigo-400 font-semibold">
+                                      ${product.price}
+                                    </div>
+                                  </div>
+                                </button>
+                              ))}
                               <button
-                                key={product.id}
-                                onClick={() => handleResultClick(product.id)}
-                                className="w-full text-left p-3 hover:bg-gray-700 transition-colors flex items-center gap-3 border-b border-gray-700"
+                                onClick={handleSearchSubmit}
+                                className="w-full p-3 bg-indigo-600/20 hover:bg-indigo-600/30 text-indigo-400 text-center font-semibold transition-colors"
                               >
-                                <img src={product.image} alt={product.name} className="w-12 h-12 object-cover rounded" />
-                                <div className="flex-1">
-                                  <div className="font-semibold text-gray-200">{product.name}</div>
-                                  <div className="text-sm text-gray-400">{product.category}</div>
-                                  <div className="text-indigo-400 font-semibold">${product.price}</div>
-                                </div>
+                                View all results for "{searchQuery}" →
                               </button>
-                            ))}
-                            <button
-                              onClick={handleSearchSubmit}
-                              className="w-full p-3 bg-indigo-600/20 hover:bg-indigo-600/30 text-indigo-400 text-center font-semibold transition-colors"
-                            >
-                              View all results for "{searchQuery}" →
-                            </button>
-                          </>
-                        )}
-                      </motion.div>
-                    )}
+                            </>
+                          )}
+                        </motion.div>
+                      )}
                   </AnimatePresence>
                 </form>
               </div>
 
-              {/* Right Icons - باقي الكود كما هو */}
+              {/* Right Icons - Updated User Dropdown */}
               <div className="flex items-center space-x-2">
                 <motion.button
                   whileHover={{ scale: 1.1 }}
@@ -292,27 +475,33 @@ const Navbar = () => {
                   <MagnifyingGlassIcon className="h-5 w-5" />
                 </motion.button>
 
+                {/* User Dropdown - Fixed z-index */}
                 {isAuthenticated ? (
-                  <div className="relative group">
+                  <div className="relative" ref={userDropdownRef}>
                     <motion.button
                       whileHover={{ scale: 1.05 }}
+                      onClick={() => setIsUserDropdownOpen(!isUserDropdownOpen)}
                       className="flex items-center gap-2 text-gray-300 hover:text-indigo-400 p-2 rounded-lg hover:bg-gray-800 transition-all"
                     >
-                      <UserIcon className="h-5 w-5" />
-                      <span className="hidden md:inline text-sm">{user?.name}</span>
-                    </motion.button>
-                    <div className="absolute right-0 mt-2 w-48 bg-gray-800 rounded-lg shadow-xl border border-gray-700 opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all z-[9999]">
-                      <div className="p-3 border-b border-gray-700">
-                        <p className="text-sm text-gray-300 font-medium">{user?.name}</p>
-                        <p className="text-xs text-gray-500 truncate">{user?.email}</p>
+                      <div className="w-8 h-8 rounded-full bg-gradient-to-r from-indigo-500 to-purple-500 flex items-center justify-center">
+                        <span className="text-white text-sm font-semibold">
+                          {user?.name
+                            ? user.name.charAt(0).toUpperCase()
+                            : user?.email?.charAt(0).toUpperCase()}
+                        </span>
                       </div>
-                      <button
-                        onClick={handleLogout}
-                        className="block w-full text-left px-4 py-2 text-gray-300 hover:bg-gray-700 rounded-lg text-sm transition-colors"
-                      >
-                        Sign Out
-                      </button>
-                    </div>
+                      <span className="hidden md:inline text-sm">
+                        {user?.name?.split(" ")[0] ||
+                          user?.email?.split("@")[0]}
+                      </span>
+                      <ChevronDownIcon
+                        className={`h-4 w-4 transition-transform duration-200 ${isUserDropdownOpen ? "rotate-180" : ""}`}
+                      />
+                    </motion.button>
+
+                    <AnimatePresence>
+                      {isUserDropdownOpen && <UserDropdownContent />}
+                    </AnimatePresence>
                   </div>
                 ) : (
                   <motion.button
@@ -350,12 +539,16 @@ const Navbar = () => {
                   onClick={() => setIsMenuOpen(!isMenuOpen)}
                   className="lg:hidden text-gray-300 p-2 rounded-lg hover:bg-gray-800 transition-colors"
                 >
-                  {isMenuOpen ? <XMarkIcon className="h-6 w-6" /> : <Bars3Icon className="h-6 w-6" />}
+                  {isMenuOpen ? (
+                    <XMarkIcon className="h-6 w-6" />
+                  ) : (
+                    <Bars3Icon className="h-6 w-6" />
+                  )}
                 </motion.button>
               </div>
             </div>
 
-            {/* Mobile Search و Mobile Menu - كما هما */}
+            {/* Mobile Search */}
             <AnimatePresence>
               {isSearchOpen && (
                 <motion.div
@@ -379,6 +572,7 @@ const Navbar = () => {
               )}
             </AnimatePresence>
 
+            {/* Mobile Menu */}
             <AnimatePresence>
               {isMenuOpen && (
                 <motion.div
@@ -388,7 +582,9 @@ const Navbar = () => {
                   className="lg:hidden py-4 border-t border-gray-800"
                 >
                   <div className="space-y-2">
-                    <div className="text-gray-400 text-sm font-semibold px-3 py-2">Categories</div>
+                    <div className="text-gray-400 text-sm font-semibold px-3 py-2">
+                      Categories
+                    </div>
                     {categories.map((category) => (
                       <Link
                         key={category.name}
@@ -396,26 +592,46 @@ const Navbar = () => {
                         onClick={() => setIsMenuOpen(false)}
                         className="flex items-center gap-3 px-3 py-2 text-gray-300 hover:bg-gray-800 rounded-lg transition-colors"
                       >
-                        <div className={`w-8 h-8 rounded-lg bg-gradient-to-r ${category.color} flex items-center justify-center`}>
+                        <div
+                          className={`w-8 h-8 rounded-lg bg-gradient-to-r ${category.color} flex items-center justify-center`}
+                        >
                           <category.icon className="w-4 h-4 text-white" />
                         </div>
                         <div>
                           <div className="font-medium">{category.name}</div>
-                          <div className="text-xs text-gray-500">{category.count} products</div>
+                          <div className="text-xs text-gray-500">
+                            {category.count} products
+                          </div>
                         </div>
                       </Link>
                     ))}
                     <div className="border-t border-gray-800 pt-3 mt-3">
-                      <Link to="/" className="block px-3 py-2 text-gray-300 hover:bg-gray-800 rounded-lg" onClick={() => setIsMenuOpen(false)}>
+                      <Link
+                        to="/"
+                        className="block px-3 py-2 text-gray-300 hover:bg-gray-800 rounded-lg"
+                        onClick={() => setIsMenuOpen(false)}
+                      >
                         Home
                       </Link>
-                      <Link to="/products" className="block px-3 py-2 text-gray-300 hover:bg-gray-800 rounded-lg" onClick={() => setIsMenuOpen(false)}>
+                      <Link
+                        to="/products"
+                        className="block px-3 py-2 text-gray-300 hover:bg-gray-800 rounded-lg"
+                        onClick={() => setIsMenuOpen(false)}
+                      >
                         All Products
                       </Link>
-                      <Link to="/about" className="block px-3 py-2 text-gray-300 hover:bg-gray-800 rounded-lg" onClick={() => setIsMenuOpen(false)}>
+                      <Link
+                        to="/about"
+                        className="block px-3 py-2 text-gray-300 hover:bg-gray-800 rounded-lg"
+                        onClick={() => setIsMenuOpen(false)}
+                      >
                         About
                       </Link>
-                      <Link to="/contact" className="block px-3 py-2 text-gray-300 hover:bg-gray-800 rounded-lg" onClick={() => setIsMenuOpen(false)}>
+                      <Link
+                        to="/contact"
+                        className="block px-3 py-2 text-gray-300 hover:bg-gray-800 rounded-lg"
+                        onClick={() => setIsMenuOpen(false)}
+                      >
                         Contact
                       </Link>
                     </div>
@@ -431,15 +647,32 @@ const Navbar = () => {
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div className="flex items-center justify-between h-10 text-sm">
               <div className="flex items-center space-x-6">
-                <Link to="/" className="text-gray-400 hover:text-indigo-400 transition-colors flex items-center gap-2 group">
-                  <HomeIcon className="h-4 w-4 group-hover:rotate-12 transition-transform" /> Home
+                <Link
+                  to="/"
+                  className="text-gray-400 hover:text-indigo-400 transition-colors flex items-center gap-2 group"
+                >
+                  <HomeIcon className="h-4 w-4 group-hover:rotate-12 transition-transform" />{" "}
+                  Home
                 </Link>
-                <Link to="/products" className="text-gray-400 hover:text-indigo-400 transition-colors">All Products</Link>
-                <Link to="/about" className="text-gray-400 hover:text-indigo-400 transition-colors flex items-center gap-2 group">
-                  <InformationCircleIcon className="h-4 w-4 group-hover:rotate-12 transition-transform" /> About
+                <Link
+                  to="/products"
+                  className="text-gray-400 hover:text-indigo-400 transition-colors"
+                >
+                  All Products
                 </Link>
-                <Link to="/contact" className="text-gray-400 hover:text-indigo-400 transition-colors flex items-center gap-2 group">
-                  <EnvelopeIcon className="h-4 w-4 group-hover:rotate-12 transition-transform" /> Contact
+                <Link
+                  to="/about"
+                  className="text-gray-400 hover:text-indigo-400 transition-colors flex items-center gap-2 group"
+                >
+                  <InformationCircleIcon className="h-4 w-4 group-hover:rotate-12 transition-transform" />{" "}
+                  About
+                </Link>
+                <Link
+                  to="/contact"
+                  className="text-gray-400 hover:text-indigo-400 transition-colors flex items-center gap-2 group"
+                >
+                  <EnvelopeIcon className="h-4 w-4 group-hover:rotate-12 transition-transform" />{" "}
+                  Contact
                 </Link>
               </div>
               <motion.div
@@ -447,19 +680,23 @@ const Navbar = () => {
                 transition={{ duration: 2, repeat: Infinity, repeatDelay: 5 }}
                 className="text-gray-500 text-xs"
               >
-                🔥 Free shipping on orders over $50 | 🚀 Express delivery available
+                🔥 Free shipping on orders over $50 | 🚀 Express delivery
+                available
               </motion.div>
             </div>
           </div>
         </div>
       </nav>
 
+      {/* Bottom Navigation Bar for Mobile */}
+      <BottomNavBar />
+
       {/* Mega Menu Portal */}
       <AnimatePresence>
         {openMegaMenu && (
           <Portal selector="portal-root">
             <>
-              <div 
+              <div
                 className="fixed inset-0 bg-black/50 z-[99998]"
                 onClick={() => setOpenMegaMenu(false)}
               />
@@ -469,7 +706,10 @@ const Navbar = () => {
         )}
       </AnimatePresence>
 
-      <AuthModal isOpen={isAuthModalOpen} onClose={() => setIsAuthModalOpen(false)} />
+      <AuthModal
+        isOpen={isAuthModalOpen}
+        onClose={() => setIsAuthModalOpen(false)}
+      />
     </>
   );
 };

@@ -1,26 +1,17 @@
 export const validateEmail = (email) => {
-  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+  const re = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+  return re.test(email);
 };
 
 export const validatePassword = (password) => {
-  return password && password.length >= 6;
+  return password.length >= 6;
 };
 
 export const validateName = (name) => {
-  return name && name.trim().length >= 2;
+  return name.trim().length >= 2;
 };
 
-export const formatPrice = (price) => {
-  return new Intl.NumberFormat("en-US", {
-    style: "currency",
-    currency: "USD",
-  }).format(price);
-};
-
-export const formatDate = (date) => {
-  return new Intl.DateTimeFormat("en-US", {
-    year: "numeric",
-    month: "long",
-    day: "numeric",
-  }).format(new Date(date));
+export const validatePhone = (phone) => {
+  const re = /^[\+]?[(]?[0-9]{1,4}[)]?[-\s\.]?[(]?[0-9]{1,4}[)]?[-\s\.]?[0-9]{1,5}[-\s\.]?[0-9]{1,5}$/;
+  return re.test(phone);
 };
