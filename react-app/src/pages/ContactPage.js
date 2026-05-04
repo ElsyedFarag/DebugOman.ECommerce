@@ -13,7 +13,7 @@ const ContactPage = () => {
   };
 
   const contactInfo = [
-    { icon: EnvelopeIcon, title: "Email", details: "support@iotrobotics.com" },
+    { icon: EnvelopeIcon, title: "Email", details: "support@debugiot.com" },
     { icon: PhoneIcon, title: "Phone", details: "+1 (555) 123-4567" },
     { icon: MapPinIcon, title: "Office", details: "123 Tech Valley, Silicon Valley, CA" },
     { icon: ClockIcon, title: "Hours", details: "Mon-Fri: 9AM - 6PM PST" },
@@ -24,7 +24,7 @@ const ContactPage = () => {
   };
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 pb-24 md:pb-12">
       <div className="text-center mb-12">
         <h1 className="text-4xl font-bold mb-4">Contact Us</h1>
         <p className="text-xl text-gray-400">Have questions? We're here to help!</p>

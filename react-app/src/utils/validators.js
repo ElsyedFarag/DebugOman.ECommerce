@@ -1,6 +1,6 @@
 export const validateEmail = (email) => {
-  const re = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-  return re.test(email);
+  const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+  return emailRegex.test(email);
 };
 
 export const validatePassword = (password) => {
@@ -8,10 +8,15 @@ export const validatePassword = (password) => {
 };
 
 export const validateName = (name) => {
-  return name.trim().length >= 2;
+  return name.length >= 2;
 };
 
 export const validatePhone = (phone) => {
-  const re = /^[\+]?[(]?[0-9]{1,4}[)]?[-\s\.]?[(]?[0-9]{1,4}[)]?[-\s\.]?[0-9]{1,5}[-\s\.]?[0-9]{1,5}$/;
-  return re.test(phone);
+  const phoneRegex = /^\+?[\d\s-]{10,}$/;
+  return phoneRegex.test(phone);
+};
+
+export const validateZipCode = (zipCode) => {
+  const zipRegex = /^\d{5}(-\d{4})?$/;
+  return zipRegex.test(zipCode);
 };

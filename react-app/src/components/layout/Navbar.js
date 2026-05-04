@@ -1,9 +1,8 @@
-import React, { useState, useEffect } from "react";
-import { Link, useNavigate, useLocation } from "react-router-dom";
+import React, { useState, useEffect, useRef } from "react";
+import { Link, useNavigate } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import { useCart } from "../../contexts/CartContext";
 import { useAuth } from "../../contexts/AuthContext";
-import { useClickOutside } from "../../hooks/useClickOutside";
 import { useDebounce } from "../../hooks/useDebounce";
 import AuthModal from "../forms/AuthModal";
 import Portal from "../common/Portal";
@@ -25,47 +24,8 @@ import {
   HomeIcon,
   InformationCircleIcon,
   EnvelopeIcon,
+  HeartIcon,
 } from "@heroicons/react/24/outline";
-
-// Bottom Navigation Bar Component for Mobile
-const BottomNavBar = () => {
-  const navigate = useNavigate();
-  const location = useLocation();
-  const { cartCount } = useCart();
-
-  const navItems = [
-    { path: "/", icon: HomeIcon, label: "Home" },
-    { path: "/products", icon: MagnifyingGlassIcon, label: "Shop" },
-    { path: "/cart", icon: ShoppingCartIcon, label: "Cart", badge: cartCount },
-    { path: "/about", icon: InformationCircleIcon, label: "About" },
-    { path: "/contact", icon: EnvelopeIcon, label: "Contact" },
-  ];
-
-  return (
-    <div className="bottom-nav">
-      {navItems.map((item) => {
-        const isActive = location.pathname === item.path;
-        return (
-          <button
-            key={item.path}
-            onClick={() => navigate(item.path)}
-            className={`bottom-nav-item ${isActive ? "active" : ""}`}
-          >
-            <div className="relative">
-              <item.icon className="w-5 h-5" />
-              {item.badge > 0 && (
-                <span className="absolute -top-2 -right-2 bg-gradient-to-r from-indigo-600 to-purple-600 text-white text-xs rounded-full h-5 w-5 flex items-center justify-center shadow-lg">
-                  {item.badge > 99 ? "99+" : item.badge}
-                </span>
-              )}
-            </div>
-            <span>{item.label}</span>
-          </button>
-        );
-      })}
-    </div>
-  );
-};
 
 const Navbar = () => {
   const { cartCount } = useCart();
@@ -80,25 +40,55 @@ const Navbar = () => {
   const [isSearching, setIsSearching] = useState(false);
   const [megaMenuPosition, setMegaMenuPosition] = useState({ top: 0, left: 0 });
   const [isUserDropdownOpen, setIsUserDropdownOpen] = useState(false);
-
-  const searchRef = useClickOutside(() => setIsSearchOpen(false));
-  const megaMenuRef = useClickOutside(() => setOpenMegaMenu(false));
-  const userDropdownRef = useClickOutside(() => setIsUserDropdownOpen(false));
+  const [favoritesCount, setFavoritesCount] = useState(0);
+  const [userDropdownPosition, setUserDropdownPosition] = useState({ top: 0, right: 0 });
+  
+  const userDropdownRef = useRef(null);
+  const userButtonRef = useRef(null);
+  const searchRef = useRef(null);
+  const megaMenuRef = useRef(null);
   const debouncedSearch = useDebounce(searchQuery, 300);
 
-  // Prevent scroll when mega menu is open
   useEffect(() => {
-    if (openMegaMenu) {
+    if (isAuthenticated) {
+      const fetchFavoritesCount = async () => {
+        try {
+          const storageKey = `favorites_${user?.id || "guest"}`;
+          const savedFavorites = localStorage.getItem(storageKey);
+          const favorites = savedFavorites ? JSON.parse(savedFavorites) : [];
+          setFavoritesCount(favorites.length);
+        } catch (error) {
+          console.error("Error fetching favorites count:", error);
+        }
+      };
+      fetchFavoritesCount();
+    }
+  }, [isAuthenticated, user]);
+
+  useEffect(() => {
+    if (isUserDropdownOpen && userButtonRef.current) {
+      const rect = userButtonRef.current.getBoundingClientRect();
+      setUserDropdownPosition({
+        top: rect.bottom + window.scrollY + 8,
+        right: window.innerWidth - rect.right + window.scrollX,
+      });
+    }
+  }, [isUserDropdownOpen]);
+
+  useEffect(() => {
+    if (openMegaMenu || isUserDropdownOpen || isMenuOpen) {
       document.body.style.overflow = "hidden";
+      document.body.classList.add("dropdown-open");
     } else {
       document.body.style.overflow = "unset";
+      document.body.classList.remove("dropdown-open");
     }
     return () => {
       document.body.style.overflow = "unset";
+      document.body.classList.remove("dropdown-open");
     };
-  }, [openMegaMenu]);
+  }, [openMegaMenu, isUserDropdownOpen, isMenuOpen]);
 
-  // Calculate mega menu position
   useEffect(() => {
     if (openMegaMenu) {
       const button = document.querySelector("#mega-menu-button");
@@ -134,11 +124,36 @@ const Navbar = () => {
     performSearch();
   }, [debouncedSearch]);
 
+  useEffect(() => {
+    const handleClickOutside = (event) => {
+      if (isUserDropdownOpen && 
+          userButtonRef.current && 
+          !userButtonRef.current.contains(event.target)) {
+        setIsUserDropdownOpen(false);
+      }
+      
+      if (openMegaMenu && 
+          megaMenuRef.current && 
+          !megaMenuRef.current.contains(event.target)) {
+        setOpenMegaMenu(false);
+      }
+      
+      if (isSearchOpen && 
+          searchRef.current && 
+          !searchRef.current.contains(event.target)) {
+        setIsSearchOpen(false);
+      }
+    };
+
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, [isUserDropdownOpen, openMegaMenu, isSearchOpen]);
+
   const handleLogout = () => {
+    setIsUserDropdownOpen(false);
     logout();
     toast.success("Logged out successfully 👋");
     navigate("/");
-    setIsUserDropdownOpen(false);
   };
 
   const handleSearchSubmit = (e) => {
@@ -158,49 +173,79 @@ const Navbar = () => {
   };
 
   const categories = [
-    {
-      name: "IoT Devices",
-      icon: DevicePhoneMobileIcon,
-      color: "from-blue-500 to-cyan-500",
-      count: 45,
-      description: "Smart home & connected devices",
-    },
-    {
-      name: "Robotics Kits",
-      icon: CubeIcon,
-      color: "from-green-500 to-emerald-500",
-      count: 28,
-      description: "Build your own robot",
-    },
-    {
-      name: "Sensors",
-      icon: BoltIcon,
-      color: "from-yellow-500 to-orange-500",
-      count: 67,
-      description: "Detection & measurement",
-    },
-    {
-      name: "Microcontrollers",
-      icon: CpuChipIcon,
-      color: "from-purple-500 to-pink-500",
-      count: 34,
-      description: "Brain of your projects",
-    },
-    {
-      name: "Transistors",
-      icon: SparklesIcon,
-      color: "from-red-500 to-rose-500",
-      count: 89,
-      description: "Amplification & switching",
-    },
-    {
-      name: "Accessories",
-      icon: WrenchScrewdriverIcon,
-      color: "from-indigo-500 to-violet-500",
-      count: 56,
-      description: "Tools & components",
-    },
+    { name: "IoT Devices", icon: DevicePhoneMobileIcon, color: "from-blue-500 to-cyan-500", count: 45, description: "Smart home & connected devices" },
+    { name: "Robotics Kits", icon: CubeIcon, color: "from-green-500 to-emerald-500", count: 28, description: "Build your own robot" },
+    { name: "Sensors", icon: BoltIcon, color: "from-yellow-500 to-orange-500", count: 67, description: "Detection & measurement" },
+    { name: "Microcontrollers", icon: CpuChipIcon, color: "from-purple-500 to-pink-500", count: 34, description: "Brain of your projects" },
+    { name: "Transistors", icon: SparklesIcon, color: "from-red-500 to-rose-500", count: 89, description: "Amplification & switching" },
+    { name: "Accessories", icon: WrenchScrewdriverIcon, color: "from-indigo-500 to-violet-500", count: 56, description: "Tools & components" },
   ];
+
+  const UserDropdownContent = () => (
+    <motion.div
+      initial={{ opacity: 0, scale: 0.95, y: -10 }}
+      animate={{ opacity: 1, scale: 1, y: 0 }}
+      exit={{ opacity: 0, scale: 0.95, y: -10 }}
+      transition={{ duration: 0.15 }}
+      className="w-72 bg-gray-800 rounded-xl shadow-2xl border border-gray-700 overflow-hidden"
+    >
+      <div className="p-4 border-b border-gray-700 bg-gradient-to-r from-gray-800 to-gray-800/50">
+        <div className="flex items-center gap-3">
+          <div className="w-12 h-12 rounded-full bg-gradient-to-r from-indigo-500 to-purple-500 flex items-center justify-center shadow-lg">
+            <UserIcon className="h-6 w-6 text-white" />
+          </div>
+          <div className="flex-1">
+            <p className="text-sm font-semibold text-gray-200">{user?.name || "User"}</p>
+            <p className="text-xs text-gray-400 truncate">{user?.email || "user@example.com"}</p>
+          </div>
+        </div>
+      </div>
+      
+      <div className="p-2">
+        <Link
+          to="/profile"
+          onClick={() => setIsUserDropdownOpen(false)}
+          className="flex items-center gap-3 px-3 py-2.5 text-gray-300 hover:bg-gray-700 rounded-lg transition-colors group"
+        >
+          <UserIcon className="h-5 w-5 group-hover:text-indigo-400 transition-colors" />
+          <span className="flex-1">My Profile</span>
+        </Link>
+        <Link
+          to="/favorites"
+          onClick={() => setIsUserDropdownOpen(false)}
+          className="flex items-center gap-3 px-3 py-2.5 text-gray-300 hover:bg-gray-700 rounded-lg transition-colors group"
+        >
+          <HeartIcon className="h-5 w-5 group-hover:text-red-400 transition-colors" />
+          <span className="flex-1">My Favorites</span>
+          {favoritesCount > 0 && (
+            <span className="text-xs bg-red-500/20 text-red-400 px-2 py-0.5 rounded-full">
+              {favoritesCount}
+            </span>
+          )}
+        </Link>
+        <Link
+          to="/orders"
+          onClick={() => setIsUserDropdownOpen(false)}
+          className="flex items-center gap-3 px-3 py-2.5 text-gray-300 hover:bg-gray-700 rounded-lg transition-colors group"
+        >
+          <ShoppingCartIcon className="h-5 w-5 group-hover:text-indigo-400 transition-colors" />
+          <span className="flex-1">My Orders</span>
+        </Link>
+      </div>
+      
+      <div className="p-2 border-t border-gray-700">
+        <button
+          onClick={handleLogout}
+          className="flex items-center gap-3 w-full px-3 py-2.5 text-red-400 hover:bg-red-500/10 rounded-lg transition-colors group"
+        >
+          <svg className="h-5 w-5 group-hover:scale-110 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
+          </svg>
+          <span className="flex-1 text-left">Sign Out</span>
+        </button>
+      </div>
+    </motion.div>
+  );
 
   const MegaMenuContent = () => (
     <motion.div
@@ -211,7 +256,7 @@ const Navbar = () => {
         position: "fixed",
         top: megaMenuPosition.top,
         left: megaMenuPosition.left,
-        zIndex: 99999,
+        zIndex: 999999,
       }}
       className="w-screen max-w-5xl bg-gray-800/95 backdrop-blur-xl rounded-xl shadow-2xl border border-gray-700 overflow-hidden"
     >
@@ -233,21 +278,13 @@ const Navbar = () => {
                   onClick={() => setOpenMegaMenu(false)}
                   className="flex items-start gap-3 p-3 rounded-lg hover:bg-gray-700 transition-all group"
                 >
-                  <div
-                    className={`w-10 h-10 rounded-lg bg-gradient-to-r ${category.color} flex items-center justify-center group-hover:scale-110 transition-transform`}
-                  >
+                  <div className={`w-10 h-10 rounded-lg bg-gradient-to-r ${category.color} flex items-center justify-center group-hover:scale-110 transition-transform`}>
                     <category.icon className="w-5 h-5 text-white" />
                   </div>
                   <div className="flex-1">
-                    <div className="font-semibold text-gray-200">
-                      {category.name}
-                    </div>
-                    <div className="text-xs text-gray-500">
-                      {category.description}
-                    </div>
-                    <div className="text-xs text-indigo-400 mt-1">
-                      {category.count} products
-                    </div>
+                    <div className="font-semibold text-gray-200">{category.name}</div>
+                    <div className="text-xs text-gray-500">{category.description}</div>
+                    <div className="text-xs text-indigo-400 mt-1">{category.count} products</div>
                   </div>
                 </Link>
               </motion.div>
@@ -277,126 +314,24 @@ const Navbar = () => {
     </motion.div>
   );
 
-  // User Dropdown Content
-  const UserDropdownContent = () => (
-    <motion.div
-      initial={{ opacity: 0, y: -10, scale: 0.95 }}
-      animate={{ opacity: 1, y: 0, scale: 1 }}
-      exit={{ opacity: 0, y: -10, scale: 0.95 }}
-      transition={{ duration: 0.2 }}
-      className="absolute right-0 mt-2 w-64 bg-gray-800 rounded-xl shadow-2xl border border-gray-700 overflow-hidden z-[100000]"
-      style={{
-        position: "absolute",
-        top: "100%",
-        right: 0,
-        zIndex: 100000,
-      }}
-    >
-      <div className="p-4 border-b border-gray-700 bg-gradient-to-r from-indigo-900/30 to-purple-900/30">
-        <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-full bg-gradient-to-r from-indigo-500 to-purple-500 flex items-center justify-center">
-            <UserIcon className="w-5 h-5 text-white" />
-          </div>
-          <div>
-            <p className="text-sm text-gray-200 font-semibold">
-              {user?.name || user?.email?.split("@")[0]}
-            </p>
-            <p className="text-xs text-gray-500 truncate">{user?.email}</p>
-          </div>
-        </div>
-      </div>
-      <div className="p-2">
-        <Link
-          to="/profile"
-          onClick={() => setIsUserDropdownOpen(false)}
-          className="flex items-center gap-3 px-3 py-2 text-gray-300 hover:bg-gray-700 rounded-lg transition-colors"
-        >
-          <UserIcon className="w-4 h-4" />
-          <span>My Profile</span>
-        </Link>
-        <Link
-          to="/orders"
-          onClick={() => setIsUserDropdownOpen(false)}
-          className="flex items-center gap-3 px-3 py-2 text-gray-300 hover:bg-gray-700 rounded-lg transition-colors"
-        >
-          <ShoppingCartIcon className="w-4 h-4" />
-          <span>My Orders</span>
-        </Link>
-        <div className="border-t border-gray-700 my-2"></div>
-        <button
-          onClick={handleLogout}
-          className="flex items-center gap-3 px-3 py-2 text-red-400 hover:bg-red-500/10 rounded-lg transition-colors w-full"
-        >
-          <svg
-            className="w-4 h-4"
-            fill="none"
-            stroke="currentColor"
-            viewBox="0 0 24 24"
-          >
-            <path
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              strokeWidth={2}
-              d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"
-            />
-          </svg>
-          <span>Sign Out</span>
-        </button>
-      </div>
-    </motion.div>
-  );
-
   return (
     <>
       <nav className="relative z-50">
         <div className="bg-gray-900/95 backdrop-blur-xl border-b border-gray-800 sticky top-0 z-50">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div className="flex justify-between items-center h-16">
-              {/* Logo */}
-              <Link
-                to="/"
-                className="flex items-center space-x-2 group flex-shrink-0"
-              >
-                <motion.div
-                  whileHover={{ rotate: 360 }}
-                  transition={{ duration: 0.5 }}
-                  className="relative"
-                >
+              <Link to="/" className="flex items-center space-x-2 group flex-shrink-0">
+                <motion.div whileHover={{ rotate: 360 }} transition={{ duration: 0.5 }} className="relative">
                   <CpuChipIcon className="h-8 w-8 text-indigo-500" />
                   <div className="absolute -inset-1 bg-indigo-500/20 rounded-full blur group-hover:opacity-100 opacity-0 transition-opacity duration-300"></div>
                 </motion.div>
                 <div className="hidden sm:block">
-                  <span className="text-xl font-bold gradient-text">
-                    IoT Robotics Hub
-                  </span>
-                  <p className="text-xs text-gray-500 hidden lg:block">
-                    Electronics & Components
-                  </p>
+                  <span className="text-xl font-bold gradient-text">Debug IoT</span>
+                  <p className="text-xs text-gray-500 hidden lg:block">Electronics & Components</p>
                 </div>
               </Link>
 
-              {/* Mega Menu Button */}
-              <div className="hidden lg:block relative" ref={megaMenuRef}>
-                <motion.button
-                  id="mega-menu-button"
-                  whileHover={{ scale: 1.05 }}
-                  whileTap={{ scale: 0.95 }}
-                  onClick={() => setOpenMegaMenu(!openMegaMenu)}
-                  className="flex items-center gap-2 px-4 py-2 bg-gray-800/50 hover:bg-gray-700 rounded-lg transition-all duration-200 border border-gray-700"
-                >
-                  <Bars3Icon className="h-5 w-5" />
-                  <span>Categories</span>
-                  <ChevronDownIcon
-                    className={`h-4 w-4 transition-transform duration-200 ${openMegaMenu ? "rotate-180" : ""}`}
-                  />
-                </motion.button>
-              </div>
-
-              {/* Search Bar */}
-              <div
-                className="hidden lg:flex flex-1 max-w-2xl mx-6"
-                ref={searchRef}
-              >
+              <div className="hidden lg:flex flex-1 max-w-2xl mx-6" ref={searchRef}>
                 <form onSubmit={handleSearchSubmit} className="relative w-full">
                   <input
                     type="text"
@@ -411,60 +346,48 @@ const Navbar = () => {
                   </kbd>
 
                   <AnimatePresence>
-                    {isSearchOpen &&
-                      (searchResults.length > 0 || isSearching) && (
-                        <motion.div
-                          initial={{ opacity: 0, y: -10 }}
-                          animate={{ opacity: 1, y: 0 }}
-                          exit={{ opacity: 0, y: -10 }}
-                          className="absolute top-full left-0 right-0 mt-2 bg-gray-800 rounded-lg shadow-2xl border border-gray-700 overflow-hidden z-[9999]"
-                        >
-                          {isSearching ? (
-                            <div className="p-4 text-center">
-                              <div className="spinner-sm mx-auto"></div>
-                              <p className="text-gray-400 mt-2">Searching...</p>
-                            </div>
-                          ) : (
-                            <>
-                              {searchResults.map((product) => (
-                                <button
-                                  key={product.id}
-                                  onClick={() => handleResultClick(product.id)}
-                                  className="w-full text-left p-3 hover:bg-gray-700 transition-colors flex items-center gap-3 border-b border-gray-700"
-                                >
-                                  <img
-                                    src={product.image}
-                                    alt={product.name}
-                                    className="w-12 h-12 object-cover rounded"
-                                  />
-                                  <div className="flex-1">
-                                    <div className="font-semibold text-gray-200">
-                                      {product.name}
-                                    </div>
-                                    <div className="text-sm text-gray-400">
-                                      {product.category}
-                                    </div>
-                                    <div className="text-indigo-400 font-semibold">
-                                      ${product.price}
-                                    </div>
-                                  </div>
-                                </button>
-                              ))}
+                    {isSearchOpen && (searchResults.length > 0 || isSearching) && (
+                      <motion.div
+                        initial={{ opacity: 0, y: -10 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        exit={{ opacity: 0, y: -10 }}
+                        className="absolute top-full left-0 right-0 mt-2 bg-gray-800 rounded-lg shadow-2xl border border-gray-700 overflow-hidden z-[999999]"
+                      >
+                        {isSearching ? (
+                          <div className="p-4 text-center">
+                            <div className="spinner-sm mx-auto"></div>
+                            <p className="text-gray-400 mt-2">Searching...</p>
+                          </div>
+                        ) : (
+                          <>
+                            {searchResults.map((product) => (
                               <button
-                                onClick={handleSearchSubmit}
-                                className="w-full p-3 bg-indigo-600/20 hover:bg-indigo-600/30 text-indigo-400 text-center font-semibold transition-colors"
+                                key={product.id}
+                                onClick={() => handleResultClick(product.id)}
+                                className="w-full text-left p-3 hover:bg-gray-700 transition-colors flex items-center gap-3 border-b border-gray-700"
                               >
-                                View all results for "{searchQuery}" →
+                                <img src={product.image} alt={product.name} className="w-12 h-12 object-cover rounded" />
+                                <div className="flex-1">
+                                  <div className="font-semibold text-gray-200">{product.name}</div>
+                                  <div className="text-sm text-gray-400">{product.category}</div>
+                                  <div className="text-indigo-400 font-semibold">${product.price}</div>
+                                </div>
                               </button>
-                            </>
-                          )}
-                        </motion.div>
-                      )}
+                            ))}
+                            <button
+                              onClick={handleSearchSubmit}
+                              className="w-full p-3 bg-indigo-600/20 hover:bg-indigo-600/30 text-indigo-400 text-center font-semibold transition-colors"
+                            >
+                              View all results for "{searchQuery}" →
+                            </button>
+                          </>
+                        )}
+                      </motion.div>
+                    )}
                   </AnimatePresence>
                 </form>
               </div>
 
-              {/* Right Icons - Updated User Dropdown */}
               <div className="flex items-center space-x-2">
                 <motion.button
                   whileHover={{ scale: 1.1 }}
@@ -475,33 +398,29 @@ const Navbar = () => {
                   <MagnifyingGlassIcon className="h-5 w-5" />
                 </motion.button>
 
-                {/* User Dropdown - Fixed z-index */}
                 {isAuthenticated ? (
-                  <div className="relative" ref={userDropdownRef}>
+                  <div className="relative">
                     <motion.button
+                      ref={userButtonRef}
                       whileHover={{ scale: 1.05 }}
-                      onClick={() => setIsUserDropdownOpen(!isUserDropdownOpen)}
+                      whileTap={{ scale: 0.95 }}
+                      onClick={(e) => {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        setIsUserDropdownOpen(!isUserDropdownOpen);
+                        setOpenMegaMenu(false);
+                        setIsMenuOpen(false);
+                      }}
                       className="flex items-center gap-2 text-gray-300 hover:text-indigo-400 p-2 rounded-lg hover:bg-gray-800 transition-all"
                     >
                       <div className="w-8 h-8 rounded-full bg-gradient-to-r from-indigo-500 to-purple-500 flex items-center justify-center">
-                        <span className="text-white text-sm font-semibold">
-                          {user?.name
-                            ? user.name.charAt(0).toUpperCase()
-                            : user?.email?.charAt(0).toUpperCase()}
+                        <span className="text-sm font-semibold text-white">
+                          {user?.name?.charAt(0)?.toUpperCase() || "U"}
                         </span>
                       </div>
-                      <span className="hidden md:inline text-sm">
-                        {user?.name?.split(" ")[0] ||
-                          user?.email?.split("@")[0]}
-                      </span>
-                      <ChevronDownIcon
-                        className={`h-4 w-4 transition-transform duration-200 ${isUserDropdownOpen ? "rotate-180" : ""}`}
-                      />
+                      <span className="hidden md:inline text-sm">{user?.name?.split(" ")[0] || "User"}</span>
+                      <ChevronDownIcon className={`h-4 w-4 transition-transform duration-200 ${isUserDropdownOpen ? "rotate-180" : ""}`} />
                     </motion.button>
-
-                    <AnimatePresence>
-                      {isUserDropdownOpen && <UserDropdownContent />}
-                    </AnimatePresence>
                   </div>
                 ) : (
                   <motion.button
@@ -514,7 +433,26 @@ const Navbar = () => {
                   </motion.button>
                 )}
 
-                <Link to="/cart">
+                <Link to="/favorites">
+                  <motion.div
+                    whileHover={{ scale: 1.1 }}
+                    whileTap={{ scale: 0.9 }}
+                    className="relative text-gray-300 hover:text-red-400 p-2 rounded-lg hover:bg-gray-800 transition-colors cursor-pointer"
+                  >
+                    <HeartIcon className="h-5 w-5" />
+                    {favoritesCount > 0 && (
+                      <motion.span
+                        initial={{ scale: 0 }}
+                        animate={{ scale: 1 }}
+                        className="absolute -top-1 -right-1 bg-gradient-to-r from-red-500 to-pink-500 text-white text-xs rounded-full h-5 w-5 flex items-center justify-center shadow-lg"
+                      >
+                        {favoritesCount}
+                      </motion.span>
+                    )}
+                  </motion.div>
+                </Link>
+
+                <Link to="/cart" className="hidden md:block">
                   <motion.div
                     whileHover={{ scale: 1.1 }}
                     whileTap={{ scale: 0.9 }}
@@ -536,19 +474,17 @@ const Navbar = () => {
                 <motion.button
                   whileHover={{ scale: 1.1 }}
                   whileTap={{ scale: 0.9 }}
-                  onClick={() => setIsMenuOpen(!isMenuOpen)}
+                  onClick={() => {
+                    setIsMenuOpen(!isMenuOpen);
+                    setIsUserDropdownOpen(false);
+                  }}
                   className="lg:hidden text-gray-300 p-2 rounded-lg hover:bg-gray-800 transition-colors"
                 >
-                  {isMenuOpen ? (
-                    <XMarkIcon className="h-6 w-6" />
-                  ) : (
-                    <Bars3Icon className="h-6 w-6" />
-                  )}
+                  {isMenuOpen ? <XMarkIcon className="h-6 w-6" /> : <Bars3Icon className="h-6 w-6" />}
                 </motion.button>
               </div>
             </div>
 
-            {/* Mobile Search */}
             <AnimatePresence>
               {isSearchOpen && (
                 <motion.div
@@ -572,19 +508,16 @@ const Navbar = () => {
               )}
             </AnimatePresence>
 
-            {/* Mobile Menu */}
             <AnimatePresence>
               {isMenuOpen && (
                 <motion.div
                   initial={{ opacity: 0, height: 0 }}
                   animate={{ opacity: 1, height: "auto" }}
                   exit={{ opacity: 0, height: 0 }}
-                  className="lg:hidden py-4 border-t border-gray-800"
+                  className="lg:hidden py-4 border-t border-gray-800 max-h-[calc(100vh-120px)] overflow-y-auto"
                 >
                   <div className="space-y-2">
-                    <div className="text-gray-400 text-sm font-semibold px-3 py-2">
-                      Categories
-                    </div>
+                    <div className="text-gray-400 text-sm font-semibold px-3 py-2">Categories</div>
                     {categories.map((category) => (
                       <Link
                         key={category.name}
@@ -592,48 +525,33 @@ const Navbar = () => {
                         onClick={() => setIsMenuOpen(false)}
                         className="flex items-center gap-3 px-3 py-2 text-gray-300 hover:bg-gray-800 rounded-lg transition-colors"
                       >
-                        <div
-                          className={`w-8 h-8 rounded-lg bg-gradient-to-r ${category.color} flex items-center justify-center`}
-                        >
+                        <div className={`w-8 h-8 rounded-lg bg-gradient-to-r ${category.color} flex items-center justify-center`}>
                           <category.icon className="w-4 h-4 text-white" />
                         </div>
                         <div>
                           <div className="font-medium">{category.name}</div>
-                          <div className="text-xs text-gray-500">
-                            {category.count} products
-                          </div>
+                          <div className="text-xs text-gray-500">{category.count} products</div>
                         </div>
                       </Link>
                     ))}
+                    
+                    <Link
+                      to="/favorites"
+                      onClick={() => setIsMenuOpen(false)}
+                      className="flex items-center gap-3 px-3 py-2 text-gray-300 hover:bg-gray-800 rounded-lg transition-colors mt-4 border-t border-gray-800 pt-4"
+                    >
+                      <HeartIcon className="h-5 w-5 text-red-400" />
+                      <div>
+                        <div className="font-medium">My Favorites</div>
+                        <div className="text-xs text-gray-500">{favoritesCount} items saved</div>
+                      </div>
+                    </Link>
+                    
                     <div className="border-t border-gray-800 pt-3 mt-3">
-                      <Link
-                        to="/"
-                        className="block px-3 py-2 text-gray-300 hover:bg-gray-800 rounded-lg"
-                        onClick={() => setIsMenuOpen(false)}
-                      >
-                        Home
-                      </Link>
-                      <Link
-                        to="/products"
-                        className="block px-3 py-2 text-gray-300 hover:bg-gray-800 rounded-lg"
-                        onClick={() => setIsMenuOpen(false)}
-                      >
-                        All Products
-                      </Link>
-                      <Link
-                        to="/about"
-                        className="block px-3 py-2 text-gray-300 hover:bg-gray-800 rounded-lg"
-                        onClick={() => setIsMenuOpen(false)}
-                      >
-                        About
-                      </Link>
-                      <Link
-                        to="/contact"
-                        className="block px-3 py-2 text-gray-300 hover:bg-gray-800 rounded-lg"
-                        onClick={() => setIsMenuOpen(false)}
-                      >
-                        Contact
-                      </Link>
+                      <Link to="/" className="block px-3 py-2 text-gray-300 hover:bg-gray-800 rounded-lg" onClick={() => setIsMenuOpen(false)}>Home</Link>
+                      <Link to="/products" className="block px-3 py-2 text-gray-300 hover:bg-gray-800 rounded-lg" onClick={() => setIsMenuOpen(false)}>All Products</Link>
+                      <Link to="/about" className="block px-3 py-2 text-gray-300 hover:bg-gray-800 rounded-lg" onClick={() => setIsMenuOpen(false)}>About</Link>
+                      <Link to="/contact" className="block px-3 py-2 text-gray-300 hover:bg-gray-800 rounded-lg" onClick={() => setIsMenuOpen(false)}>Contact</Link>
                     </div>
                   </div>
                 </motion.div>
@@ -642,37 +560,41 @@ const Navbar = () => {
           </div>
         </div>
 
-        {/* Quick Action Bar */}
         <div className="hidden lg:block border-t border-gray-800 bg-gray-900/30 backdrop-blur-sm">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div className="flex items-center justify-between h-10 text-sm">
+            <div className="flex items-center justify-between h-12 text-sm">
               <div className="flex items-center space-x-6">
-                <Link
-                  to="/"
-                  className="text-gray-400 hover:text-indigo-400 transition-colors flex items-center gap-2 group"
-                >
-                  <HomeIcon className="h-4 w-4 group-hover:rotate-12 transition-transform" />{" "}
-                  Home
+                <div className="relative" ref={megaMenuRef}>
+                  <motion.button
+                    id="mega-menu-button"
+                    whileHover={{ scale: 1.02 }}
+                    whileTap={{ scale: 0.98 }}
+                    onClick={() => {
+                      setOpenMegaMenu(!openMegaMenu);
+                      setIsUserDropdownOpen(false);
+                    }}
+                    className="flex items-center gap-2 px-4 py-2 bg-indigo-600/20 hover:bg-indigo-600/30 rounded-lg transition-all duration-200 border border-indigo-500/30"
+                  >
+                    <Bars3Icon className="h-5 w-5 text-indigo-400" />
+                    <span className="text-indigo-400 font-medium">Categories</span>
+                    <ChevronDownIcon className={`h-4 w-4 text-indigo-400 transition-transform duration-200 ${openMegaMenu ? "rotate-180" : ""}`} />
+                  </motion.button>
+                </div>
+
+                <div className="h-6 w-px bg-gray-700"></div>
+                
+                <Link to="/" className="text-gray-400 hover:text-indigo-400 transition-colors flex items-center gap-2 group">
+                  <HomeIcon className="h-4 w-4 group-hover:rotate-12 transition-transform" /> Home
                 </Link>
-                <Link
-                  to="/products"
-                  className="text-gray-400 hover:text-indigo-400 transition-colors"
-                >
-                  All Products
+                <Link to="/products" className="text-gray-400 hover:text-indigo-400 transition-colors">All Products</Link>
+                <Link to="/favorites" className="text-gray-400 hover:text-red-400 transition-colors flex items-center gap-2 group">
+                  <HeartIcon className="h-4 w-4 group-hover:scale-110 transition-transform" /> Favorites
                 </Link>
-                <Link
-                  to="/about"
-                  className="text-gray-400 hover:text-indigo-400 transition-colors flex items-center gap-2 group"
-                >
-                  <InformationCircleIcon className="h-4 w-4 group-hover:rotate-12 transition-transform" />{" "}
-                  About
+                <Link to="/about" className="text-gray-400 hover:text-indigo-400 transition-colors flex items-center gap-2 group">
+                  <InformationCircleIcon className="h-4 w-4 group-hover:rotate-12 transition-transform" /> About
                 </Link>
-                <Link
-                  to="/contact"
-                  className="text-gray-400 hover:text-indigo-400 transition-colors flex items-center gap-2 group"
-                >
-                  <EnvelopeIcon className="h-4 w-4 group-hover:rotate-12 transition-transform" />{" "}
-                  Contact
+                <Link to="/contact" className="text-gray-400 hover:text-indigo-400 transition-colors flex items-center gap-2 group">
+                  <EnvelopeIcon className="h-4 w-4 group-hover:rotate-12 transition-transform" /> Contact
                 </Link>
               </div>
               <motion.div
@@ -680,24 +602,37 @@ const Navbar = () => {
                 transition={{ duration: 2, repeat: Infinity, repeatDelay: 5 }}
                 className="text-gray-500 text-xs"
               >
-                🔥 Free shipping on orders over $50 | 🚀 Express delivery
-                available
+                🔥 Free shipping on orders over $50 | 🚀 Express delivery available | ❤️ Save items to favorites
               </motion.div>
             </div>
           </div>
         </div>
       </nav>
 
-      {/* Bottom Navigation Bar for Mobile */}
-      <BottomNavBar />
+      <AnimatePresence>
+        {isUserDropdownOpen && (
+          <Portal selector="portal-root">
+            <div
+              style={{
+                position: "fixed",
+                top: userDropdownPosition.top,
+                right: userDropdownPosition.right,
+                zIndex: 99999999,
+              }}
+              onClick={(e) => e.stopPropagation()}
+            >
+              <UserDropdownContent />
+            </div>
+          </Portal>
+        )}
+      </AnimatePresence>
 
-      {/* Mega Menu Portal */}
       <AnimatePresence>
         {openMegaMenu && (
           <Portal selector="portal-root">
             <>
-              <div
-                className="fixed inset-0 bg-black/50 z-[99998]"
+              <div 
+                className="fixed inset-0 bg-black/50 z-[999998]"
                 onClick={() => setOpenMegaMenu(false)}
               />
               <MegaMenuContent />
@@ -706,10 +641,7 @@ const Navbar = () => {
         )}
       </AnimatePresence>
 
-      <AuthModal
-        isOpen={isAuthModalOpen}
-        onClose={() => setIsAuthModalOpen(false)}
-      />
+      <AuthModal isOpen={isAuthModalOpen} onClose={() => setIsAuthModalOpen(false)} />
     </>
   );
 };

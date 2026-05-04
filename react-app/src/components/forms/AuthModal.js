@@ -4,7 +4,10 @@ import { XMarkIcon, EyeIcon, EyeSlashIcon, CpuChipIcon } from "@heroicons/react/
 import { useAuth } from "../../contexts/AuthContext";
 import Button from "../ui/Button";
 import toast from "react-hot-toast";
-import { validateEmail, validatePassword, validateName } from "../../utils/validators";
+
+const validateEmail = (email) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+const validatePassword = (password) => password.length >= 6;
+const validateName = (name) => name.length >= 2;
 
 const AuthModal = ({ isOpen, onClose }) => {
   const [isLogin, setIsLogin] = useState(true);

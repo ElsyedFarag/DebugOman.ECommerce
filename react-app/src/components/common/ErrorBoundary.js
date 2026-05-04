@@ -11,17 +11,16 @@ class ErrorBoundary extends React.Component {
   }
 
   componentDidCatch(error, errorInfo) {
-    console.error("ErrorBoundary caught an error:", error, errorInfo);
+    console.error("Error caught by boundary:", error, errorInfo);
   }
 
   render() {
     if (this.state.hasError) {
       return (
-        <div className="min-h-[400px] flex items-center justify-center">
-          <div className="text-center">
-            <div className="text-6xl mb-4">⚠️</div>
-            <h2 className="text-2xl font-bold text-gray-200 mb-2">Something went wrong</h2>
-            <p className="text-gray-400 mb-6">Please try refreshing the page</p>
+        <div className="min-h-screen flex items-center justify-center bg-gray-900">
+          <div className="text-center p-8">
+            <h1 className="text-4xl font-bold text-red-500 mb-4">Oops!</h1>
+            <p className="text-gray-400 mb-6">Something went wrong. Please try refreshing the page.</p>
             <button
               onClick={() => window.location.reload()}
               className="btn-primary px-6 py-2"

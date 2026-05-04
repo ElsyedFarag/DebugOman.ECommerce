@@ -10,7 +10,6 @@ export const AuthProvider = ({ children }) => {
   const login = useCallback(async (email, password) => {
     setLoading(true);
     try {
-      // Simulate API call
       await new Promise(resolve => setTimeout(resolve, 800));
       const mockUser = { 
         id: Date.now(),
@@ -30,7 +29,6 @@ export const AuthProvider = ({ children }) => {
   const register = useCallback(async (name, email, password) => {
     setLoading(true);
     try {
-      // Simulate API call
       await new Promise(resolve => setTimeout(resolve, 800));
       const mockUser = { 
         id: Date.now(),

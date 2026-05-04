@@ -26,7 +26,7 @@
             <li><a class="dropdown-item" href="#"><i class="bi bi-gear"></i> Account Settings</a></li>
             <li><hr class="dropdown-divider"></li>
             <li>
-                <form asp-area="" asp-controller="Account" asp-action="Logout" asp-route-returnUrl="@Url.Action("Index", "Home", new { area = "" })" method="post">
+                <form asp-area="Identity" asp-page="/Account/Logout" asp-route-returnUrl="/Identity/Account/Login" method="post">
                     <button type="submit" class="dropdown-item text-danger"><i class="bi bi-box-arrow-right"></i> Logout</button>
                 </form>
             </li>
@@ -35,7 +35,7 @@
 }
 else
 {
-    <a class="btn-login" asp-area="" asp-controller="Account" asp-action="Login">
+    <a class="btn-login" asp-area="Identity" asp-page="/Account/Login">
         <i class="bi bi-box-arrow-in-right"></i>
         <span>Login</span>
     </a>

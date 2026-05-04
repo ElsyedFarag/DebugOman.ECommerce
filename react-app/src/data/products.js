@@ -8,10 +8,9 @@ export const products = [
     stock: 15, 
     rating: 4.8, 
     reviews: 234,
-    description: "Central control hub for all your smart home devices. Compatible with Alexa, Google Home, and HomeKit. The Smart Home Hub Pro brings all your smart devices together in one seamless ecosystem.", 
-    image: "https://images.unsplash.com/photo-1558002038-1055907df827?w=400", 
-    specs: ["WiFi 6", "Zigbee 3.0", "Thread support", "Quad-core processor", "Voice control", "App integration"],
-    features: ["Remote access", "Scene automation", "Energy monitoring", "Voice control"]
+    description: "Central control hub for all your smart home devices. Compatible with Alexa, Google Home, and HomeKit.", 
+    image: "https://placehold.co/400x400/1e1b4b/818cf8?text=Smart+Hub", 
+    specs: ["WiFi 6", "Zigbee 3.0", "Thread support", "Quad-core processor", "Voice control"],
   },
   { 
     id: 2, 
@@ -21,10 +20,9 @@ export const products = [
     stock: 32, 
     rating: 4.6, 
     reviews: 178,
-    description: "Real-time monitoring of CO2, PM2.5, temperature, and humidity. Keep your indoor environment healthy with accurate air quality data.", 
-    image: "https://images.unsplash.com/photo-1585123334904-845d60e6b0d8?w=400", 
+    description: "Real-time monitoring of CO2, PM2.5, temperature, and humidity.", 
+    image: "https://placehold.co/400x400/1e1b4b/818cf8?text=Air+Monitor", 
     specs: ["WiFi connected", "Mobile app", "Historical data", "Alerts", "5-year sensor life"],
-    features: ["Real-time monitoring", "Data export", "Multi-room support", "Air quality index"]
   },
   { 
     id: 3, 
@@ -34,10 +32,9 @@ export const products = [
     stock: 48, 
     rating: 4.5, 
     reviews: 456,
-    description: "Detect water leaks instantly and get notifications on your phone. Prevent water damage with early detection.", 
-    image: "https://images.unsplash.com/photo-1581091226033-d5c48150dbaa?w=400", 
-    specs: ["Battery life: 2 years", "Wireless", "Audible alarm", "App notifications", "Waterproof IP67"],
-    features: ["Instant alerts", "Low battery warning", "Easy installation", "Multiple sensor support"]
+    description: "Detect water leaks instantly and get notifications on your phone.", 
+    image: "https://placehold.co/400x400/1e1b4b/818cf8?text=Water+Sensor", 
+    specs: ["Battery life: 2 years", "Wireless", "Audible alarm", "App notifications"],
   },
   { 
     id: 4, 
@@ -47,10 +44,9 @@ export const products = [
     stock: 23, 
     rating: 4.9, 
     reviews: 567,
-    description: "Complete robotics kit with Arduino Uno, motors, sensors, and remote control. Perfect for beginners and educators.", 
-    image: "https://images.unsplash.com/photo-1553406830-ef951cbb812a?w=400", 
-    specs: ["Arduino Uno", "4x motors", "Ultrasonic sensor", "IR remote", "Battery pack", "Instruction manual"],
-    features: ["Line following", "Obstacle avoidance", "Remote control", "Arduino compatible"]
+    description: "Complete robotics kit with Arduino Uno, motors, sensors, and remote control.", 
+    image: "https://placehold.co/400x400/1e1b4b/818cf8?text=Arduino+Robot", 
+    specs: ["Arduino Uno", "4x motors", "Ultrasonic sensor", "IR remote", "Battery pack"],
   },
   { 
     id: 5, 
@@ -61,10 +57,9 @@ export const products = [
     stock: 18, 
     rating: 4.7, 
     reviews: 345,
-    description: "AI-powered robot car with camera and object recognition. Learn AI and robotics with this advanced kit.", 
-    image: "https://images.unsplash.com/photo-1558980664-3a031cf67ea1?w=400", 
-    specs: ["Raspberry Pi 4", "Camera module", "Python programmable", "Object detection", "WiFi control"],
-    features: ["AI object recognition", "Autonomous driving", "Face tracking", "Web interface"]
+    description: "AI-powered robot car with camera and object recognition.", 
+    image: "https://placehold.co/400x400/1e1b4b/818cf8?text=Robot+Car", 
+    specs: ["Raspberry Pi 4", "Camera module", "Python programmable", "Object detection"],
   },
   { 
     id: 6, 
@@ -74,10 +69,9 @@ export const products = [
     stock: 12, 
     rating: 4.8, 
     reviews: 234,
-    description: "6-DOF robotic arm for educational and hobby projects. Perfect for learning about robotics and automation.", 
-    image: "https://images.unsplash.com/photo-1581092335871-4b4f0d6f4d5b?w=400", 
-    specs: ["6 Degrees of Freedom", "Servo motors", "Metal gears", "Software included", "Gripper attachment"],
-    features: ["Programmable", "Precision control", "Pick and place", "Educational software"]
+    description: "6-DOF robotic arm for educational and hobby projects.", 
+    image: "https://placehold.co/400x400/1e1b4b/818cf8?text=Robotic+Arm", 
+    specs: ["6 Degrees of Freedom", "Servo motors", "Metal gears", "Software included"],
   },
   { 
     id: 7, 
@@ -87,10 +81,9 @@ export const products = [
     stock: 156, 
     rating: 4.6, 
     reviews: 890,
-    description: "HC-SR04 Ultrasonic sensor for distance measurement (2cm-400cm). Perfect for robotics and automation projects.", 
-    image: "https://images.unsplash.com/photo-1581092336026-b2c1b07b5e9f?w=400", 
+    description: "HC-SR04 Ultrasonic sensor for distance measurement (2cm-400cm).", 
+    image: "https://placehold.co/400x400/1e1b4b/818cf8?text=Ultrasonic", 
     specs: ["2cm-400cm range", "5V operation", "±3mm accuracy", "15° beam angle"],
-    features: ["Easy to use", "Arduino compatible", "Low power consumption"]
   },
   { 
     id: 8, 
@@ -100,10 +93,9 @@ export const products = [
     stock: 89, 
     rating: 4.7, 
     reviews: 678,
-    description: "DHT22 digital sensor with high accuracy for weather stations and environmental monitoring.", 
-    image: "https://images.unsplash.com/photo-1581092160562-40aa08e7882c?w=400", 
-    specs: ["-40°C to 80°C", "±0.5°C accuracy", "Digital output", "2.5mA max current"],
-    features: ["High accuracy", "Calibrated digital output", "Long term stability"]
+    description: "DHT22 digital sensor with high accuracy for weather stations.", 
+    image: "https://placehold.co/400x400/1e1b4b/818cf8?text=DHT22", 
+    specs: ["-40°C to 80°C", "±0.5°C accuracy", "Digital output"],
   },
   { 
     id: 9, 
@@ -113,10 +105,9 @@ export const products = [
     stock: 203, 
     rating: 4.5, 
     reviews: 1234,
-    description: "Passive infrared motion detector for security systems and automation projects.", 
-    image: "https://images.unsplash.com/photo-1581092160607-ee22621dd758?w=400", 
+    description: "Passive infrared motion detector for security systems.", 
+    image: "https://placehold.co/400x400/1e1b4b/818cf8?text=PIR+Sensor", 
     specs: ["7m range", "120° detection angle", "3.3-5V", "Adjustable sensitivity"],
-    features: ["Easy to use", "Wide detection range", "Adjustable delay time"]
   },
   { 
     id: 10, 
@@ -126,10 +117,9 @@ export const products = [
     stock: 45, 
     rating: 4.9, 
     reviews: 3456,
-    description: "Original Arduino Uno board for beginners and professionals. The perfect starting point for electronics projects.", 
-    image: "https://images.unsplash.com/photo-1553406830-ef951cbb812a?w=400", 
-    specs: ["ATmega328P", "14 digital I/O", "6 analog inputs", "USB connection", "16 MHz clock"],
-    features: ["Open source", "Beginner friendly", "Large community", "Extensive libraries"]
+    description: "Original Arduino Uno board for beginners and professionals.", 
+    image: "https://placehold.co/400x400/1e1b4b/818cf8?text=Arduino+Uno", 
+    specs: ["ATmega328P", "14 digital I/O", "6 analog inputs", "USB connection"],
   },
   { 
     id: 11, 
@@ -139,10 +129,9 @@ export const products = [
     stock: 67, 
     rating: 4.8, 
     reviews: 2345,
-    description: "Dual-core WiFi + Bluetooth microcontroller for IoT projects. Powerful and energy efficient.", 
-    image: "https://images.unsplash.com/photo-1581092335871-4b4f0d6f4d5b?w=400", 
-    specs: ["Dual-core", "WiFi/BT", "520KB RAM", "USB-C", "Low power consumption"],
-    features: ["Bluetooth 4.2", "WiFi 802.11 b/g/n", "Touch sensors", "Hall sensor"]
+    description: "Dual-core WiFi + Bluetooth microcontroller for IoT projects.", 
+    image: "https://placehold.co/400x400/1e1b4b/818cf8?text=ESP32", 
+    specs: ["Dual-core", "WiFi/BT", "520KB RAM", "USB-C"],
   },
   { 
     id: 12, 
@@ -152,10 +141,57 @@ export const products = [
     stock: 89, 
     rating: 4.7, 
     reviews: 1876,
-    description: "Low-cost, high-performance microcontroller board with flexible digital interfaces.", 
-    image: "https://images.unsplash.com/photo-1581092160562-40aa08e7882c?w=400", 
-    specs: ["RP2040 chip", "264KB RAM", "26 GPIO pins", "MicroPython support", "2MB Flash"],
-    features: ["Dual-core Cortex M0+", "Programmable I/O", "USB 1.1", "Low cost"]
+    description: "Low-cost, high-performance microcontroller board.", 
+    image: "https://placehold.co/400x400/1e1b4b/818cf8?text=Pico", 
+    specs: ["RP2040 chip", "264KB RAM", "26 GPIO pins", "MicroPython support"],
+  },
+  { 
+    id: 13, 
+    name: "2N2222 NPN Transistor", 
+    price: 2.99, 
+    category: "Transistors", 
+    stock: 500, 
+    rating: 4.8, 
+    reviews: 2345,
+    description: "General purpose NPN transistor for switching and amplification.", 
+    image: "https://placehold.co/400x400/1e1b4b/818cf8?text=Transistor", 
+    specs: ["NPN type", "40V collector-emitter", "800mA current", "TO-92 package"],
+  },
+  { 
+    id: 14, 
+    name: "BC547 Transistor", 
+    price: 2.49, 
+    category: "Transistors", 
+    stock: 600, 
+    rating: 4.7, 
+    reviews: 1876,
+    description: "NPN transistor ideal for low power amplification.", 
+    image: "https://placehold.co/400x400/1e1b4b/818cf8?text=BC547", 
+    specs: ["NPN", "45V", "100mA", "500mW", "TO-92"],
+  },
+  { 
+    id: 15, 
+    name: "Breadboard Kit", 
+    price: 15.99, 
+    category: "Accessories", 
+    stock: 120, 
+    rating: 4.6, 
+    reviews: 3456,
+    description: "830-point breadboard with jumper wires for prototyping.", 
+    image: "https://placehold.co/400x400/1e1b4b/818cf8?text=Breadboard", 
+    specs: ["830 points", "Colorful", "Self-adhesive", "Durable contacts"],
+  },
+  { 
+    id: 16, 
+    name: "Jumper Wire Set", 
+    price: 8.99, 
+    category: "Accessories", 
+    stock: 300, 
+    rating: 4.5, 
+    reviews: 4567,
+    description: "120 pieces of jumper wires for prototyping.", 
+    image: "https://placehold.co/400x400/1e1b4b/818cf8?text=Jumpers", 
+    specs: ["10cm length", "Various colors", "Good conductivity", "Copper core"],
   }
 ];
 

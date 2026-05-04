@@ -7,7 +7,7 @@ using Microsoft.AspNetCore.Mvc;
 namespace DebugOman.Web.Areas.Admin.Controllers
 {
     [Area("Admin")]
-    //[Authorize(Roles = $"{RoleConst.Admin}")]
+    [Authorize(Roles = $"{RoleConst.Admin}")]
     public class DashboardController : Controller
     {
         private readonly IDashboardService _dashboardService;

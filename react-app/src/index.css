@@ -24,6 +24,7 @@
       -apple-system,
       sans-serif;
     overflow-x: hidden;
+    padding-bottom: 70px;
   }
 
   ::-webkit-scrollbar {
@@ -91,60 +92,7 @@
   }
 }
 
-/* Responsive Bottom Navigation Bar - Mobile App Style */
-@layer components {
-  .bottom-nav {
-    @apply fixed bottom-0 left-0 right-0 bg-gray-900/95 backdrop-blur-xl border-t border-gray-800 
-           flex items-center justify-around px-4 py-2 z-40 md:hidden;
-    padding-bottom: env(safe-area-inset-bottom, 0.5rem);
-  }
-
-  .bottom-nav-item {
-    @apply flex flex-col items-center justify-center gap-1 px-3 py-1 rounded-lg 
-           transition-all duration-200 text-gray-400 hover:text-indigo-400;
-  }
-
-  .bottom-nav-item.active {
-    @apply text-indigo-400;
-  }
-
-  .bottom-nav-item span {
-    @apply text-xs font-medium;
-  }
-
-  .bottom-nav-item svg {
-    @apply w-5 h-5;
-  }
-}
-
-/* Bottom Navigation Spacing for Mobile */
-@media (max-width: 768px) {
-  main {
-    margin-bottom: 70px !important;
-  }
-  
-  footer {
-    margin-bottom: 0 !important;
-  }
-}
-
-/* Animation for pulse glow */
-@keyframes pulse-glow {
-  0%, 100% {
-    opacity: 0.3;
-    transform: scale(1);
-  }
-  50% {
-    opacity: 0.6;
-    transform: scale(1.1);
-  }
-}
-
-.animate-pulse-glow {
-  animation: pulse-glow 4s ease-in-out infinite;
-}
-
-/* Fix for mega menu z-index */
+/* Navbar styles */
 nav {
   z-index: 9999 !important;
   position: relative;
@@ -154,16 +102,7 @@ nav > div:first-child {
   z-index: 9999 !important;
 }
 
-/* Force mega menu to be above everything */
-.fixed.inset-0.bg-black\/50 {
-  z-index: 9998 !important;
-}
-
-.absolute.z-\[9999\] {
-  z-index: 9999 !important;
-}
-
-/* Fix for hero swiper - make sure it doesn't overlay the menu */
+/* Hero swiper */
 .hero-swiper-container,
 .hero-swiper,
 .swiper,
@@ -173,20 +112,16 @@ nav > div:first-child {
   position: relative;
 }
 
-/* Ensure main content is below navbar */
+/* Main content */
 main {
   position: relative;
   z-index: 1 !important;
+  margin-bottom: 0;
 }
 
 footer {
   position: relative;
   z-index: 1 !important;
-}
-
-/* Fix for any transform creating new stacking context */
-.hero-swiper-container * {
-  transform: translateZ(0);
 }
 
 /* Swiper Custom Styles */
@@ -263,7 +198,7 @@ footer {
   }
 }
 
-/* Fix for horizontal scroll */
+/* Container overflow fix */
 .container,
 .max-w-7xl,
 .max-w-6xl,
@@ -289,78 +224,59 @@ iframe {
   z-index: 99999;
 }
 
-/* Fix for mega menu portal */
-[data-portal="true"] {
+.fixed.inset-0 {
   z-index: 99999 !important;
 }
 
-/* Fixed/Sticky elements fixes */
-.fixed,
-.sticky {
-  z-index: 9999;
+/* Responsive fixes */
+@media (max-width: 640px) {
+  .product-swiper .swiper-slide {
+    width: 280px;
+  }
 }
 
-/* Ensure dropdown appears above everything */
-[style*="z-index: 9999"] {
-  z-index: 9999 !important;
+/* Bottom Navigation */
+.bottom-nav {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  z-index: 9998 !important;
+  background: rgba(17, 24, 39, 0.95);
+  backdrop-filter: blur(20px);
+  border-top: 1px solid rgba(75, 85, 99, 0.5);
+  padding-bottom: env(safe-area-inset-bottom);
 }
 
-
-/* أضف هذه الأنماط في نهاية ملف index.css */
-
-/* ===== حل مشكلة Stacking Context ===== */
-
-/* منع Hero Swiper من إنشاء stacking context جديد */
-.hero-swiper-container,
-.hero-swiper,
-.swiper,
-.swiper-wrapper,
-.swiper-slide,
-.swiper-slide > div {
-  transform: none !important;
-  transform-style: flat !important;
-  will-change: auto !important;
-  isolation: auto !important;
-  z-index: 1 !important;
+.bottom-nav a,
+.bottom-nav button {
+  -webkit-tap-highlight-color: transparent;
 }
 
-/*强制执行 أعلى z-index للقوائم المنسدلة */
-.dropdown-portal,
-[data-radix-popper-content-wrapper],
-[role="menu"],
-[role="listbox"],
-.absolute.z-\[100000\] {
-  z-index: 999999 !important;
-  position: fixed !important;
-}
-
-/* إصلاح شامل للقائمة المنسدلة للمستخدم */
-.user-dropdown-container {
+/* Fix for all dropdowns and modals */
+#portal-root {
   position: relative;
-  z-index: 999999 !important;
+  z-index: 9999999;
 }
 
-.user-dropdown-menu {
+#portal-root > div {
+  position: relative;
+  z-index: 9999999;
+}
+
+[style*="position: fixed"][style*="z-index: 99999999"] {
+  z-index: 99999999 !important;
+}
+
+body.dropdown-open {
+  overflow: hidden !important;
   position: fixed !important;
-  z-index: 999999 !important;
-  top: auto !important;
-  right: 1rem !important;
-  margin-top: 0.5rem !important;
+  width: 100% !important;
 }
 
-/* منع أي عنصر من التداخل مع القائمة */
-.hero-swiper-container *:not(.user-dropdown-menu):not(.mega-menu-content) {
-  z-index: auto !important;
-}
-
-/* إصلاح المشكلة على الهواتف */
+/* Mobile padding fix */
 @media (max-width: 768px) {
-  .user-dropdown-menu {
-    position: fixed !important;
-    top: auto !important;
-    bottom: auto !important;
-    left: 1rem !important;
-    right: 1rem !important;
-    width: calc(100% - 2rem) !important;
+  .pb-24 {
+    padding-bottom: 6rem;
   }
 }

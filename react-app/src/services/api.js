@@ -1,4 +1,3 @@
-// Mock API service
 const DELAY = 500;
 
 const simulateDelay = () => new Promise(resolve => setTimeout(resolve, DELAY));
@@ -37,4 +36,10 @@ export const api = {
       p.category.toLowerCase().includes(lowerQuery)
     );
   },
+
+  async getFavoritesCount() {
+    const favorites = localStorage.getItem("favorites_guest");
+    const favoriteIds = favorites ? JSON.parse(favorites) : [];
+    return { count: favoriteIds.length };
+  }
 };

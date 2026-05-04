@@ -11,10 +11,10 @@ const AboutPage = () => {
   ];
 
   return (
-    <div>
+    <div className="pb-24 md:pb-8">
       <section className="relative bg-gradient-to-r from-indigo-900/50 to-purple-900/50 py-20">
         <div className="max-w-4xl mx-auto text-center px-4">
-          <h1 className="text-4xl md:text-5xl font-bold mb-6">About IoT Robotics Hub</h1>
+          <h1 className="text-4xl md:text-5xl font-bold mb-6">About Debug IoT</h1>
           <p className="text-xl text-gray-300">Empowering innovators and makers since 2024 with premium electronic components.</p>
         </div>
       </section>

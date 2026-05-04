@@ -17,7 +17,6 @@ const ProductSwiper = ({ title, products, viewAllLink, subtitle }) => {
 
   return (
     <div className="relative py-8 w-full">
-      {/* Header */}
       <div className="flex justify-between items-center mb-6">
         <div>
           <h2 className="text-2xl md:text-3xl font-bold gradient-text">{title}</h2>
@@ -30,19 +29,13 @@ const ProductSwiper = ({ title, products, viewAllLink, subtitle }) => {
             className="text-indigo-400 hover:text-indigo-300 font-semibold flex items-center gap-1 transition-colors group"
           >
             View All
-            <svg 
-              className="w-4 h-4 group-hover:translate-x-1 transition-transform" 
-              fill="none" 
-              stroke="currentColor" 
-              viewBox="0 0 24 24"
-            >
+            <svg className="w-4 h-4 group-hover:translate-x-1 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
             </svg>
           </Link>
         )}
       </div>
 
-      {/* Custom Navigation Buttons */}
       <div className="relative">
         <button
           ref={prevRef}
@@ -62,8 +55,8 @@ const ProductSwiper = ({ title, products, viewAllLink, subtitle }) => {
 
         <Swiper
           modules={[Autoplay, Navigation, Pagination]}
-          spaceBetween={20}
-          slidesPerView={1}
+          spaceBetween={16}
+          slidesPerView={1.5}
           navigation={{
             prevEl: prevRef.current,
             nextEl: nextRef.current,
@@ -75,10 +68,30 @@ const ProductSwiper = ({ title, products, viewAllLink, subtitle }) => {
             pauseOnMouseEnter: true,
           }}
           breakpoints={{
-            640: { slidesPerView: 2, spaceBetween: 20 },
-            768: { slidesPerView: 2, spaceBetween: 20 },
-            1024: { slidesPerView: 3, spaceBetween: 24 },
-            1280: { slidesPerView: 4, spaceBetween: 24 },
+            320: { 
+              slidesPerView: 1.2, 
+              spaceBetween: 12 
+            },
+            480: { 
+              slidesPerView: 1.5, 
+              spaceBetween: 16 
+            },
+            640: { 
+              slidesPerView: 1.5, 
+              spaceBetween: 16 
+            },
+            768: { 
+              slidesPerView: 2, 
+              spaceBetween: 20 
+            },
+            1024: { 
+              slidesPerView: 3, 
+              spaceBetween: 24 
+            },
+            1280: { 
+              slidesPerView: 4, 
+              spaceBetween: 24 
+            },
           }}
           className="product-swiper !pb-12 !overflow-visible"
           onBeforeInit={(swiper) => {

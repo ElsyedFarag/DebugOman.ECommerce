@@ -416,7 +416,7 @@
             <!-- Logout -->
             @if (SignInManager.IsSignedIn(User))
             {
-                <form asp-area="Identity" asp-page="/Account/Logout" method="post" class="nav-link logout-form">
+                <form asp-area="Identity" asp-page="/Account/Logout" asp-route-returnUrl="/Identity/Account/Login" method="post" class="nav-link logout-form">
                     <i class="bi bi-box-arrow-right"></i>
                     <button type="submit" class="logout-btn">Logout</button>
                 </form>

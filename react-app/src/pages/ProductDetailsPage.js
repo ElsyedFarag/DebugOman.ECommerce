@@ -1,13 +1,9 @@
-import React, { useState, useRef } from "react";
+import React, { useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
 import { useCart } from "../contexts/CartContext";
 import { products } from "../data/products";
-import {
-  ShoppingCartIcon,
-  StarIcon,
-  CheckBadgeIcon,
-} from "@heroicons/react/24/solid";
+import { ShoppingCartIcon, StarIcon, CheckBadgeIcon } from "@heroicons/react/24/solid";
 
 const ProductDetailsPage = () => {
   const { id } = useParams();
@@ -30,12 +26,10 @@ const ProductDetailsPage = () => {
 
   const handleAddToCart = () => {
     if (isAdding) return;
-    
     setIsAdding(true);
     for (let i = 0; i < selectedQuantity; i++) {
       addToCart(product);
     }
-    
     setTimeout(() => {
       setIsAdding(false);
     }, 1000);
@@ -49,7 +43,7 @@ const ProductDetailsPage = () => {
   };
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 pb-24 md:pb-8">
       <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
         <motion.div
           initial={{ opacity: 0, x: -30 }}
@@ -124,7 +118,7 @@ const ProductDetailsPage = () => {
               <button
                 onClick={() =>
                   setSelectedQuantity(
-                    Math.min(product.stock, selectedQuantity + 1),
+                    Math.min(product.stock, selectedQuantity + 1)
                   )
                 }
                 className="bg-gray-700 hover:bg-gray-600 text-white w-10 h-10 rounded-lg"

@@ -1,4 +1,3 @@
-// src/hooks/useClickOutside.js
 import { useEffect, useRef } from "react";
 
 export const useClickOutside = (handler) => {
