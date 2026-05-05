@@ -14,32 +14,14 @@ namespace DebugOman.Application.Services
             _unitOfWork = unitOfWork;
         }
 
-        public async Task<CategoriesManagementViewModel> GetAllAsync()
+        public async Task<IEnumerable<Category>> GetAllAsync()
         {
             var data = await _unitOfWork.Repository<Category>()
                 .Query()
-                .Select(c => new CategoryDisplayViewModel
-                {
-                    Id = c.Id,
-                    Name = c.Name,
-                    Slug = c.Slug,
-                    ParentCategoryId = c.ParentCategoryId,
-                    ParentCategoryName = c.ParentCategory != null ? c.ParentCategory.Name : null,
-                    SubCategoriesCount = c.SubCategories.Count(),
-                    ProductsCount = c.Products.Count()
-                })
+                .Include(c => c.Products)
                 .ToListAsync();
 
-            return new CategoriesManagementViewModel
-            {
-                Categories = data,
-                Statistics = new CategoriesStatisticsViewModel
-                {
-                    TotalCategories = data.Count,
-                    ParentCategoriesCount = data.Count(x => x.ParentCategoryId == null),
-                    SubCategoriesCount = data.Sum(x => x.SubCategoriesCount)
-                }
-            };
+            return data;
         }
 
         public async Task<IEnumerable<CategorySelectListViewModel>> GetCategoriesSelectList()
@@ -64,6 +46,8 @@ namespace DebugOman.Application.Services
                     Id = c.Id,
                     Name = c.Name,
                     Slug = c.Slug,
+                    Color = c.Color,
+                    Icon = c.Icon,
                     Description = c.Description,
                     ParentCategoryId = c.ParentCategoryId,
                     ParentCategoryName = c.ParentCategory != null ? c.ParentCategory.Name : null,
@@ -88,6 +72,8 @@ namespace DebugOman.Application.Services
                     Id = c.Id,
                     Name = c.Name,
                     Slug = c.Slug,
+                    Icon = c.Icon,
+                    Color = c.Color,
                     Description = c.Description
                 })
                 .FirstOrDefaultAsync();
@@ -101,6 +87,8 @@ namespace DebugOman.Application.Services
             var entity = new Category
             {
                 Name = model.Name,
+                Color = model.Color,
+                Icon = model.Icon,
                 Slug = model.Slug,
                 Description = model.Description,
                 ParentCategoryId = model.ParentCategoryId
@@ -114,6 +102,8 @@ namespace DebugOman.Application.Services
                 Id = entity.Id,
                 Name = entity.Name,
                 Slug = entity.Slug,
+                Icon = entity.Icon,
+                Color = entity.Color,
                 Description = entity.Description
             };
         }
@@ -128,6 +118,8 @@ namespace DebugOman.Application.Services
 
             entity.Name = model.Name;
             entity.Slug = model.Slug;
+            entity.Color = model.Color;
+            entity.Icon = model.Icon;
             entity.Description = model.Description;
             entity.ParentCategoryId = model.ParentCategoryId;
 

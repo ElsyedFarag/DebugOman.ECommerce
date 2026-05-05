@@ -3,6 +3,7 @@ import { motion } from "framer-motion";
 import { EnvelopeIcon } from "@heroicons/react/24/outline";
 import Button from "../ui/Button";
 import toast from "react-hot-toast";
+import { validateEmail } from "../../utils/validators";
 
 const Newsletter = () => {
   const [email, setEmail] = useState("");
@@ -15,6 +16,11 @@ const Newsletter = () => {
       return;
     }
     
+    if (!validateEmail(email)) {
+      toast.error("Please enter a valid email address");
+      return;
+    }
+    
     setLoading(true);
     await new Promise(resolve => setTimeout(resolve, 1000));
     toast.success("Subscribed successfully! 🎉");
@@ -24,7 +30,12 @@ const Newsletter = () => {
 
   return (
     <section className="py-12 w-full">
-      <div className="text-center max-w-4xl mx-auto">
+      <motion.div
+        initial={{ opacity: 0, y: 30 }}
+        whileInView={{ opacity: 1, y: 0 }}
+        viewport={{ once: true }}
+        className="text-center max-w-4xl mx-auto"
+      >
         <h2 className="text-3xl font-bold gradient-text mb-4">Stay Updated</h2>
         <p className="text-gray-400 mb-6 max-w-md mx-auto">
           Subscribe to our newsletter for exclusive deals, new product alerts, and tech insights.
@@ -50,7 +61,7 @@ const Newsletter = () => {
         <p className="text-xs text-gray-500 mt-4">
           No spam, unsubscribe at any time.
         </p>
-      </div>
+      </motion.div>
     </section>
   );
 };

@@ -139,7 +139,7 @@
                         {
                             <tr class="category-item">
                                 <td class="align-middle">
-                                    <i class="bi bi-folder-fill text-warning me-2 category-icon"></i>
+                                    <i class="bi @(!string.IsNullOrEmpty(item.Icon) ? item.Icon : "bi-folder-fill") text-warning me-2 category-icon"></i>
                                     <span class="fw-medium">@item.Name</span>
                                 </td>
                                 <td class="align-middle">

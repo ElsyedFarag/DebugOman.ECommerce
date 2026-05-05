@@ -71,7 +71,8 @@
         public virtual ICollection<Inventory> Inventories { get; set; } = new List<Inventory>();
         public virtual ICollection<ProductSupplier> ProductSuppliers { get; set; } = new List<ProductSupplier>();
         public virtual ICollection<ProductRating> Ratings { get; set; } = new List<ProductRating>();
-
+        public virtual ICollection<ProductProductFeature> Features { get; set; }
+            = new List<ProductProductFeature>();
         [MaxLength(100)]
         public string? MetaTitle { get; set; }
 
@@ -95,10 +96,22 @@
 
         public bool HasActiveDiscount()
         {
+            // لا يوجد خصم إذا كانت النسبة 0 أو أقل
+            if (DiscountPercentage <= 0)
+                return false;
+
             var now = DateTime.UtcNow;
-            return DiscountPercentage > 0 &&
-                   DiscountStartDate.HasValue && DiscountStartDate.Value <= now &&
-                   DiscountEndDate.HasValue && DiscountEndDate.Value >= now;
+
+            // إذا كان هناك تاريخ بداية ولم يحن الوقت بعد -> لا يوجد خصم
+            if (DiscountStartDate.HasValue && DiscountStartDate.Value > now)
+                return false;
+
+            // إذا كان هناك تاريخ نهاية وانتهى -> لا يوجد خصم
+            if (DiscountEndDate.HasValue && DiscountEndDate.Value < now)
+                return false;
+
+            // جميع الشروط تحققت -> يوجد خصم فعال
+            return true;
         }
 
         public decimal GetDiscountedPrice()
@@ -111,28 +124,46 @@
 
         public int GetTotalAvailableStock()
         {
-            return Inventories?.Sum(i => i.AvailableQuantity) ?? 0;
+            if (Inventories == null || !Inventories.Any())
+                return 0;
+
+            return Inventories.Sum(i => i.AvailableQuantity);
         }
 
         public int GetTotalQuantity()
         {
-            return Inventories?.Sum(i => i.Quantity) ?? 0;
+            if (Inventories == null || !Inventories.Any())
+                return 0;
+
+            return Inventories.Sum(i => i.Quantity);
         }
 
         public int GetTotalReservedQuantity()
         {
-            return Inventories?.Sum(i => i.ReservedQuantity) ?? 0;
+            if (Inventories == null || !Inventories.Any())
+                return 0;
+
+            return Inventories.Sum(i => i.ReservedQuantity);
         }
 
         public int GetTotalSoldQuantity()
         {
-            return Inventories?.Sum(i => i.SoldQuantity) ?? 0;
+            if (Inventories == null || !Inventories.Any())
+                return 0;
+
+            return Inventories.Sum(i => i.SoldQuantity);
         }
 
         public StockStatus GetStockStatus()
         {
             var totalStock = GetTotalAvailableStock();
-            var threshold = Inventories?.Sum(i => i.MinimumStockThreshold) ?? 5;
+
+            // حساب الحد الأدنى من المخزون
+            int threshold = 5;
+            if (Inventories != null && Inventories.Any())
+            {
+                threshold = Inventories.Sum(i => i.MinimumStockThreshold);
+            }
 
             if (totalStock > 0)
             {
@@ -156,8 +187,15 @@
         public bool IsLowStock()
         {
             var totalStock = GetTotalAvailableStock();
-            var threshold = Inventories?.Sum(i => i.MinimumStockThreshold) ?? 5;
-            return totalStock > 0 && totalStock <= threshold;
+            if (totalStock <= 0) return false;
+
+            int threshold = 5;
+            if (Inventories != null && Inventories.Any())
+            {
+                threshold = Inventories.Sum(i => i.MinimumStockThreshold);
+            }
+
+            return totalStock <= threshold;
         }
 
         public bool IsUnavailable()
@@ -210,12 +248,12 @@
 
             return status switch
             {
-                StockStatus.InStock => "In Stock - Ships within 24 hours",
-                StockStatus.LowStock => "Low Stock - Order soon",
-                StockStatus.PreOrder => "Pre-Order Available",
-                StockStatus.BackOrder => "Back Order Available",
-                StockStatus.OutOfStock => "Out of Stock",
-                _ => "Contact for availability"
+                StockStatus.InStock => "✅ In Stock - Ships within 24 hours",
+                StockStatus.LowStock => "⚠️ Low Stock - Order soon",
+                StockStatus.PreOrder => "📦 Pre-Order Available",
+                StockStatus.BackOrder => "🔄 Back Order Available",
+                StockStatus.OutOfStock => "❌ Out of Stock",
+                _ => "📞 Contact for availability"
             };
         }
     }

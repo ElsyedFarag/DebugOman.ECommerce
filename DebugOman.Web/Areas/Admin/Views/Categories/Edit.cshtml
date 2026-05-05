@@ -36,7 +36,7 @@
                     </h5>
                 </div>
                 <div class="card-body">
-                    <form asp-action="Edit" id="editForm">
+                    <form asp-action="Edit" id="editForm" enctype="multipart/form-data">
                         <input type="hidden" asp-for="Id" />
 
                         <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
@@ -50,7 +50,7 @@
                                 <span class="input-group-text bg-white border-end-0">
                                     <i class="bi bi-tag text-primary"></i>
                                 </span>
-                                <input asp-for="Name" class="form-control border-start-0 ps-0" />
+                                <input asp-for="Name" class="form-control border-start-0 ps-0" id="Name" />
                             </div>
                             <span asp-validation-for="Name" class="text-danger small"></span>
                         </div>
@@ -64,7 +64,7 @@
                                 <span class="input-group-text bg-white border-end-0">
                                     <i class="bi bi-link text-primary"></i>
                                 </span>
-                                <input asp-for="Slug" class="form-control border-start-0 ps-0" />
+                                <input asp-for="Slug" class="form-control border-start-0 ps-0" id="Slug" />
                             </div>
                             <span asp-validation-for="Slug" class="text-danger small"></span>
                             <div class="form-text">Current URL: /category/@Model.Slug</div>
@@ -75,7 +75,7 @@
                             <label asp-for="Description" class="form-label fw-semibold">
                                 Description
                             </label>
-                            <textarea asp-for="Description" class="form-control" rows="4"></textarea>
+                            <textarea asp-for="Description" class="form-control" rows="4" id="Description"></textarea>
                             <span asp-validation-for="Description" class="text-danger small"></span>
                         </div>
 
@@ -85,9 +85,87 @@
                                 Parent Category
                             </label>
                             <select asp-for="ParentCategoryId" asp-items="@ViewBag.ParentCategoryId"
-                                    class="form-select">
+                                    class="form-select" id="ParentCategoryId">
                                 <option value="">— None (Root Category) —</option>
                             </select>
+                        </div>
+
+                        <!-- Icon Field - NEW -->
+                        <div class="mb-4">
+                            <label asp-for="Icon" class="form-label fw-semibold">
+                                <i class="bi bi-emoji-smile"></i> Icon
+                            </label>
+                            <div class="row g-2">
+                                <div class="col-md-8">
+                                    <div class="input-group">
+                                        <span class="input-group-text bg-white border-end-0">
+                                            <i class="bi bi-grid-3x3-gap-fill text-primary"></i>
+                                        </span>
+                                        <input asp-for="Icon" class="form-control border-start-0 ps-0"
+                                               placeholder="e.g., bi-laptop, bi-phone, bi-book" id="IconInput" />
+                                    </div>
+                                    <span asp-validation-for="Icon" class="text-danger small"></span>
+                                    <div class="form-text">
+                                        <i class="bi bi-info-circle"></i>
+                                        Use Bootstrap Icons classes like <code>bi-laptop</code>, <code>bi-phone</code>, <code>bi-tag</code>
+                                    </div>
+                                </div>
+                                <div class="col-md-4">
+                                    <button type="button" class="btn btn-outline-secondary w-100" data-bs-toggle="modal" data-bs-target="#iconPickerModal">
+                                        <i class="bi bi-search"></i> Browse Icons
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Color / Gradient Field - NEW -->
+                        <div class="mb-4">
+                            <label asp-for="Color" class="form-label fw-semibold">
+                                <i class="bi bi-palette"></i> Color / Gradient
+                            </label>
+                            <div class="row g-2">
+                                <div class="col-md-8">
+                                    <div class="input-group">
+                                        <span class="input-group-text bg-white border-end-0">
+                                            <i class="bi bi-eyedropper text-primary"></i>
+                                        </span>
+                                        <input asp-for="Color" class="form-control border-start-0 ps-0"
+                                               placeholder="e.g., #3b82f6, linear-gradient(135deg, #667eea 0%, #764ba2 100%)" id="ColorInput" />
+                                    </div>
+                                    <span asp-validation-for="Color" class="text-danger small"></span>
+                                    <div class="form-text">
+                                        <i class="bi bi-info-circle"></i>
+                                        Hex color (<code>#3b82f6</code>), RGB (<code>rgb(59,130,246)</code>), or CSS gradient
+                                    </div>
+                                </div>
+                                <div class="col-md-4">
+                                    <div class="d-flex gap-2">
+                                        <input type="color" id="colorPicker" class="form-control form-control-color w-50" value="@(Model.Color?.StartsWith("#") == true ? Model.Color : "#3b82f6")">
+                                        <div id="colorPreview" class="rounded border" style="width: 40px; height: 38px; background: @(Model.Color ?? "#3b82f6");"></div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+
+                        <hr class="my-4" />
+
+                        <!-- Category Preview -->
+                        <div class="mb-4">
+                            <label class="form-label fw-semibold">
+                                <i class="bi bi-eye"></i> Live Preview
+                            </label>
+                            <div class="preview-card p-3 rounded border" id="livePreview">
+                                <div class="d-flex align-items-center gap-3">
+                                    <div class="preview-icon rounded-circle d-flex align-items-center justify-content-center" style="width: 50px; height: 50px; background: @(Model.Color ?? "#3b82f6");">
+                                        <i class="@(Model.Icon ?? "bi-tag") text-white fs-4"></i>
+                                    </div>
+                                    <div>
+                                        <h6 class="mb-1 fw-bold preview-title">@Model.Name</h6>
+                                        <small class="text-muted preview-slug">@Model.Slug</small>
+                                    </div>
+                                </div>
+                            </div>
                         </div>
 
                         <hr class="my-4" />
@@ -108,7 +186,8 @@
 
         <!-- Info Sidebar -->
         <div class="col-lg-4">
-            <div class="card border-0 shadow-sm">
+            <!-- Category Stats -->
+            <div class="card border-0 shadow-sm mb-4">
                 <div class="card-header bg-white border-0 py-3">
                     <h6 class="mb-0 fw-semibold">
                         <i class="bi bi-info-circle me-2 text-info"></i>Category Stats
@@ -129,6 +208,91 @@
                     </div>
                 </div>
             </div>
+
+            <!-- Popular Icons -->
+            <div class="card border-0 shadow-sm">
+                <div class="card-body">
+                    <h6 class="fw-semibold mb-3">
+                        <i class="bi bi-stars text-warning me-2"></i>Popular Icons
+                    </h6>
+                    <div class="row g-2">
+                        <div class="col-3 text-center">
+                            <div class="icon-option p-2 rounded border cursor-pointer" data-icon="bi-laptop">
+                                <i class="bi bi-laptop fs-4"></i>
+                                <small class="d-block text-muted mt-1">laptop</small>
+                            </div>
+                        </div>
+                        <div class="col-3 text-center">
+                            <div class="icon-option p-2 rounded border cursor-pointer" data-icon="bi-phone">
+                                <i class="bi bi-phone fs-4"></i>
+                                <small class="d-block text-muted mt-1">phone</small>
+                            </div>
+                        </div>
+                        <div class="col-3 text-center">
+                            <div class="icon-option p-2 rounded border cursor-pointer" data-icon="bi-book">
+                                <i class="bi bi-book fs-4"></i>
+                                <small class="d-block text-muted mt-1">book</small>
+                            </div>
+                        </div>
+                        <div class="col-3 text-center">
+                            <div class="icon-option p-2 rounded border cursor-pointer" data-icon="bi-tshirt">
+                                <i class="bi bi-tshirt fs-4"></i>
+                                <small class="d-block text-muted mt-1">tshirt</small>
+                            </div>
+                        </div>
+                        <div class="col-3 text-center">
+                            <div class="icon-option p-2 rounded border cursor-pointer" data-icon="bi-house-door">
+                                <i class="bi bi-house-door fs-4"></i>
+                                <small class="d-block text-muted mt-1">home</small>
+                            </div>
+                        </div>
+                        <div class="col-3 text-center">
+                            <div class="icon-option p-2 rounded border cursor-pointer" data-icon="bi-gift">
+                                <i class="bi bi-gift fs-4"></i>
+                                <small class="d-block text-muted mt-1">gift</small>
+                            </div>
+                        </div>
+                        <div class="col-3 text-center">
+                            <div class="icon-option p-2 rounded border cursor-pointer" data-icon="bi-cart">
+                                <i class="bi bi-cart fs-4"></i>
+                                <small class="d-block text-muted mt-1">cart</small>
+                            </div>
+                        </div>
+                        <div class="col-3 text-center">
+                            <div class="icon-option p-2 rounded border cursor-pointer" data-icon="bi-star">
+                                <i class="bi bi-star fs-4"></i>
+                                <small class="d-block text-muted mt-1">star</small>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Icon Picker Modal -->
+<div class="modal fade" id="iconPickerModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header bg-primary text-white">
+                <h5 class="modal-title">
+                    <i class="bi bi-grid-3x3-gap-fill me-2"></i>Select an Icon
+                </h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="mb-3">
+                    <input type="text" id="iconSearch" class="form-control" placeholder="Search icons...">
+                </div>
+                <div class="row g-3" id="iconsGrid">
+                    <!-- Icons will be loaded here -->
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                <button type="button" class="btn btn-primary" id="selectIconBtn">Select Icon</button>
+            </div>
         </div>
     </div>
 </div>
@@ -137,4 +301,176 @@
     @{
         await Html.RenderPartialAsync("_ValidationScriptsPartial");
     }
+
+    <script>
+        // Common Bootstrap Icons list
+        const commonIcons = [
+            'bi-laptop', 'bi-phone', 'bi-tablet', 'bi-headset', 'bi-watch',
+            'bi-book', 'bi-journal-bookmark', 'bi-mortarboard', 'bi-backpack',
+            'bi-tshirt', 'bi-shoes', 'bi-bag', 'bi-cart', 'bi-tag',
+            'bi-house-door', 'bi-building', 'bi-shop', 'bi-store',
+            'bi-gift', 'bi-trophy', 'bi-medal', 'bi-award',
+            'bi-star', 'bi-heart', 'bi-fire', 'bi-lightning',
+            'bi-car', 'bi-bicycle', 'bi-airplane', 'bi-bus-front',
+            'bi-camera', 'bi-music-note', 'bi-mic', 'bi-film',
+            'bi-cup-hot', 'bi-egg-fried', 'bi-cake', 'bi-apple',
+            'bi-brush', 'bi-palette', 'bi-scissors', 'bi-droplet',
+            'bi-dice-1', 'bi-dice-2', 'bi-dice-3', 'bi-dice-4', 'bi-dice-5', 'bi-dice-6'
+        ];
+
+        // Load icons into modal
+        $('#iconPickerModal').on('show.bs.modal', function() {
+            renderIcons(commonIcons);
+        });
+
+        function renderIcons(icons) {
+            const grid = $('#iconsGrid');
+            grid.empty();
+            icons.forEach(icon => {
+                grid.append(`
+                    <div class="col-md-2 col-3 text-center">
+                        <div class="icon-item p-3 rounded border cursor-pointer" data-icon="${icon}">
+                            <i class="${icon} fs-2"></i>
+                            <small class="d-block text-muted mt-2">${icon.replace('bi-', '')}</small>
+                        </div>
+                    </div>
+                `);
+            });
+
+            // Add click handler to icon items
+            $('.icon-item').on('click', function() {
+                $('.icon-item').removeClass('bg-primary bg-opacity-10 border-primary');
+                $(this).addClass('bg-primary bg-opacity-10 border-primary');
+                selectedIcon = $(this).data('icon');
+            });
+        }
+
+        let selectedIcon = null;
+
+        $('#iconSearch').on('input', function() {
+            const searchTerm = $(this).val().toLowerCase();
+            const filtered = commonIcons.filter(icon => icon.toLowerCase().includes(searchTerm));
+            renderIcons(filtered);
+        });
+
+        $('#selectIconBtn').on('click', function() {
+            if (selectedIcon) {
+                $('#IconInput').val(selectedIcon);
+                updatePreview();
+                $('#iconPickerModal').modal('hide');
+            } else {
+                alert('Please select an icon first');
+            }
+        });
+
+        // Color picker functionality
+        $('#colorPicker').on('input', function() {
+            const color = $(this).val();
+            $('#ColorInput').val(color);
+            $('#colorPreview').css('background', color);
+            updatePreview();
+        });
+
+        $('#ColorInput').on('input', function() {
+            const color = $(this).val();
+            // Check if color is a hex value for the color picker
+            if (color && color.startsWith('#')) {
+                $('#colorPicker').val(color);
+            }
+            $('#colorPreview').css('background', color);
+            updatePreview();
+        });
+
+        // Live preview update
+        function updatePreview() {
+            const name = $('#Name').val() || 'Category Name';
+            const slug = $('#Slug').val() || 'category-slug';
+            const icon = $('#IconInput').val() || 'bi-tag';
+            let color = $('#ColorInput').val() || '#3b82f6';
+
+            // Check if color is a gradient or complex value for preview
+            if (color.includes('linear-gradient') || color.includes('radial-gradient')) {
+                $('#livePreview .preview-icon').css('background', color);
+            } else {
+                $('#livePreview .preview-icon').css('background', color);
+                $('#colorPreview').css('background', color);
+            }
+
+            $('#livePreview .preview-title').text(name);
+            $('#livePreview .preview-slug').text(slug);
+            $('#livePreview .preview-icon i').attr('class', `${icon} text-white fs-4`);
+        }
+
+        // Update preview on input changes
+        $('#Name, #Slug, #IconInput, #ColorInput').on('input', updatePreview);
+
+        // Icon option click
+        $('.icon-option').on('click', function() {
+            const icon = $(this).data('icon');
+            $('#IconInput').val(icon);
+            updatePreview();
+        });
+
+        // Auto-generate slug from name
+        const nameInput = document.getElementById('Name');
+        const slugInput = document.getElementById('Slug');
+
+        if (nameInput && slugInput) {
+            nameInput.addEventListener('blur', function() {
+                // Only auto-generate if slug is empty or matches the old name pattern
+                const oldName = '@Model.Name';
+                const currentSlug = slugInput.value;
+                if (currentSlug === oldName.toLowerCase().replace(/[^\w\s-]/g, '').replace(/\s+/g, '-').replace(/--+/g, '-')) {
+                    const slug = this.value.toLowerCase()
+                        .replace(/[^\w\s-]/g, '')
+                        .replace(/\s+/g, '-')
+                        .replace(/--+/g, '-');
+                    slugInput.value = slug;
+                    updatePreview();
+                }
+            });
+        }
+
+        // Initial preview
+        updatePreview();
+    </script>
 }
+
+<style>
+    .cursor-pointer {
+        cursor: pointer;
+        transition: all 0.2s ease;
+    }
+
+        .cursor-pointer:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+        }
+
+    .icon-item {
+        cursor: pointer;
+        transition: all 0.2s ease;
+    }
+
+        .icon-item:hover {
+            transform: scale(1.05);
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+
+    .preview-card {
+        background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+        transition: all 0.3s ease;
+    }
+
+    body.dark-mode .preview-card {
+        background: linear-gradient(135deg, #1e1e1e 0%, #2d2d2d 100%);
+    }
+
+    .preview-icon {
+        transition: all 0.3s ease;
+    }
+
+    .category-icon {
+        transition: transform 0.2s ease;
+    }
+</style>

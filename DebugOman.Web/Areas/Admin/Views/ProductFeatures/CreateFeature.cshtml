@@ -1,0 +1,100 @@
+﻿@model CreateProductFeatureViewModel
+@{
+    ViewData["Title"] = "Create Feature";
+
+    ViewData["Breadcrumb"] = new List<(string Title, string Url)>
+    {
+        ("Dashboard", Url.Action("Index", "Dashboard", new { area = "Admin" })),
+        ("Products", Url.Action("Index", "Products", new { area = "Admin" })),
+        ("Manage Features", Url.Action("ManageFeatures", "Products", new { area = "Admin" })),
+        ("Create Feature", null)
+    };
+}
+
+<div class="container-fluid">
+    <div class="row justify-content-center">
+        <div class="col-md-8">
+            <div class="card shadow-sm">
+                <div class="card-header">
+                    <h4 class="card-title mb-0">
+                        <i class="bi bi-plus-circle"></i> Create New Feature
+                    </h4>
+                </div>
+                <div class="card-body">
+                    <form asp-action="CreateFeature" method="post">
+                        @Html.AntiForgeryToken()
+
+                        <div class="mb-3">
+                            <label asp-for="Name" class="form-label fw-bold">
+                                <i class="bi bi-tag"></i> Feature Name <span class="text-danger">*</span>
+                            </label>
+                            <input asp-for="Name" class="form-control" placeholder="e.g., Free Shipping, Warranty, Eco-Friendly" />
+                            <span asp-validation-for="Name" class="text-danger"></span>
+                            <small class="text-muted">A short, descriptive name for the feature.</small>
+                        </div>
+
+                        <div class="mb-3">
+                            <label asp-for="Icon" class="form-label fw-bold">
+                                <i class="bi bi-icons"></i> Icon (Bootstrap Icon)
+                            </label>
+                            <div class="input-group">
+                                <input asp-for="Icon" class="form-control" placeholder="e.g., bi-truck, bi-shield-check, bi-flower1" />
+                                <span class="input-group-text">
+                                    <i class="bi @(Model.Icon ?? "bi-star")" id="iconPreview"></i>
+                                </span>
+                            </div>
+                            <span asp-validation-for="Icon" class="text-danger"></span>
+                            <small class="text-muted">
+                                <a href="https://icons.getbootstrap.com/" target="_blank">Browse Bootstrap Icons</a> - Enter icon class name
+                            </small>
+                        </div>
+
+                        <div class="mb-3">
+                            <label asp-for="Description" class="form-label fw-bold">
+                                <i class="bi bi-file-text"></i> Description (Optional)
+                            </label>
+                            <textarea asp-for="Description" class="form-control" rows="4"
+                                      placeholder="Describe what this feature means for customers..."></textarea>
+                            <span asp-validation-for="Description" class="text-danger"></span>
+                        </div>
+
+                        <div class="alert alert-info">
+                            <i class="bi bi-lightbulb"></i>
+                            <strong>Example Features:</strong>
+                            <ul class="mb-0 mt-2">
+                                <li><strong>Free Shipping:</strong> <code>bi-truck</code> - Free delivery on orders over $50</li>
+                                <li><strong>2-Year Warranty:</strong> <code>bi-shield-check</code> - Extended warranty coverage</li>
+                                <li><strong>Eco-Friendly:</strong> <code>bi-flower1</code> - Made from recycled materials</li>
+                                <li><strong>24/7 Support:</strong> <code>bi-headset</code> - Round-the-clock customer service</li>
+                            </ul>
+                        </div>
+
+                        <div class="mt-4">
+                            <button type="submit" class="btn btn-primary">
+                                <i class="bi bi-save"></i> Create Feature
+                            </button>
+                            <a asp-action="ManageFeatures" class="btn btn-secondary">
+                                <i class="bi bi-x-circle"></i> Cancel
+                            </a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+        // Preview icon when typing
+        $('#Icon').on('input', function() {
+            var iconClass = $(this).val();
+            if (iconClass) {
+                $('#iconPreview').removeClass().addClass('bi ' + iconClass);
+            } else {
+                $('#iconPreview').removeClass().addClass('bi bi-star');
+            }
+        });
+    </script>
+}

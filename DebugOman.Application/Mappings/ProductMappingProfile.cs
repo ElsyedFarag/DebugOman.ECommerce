@@ -114,6 +114,46 @@ namespace DebugOman.Application.Mappings
             // Supplier mapping (for reference)
             CreateMap<Supplier, Supplier>()
                 .ForMember(dest => dest.Id, opt => opt.Ignore());
+
+            // Feature mappings
+            CreateMap<ProductFeature, ProductFeatureViewModel>();
+            CreateMap<CreateProductFeatureViewModel, ProductFeature>();
+            CreateMap<UpdateProductFeatureViewModel, ProductFeature>()
+                .ForMember(dest => dest.Name, opt => opt.MapFrom(src => src.Name))
+                .ForMember(dest => dest.Icon, opt => opt.MapFrom(src => src.Icon))
+                .ForMember(dest => dest.Description, opt => opt.MapFrom(src => src.Description));
+
+            // Product ProductFeature mappings
+            CreateMap<ProductProductFeature, ProductFeatureAssignmentViewModel>()
+                .ForMember(dest => dest.FeatureId, opt => opt.MapFrom(src => src.FeatureId))
+                .ForMember(dest => dest.Name, opt => opt.MapFrom(src => src.Feature.Name))
+                .ForMember(dest => dest.Icon, opt => opt.MapFrom(src => src.Feature.Icon))
+                .ForMember(dest => dest.Description, opt => opt.MapFrom(src => src.Feature.Description))
+                .ForMember(dest => dest.Value, opt => opt.MapFrom(src => src.Value));
+
+            // ProductFeatureViewModel to ProductFeatureAssignmentViewModel
+            CreateMap<ProductFeatureViewModel, ProductFeatureAssignmentViewModel>()
+                .ForMember(dest => dest.FeatureId, opt => opt.MapFrom(src => src.Id))
+                .ForMember(dest => dest.Name, opt => opt.MapFrom(src => src.Name))
+                .ForMember(dest => dest.Icon, opt => opt.MapFrom(src => src.Icon))
+                .ForMember(dest => dest.Description, opt => opt.MapFrom(src => src.Description))
+                .ForMember(dest => dest.Value, opt => opt.Ignore()); // Value will be set separately
+
+            // ProductFeatureAssignmentViewModel to ProductFeatureViewModel (reverse)
+            CreateMap<ProductFeatureAssignmentViewModel, ProductFeatureViewModel>()
+                .ForMember(dest => dest.Id, opt => opt.MapFrom(src => src.FeatureId))
+                .ForMember(dest => dest.Name, opt => opt.MapFrom(src => src.Name))
+                .ForMember(dest => dest.Icon, opt => opt.MapFrom(src => src.Icon))
+                .ForMember(dest => dest.Description, opt => opt.MapFrom(src => src.Description))
+                .ForMember(dest => dest.Value, opt => opt.MapFrom(src => src.Value));
+
+            // ProductProductFeature to ProductFeatureViewModel
+            CreateMap<ProductProductFeature, ProductFeatureViewModel>()
+                .ForMember(dest => dest.Id, opt => opt.MapFrom(src => src.FeatureId))
+                .ForMember(dest => dest.Name, opt => opt.MapFrom(src => src.Feature.Name))
+                .ForMember(dest => dest.Icon, opt => opt.MapFrom(src => src.Feature.Icon))
+                .ForMember(dest => dest.Description, opt => opt.MapFrom(src => src.Feature.Description))
+                .ForMember(dest => dest.Value, opt => opt.MapFrom(src => src.Value));
         }
     }
 }

@@ -4,10 +4,10 @@ import { ShieldCheckIcon, TruckIcon, CreditCardIcon, ChatBubbleLeftRightIcon } f
 
 const Features = () => {
   const features = [
-    { icon: ShieldCheckIcon, title: "Quality Guaranteed", description: "Premium components", color: "from-blue-500 to-cyan-500" },
-    { icon: TruckIcon, title: "Fast Shipping", description: "Free delivery over $50", color: "from-green-500 to-emerald-500" },
-    { icon: CreditCardIcon, title: "Secure Payments", description: "100% secure checkout", color: "from-purple-500 to-pink-500" },
-    { icon: ChatBubbleLeftRightIcon, title: "24/7 Support", description: "Expert assistance", color: "from-orange-500 to-red-500" },
+    { icon: ShieldCheckIcon, title: "Quality Guaranteed", description: "Premium components tested for reliability", color: "from-blue-500 to-cyan-500" },
+    { icon: TruckIcon, title: "Fast Shipping", description: "Free delivery on orders over $50", color: "from-green-500 to-emerald-500" },
+    { icon: CreditCardIcon, title: "Secure Payments", description: "100% secure checkout process", color: "from-purple-500 to-pink-500" },
+    { icon: ChatBubbleLeftRightIcon, title: "24/7 Support", description: "Expert assistance when you need it", color: "from-orange-500 to-red-500" },
   ];
 
   return (

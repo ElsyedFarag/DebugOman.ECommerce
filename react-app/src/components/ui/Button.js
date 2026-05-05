@@ -37,7 +37,7 @@ const Button = ({
       {...props}
     >
       {loading ? (
-        <div className="spinner-sm mx-auto"></div>
+        <div className="spinner-sm mx-auto" />
       ) : (
         children
       )}

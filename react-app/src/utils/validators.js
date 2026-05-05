@@ -4,11 +4,11 @@ export const validateEmail = (email) => {
 };
 
 export const validatePassword = (password) => {
-  return password.length >= 6;
+  return password && password.length >= 6;
 };
 
 export const validateName = (name) => {
-  return name.length >= 2;
+  return name && name.length >= 2;
 };
 
 export const validatePhone = (phone) => {
@@ -19,4 +19,16 @@ export const validatePhone = (phone) => {
 export const validateZipCode = (zipCode) => {
   const zipRegex = /^\d{5}(-\d{4})?$/;
   return zipRegex.test(zipCode);
+};
+
+export const formatPrice = (price) => {
+  return new Intl.NumberFormat("en-US", {
+    style: "currency",
+    currency: "USD",
+  }).format(price);
+};
+
+export const getDiscountPercent = (originalPrice, discountedPrice) => {
+  if (!originalPrice || !discountedPrice || originalPrice <= discountedPrice) return 0;
+  return Math.round(((originalPrice - discountedPrice) / originalPrice) * 100);
 };

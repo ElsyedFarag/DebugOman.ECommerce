@@ -67,7 +67,8 @@ public class ApplicationDbContext : IdentityDbContext<IdentityUser>
     public DbSet<CreditNoteItem> CreditNoteItems { get; set; }
     public DbSet<Notification> Notifications { get; set; }
 
-
+    public DbSet<HeroSlide> HeroSlides { get; set; }
+    public DbSet<Banner> Banners { get; set; }
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);

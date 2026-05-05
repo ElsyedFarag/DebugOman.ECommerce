@@ -1,0 +1,128 @@
+﻿@model IEnumerable<ProductFeatureViewModel>
+@{
+    ViewData["Title"] = "Manage Features";
+
+    ViewData["Breadcrumb"] = new List<(string Title, string Url)>
+    {
+        ("Dashboard", Url.Action("Index", "Dashboard", new { area = "Admin" })),
+        ("Products", Url.Action("Index", "Products", new { area = "Admin" })),
+        ("Manage Features", null)
+    };
+}
+
+<div class="container-fluid">
+    <!-- Page Header -->
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2 class="page-title">
+            <i class="bi bi-star"></i> Manage Product Features
+        </h2>
+        <div>
+            <a asp-action="CreateFeature" class="btn btn-primary">
+                <i class="bi bi-plus-lg"></i> Create New Feature
+            </a>
+            <a asp-action="Index" class="btn btn-outline-secondary">
+                <i class="bi bi-arrow-left"></i> Back to Products
+            </a>
+        </div>
+    </div>
+
+    <div class="card shadow-sm">
+        <div class="card-header">
+            <div class="d-flex justify-content-between align-items-center">
+                <h5 class="card-title mb-0">
+                    <i class="bi bi-list-ul"></i> All Features (@Model.Count() features)
+                </h5>
+                <div class="text-muted small">
+                    <i class="bi bi-info-circle"></i> Features can be assigned to any product
+                </div>
+            </div>
+        </div>
+        <div class="card-body">
+            @if (!Model.Any())
+            {
+                <div class="text-center py-5">
+                    <i class="bi bi-star display-1 text-muted"></i>
+                    <h4 class="text-muted mt-3">No Features Yet</h4>
+                    <p class="text-muted">Create features to highlight product specifications and benefits.</p>
+                    <a asp-action="CreateFeature" class="btn btn-primary">
+                        <i class="bi bi-plus-lg"></i> Create Your First Feature
+                    </a>
+                </div>
+            }
+            else
+            {
+                <div class="table-responsive">
+                    <table class="table table-hover table-striped">
+                        <thead class="table-dark">
+                            <tr>
+                                <th>Icon</th>
+                                <th>Name</th>
+                                <th>Description</th>
+                                <th>Usage Count</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var feature in Model)
+                            {
+                                <tr>
+                                    <td class="text-center">
+                                        @if (!string.IsNullOrEmpty(feature.Icon))
+                                        {
+                                            <i class="bi @feature.Icon fs-4 text-primary"></i>
+                                        }
+                                        else
+                                        {
+                                            <i class="bi bi-star fs-4 text-muted"></i>
+                                        }
+                                    </td>
+                                    <td class="fw-bold">@feature.Name</td>
+                                    <td>@(feature.Description ?? "-")</td>
+                                    <td>
+                                        <span class="badge bg-secondary">0 products</span>
+                                    </td>
+                                    <td>
+                                        <div class="btn-group btn-group-sm">
+                                            <a asp-action="EditFeature" asp-route-id="@feature.Id" class="btn btn-primary" title="Edit">
+                                                <i class="bi bi-pencil"></i>
+                                            </a>
+                                            <button type="button" class="btn btn-danger" onclick="deleteFeature(@feature.Id, '@feature.Name')" title="Delete">
+                                                <i class="bi bi-trash"></i>
+                                            </button>
+                                        </div>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </div>
+    </div>
+</div>
+
+<form id="deleteForm" asp-action="DeleteFeature" method="post" style="display:none;">
+    @Html.AntiForgeryToken()
+    <input type="hidden" name="id" id="deleteFeatureId" />
+</form>
+
+@section Scripts {
+    <script>
+        function deleteFeature(id, name) {
+            Swal.fire({
+                title: 'Delete Feature?',
+                html: `Are you sure you want to delete <strong>${name}</strong>?<br><small class="text-danger">This will remove this feature from all products.</small>`,
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonColor: '#d33',
+                confirmButtonText: 'Yes, delete it!',
+                cancelButtonText: 'Cancel'
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    $('#deleteFeatureId').val(id);
+                    $('#deleteForm').submit();
+                }
+            });
+        }
+    </script>
+}

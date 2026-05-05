@@ -1,10 +1,11 @@
 ﻿using DebugOman.Application.ViewModels.Categories;
+using DebugOman.Domain.Entities;
 
 namespace DebugOman.Application.Interfaces
 {
     public interface ICategoryService
     {
-        Task<CategoriesManagementViewModel> GetAllAsync();
+        Task<IEnumerable<Category>> GetAllAsync();
         Task<IEnumerable<CategorySelectListViewModel>> GetCategoriesSelectList();
 
         Task<CategoryDetailsViewModel?> GetByIdAsync(int id);

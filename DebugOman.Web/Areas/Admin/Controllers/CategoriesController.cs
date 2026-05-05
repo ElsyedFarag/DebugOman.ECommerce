@@ -59,11 +59,36 @@ namespace DebugOman.Web.Areas.Admin.Controllers
                     "Category"
                 );
 
-                return View(categories);
+                var data = categories.Select(c => new CategoryDisplayViewModel
+                {
+                    Id = c.Id,
+                    Name = c.Name,
+                    Slug = c.Slug,
+                    Color = c.Color,
+                    Icon = c.Icon,
+                    ParentCategoryId = c.ParentCategoryId,
+                    ParentCategoryName = c.ParentCategory?.Name,
+                    SubCategoriesCount = c.SubCategories?.Count() ?? 0,
+                    ProductsCount = c.Products?.Count() ?? 0
+                }).ToList();
+
+                var vm = new CategoriesManagementViewModel
+                {
+                    Categories = data,
+                    Statistics = new CategoriesStatisticsViewModel
+                    {
+                        TotalCategories = data.Count,
+                        ParentCategoriesCount = data.Count(x => x.ParentCategoryId == null),
+                        SubCategoriesCount = data.Sum(x => x.SubCategoriesCount)
+                    }
+                };
+
+                return View(vm);
             }
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error loading categories index");
+
                 await _auditLogService.LogAsync(
                     GetUserId(),
                     GetUserName(),
@@ -78,8 +103,14 @@ namespace DebugOman.Web.Areas.Admin.Controllers
                     false,
                     ex.Message
                 );
+
                 TempData["Error"] = "An error occurred while loading categories list.";
-                return View(new CategoriesManagementViewModel());
+
+                return View(new CategoriesManagementViewModel
+                {
+                    Categories = new List<CategoryDisplayViewModel>(),
+                    Statistics = new CategoriesStatisticsViewModel()
+                });
             }
         }
 
@@ -261,6 +292,8 @@ namespace DebugOman.Web.Areas.Admin.Controllers
                 var vm = new EditCategoryViewModel
                 {
                     Id = category.Id,
+                    Color = category.Color,
+                    Icon = category.Icon,
                     Name = category.Name,
                     Description = category.Description,
                     Slug = category.Slug,
@@ -582,10 +615,19 @@ namespace DebugOman.Web.Areas.Admin.Controllers
                 );
 
                 var categories = await _categoryService.GetAllAsync();
-
+                var data = categories.Select(c => new CategoryDisplayViewModel
+                {
+                    Id = c.Id,
+                    Name = c.Name,
+                    Slug = c.Slug,
+                    ParentCategoryId = c.ParentCategoryId,
+                    ParentCategoryName = c.ParentCategory?.Name,
+                    SubCategoriesCount = c.SubCategories?.Count() ?? 0,
+                    ProductsCount = c.Products?.Count() ?? 0
+                }).ToList();
                 if (format.ToUpper() == "CSV")
                 {
-                    var csv = await ExportCategoriesToCsv(categories.Categories);
+                    var csv = await ExportCategoriesToCsv(data);
                     TempData["Success"] = "Categories exported successfully!";
                     return File(
                         System.Text.Encoding.UTF8.GetBytes(csv),

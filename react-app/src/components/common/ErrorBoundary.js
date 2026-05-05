@@ -23,7 +23,7 @@ class ErrorBoundary extends React.Component {
             <p className="text-gray-400 mb-6">Something went wrong. Please try refreshing the page.</p>
             <button
               onClick={() => window.location.reload()}
-              className="btn-primary px-6 py-2"
+              className="bg-gradient-to-r from-indigo-600 to-purple-600 text-white px-6 py-2 rounded-lg font-semibold hover:from-indigo-500 hover:to-purple-500 transition-all"
             >
               Refresh Page
             </button>

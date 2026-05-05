@@ -1,0 +1,382 @@
+﻿@model ProductFeaturesListViewModel
+@{
+    ViewData["Title"] = "Product Features";
+
+    var productName = ViewBag.ProductName as string;
+    var productId = ViewBag.ProductId as int?;
+
+    ViewData["Breadcrumb"] = new List<(string Title, string Url)>
+    {
+        ("Dashboard", Url.Action("Index", "Dashboard", new { area = "Admin" })),
+        ("Products", Url.Action("Index", "Products", new { area = "Admin" })),
+        (productName, Url.Action("Details", "Products", new { area = "Admin", id = productId })),
+        ("Features", null)
+    };
+}
+
+<div class="container-fluid">
+    <!-- Page Header -->
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2 class="page-title">
+            <i class="bi bi-star"></i> Product Features - @productName
+        </h2>
+        <div>
+            <a asp-controller="Products" asp-action="Details" asp-route-id="@productId" class="btn btn-outline-secondary">
+                <i class="bi bi-arrow-left"></i> Back to Product
+            </a>
+        </div>
+    </div>
+
+    <div class="row">
+        <!-- Assigned Features -->
+        <div class="col-md-7">
+            <div class="card shadow-sm">
+                <div class="card-header">
+                    <h5 class="card-title mb-0">
+                        <i class="bi bi-check-circle-fill text-success"></i> Assigned Features
+                    </h5>
+                </div>
+                <div class="card-body">
+                    @if (!Model.AssignedFeatures.Any())
+                    {
+                        <div class="text-center py-4">
+                            <i class="bi bi-star display-4 text-muted"></i>
+                            <p class="text-muted mt-2">No features assigned to this product yet.</p>
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="list-group">
+                            @foreach (var feature in Model.AssignedFeatures)
+                            {
+                                <div class="list-group-item">
+                                    <div class="d-flex justify-content-between align-items-start">
+                                        <div class="flex-grow-1">
+                                            <div class="d-flex align-items-center mb-2">
+                                                @if (!string.IsNullOrEmpty(feature.Icon))
+                                                {
+                                                    <i class="bi @feature.Icon me-2 text-primary"></i>
+                                                }
+                                                <h6 class="mb-0">@feature.Name</h6>
+                                            </div>
+                                            @if (!string.IsNullOrEmpty(feature.Description))
+                                            {
+                                                <small class="text-muted d-block mb-2">@feature.Description</small>
+                                            }
+                                            <div class="mt-2">
+                                                <label class="form-label fw-bold small">Value:</label>
+                                                <div class="input-group input-group-sm">
+                                                    <input type="text"
+                                                           class="form-control feature-value"
+                                                           data-feature-id="@feature.FeatureId"
+                                                           value="@feature.Value"
+                                                           placeholder="Enter value (e.g., Yes, 2 Years, Included)" />
+                                                    <button class="btn btn-outline-primary update-value-btn"
+                                                            data-feature-id="@feature.FeatureId"
+                                                            type="button">
+                                                        <i class="bi bi-save"></i> Update
+                                                    </button>
+                                                    <button class="btn btn-outline-danger remove-feature-btn"
+                                                            data-feature-id="@feature.FeatureId"
+                                                            type="button">
+                                                        <i class="bi bi-trash"></i>
+                                                    </button>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            }
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+
+        <!-- Available Features -->
+        <div class="col-md-5">
+            <div class="card shadow-sm">
+                <div class="card-header">
+                    <h5 class="card-title mb-0">
+                        <i class="bi bi-plus-circle"></i> Add Features
+                    </h5>
+                </div>
+                <div class="card-body">
+                    @if (!Model.AvailableFeatures.Any())
+                    {
+                        <div class="text-center py-4">
+                            <i class="bi bi-check-circle display-4 text-success"></i>
+                            <p class="text-muted mt-2">All features are already assigned!</p>
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="list-group">
+                            @foreach (var feature in Model.AvailableFeatures)
+                            {
+                                <div class="list-group-item">
+                                    <div class="d-flex justify-content-between align-items-center">
+                                        <div>
+                                            <div class="d-flex align-items-center">
+                                                @if (!string.IsNullOrEmpty(feature.Icon))
+                                                {
+                                                    <i class="bi @feature.Icon me-2 text-primary"></i>
+                                                }
+                                                <strong>@feature.Name</strong>
+                                            </div>
+                                            @if (!string.IsNullOrEmpty(feature.Description))
+                                            {
+                                                <small class="text-muted d-block">@feature.Description</small>
+                                            }
+                                        </div>
+                                        <button class="btn btn-sm btn-primary assign-feature-btn"
+                                                data-feature-id="@feature.Id"
+                                                data-feature-name="@feature.Name">
+                                            <i class="bi bi-plus-lg"></i> Assign
+                                        </button>
+                                    </div>
+                                </div>
+                            }
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Assign Feature Modal -->
+<div class="modal fade" id="assignFeatureModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">
+                    <i class="bi bi-plus-circle"></i> Assign Feature: <span id="modalFeatureName"></span>
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <input type="hidden" id="assignFeatureId" />
+                <div class="mb-3">
+                    <label class="form-label fw-bold">Feature Value (Optional)</label>
+                    <textarea id="featureValue" class="form-control" rows="3"
+                              placeholder="Enter specific value for this feature (e.g., '2 Years', 'Free', '24/7 Support')"></textarea>
+                    <small class="text-muted">Provide additional details specific to this product.</small>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-primary" onclick="confirmAssignFeature()">
+                    <i class="bi bi-check-lg"></i> Assign Feature
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        var productId = @productId;
+
+        // SweetAlert toast notification function (optional)
+        function showAlert(icon, title, text = '', timer = 3000) {
+            Swal.fire({
+                icon: icon,
+                title: title,
+                text: text,
+                toast: true,
+                position: 'top-end',
+                showConfirmButton: false,
+                timer: timer,
+                timerProgressBar: true
+            });
+        }
+
+        // Assign feature
+        $('.assign-feature-btn').click(function() {
+            var featureId = $(this).data('feature-id');
+            var featureName = $(this).data('feature-name');
+
+            $('#assignFeatureId').val(featureId);
+            $('#modalFeatureName').text(featureName);
+            $('#featureValue').val('');
+            $('#assignFeatureModal').modal('show');
+        });
+
+        function confirmAssignFeature() {
+            var featureId = $('#assignFeatureId').val();
+            var value = $('#featureValue').val();
+
+            // Show loading
+            Swal.fire({
+                title: 'Assigning Feature...',
+                text: 'Please wait',
+                allowOutsideClick: false,
+                didOpen: () => {
+                    Swal.showLoading();
+                }
+            });
+
+            $.ajax({
+                url: '@Url.Action("AssignFeature", "ProductFeatures")',
+                type: 'POST',
+                contentType: 'application/json',
+                data: JSON.stringify({
+                    ProductId: productId,
+                    FeatureId: parseInt(featureId),
+                    Value: value
+                }),
+                headers: {
+                    'RequestVerificationToken': $('input[name="__RequestVerificationToken"]').val()
+                },
+                success: function(response) {
+                    Swal.close();
+                    if (response.success) {
+                        Swal.fire({
+                            icon: 'success',
+                            title: 'Success!',
+                            text: response.message,
+                            confirmButtonColor: '#3085d6',
+                            confirmButtonText: 'OK'
+                        }).then((result) => {
+                            if (result.isConfirmed) {
+                                location.reload();
+                            }
+                        });
+                    } else {
+                        Swal.fire({
+                            icon: 'error',
+                            title: 'Error!',
+                            text: response.message,
+                            confirmButtonColor: '#d33',
+                            confirmButtonText: 'OK'
+                        });
+                    }
+                },
+                error: function(xhr, status, error) {
+                    Swal.close();
+                    Swal.fire({
+                        icon: 'error',
+                        title: 'Error!',
+                        text: 'An error occurred while assigning the feature: ' + error,
+                        confirmButtonColor: '#d33',
+                        confirmButtonText: 'OK'
+                    });
+                }
+            });
+        }
+
+        // Update feature value
+        $('.update-value-btn').click(function() {
+            var featureId = $(this).data('feature-id');
+            var value = $(this).closest('.input-group').find('.feature-value').val();
+            var $btn = $(this);
+
+            // Show loading on button
+            var originalText = $btn.html();
+            $btn.prop('disabled', true).html('<i class="bi bi-hourglass-split"></i> Updating...');
+
+            $.ajax({
+                url: '@Url.Action("UpdateFeatureValue", "ProductFeatures")',
+                type: 'POST',
+                data: {
+                    productId: productId,
+                    featureId: featureId,
+                    value: value
+                },
+                headers: {
+                    'RequestVerificationToken': $('input[name="__RequestVerificationToken"]').val()
+                },
+                success: function(response) {
+                    if (response.success) {
+                        Swal.fire({
+                            icon: 'success',
+                            title: 'Updated!',
+                            text: response.message,
+                            toast: true,
+                            position: 'top-end',
+                            showConfirmButton: false,
+                            timer: 2000,
+                            timerProgressBar: true
+                        });
+                    } else {
+                        Swal.fire({
+                            icon: 'error',
+                            title: 'Error!',
+                            text: response.message,
+                            confirmButtonText: 'OK'
+                        });
+                    }
+                },
+                error: function() {
+                    Swal.fire({
+                        icon: 'error',
+                        title: 'Error!',
+                        text: 'An error occurred while updating the value',
+                        confirmButtonText: 'OK'
+                    });
+                },
+                complete: function() {
+                    $btn.prop('disabled', false).html(originalText);
+                }
+            });
+        });
+
+        // Remove feature
+        $('.remove-feature-btn').click(function() {
+            var featureId = $(this).data('feature-id');
+            var $btn = $(this);
+
+            Swal.fire({
+                title: 'Remove Feature?',
+                text: 'Are you sure you want to remove this feature from the product?',
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonColor: '#d33',
+                confirmButtonText: 'Yes, remove it!',
+                cancelButtonText: 'Cancel',
+                showLoaderOnConfirm: true,
+                preConfirm: () => {
+                    return $.ajax({
+                        url: '@Url.Action("RemoveFeature", "ProductFeatures")',
+                        type: 'POST',
+                        data: {
+                            productId: productId,
+                            featureId: featureId
+                        },
+                        headers: {
+                            'RequestVerificationToken': $('input[name="__RequestVerificationToken"]').val()
+                        }
+                    }).then(response => {
+                        if (!response.success) {
+                            throw new Error(response.message);
+                        }
+                        return response;
+                    }).catch(error => {
+                        Swal.showValidationMessage(`Request failed: ${error.responseJSON?.message || error.message}`);
+                    });
+                },
+                allowOutsideClick: () => !Swal.isLoading()
+            }).then((result) => {
+                if (result.isConfirmed && result.value.success) {
+                    Swal.fire({
+                        icon: 'success',
+                        title: 'Removed!',
+                        text: result.value.message,
+                        confirmButtonColor: '#3085d6',
+                        confirmButtonText: 'OK'
+                    }).then(() => {
+                        location.reload();
+                    });
+                } else if (result.value && !result.value.success) {
+                    Swal.fire({
+                        icon: 'error',
+                        title: 'Error!',
+                        text: result.value.message,
+                        confirmButtonText: 'OK'
+                    });
+                }
+            });
+        });
+    </script>
+}

@@ -4,9 +4,6 @@ using DebugOman.Infrastructure;
 using DebugOman.Infrastructure.Data;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
-using NuGet.Packaging;
-using OfficeOpenXml;
-using System.ComponentModel;
 using System.Globalization;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -39,6 +36,16 @@ builder.Services.AddSignalR(options =>
     options.ClientTimeoutInterval = TimeSpan.FromSeconds(30);
 });
 
+builder.Services.AddCors(options =>
+{
+    options.AddPolicy("AllowReactApp", policy =>
+    {
+        policy
+            .WithOrigins("http://localhost:3000")
+            .AllowAnyHeader()
+            .AllowAnyMethod();
+    });
+});
 Environment.SetEnvironmentVariable("EPPlusLicenseContext", "NonCommercial");
 
 builder.Services.AddRazorPages();
@@ -61,6 +68,8 @@ app.UseHttpsRedirection();
 app.UseStaticFiles();
 
 app.UseRouting();
+
+app.UseCors("AllowReactApp");
 
 app.UseAuthentication();
 app.UseAuthorization();

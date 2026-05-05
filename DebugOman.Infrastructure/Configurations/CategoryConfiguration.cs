@@ -14,6 +14,11 @@ namespace DebugOman.Infrastructure.Configurations
                 .IsRequired()
                 .HasMaxLength(150);
 
+            builder.Property(c => c.Icon)
+                .HasMaxLength(200);
+            builder.Property(c => c.Color)
+                .HasMaxLength(200);
+
             builder.Property(c => c.Slug)
                 .IsRequired()
                 .HasMaxLength(150);

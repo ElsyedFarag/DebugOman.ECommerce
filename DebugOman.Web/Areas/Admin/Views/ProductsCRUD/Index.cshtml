@@ -1,0 +1,392 @@
+﻿@model ProductListViewModel
+@{
+    ViewData["Title"] = "Products Management";
+
+    ViewData["Breadcrumb"] = new List<(string Title, string Url)>
+    {
+        ("Dashboard", Url.Action("Index", "Dashboard", new { area = "Admin" })),
+        ("Products", null)
+    };
+}
+
+<div class="container-fluid">
+    <!-- Page Header -->
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2 class="page-title">
+            <i class="bi bi-box-seam"></i> Products Management
+        </h2>
+        <a asp-action="Create" class="btn btn-primary">
+            <i class="bi bi-plus-lg"></i> Create New Product
+        </a>
+    </div>
+
+    <!-- Filter Card -->
+    <div class="card shadow-sm mb-4">
+        <div class="card-body">
+            <form method="get" asp-controller="ProductsCRUD" asp-action="Index" class="row g-3">
+                <div class="col-md-3">
+                    <div class="input-group">
+                        <span class="input-group-text"><i class="bi bi-search"></i></span>
+                        <input type="text" name="search" class="form-control" placeholder="Search by name or SKU..." value="@ViewBag.SearchTerm" />
+                    </div>
+                </div>
+                <div class="col-md-2">
+                    <select name="categoryId" class="form-select" asp-items="ViewBag.Categories">
+                        <option value="">All Categories</option>
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <select name="brandId" class="form-select" asp-items="ViewBag.Brands">
+                        <option value="">All Brands</option>
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <select name="sortBy" class="form-select">
+                        <option value="name" selected="@(ViewBag.SortBy == "name")">Sort by Name</option>
+                        <option value="price" selected="@(ViewBag.SortBy == "price")">Sort by Price</option>
+                        <option value="createdat" selected="@(ViewBag.SortBy == "createdat")">Sort by Date</option>
+                        <option value="sku" selected="@(ViewBag.SortBy == "sku")">Sort by SKU</option>
+                    </select>
+                </div>
+                <div class="col-md-1">
+                    <select name="desc" class="form-select">
+                        <option value="false">Asc</option>
+                        <option value="true" selected="@ViewBag.SortDescending">Desc</option>
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <button type="submit" class="btn btn-primary w-100">
+                        <i class="bi bi-funnel"></i> Filter
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Bulk Actions -->
+    <div class="card shadow-sm mb-4">
+        <div class="card-body">
+            <div class="row">
+                <div class="col-md-12">
+                    <div class="btn-group">
+                        <button type="button" class="btn btn-warning" onclick="bulkUpdateStatus(true)">
+                            <i class="bi bi-check-circle"></i> Bulk Activate
+                        </button>
+                        <button type="button" class="btn btn-secondary" onclick="bulkUpdateStatus(false)">
+                            <i class="bi bi-x-circle"></i> Bulk Deactivate
+                        </button>
+                        <button type="button" class="btn btn-info" onclick="bulkUpdateFeatured(true)">
+                            <i class="bi bi-star-fill"></i> Bulk Featured
+                        </button>
+                        <button type="button" class="btn btn-danger" onclick="bulkDelete()">
+                            <i class="bi bi-trash"></i> Bulk Delete
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Products Table -->
+    <div class="card shadow-sm">
+        <div class="card-body">
+            <div class="table-responsive">
+                <table class="table table-hover table-striped">
+                    <thead class="table-dark">
+                        <tr>
+                            <th width="50">
+                                <input type="checkbox" id="selectAll" class="form-check-input" />
+                            </th>
+                            <th>ID</th>
+                            <th>Image</th>
+                            <th>SKU</th>
+                            <th>Product Name</th>
+                            <th>Category</th>
+                            <th>Brand</th>
+                            <th>Price</th>
+                            <th>Stock</th>
+                            <th>Status</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @if (!Model.Products.Any())
+                        {
+                            <tr>
+                                <td colspan="11" class="text-center py-5">
+                                    <i class="bi bi-inbox display-1 d-block text-muted"></i>
+                                    <p class="text-muted mt-3">No products found</p>
+                                    <a asp-action="Create" class="btn btn-primary btn-sm">
+                                        <i class="bi bi-plus-lg"></i> Add your first product
+                                    </a>
+                                </td>
+                            </tr>
+                        }
+                        else
+                        {
+                            @foreach (var product in Model.Products)
+                            {
+                                <tr>
+                                    <td>
+                                        <input type="checkbox" class="productCheckbox form-check-input" data-id="@product.Id" />
+                                    </td>
+                                    <td>@product.Id</td>
+                                    <td>
+                                        @if (!string.IsNullOrEmpty(product.PrimaryThumbnailUrl))
+                                        {
+                                            <img src="@product.PrimaryThumbnailUrl" alt="@product.Name" class="img-thumbnail" style="width: 50px; height: 50px; object-fit: cover;" />
+                                        }
+                                        else
+                                        {
+                                            <div class="bg-light d-flex align-items-center justify-content-center rounded" style="width: 50px; height: 50px;">
+                                                <i class="bi bi-image text-muted fs-3"></i>
+                                            </div>
+                                        }
+                                    </td>
+                                    <td><span class="badge bg-secondary">@product.Sku</span></td>
+                                    <td>
+                                        <strong>@product.Name</strong>
+                                        @if (product.HasActiveDiscount)
+                                        {
+                                            <span class="badge bg-danger ms-2"><i class="bi bi-tag"></i> -@product.DiscountPercentage%</span>
+                                        }
+                                    </td>
+                                    <td>@(product.CategoryName ?? "-")</td>
+                                    <td>@(product.BrandName ?? "-")</td>
+                                    <td>
+                                        @if (product.HasActiveDiscount)
+                                        {
+                                            <span class="text-muted text-decoration-line-through">@product.Price.ToString("C")</span>
+
+                                            <br />
+                                            <span class="text-danger fw-bold">@product.DiscountedPrice.ToString("C")</span>
+                                        }
+                                        else
+                                        {
+                                            <span class="fw-bold">@product.Price.ToString("C")</span>
+                                        }
+                                    </td>
+                                    <td>
+                                        @{
+                                            var stockStatus = product.StockStatus ?? "OutOfStock";
+                                            var icon = stockStatus switch
+                                            {
+                                                "InStock" => "bi-check-circle-fill text-success",
+                                                "LowStock" => "bi-exclamation-triangle-fill text-warning",
+                                                "PreOrder" => "bi-clock-history text-info",
+                                                "BackOrder" => "bi-arrow-repeat text-primary",
+                                                _ => "bi-x-circle-fill text-danger"
+                                            };
+                                            var text = stockStatus switch
+                                            {
+                                                "InStock" => "In Stock",
+                                                "LowStock" => "Low Stock",
+                                                "PreOrder" => "Pre-Order",
+                                                "BackOrder" => "Back Order",
+                                                _ => "Out of Stock"
+                                            };
+                                        }
+                                        <i class="@icon"></i> @text
+                                        @if (product.StockQuantity.HasValue)
+                                        {
+                                            <span class="badge bg-secondary ms-1">@product.StockQuantity</span>
+                                        }
+                                    </td>
+                                    <td>
+                                        <div class="form-check form-switch">
+                                            <input type="checkbox" class="form-check-input toggle-status" data-id="@product.Id" @(product.IsActive ? "checked" : "") />
+                                            <span class="ms-2">@(product.IsActive ? "Active" : "Inactive")</span>
+                                        </div>
+                                        <div class="form-check form-switch mt-1">
+                                            <input type="checkbox" class="form-check-input toggle-publish" data-id="@product.Id" @(product.IsPublished ? "checked" : "") />
+                                            <span class="ms-2">@(product.IsPublished ? "Published" : "Draft")</span>
+                                        </div>
+                                    </td>
+                                    <td>
+                                        <div class="btn-group btn-group-sm" role="group">
+                                            <a asp-action="Details" asp-route-id="@product.Id" class="btn btn-info" title="View">
+                                                <i class="bi bi-eye"></i>
+                                            </a>
+                                            <a asp-action="Edit" asp-route-id="@product.Id" class="btn btn-primary" title="Edit">
+                                                <i class="bi bi-pencil"></i>
+                                            </a>
+                                            <a asp-action="Images" asp-route-id="@product.Id" class="btn btn-secondary" title="Images">
+                                                <i class="bi bi-images"></i>
+                                            </a>
+                                            <a asp-action="Variants" asp-route-id="@product.Id" class="btn btn-warning" title="Variants">
+                                                <i class="bi bi-diagram-3"></i>
+                                            </a>
+                                            <button type="button" class="btn btn-danger" onclick="confirmDelete(@product.Id, '@product.Name')" title="Delete">
+                                                <i class="bi bi-trash"></i>
+                                            </button>
+                                        </div>
+                                    </td>
+                                </tr>
+                            }
+                        }
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Pagination -->
+            @if (Model.TotalPages > 1)
+            {
+                <nav aria-label="Products pagination" class="mt-4">
+                    <ul class="pagination justify-content-center">
+                        @if (Model.HasPreviousPage)
+                        {
+                            <li class="page-item">
+                                <a class="page-link" asp-action="Index" asp-route-page="@(Model.PageNumber - 1)" asp-route-search="@Model.SearchTerm" asp-route-categoryId="@Model.CategoryId" asp-route-brandId="@Model.BrandId" asp-route-sortBy="@Model.SortBy" asp-route-desc="@Model.SortDescending">
+                                    <i class="bi bi-chevron-left"></i> Previous
+                                </a>
+                            </li>
+                        }
+                        @for (int i = 1; i <= Model.TotalPages; i++)
+                        {
+                            <li class="page-item @(i == Model.PageNumber ? "active" : "")">
+                                <a class="page-link" asp-action="Index" asp-route-page="@i" asp-route-search="@Model.SearchTerm" asp-route-categoryId="@Model.CategoryId" asp-route-brandId="@Model.BrandId" asp-route-sortBy="@Model.SortBy" asp-route-desc="@Model.SortDescending">@i</a>
+                            </li>
+                        }
+                        @if (Model.HasNextPage)
+                        {
+                            <li class="page-item">
+                                <a class="page-link" asp-action="Index" asp-route-page="@(Model.PageNumber + 1)" asp-route-search="@Model.SearchTerm" asp-route-categoryId="@Model.CategoryId" asp-route-brandId="@Model.BrandId" asp-route-sortBy="@Model.SortBy" asp-route-desc="@Model.SortDescending">
+                                    Next <i class="bi bi-chevron-right"></i>
+                                </a>
+                            </li>
+                        }
+                    </ul>
+                </nav>
+            }
+        </div>
+    </div>
+</div>
+
+<!-- Hidden Form for Bulk Operations -->
+<form id="bulkForm" method="post" style="display:none;">
+    <input type="hidden" id="bulkAction" name="action" />
+    <input type="hidden" id="bulkProductIds" name="productIds" />
+    <input type="hidden" id="bulkValue" name="value" />
+</form>
+
+@section Scripts {
+    <script>
+        // Select All functionality
+        $('#selectAll').change(function() {
+            $('.productCheckbox').prop('checked', $(this).prop('checked'));
+        });
+
+        // Toggle Status
+        $('.toggle-status').change(function() {
+            var id = $(this).data('id');
+            $.post('@Url.Action("ToggleStatus")', { id: id })
+                .done(function(response) {
+                    if (response.success) {
+                        toastr.success('Status updated successfully');
+                        setTimeout(() => location.reload(), 1000);
+                    } else {
+                        toastr.error(response.message || 'Failed to update status');
+                        $(this).prop('checked', !$(this).prop('checked'));
+                    }
+                })
+                .fail(function() {
+                    toastr.error('An error occurred');
+                });
+        });
+
+        // Toggle Publish
+        $('.toggle-publish').change(function() {
+            var id = $(this).data('id');
+            $.post('@Url.Action("TogglePublish")', { id: id })
+                .done(function(response) {
+                    if (response.success) {
+                        toastr.success('Publish status updated successfully');
+                        setTimeout(() => location.reload(), 1000);
+                    } else {
+                        toastr.error(response.message || 'Failed to update publish status');
+                        $(this).prop('checked', !$(this).prop('checked'));
+                    }
+                })
+                .fail(function() {
+                    toastr.error('An error occurred');
+                });
+        });
+
+        // Bulk Operations
+        function getSelectedIds() {
+            var ids = [];
+            $('.productCheckbox:checked').each(function() {
+                ids.push($(this).data('id'));
+            });
+            return ids;
+        }
+
+        function bulkUpdateStatus(isActive) {
+            var ids = getSelectedIds();
+            if (ids.length === 0) {
+                toastr.warning('Please select at least one product');
+                return;
+            }
+
+            if (confirm(`Are you sure you want to ${isActive ? 'activate' : 'deactivate'} ${ids.length} product(s)?`)) {
+                $('#bulkAction').val('updateStatus');
+                $('#bulkProductIds').val(ids.join(','));
+                $('#bulkValue').val(isActive);
+                $('#bulkForm').attr('action', '@Url.Action("BulkUpdateStatus")').submit();
+            }
+        }
+
+        function bulkUpdateFeatured(isFeatured) {
+            var ids = getSelectedIds();
+            if (ids.length === 0) {
+                toastr.warning('Please select at least one product');
+                return;
+            }
+
+            if (confirm(`Are you sure you want to ${isFeatured ? 'feature' : 'unfeature'} ${ids.length} product(s)?`)) {
+                $('#bulkAction').val('updateFeatured');
+                $('#bulkProductIds').val(ids.join(','));
+                $('#bulkValue').val(isFeatured);
+                $('#bulkForm').attr('action', '@Url.Action("BulkUpdateFeatured")').submit();
+            }
+        }
+
+        function bulkDelete() {
+            var ids = getSelectedIds();
+            if (ids.length === 0) {
+                toastr.warning('Please select at least one product');
+                return;
+            }
+
+            if (confirm(`Are you sure you want to delete ${ids.length} product(s)? This action can be undone later.`)) {
+                $('#bulkAction').val('delete');
+                $('#bulkProductIds').val(ids.join(','));
+                $('#bulkForm').attr('action', '@Url.Action("BulkDelete")').submit();
+            }
+        }
+
+        function confirmDelete(id, name) {
+            Swal.fire({
+                title: 'Delete Product?',
+                html: `Are you sure you want to delete <strong>${name}</strong>?<br><small>This product will be moved to trash.</small>`,
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonColor: '#d33',
+                cancelButtonColor: '#3085d6',
+                confirmButtonText: 'Yes, delete it!',
+                cancelButtonText: 'Cancel'
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    $.post('@Url.Action("Delete")', { id: id })
+                        .done(function() {
+                            toastr.success('Product deleted successfully');
+                            setTimeout(() => location.reload(), 1000);
+                        })
+                        .fail(function() {
+                            toastr.error('Failed to delete product');
+                        });
+                }
+            });
+        }
+    </script>
+}

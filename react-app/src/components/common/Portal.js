@@ -1,7 +1,8 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import ReactDOM from "react-dom";
 
 const Portal = ({ children, selector = "portal-root" }) => {
+  const [mounted, setMounted] = useState(false);
   const ref = useRef(null);
 
   useEffect(() => {
@@ -12,9 +13,14 @@ const Portal = ({ children, selector = "portal-root" }) => {
       document.body.appendChild(portalRoot);
       ref.current = portalRoot;
     }
+    setMounted(true);
+    
+    return () => {
+      setMounted(false);
+    };
   }, [selector]);
 
-  return ref.current ? ReactDOM.createPortal(children, ref.current) : null;
+  return mounted && ref.current ? ReactDOM.createPortal(children, ref.current) : null;
 };
 
 export default Portal;

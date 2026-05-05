@@ -18,18 +18,13 @@
 
   body {
     @apply bg-gray-900 text-gray-100 antialiased;
-    font-family:
-      "Inter",
-      system-ui,
-      -apple-system,
-      sans-serif;
+    font-family: "Inter", system-ui, -apple-system, sans-serif;
     overflow-x: hidden;
-    padding-bottom: 70px;
   }
 
   ::-webkit-scrollbar {
-    width: 10px;
-    height: 10px;
+    width: 8px;
+    height: 8px;
   }
 
   ::-webkit-scrollbar-track {
@@ -53,6 +48,7 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
+    gap: 0.5rem;
   }
 
   .btn-secondary {
@@ -61,6 +57,7 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
+    gap: 0.5rem;
   }
 
   .btn-outline {
@@ -69,6 +66,7 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
+    gap: 0.5rem;
   }
 
   .card {
@@ -92,36 +90,16 @@
   }
 }
 
-/* Navbar styles */
-nav {
-  z-index: 9999 !important;
-  position: relative;
+/* Animation keyframes */
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
 }
 
-nav > div:first-child {
-  z-index: 9999 !important;
-}
-
-/* Hero swiper */
-.hero-swiper-container,
-.hero-swiper,
-.swiper,
-.swiper-wrapper,
-.swiper-slide {
-  z-index: 1 !important;
-  position: relative;
-}
-
-/* Main content */
-main {
-  position: relative;
-  z-index: 1 !important;
-  margin-bottom: 0;
-}
-
-footer {
-  position: relative;
-  z-index: 1 !important;
+/* Utility animations */
+.animate-spin {
+  animation: spin 1s linear infinite;
 }
 
 /* Swiper Custom Styles */
@@ -134,11 +112,15 @@ footer {
   color: white;
   background: rgba(0, 0, 0, 0.3);
   backdrop-filter: blur(4px);
-  width: 48px;
-  height: 48px;
+  width: 44px;
+  height: 44px;
   border-radius: 50%;
   transition: all 0.3s ease;
-  z-index: 10 !important;
+}
+
+.hero-swiper .swiper-button-prev:after,
+.hero-swiper .swiper-button-next:after {
+  font-size: 18px;
 }
 
 .hero-swiper .swiper-button-prev:hover,
@@ -155,7 +137,7 @@ footer {
 .hero-swiper .swiper-pagination-bullet-active {
   opacity: 1;
   background: white;
-  width: 30px;
+  width: 28px;
   border-radius: 4px;
 }
 
@@ -169,14 +151,14 @@ footer {
 }
 
 .category-swiper {
-  overflow: hidden !important;
+  overflow: visible !important;
   padding: 10px 5px !important;
 }
 
 /* Loading Spinner */
 .spinner {
-  width: 50px;
-  height: 50px;
+  width: 48px;
+  height: 48px;
   border: 3px solid rgba(99, 102, 241, 0.3);
   border-radius: 50%;
   border-top-color: #6366f1;
@@ -192,47 +174,10 @@ footer {
   animation: spin 1s ease-in-out infinite;
 }
 
-@keyframes spin {
-  to {
-    transform: rotate(360deg);
-  }
-}
-
-/* Container overflow fix */
-.container,
-.max-w-7xl,
-.max-w-6xl,
-.max-w-4xl,
-.max-w-2xl,
-.max-w-xl,
-.max-w-lg,
-.max-w-md,
-.max-w-sm {
-  overflow-x: hidden;
-}
-
-img,
-video,
-iframe {
-  max-width: 100%;
-  height: auto;
-}
-
 /* Portal styles */
 #portal-root {
   position: relative;
   z-index: 99999;
-}
-
-.fixed.inset-0 {
-  z-index: 99999 !important;
-}
-
-/* Responsive fixes */
-@media (max-width: 640px) {
-  .product-swiper .swiper-slide {
-    width: 280px;
-  }
 }
 
 /* Bottom Navigation */
@@ -241,42 +186,42 @@ iframe {
   bottom: 0;
   left: 0;
   right: 0;
-  z-index: 9998 !important;
+  z-index: 9998;
   background: rgba(17, 24, 39, 0.95);
   backdrop-filter: blur(20px);
   border-top: 1px solid rgba(75, 85, 99, 0.5);
   padding-bottom: env(safe-area-inset-bottom);
 }
 
-.bottom-nav a,
-.bottom-nav button {
-  -webkit-tap-highlight-color: transparent;
-}
-
-/* Fix for all dropdowns and modals */
-#portal-root {
-  position: relative;
-  z-index: 9999999;
-}
-
-#portal-root > div {
-  position: relative;
-  z-index: 9999999;
-}
-
-[style*="position: fixed"][style*="z-index: 99999999"] {
-  z-index: 99999999 !important;
-}
-
-body.dropdown-open {
-  overflow: hidden !important;
-  position: fixed !important;
-  width: 100% !important;
-}
-
-/* Mobile padding fix */
+/* Responsive fixes */
 @media (max-width: 768px) {
-  .pb-24 {
-    padding-bottom: 6rem;
+  .container {
+    padding-left: 1rem;
+    padding-right: 1rem;
   }
+}
+
+/* Hide scrollbar */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+/* Line clamp utilities */
+.line-clamp-1 {
+  display: -webkit-box;
+  -webkit-line-clamp: 1;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.line-clamp-2 {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
 }

@@ -1,53 +1,125 @@
-import React from "react";
+import React, { useEffect, useState } from "react";
 import HeroSwiper from "../components/swipers/HeroSwiper";
 import CategorySwiper from "../components/swipers/CategorySwiper";
 import ProductSwiper from "../components/swipers/ProductSwiper";
 import Features from "../components/sections/Features";
 import Newsletter from "../components/sections/Newsletter";
 import Banner from "../components/sections/Banner";
-import { products } from "../data/products";
+import LoadingSpinner from "../components/common/LoadingSpinner";
+
+import {
+  getFeaturedProducts,
+  getProductsByCategory,
+  getBestSellers,
+  getNewArrivals,
+} from "../api/productsApi";
 
 const HomePage = () => {
-  const featuredProducts = [...products].sort((a, b) => b.rating - a.rating).slice(0, 8);
-  const iotDevices = products.filter((p) => p.category === "IoT Devices").slice(0, 8);
-  const roboticsKits = products.filter((p) => p.category === "Robotics Kits").slice(0, 8);
-  const bestSellers = [...products].sort((a, b) => b.reviews - a.reviews).slice(0, 8);
-  const newArrivals = [...products].reverse().slice(0, 8);
+  const [featured, setFeatured] = useState([]);
+  const [iot, setIot] = useState([]);
+  const [robotics, setRobotics] = useState([]);
+  const [best, setBest] = useState([]);
+  const [newP, setNewP] = useState([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    const load = async () => {
+      try {
+        const [f, i, r, b, n] = await Promise.all([
+          getFeaturedProducts(),
+          getProductsByCategory("IoT Devices"),
+          getProductsByCategory("Robotics Kits"),
+          getBestSellers(),
+          getNewArrivals(),
+        ]);
+
+        setFeatured(Array.isArray(f) ? f : []);
+        setIot(Array.isArray(i) ? i : []);
+        setRobotics(Array.isArray(r) ? r : []);
+        setBest(Array.isArray(b) ? b : []);
+        setNewP(Array.isArray(n) ? n : []);
+      } catch (error) {
+        console.error("Error loading home page data:", error);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    load();
+  }, []);
+
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center min-h-[60vh]">
+        <LoadingSpinner size="lg" />
+      </div>
+    );
+  }
 
   return (
     <div className="w-full overflow-x-hidden">
       <HeroSwiper />
 
-      <div className="container mx-auto px-4 sm:px-6 lg:px-8">
+      <div className="container mx-auto px-4">
         <Features />
         <CategorySwiper />
       </div>
 
-      <div className="container mx-auto px-4 sm:px-6 lg:px-8">
-        <ProductSwiper title="🔥 Featured Products" products={featuredProducts} viewAllLink="/products" subtitle="Hand-picked top-rated products" />
-      </div>
+      {featured.length > 0 && (
+        <div className="container mx-auto px-4">
+          <ProductSwiper
+            title="🔥 Featured Products"
+            products={featured}
+            viewAllLink="/products"
+          />
+        </div>
+      )}
 
-      <div className="container mx-auto px-4 sm:px-6 lg:px-8">
-        <ProductSwiper title="💡 Smart IoT Devices" products={iotDevices} viewAllLink="/products?category=IoT%20Devices" subtitle="Connect and control your world" />
-      </div>
+      {iot.length > 0 && (
+        <div className="container mx-auto px-4">
+          <ProductSwiper
+            title="💡 IoT Devices"
+            products={iot}
+            viewAllLink="/products?category=IoT%20Devices"
+          />
+        </div>
+      )}
 
-      <div className="container mx-auto px-4 sm:px-6 lg:px-8">
+      <div className="container mx-auto px-4">
         <Banner />
       </div>
 
-      <div className="container mx-auto px-4 sm:px-6 lg:px-8">
-        <ProductSwiper title="🤖 Robotics Kits" products={roboticsKits} viewAllLink="/products?category=Robotics%20Kits" subtitle="Build your own robots" />
-      </div>
+      {robotics.length > 0 && (
+        <div className="container mx-auto px-4">
+          <ProductSwiper
+            title="🤖 Robotics Kits"
+            products={robotics}
+            viewAllLink="/products?category=Robotics%20Kits"
+          />
+        </div>
+      )}
 
-      <div className="container mx-auto px-4 sm:px-6 lg:px-8">
-        <ProductSwiper title="⭐ Best Sellers" products={bestSellers} viewAllLink="/products" subtitle="Most popular products this month" />
-      </div>
+      {best.length > 0 && (
+        <div className="container mx-auto px-4">
+          <ProductSwiper
+            title="⭐ Best Sellers"
+            products={best}
+            viewAllLink="/products"
+          />
+        </div>
+      )}
 
-      <div className="container mx-auto px-4 sm:px-6 lg:px-8">
-        <ProductSwiper title="✨ New Arrivals" products={newArrivals} viewAllLink="/products" subtitle="Fresh from the lab" />
-      </div>
+      {newP.length > 0 && (
+        <div className="container mx-auto px-4">
+          <ProductSwiper
+            title="✨ New Arrivals"
+            products={newP}
+            viewAllLink="/products"
+          />
+        </div>
+      )}
 
-      <div className="container mx-auto px-4 sm:px-6 lg:px-8">
+      <div className="container mx-auto px-4">
         <Newsletter />
       </div>
     </div>

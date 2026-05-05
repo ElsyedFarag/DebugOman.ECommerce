@@ -1,10 +1,6 @@
 import React from "react";
 import { Link } from "react-router-dom";
-import {
-  EnvelopeIcon,
-  PhoneIcon,
-  MapPinIcon,
-} from "@heroicons/react/24/outline";
+import { EnvelopeIcon, PhoneIcon, MapPinIcon } from "@heroicons/react/24/outline";
 import { CpuChipIcon } from "@heroicons/react/24/solid";
 
 const Footer = () => {
@@ -20,8 +16,7 @@ const Footer = () => {
               </span>
             </div>
             <p className="text-gray-400 text-sm">
-              Your one-stop shop for all IoT devices, robotics kits, and
-              electronic components.
+              Your one-stop shop for all IoT devices, robotics kits, and electronic components.
             </p>
           </div>
 

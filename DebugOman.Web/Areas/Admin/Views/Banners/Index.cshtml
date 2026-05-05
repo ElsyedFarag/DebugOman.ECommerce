@@ -1,0 +1,349 @@
+﻿@model IEnumerable<Banner>
+
+@{
+    ViewData["Title"] = "Banners Management";
+
+    ViewData["Breadcrumb"] = new List<(string Title, string Url)>
+    {
+        ("Dashboard", Url.Action("Index", "Dashboard", new { area = "Admin" })),
+        ("Banners", null)
+    };
+}
+
+<div class="container-fluid px-4">
+    <!-- Header -->
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-4">
+        <div>
+            <h1 class="h2 fw-bold mb-1">
+                <i class="bi bi-window text-primary me-2"></i>Banners
+            </h1>
+            <p class="text-muted mb-0">Manage your website banners and promotional content</p>
+        </div>
+        <div class="mt-2 mt-sm-0">
+            <a asp-action="Create" class="btn btn-primary rounded-pill px-4">
+                <i class="bi bi-plus-circle me-2"></i>Add New Banner
+            </a>
+        </div>
+    </div>
+
+    <!-- Stats Cards -->
+    <div class="row g-3 mb-4">
+        <div class="col-md-3">
+            <div class="card border-0 shadow-sm">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <span class="text-muted small text-uppercase">Total Banners</span>
+                            <h2 class="mb-0 fw-bold">@ViewBag.TotalBanners</h2>
+                        </div>
+                        <div class="bg-primary bg-opacity-10 rounded-circle p-3">
+                            <i class="bi bi-window fs-1 text-primary"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card border-0 shadow-sm">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <span class="text-muted small text-uppercase">Active</span>
+                            <h2 class="mb-0 fw-bold">@ViewBag.ActiveBanners</h2>
+                        </div>
+                        <div class="bg-success bg-opacity-10 rounded-circle p-3">
+                            <i class="bi bi-check-circle-fill fs-1 text-success"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card border-0 shadow-sm">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <span class="text-muted small text-uppercase">Inactive</span>
+                            <h2 class="mb-0 fw-bold">@ViewBag.InactiveBanners</h2>
+                        </div>
+                        <div class="bg-danger bg-opacity-10 rounded-circle p-3">
+                            <i class="bi bi-x-circle-fill fs-1 text-danger"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card border-0 shadow-sm">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <span class="text-muted small text-uppercase">With CTA</span>
+                            <h2 class="mb-0 fw-bold">@Model.Count(b => !string.IsNullOrEmpty(b.ButtonText))</h2>
+                        </div>
+                        <div class="bg-info bg-opacity-10 rounded-circle p-3">
+                            <i class="bi bi-link-45deg fs-1 text-info"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Filters -->
+    <div class="card border-0 shadow-sm mb-4">
+        <div class="card-body">
+            <div class="row g-3 align-items-center">
+                <div class="col-md-5">
+                    <div class="input-group">
+                        <span class="input-group-text bg-white border-end-0">
+                            <i class="bi bi-search"></i>
+                        </span>
+                        <input type="text" id="searchInput" class="form-control border-start-0" placeholder="Search banners by title, subtitle or description...">
+                    </div>
+                </div>
+                <div class="col-md-2">
+                    <select id="statusFilter" class="form-select">
+                        <option value="all">All Status</option>
+                        <option value="active">Active Only</option>
+                        <option value="inactive">Inactive Only</option>
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <select id="ctaFilter" class="form-select">
+                        <option value="all">All Banners</option>
+                        <option value="with-cta">With CTA</option>
+                        <option value="without-cta">Without CTA</option>
+                    </select>
+                </div>
+                <div class="col-md-3 text-end">
+                    <button class="btn btn-outline-secondary" onclick="resetFilters()">
+                        <i class="bi bi-arrow-repeat"></i> Reset Filters
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Success/Error Messages -->
+    @if (TempData["Success"] != null)
+    {
+        <div class="alert alert-success alert-dismissible fade show mb-4" role="alert">
+            <i class="bi bi-check-circle-fill me-2"></i>@TempData["Success"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    }
+
+    @if (TempData["Error"] != null)
+    {
+        <div class="alert alert-danger alert-dismissible fade show mb-4" role="alert">
+            <i class="bi bi-exclamation-triangle-fill me-2"></i>@TempData["Error"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    }
+
+    <!-- Banners Grid -->
+    <div class="row g-4" id="bannersGrid">
+        @foreach (var banner in Model.OrderBy(b => b.Order))
+        {
+            <div class="col-md-6 col-lg-4 banner-item"
+                 data-status="@(banner.IsActive ? "active" : "inactive")"
+                 data-cta="@(!string.IsNullOrEmpty(banner.ButtonText) ? "with-cta" : "without-cta")">
+                <div class="card border-0 shadow-sm h-100 banner-card transition">
+                    <div class="position-relative">
+                        <!-- Order Badge -->
+                        <div class="position-absolute top-0 start-0 mt-2 ms-2">
+                            <span class="badge bg-secondary">
+                                <i class="bi bi-sort-numeric-down me-1"></i>Order: @banner.Order
+                            </span>
+                        </div>
+
+                        <!-- Status Badge -->
+                        <div class="position-absolute top-0 end-0 mt-2 me-2">
+                            @if (banner.IsActive)
+                            {
+                                <span class="badge bg-success">
+                                    <i class="bi bi-check-circle-fill me-1"></i>Active
+                                </span>
+                            }
+                            else
+                            {
+                                <span class="badge bg-secondary">
+                                    <i class="bi bi-x-circle-fill me-1"></i>Inactive
+                                </span>
+                            }
+                        </div>
+
+                        <!-- Banner Image -->
+                        <div class="banner-image-container rounded-top overflow-hidden" style="height: 160px; background: @(!string.IsNullOrEmpty(banner.Gradient) ? banner.Gradient : "linear-gradient(135deg, #667eea 0%, #764ba2 100%)")">
+                            @if (!string.IsNullOrEmpty(banner.ImageUrl))
+                            {
+                                <img src="@banner.ImageUrl" alt="@banner.Title" class="w-100 h-100 object-fit-cover" style="object-fit: cover;" />
+                            }
+                            else
+                            {
+                                <div class="d-flex align-items-center justify-content-center h-100">
+                                    <i class="bi bi-image fs-1 text-white-50"></i>
+                                </div>
+                            }
+                        </div>
+                    </div>
+
+                    <div class="card-body p-4">
+                        <!-- Title -->
+                        <h5 class="fw-bold mb-2">@banner.Title</h5>
+
+                        <!-- Subtitle -->
+                        @if (!string.IsNullOrEmpty(banner.Subtitle))
+                        {
+                            <p class="small text-muted mb-2">@banner.Subtitle</p>
+                        }
+
+                        <!-- Description -->
+                        @if (!string.IsNullOrEmpty(banner.Description))
+                        {
+                            <p class="small text-secondary mb-3">
+                                @(banner.Description.Length > 80 ? banner.Description.Substring(0, 80) + "..." : banner.Description)
+                            </p>
+                        }
+
+                        <!-- CTA Button Preview -->
+                        @if (!string.IsNullOrEmpty(banner.ButtonText))
+                        {
+                            <div class="mb-3">
+                                <span class="badge bg-primary bg-opacity-10 text-primary rounded-pill px-3">
+                                    <i class="bi bi-link-45deg me-1"></i>@banner.ButtonText
+                                </span>
+                                @if (!string.IsNullOrEmpty(banner.ButtonLink))
+                                {
+                                    <small class="text-muted d-block mt-1">
+                                        <i class="bi bi-box-arrow-up-right"></i> @banner.ButtonLink
+                                    </small>
+                                }
+                            </div>
+                        }
+
+                        <!-- Gradient Preview -->
+                        @if (!string.IsNullOrEmpty(banner.Gradient))
+                        {
+                            <div class="mb-3">
+                                <div class="small text-muted mb-1">Gradient:</div>
+                                <div class="rounded" style="height: 8px; background: @banner.Gradient;"></div>
+                            </div>
+                        }
+
+                        <!-- Actions -->
+                        <div class="btn-group w-100" role="group">
+                            <a asp-action="Details" asp-route-id="@banner.Id" class="btn btn-outline-secondary btn-sm" title="View Details">
+                                <i class="bi bi-eye"></i> View
+                            </a>
+                            <a asp-action="Edit" asp-route-id="@banner.Id" class="btn btn-outline-warning btn-sm" title="Edit Banner">
+                                <i class="bi bi-pencil"></i> Edit
+                            </a>
+                            <form asp-action="ToggleActive" asp-route-id="@banner.Id" method="post" class="d-inline-flex" style="flex: 1;">
+                                @Html.AntiForgeryToken()
+                                <button type="submit" class="btn btn-sm @(banner.IsActive ? "btn-outline-secondary" : "btn-outline-success") w-100" title="@(banner.IsActive ? "Deactivate" : "Activate")">
+                                    <i class="bi bi-toggle-@(banner.IsActive ? "off" : "on")"></i> @(banner.IsActive ? "Deactivate" : "Activate")
+                                </button>
+                            </form>
+                            <a asp-action="Delete" asp-route-id="@banner.Id" class="btn btn-outline-danger btn-sm" title="Delete Banner">
+                                <i class="bi bi-trash"></i> Delete
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+
+    @if (!Model.Any())
+    {
+        <div class="card border-0 shadow-sm mt-4">
+            <div class="card-body text-center py-5">
+                <i class="bi bi-window fs-1 text-muted"></i>
+                <h5 class="mt-3 text-muted">No banners found</h5>
+                <p class="text-muted mb-0">Click "Add New Banner" to create your first banner.</p>
+            </div>
+        </div>
+    }
+</div>
+
+<script>
+    function filterBanners() {
+        const searchTerm = document.getElementById('searchInput').value.toLowerCase();
+        const statusFilter = document.getElementById('statusFilter').value;
+        const ctaFilter = document.getElementById('ctaFilter').value;
+
+        const items = document.querySelectorAll('.banner-item');
+
+        items.forEach(item => {
+            const text = item.textContent.toLowerCase();
+            const status = item.dataset.status;
+            const cta = item.dataset.cta;
+
+            let show = true;
+
+            if (searchTerm && !text.includes(searchTerm)) show = false;
+            if (statusFilter !== 'all' && status !== statusFilter) show = false;
+            if (ctaFilter !== 'all' && cta !== ctaFilter) show = false;
+
+            item.style.display = show ? '' : 'none';
+        });
+    }
+
+    function resetFilters() {
+        document.getElementById('searchInput').value = '';
+        document.getElementById('statusFilter').value = 'all';
+        document.getElementById('ctaFilter').value = 'all';
+        filterBanners();
+    }
+
+    document.getElementById('searchInput').addEventListener('keyup', filterBanners);
+    document.getElementById('statusFilter').addEventListener('change', filterBanners);
+    document.getElementById('ctaFilter').addEventListener('change', filterBanners);
+
+    setTimeout(() => {
+        const alerts = document.querySelectorAll('.alert');
+        alerts.forEach(alert => {
+            const bsAlert = new bootstrap.Alert(alert);
+            setTimeout(() => bsAlert.close(), 5000);
+        });
+    }, 1000);
+</script>
+
+<style>
+    .banner-card {
+        transition: transform 0.2s, box-shadow 0.2s;
+        overflow: hidden;
+    }
+
+        .banner-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.1) !important;
+        }
+
+    .banner-image-container {
+        position: relative;
+        overflow: hidden;
+    }
+
+        .banner-image-container img {
+            transition: transform 0.3s ease;
+        }
+
+    .banner-card:hover .banner-image-container img {
+        transform: scale(1.05);
+    }
+
+    .object-fit-cover {
+        object-fit: cover;
+    }
+
+    body.dark-mode .banner-card {
+        background-color: #1e1e1e;
+    }
+
+    body.dark-mode .bg-white {
+        background-color: #1e1e1e !important;
+    }
+</style>

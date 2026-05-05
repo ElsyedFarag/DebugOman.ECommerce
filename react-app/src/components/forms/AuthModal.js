@@ -4,10 +4,7 @@ import { XMarkIcon, EyeIcon, EyeSlashIcon, CpuChipIcon } from "@heroicons/react/
 import { useAuth } from "../../contexts/AuthContext";
 import Button from "../ui/Button";
 import toast from "react-hot-toast";
-
-const validateEmail = (email) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
-const validatePassword = (password) => password.length >= 6;
-const validateName = (name) => name.length >= 2;
+import { validateEmail, validatePassword, validateName } from "../../utils/validators";
 
 const AuthModal = ({ isOpen, onClose }) => {
   const [isLogin, setIsLogin] = useState(true);
@@ -110,10 +107,10 @@ const AuthModal = ({ isOpen, onClose }) => {
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             onClick={onClose}
-            className="fixed inset-0 bg-black/80 backdrop-blur-md z-50"
+            className="fixed inset-0 bg-black/80 backdrop-blur-md z-[99999]"
           />
           
-          <div className="fixed inset-0 z-50 overflow-y-auto">
+          <div className="fixed inset-0 z-[99999] overflow-y-auto">
             <div className="flex min-h-full items-center justify-center p-4">
               <motion.div
                 initial={{ opacity: 0, scale: 0.95, y: 30 }}
@@ -248,11 +245,6 @@ const AuthModal = ({ isOpen, onClose }) => {
                           {isLogin ? "Create Account" : "Sign In"}
                         </button>
                       </p>
-                      <div className="mt-4 pt-4 border-t border-gray-700">
-                        <p className="text-xs text-gray-500">
-                          🔐 Demo: Use any email & password to login
-                        </p>
-                      </div>
                     </div>
                   </div>
                 </div>

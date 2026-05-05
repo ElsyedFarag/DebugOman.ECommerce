@@ -44,12 +44,14 @@ namespace DebugOman.Application
             services.AddScoped<IEmployeeBonusService, EmployeeBonusService>();
             services.AddScoped<IEmployeeDeductionService, EmployeeDeductionService>();
             services.AddScoped<IEmployeeSalaryService, EmployeeSalaryService>();
+            services.AddScoped<IHeroSlideService, HeroSlideService>();
+            services.AddScoped<IBannerService, BannerService>();
 
             services.AddScoped<INotificationService, NotificationService>();
             services.AddScoped<IAuditLogService, AuditLogService>();
             services.AddScoped<IRoleService, RoleService>();
             services.AddScoped<IPaymentMethodService, PaymentMethodService>();
-
+            services.AddScoped<IProductFeatureService, ProductFeatureService>();
 
             services.AddScoped<ICacheService, CacheService>();
 

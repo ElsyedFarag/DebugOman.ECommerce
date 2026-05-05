@@ -3,11 +3,13 @@ import { Link, useNavigate } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import { useCart } from "../../contexts/CartContext";
 import { useAuth } from "../../contexts/AuthContext";
+import { useWishlist } from "../../contexts/WishlistContext";
 import { useDebounce } from "../../hooks/useDebounce";
 import AuthModal from "../forms/AuthModal";
 import Portal from "../common/Portal";
 import toast from "react-hot-toast";
-import { api } from "../../services/api";
+import { searchProducts } from "../../api/productsApi";
+import { getAllCategories } from "../../api/categoriesApi";
 import {
   ShoppingCartIcon,
   UserIcon,
@@ -27,10 +29,53 @@ import {
   HeartIcon,
 } from "@heroicons/react/24/outline";
 
+const getCategoryIcon = (iconName, index) => {
+  const icons = {
+    'bi-cpu': CpuChipIcon,
+    'bi-robot': CubeIcon,
+    'bi-bar-chart': BoltIcon,
+    'bi-motherboard': CpuChipIcon,
+    'bi-tools': WrenchScrewdriverIcon,
+    'bi-wifi': DevicePhoneMobileIcon,
+    'bi-bluetooth': DevicePhoneMobileIcon,
+    'bi-sensor': BoltIcon,
+    'bi-microchip': CpuChipIcon,
+    'bi-transistor': SparklesIcon,
+    'bi-battery': BoltIcon,
+    'bi-camera': DevicePhoneMobileIcon,
+    'bi-display': CpuChipIcon,
+    'bi-phone': DevicePhoneMobileIcon,
+  };
+  
+  if (icons[iconName]) return icons[iconName];
+  
+  const defaultIcons = [CpuChipIcon, CubeIcon, BoltIcon, SparklesIcon, DevicePhoneMobileIcon, WrenchScrewdriverIcon];
+  return defaultIcons[index % defaultIcons.length];
+};
+
+const getCategoryColor = (colorFromApi, index) => {
+  if (colorFromApi) return colorFromApi;
+  
+  const colors = [
+    "from-blue-500 to-cyan-500",
+    "from-green-500 to-emerald-500",
+    "from-yellow-500 to-orange-500",
+    "from-purple-500 to-pink-500",
+    "from-red-500 to-rose-500",
+    "from-indigo-500 to-violet-500",
+    "from-pink-500 to-rose-500",
+    "from-cyan-500 to-blue-500",
+  ];
+  
+  return colors[index % colors.length];
+};
+
 const Navbar = () => {
   const { cartCount } = useCart();
   const { user, logout, isAuthenticated } = useAuth();
+  const { wishlistCount } = useWishlist();
   const navigate = useNavigate();
+  
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [searchResults, setSearchResults] = useState([]);
@@ -40,8 +85,8 @@ const Navbar = () => {
   const [isSearching, setIsSearching] = useState(false);
   const [megaMenuPosition, setMegaMenuPosition] = useState({ top: 0, left: 0 });
   const [isUserDropdownOpen, setIsUserDropdownOpen] = useState(false);
-  const [favoritesCount, setFavoritesCount] = useState(0);
   const [userDropdownPosition, setUserDropdownPosition] = useState({ top: 0, right: 0 });
+  const [categories, setCategories] = useState([]);
   
   const userDropdownRef = useRef(null);
   const userButtonRef = useRef(null);
@@ -50,20 +95,45 @@ const Navbar = () => {
   const debouncedSearch = useDebounce(searchQuery, 300);
 
   useEffect(() => {
-    if (isAuthenticated) {
-      const fetchFavoritesCount = async () => {
-        try {
-          const storageKey = `favorites_${user?.id || "guest"}`;
-          const savedFavorites = localStorage.getItem(storageKey);
-          const favorites = savedFavorites ? JSON.parse(savedFavorites) : [];
-          setFavoritesCount(favorites.length);
-        } catch (error) {
-          console.error("Error fetching favorites count:", error);
+    const loadCategories = async () => {
+      try {
+        const data = await getAllCategories();
+        if (data && Array.isArray(data) && data.length > 0) {
+          const formattedCategories = data.map((cat, index) => ({
+            id: cat.id,
+            name: cat.name,
+            slug: cat.slug || encodeURIComponent(cat.name),
+            description: cat.description || `Shop ${cat.name}`,
+            count: cat.productsCount || 0,
+            icon: getCategoryIcon(cat.icon, index),
+            color: getCategoryColor(cat.color, index),
+          }));
+          setCategories(formattedCategories);
+        } else {
+          setCategories([
+            { name: "IoT Devices", icon: DevicePhoneMobileIcon, color: "from-blue-500 to-cyan-500", count: 45, description: "Smart home & connected devices" },
+            { name: "Robotics Kits", icon: CubeIcon, color: "from-green-500 to-emerald-500", count: 28, description: "Build your own robot" },
+            { name: "Sensors", icon: BoltIcon, color: "from-yellow-500 to-orange-500", count: 67, description: "Detection & measurement" },
+            { name: "Microcontrollers", icon: CpuChipIcon, color: "from-purple-500 to-pink-500", count: 34, description: "Brain of your projects" },
+            { name: "Transistors", icon: SparklesIcon, color: "from-red-500 to-rose-500", count: 89, description: "Amplification & switching" },
+            { name: "Accessories", icon: WrenchScrewdriverIcon, color: "from-indigo-500 to-violet-500", count: 56, description: "Tools & components" },
+          ]);
         }
-      };
-      fetchFavoritesCount();
-    }
-  }, [isAuthenticated, user]);
+      } catch (error) {
+        console.error("Error loading categories for navbar:", error);
+        setCategories([
+          { name: "IoT Devices", icon: DevicePhoneMobileIcon, color: "from-blue-500 to-cyan-500", count: 45, description: "Smart home & connected devices" },
+          { name: "Robotics Kits", icon: CubeIcon, color: "from-green-500 to-emerald-500", count: 28, description: "Build your own robot" },
+          { name: "Sensors", icon: BoltIcon, color: "from-yellow-500 to-orange-500", count: 67, description: "Detection & measurement" },
+          { name: "Microcontrollers", icon: CpuChipIcon, color: "from-purple-500 to-pink-500", count: 34, description: "Brain of your projects" },
+          { name: "Transistors", icon: SparklesIcon, color: "from-red-500 to-rose-500", count: 89, description: "Amplification & switching" },
+          { name: "Accessories", icon: WrenchScrewdriverIcon, color: "from-indigo-500 to-violet-500", count: 56, description: "Tools & components" },
+        ]);
+      }
+    };
+
+    loadCategories();
+  }, []);
 
   useEffect(() => {
     if (isUserDropdownOpen && userButtonRef.current) {
@@ -77,15 +147,12 @@ const Navbar = () => {
 
   useEffect(() => {
     if (openMegaMenu || isUserDropdownOpen || isMenuOpen) {
-      document.body.style.overflow = "hidden";
-      document.body.classList.add("dropdown-open");
+      document.body.classList.add("overflow-hidden");
     } else {
-      document.body.style.overflow = "unset";
-      document.body.classList.remove("dropdown-open");
+      document.body.classList.remove("overflow-hidden");
     }
     return () => {
-      document.body.style.overflow = "unset";
-      document.body.classList.remove("dropdown-open");
+      document.body.classList.remove("overflow-hidden");
     };
   }, [openMegaMenu, isUserDropdownOpen, isMenuOpen]);
 
@@ -104,14 +171,15 @@ const Navbar = () => {
 
   useEffect(() => {
     const performSearch = async () => {
-      if (debouncedSearch.trim().length > 0) {
+      if (debouncedSearch.trim().length >= 2) {
         setIsSearching(true);
         try {
-          const results = await api.searchProducts(debouncedSearch);
-          setSearchResults(results.slice(0, 6));
+          const results = await searchProducts(debouncedSearch);
+          setSearchResults(Array.isArray(results) ? results.slice(0, 6) : []);
           setIsSearchOpen(true);
         } catch (error) {
           console.error("Search error:", error);
+          setSearchResults([]);
         } finally {
           setIsSearching(false);
         }
@@ -159,7 +227,7 @@ const Navbar = () => {
   const handleSearchSubmit = (e) => {
     e.preventDefault();
     if (searchQuery.trim()) {
-      navigate(`/products?search=${encodeURIComponent(searchQuery)}`);
+      navigate(`/products?search=${encodeURIComponent(searchQuery.trim())}`);
       setIsSearchOpen(false);
       setSearchQuery("");
     }
@@ -172,14 +240,7 @@ const Navbar = () => {
     setSearchResults([]);
   };
 
-  const categories = [
-    { name: "IoT Devices", icon: DevicePhoneMobileIcon, color: "from-blue-500 to-cyan-500", count: 45, description: "Smart home & connected devices" },
-    { name: "Robotics Kits", icon: CubeIcon, color: "from-green-500 to-emerald-500", count: 28, description: "Build your own robot" },
-    { name: "Sensors", icon: BoltIcon, color: "from-yellow-500 to-orange-500", count: 67, description: "Detection & measurement" },
-    { name: "Microcontrollers", icon: CpuChipIcon, color: "from-purple-500 to-pink-500", count: 34, description: "Brain of your projects" },
-    { name: "Transistors", icon: SparklesIcon, color: "from-red-500 to-rose-500", count: 89, description: "Amplification & switching" },
-    { name: "Accessories", icon: WrenchScrewdriverIcon, color: "from-indigo-500 to-violet-500", count: 56, description: "Tools & components" },
-  ];
+  const displayCategories = categories.length > 0 ? categories : [];
 
   const UserDropdownContent = () => (
     <motion.div
@@ -217,19 +278,11 @@ const Navbar = () => {
         >
           <HeartIcon className="h-5 w-5 group-hover:text-red-400 transition-colors" />
           <span className="flex-1">My Favorites</span>
-          {favoritesCount > 0 && (
+          {wishlistCount > 0 && (
             <span className="text-xs bg-red-500/20 text-red-400 px-2 py-0.5 rounded-full">
-              {favoritesCount}
+              {wishlistCount}
             </span>
           )}
-        </Link>
-        <Link
-          to="/orders"
-          onClick={() => setIsUserDropdownOpen(false)}
-          className="flex items-center gap-3 px-3 py-2.5 text-gray-300 hover:bg-gray-700 rounded-lg transition-colors group"
-        >
-          <ShoppingCartIcon className="h-5 w-5 group-hover:text-indigo-400 transition-colors" />
-          <span className="flex-1">My Orders</span>
         </Link>
       </div>
       
@@ -266,15 +319,15 @@ const Navbar = () => {
             Shop by Category
           </h3>
           <div className="grid grid-cols-3 gap-4">
-            {categories.map((category, index) => (
+            {displayCategories.map((category, index) => (
               <motion.div
-                key={category.name}
+                key={category.id || category.name}
                 initial={{ opacity: 0, x: -20 }}
                 animate={{ opacity: 1, x: 0 }}
                 transition={{ delay: index * 0.05 }}
               >
                 <Link
-                  to={`/products?category=${category.name}`}
+                  to={`/products?category=${encodeURIComponent(category.slug || category.name)}`}
                   onClick={() => setOpenMegaMenu(false)}
                   className="flex items-start gap-3 p-3 rounded-lg hover:bg-gray-700 transition-all group"
                 >
@@ -293,22 +346,31 @@ const Navbar = () => {
         </div>
         <div className="col-span-1 bg-gray-900/50 p-6 border-l border-gray-700">
           <h3 className="text-sm font-semibold text-gray-400 uppercase tracking-wider mb-4">
-            Popular Products
+            Quick Links
           </h3>
           <div className="space-y-3">
-            {[1, 2, 3].map((i) => (
-              <div key={i} className="animate-pulse">
-                <div className="h-12 bg-gray-700 rounded-lg"></div>
-              </div>
-            ))}
+            <Link
+              to="/products"
+              onClick={() => setOpenMegaMenu(false)}
+              className="block text-gray-300 hover:text-indigo-400 transition-colors"
+            >
+              All Products
+            </Link>
+            <Link
+              to="/favorites"
+              onClick={() => setOpenMegaMenu(false)}
+              className="block text-gray-300 hover:text-indigo-400 transition-colors"
+            >
+              My Favorites
+            </Link>
+            <Link
+              to="/about"
+              onClick={() => setOpenMegaMenu(false)}
+              className="block text-gray-300 hover:text-indigo-400 transition-colors"
+            >
+              About Us
+            </Link>
           </div>
-          <Link
-            to="/products"
-            onClick={() => setOpenMegaMenu(false)}
-            className="block mt-4 text-center text-indigo-400 hover:text-indigo-300 text-sm font-semibold"
-          >
-            View All Products →
-          </Link>
         </div>
       </div>
     </motion.div>
@@ -320,6 +382,7 @@ const Navbar = () => {
         <div className="bg-gray-900/95 backdrop-blur-xl border-b border-gray-800 sticky top-0 z-50">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div className="flex justify-between items-center h-16">
+              {/* Logo */}
               <Link to="/" className="flex items-center space-x-2 group flex-shrink-0">
                 <motion.div whileHover={{ rotate: 360 }} transition={{ duration: 0.5 }} className="relative">
                   <CpuChipIcon className="h-8 w-8 text-indigo-500" />
@@ -331,6 +394,7 @@ const Navbar = () => {
                 </div>
               </Link>
 
+              {/* Search Bar - Desktop */}
               <div className="hidden lg:flex flex-1 max-w-2xl mx-6" ref={searchRef}>
                 <form onSubmit={handleSearchSubmit} className="relative w-full">
                   <input
@@ -345,6 +409,7 @@ const Navbar = () => {
                     ⌘K
                   </kbd>
 
+                  {/* Search Results Dropdown */}
                   <AnimatePresence>
                     {isSearchOpen && (searchResults.length > 0 || isSearching) && (
                       <motion.div
@@ -388,7 +453,9 @@ const Navbar = () => {
                 </form>
               </div>
 
+              {/* Right Icons */}
               <div className="flex items-center space-x-2">
+                {/* Mobile Search Button */}
                 <motion.button
                   whileHover={{ scale: 1.1 }}
                   whileTap={{ scale: 0.9 }}
@@ -398,6 +465,7 @@ const Navbar = () => {
                   <MagnifyingGlassIcon className="h-5 w-5" />
                 </motion.button>
 
+                {/* User Menu */}
                 {isAuthenticated ? (
                   <div className="relative">
                     <motion.button
@@ -433,6 +501,7 @@ const Navbar = () => {
                   </motion.button>
                 )}
 
+                {/* Favorites */}
                 <Link to="/favorites">
                   <motion.div
                     whileHover={{ scale: 1.1 }}
@@ -440,18 +509,19 @@ const Navbar = () => {
                     className="relative text-gray-300 hover:text-red-400 p-2 rounded-lg hover:bg-gray-800 transition-colors cursor-pointer"
                   >
                     <HeartIcon className="h-5 w-5" />
-                    {favoritesCount > 0 && (
+                    {wishlistCount > 0 && (
                       <motion.span
                         initial={{ scale: 0 }}
                         animate={{ scale: 1 }}
                         className="absolute -top-1 -right-1 bg-gradient-to-r from-red-500 to-pink-500 text-white text-xs rounded-full h-5 w-5 flex items-center justify-center shadow-lg"
                       >
-                        {favoritesCount}
+                        {wishlistCount}
                       </motion.span>
                     )}
                   </motion.div>
                 </Link>
 
+                {/* Cart */}
                 <Link to="/cart" className="hidden md:block">
                   <motion.div
                     whileHover={{ scale: 1.1 }}
@@ -465,12 +535,13 @@ const Navbar = () => {
                         animate={{ scale: 1 }}
                         className="absolute -top-1 -right-1 bg-gradient-to-r from-indigo-600 to-purple-600 text-white text-xs rounded-full h-5 w-5 flex items-center justify-center shadow-lg"
                       >
-                        {cartCount}
+                        {cartCount > 99 ? "99+" : cartCount}
                       </motion.span>
                     )}
                   </motion.div>
                 </Link>
 
+                {/* Mobile Menu Button */}
                 <motion.button
                   whileHover={{ scale: 1.1 }}
                   whileTap={{ scale: 0.9 }}
@@ -485,6 +556,7 @@ const Navbar = () => {
               </div>
             </div>
 
+            {/* Mobile Search Expand */}
             <AnimatePresence>
               {isSearchOpen && (
                 <motion.div
@@ -508,6 +580,7 @@ const Navbar = () => {
               )}
             </AnimatePresence>
 
+            {/* Mobile Menu */}
             <AnimatePresence>
               {isMenuOpen && (
                 <motion.div
@@ -518,10 +591,10 @@ const Navbar = () => {
                 >
                   <div className="space-y-2">
                     <div className="text-gray-400 text-sm font-semibold px-3 py-2">Categories</div>
-                    {categories.map((category) => (
+                    {displayCategories.map((category) => (
                       <Link
-                        key={category.name}
-                        to={`/products?category=${category.name}`}
+                        key={category.id || category.name}
+                        to={`/products?category=${encodeURIComponent(category.slug || category.name)}`}
                         onClick={() => setIsMenuOpen(false)}
                         className="flex items-center gap-3 px-3 py-2 text-gray-300 hover:bg-gray-800 rounded-lg transition-colors"
                       >
@@ -543,7 +616,7 @@ const Navbar = () => {
                       <HeartIcon className="h-5 w-5 text-red-400" />
                       <div>
                         <div className="font-medium">My Favorites</div>
-                        <div className="text-xs text-gray-500">{favoritesCount} items saved</div>
+                        <div className="text-xs text-gray-500">{wishlistCount} items saved</div>
                       </div>
                     </Link>
                     
@@ -560,6 +633,7 @@ const Navbar = () => {
           </div>
         </div>
 
+        {/* Bottom Navigation Bar - Desktop */}
         <div className="hidden lg:block border-t border-gray-800 bg-gray-900/30 backdrop-blur-sm">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div className="flex items-center justify-between h-12 text-sm">
@@ -597,18 +671,15 @@ const Navbar = () => {
                   <EnvelopeIcon className="h-4 w-4 group-hover:rotate-12 transition-transform" /> Contact
                 </Link>
               </div>
-              <motion.div
-                animate={{ x: [0, -5, 5, -5, 5, 0] }}
-                transition={{ duration: 2, repeat: Infinity, repeatDelay: 5 }}
-                className="text-gray-500 text-xs"
-              >
-                🔥 Free shipping on orders over $50 | 🚀 Express delivery available | ❤️ Save items to favorites
-              </motion.div>
+              <div className="text-gray-500 text-xs">
+                🔥 Free shipping on orders over $50 | 🚀 Express delivery available
+              </div>
             </div>
           </div>
         </div>
       </nav>
 
+      {/* User Dropdown Portal */}
       <AnimatePresence>
         {isUserDropdownOpen && (
           <Portal selector="portal-root">
@@ -627,6 +698,7 @@ const Navbar = () => {
         )}
       </AnimatePresence>
 
+      {/* Mega Menu Portal */}
       <AnimatePresence>
         {openMegaMenu && (
           <Portal selector="portal-root">
@@ -641,6 +713,7 @@ const Navbar = () => {
         )}
       </AnimatePresence>
 
+      {/* Auth Modal */}
       <AuthModal isOpen={isAuthModalOpen} onClose={() => setIsAuthModalOpen(false)} />
     </>
   );

@@ -160,6 +160,11 @@ namespace DebugOman.Infrastructure.Configurations
                 .HasForeignKey(v => v.ProductId)
                 .OnDelete(DeleteBehavior.Cascade);
 
+            builder.HasMany(p => p.Features)
+               .WithOne(pf => pf.Product)
+               .HasForeignKey(pf => pf.ProductId)
+               .OnDelete(DeleteBehavior.Cascade);
+
             builder.HasMany(p => p.Tags)
                 .WithOne(t => t.Product)
                 .HasForeignKey(t => t.ProductId)
@@ -198,6 +203,49 @@ namespace DebugOman.Infrastructure.Configurations
 
             // فلتر للـ Soft Delete
             builder.HasQueryFilter(p => !p.IsDeleted);
+        }
+    }
+    public class ProductFeatureConfiguration : IEntityTypeConfiguration<ProductFeature>
+    {
+        public void Configure(EntityTypeBuilder<ProductFeature> builder)
+        {
+            builder.ToTable("ProductFeatures");
+
+            builder.HasKey(f => f.Id);
+
+            builder.Property(f => f.Name)
+                .IsRequired()
+                .HasMaxLength(100);
+
+            builder.Property(f => f.Icon)
+                .HasMaxLength(50);
+
+            builder.Property(f => f.Description)
+                .HasMaxLength(300);
+
+            builder.HasIndex(f => f.Name).IsUnique();
+        }
+    }
+    public class ProductProductFeatureConfiguration : IEntityTypeConfiguration<ProductProductFeature>
+    {
+        public void Configure(EntityTypeBuilder<ProductProductFeature> builder)
+        {
+            builder.ToTable("ProductProductFeatures");
+
+            builder.HasKey(x => new { x.ProductId, x.FeatureId });
+
+            builder.Property(x => x.Value)
+                .HasMaxLength(100);
+
+            builder.HasOne(x => x.Product)
+                .WithMany(p => p.Features)
+                .HasForeignKey(x => x.ProductId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            builder.HasOne(x => x.Feature)
+                .WithMany(f => f.Products)
+                .HasForeignKey(x => x.FeatureId)
+                .OnDelete(DeleteBehavior.Cascade);
         }
     }
 }

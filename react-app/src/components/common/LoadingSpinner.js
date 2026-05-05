@@ -17,7 +17,7 @@ const LoadingSpinner = ({ size = "md", fullScreen = false }) => {
     >
       <div
         className={`${sizes[size]} border-indigo-500/30 border-t-indigo-500 rounded-full animate-spin`}
-      ></div>
+      />
     </motion.div>
   );
 

@@ -1,0 +1,791 @@
+﻿@model ProductViewModel
+@{
+    ViewData["Title"] = $"{Model.Name} - Product Details";
+
+    var inventory = ViewBag.Inventory as Inventory;
+    var priceHistory = ViewBag.PriceHistory as IEnumerable<ProductPriceHistory> ?? new List<ProductPriceHistory>();
+    var tags = ViewBag.Tags as IEnumerable<string> ?? new List<string>();
+    var suppliers = ViewBag.Suppliers as IEnumerable<ProductSupplier> ?? new List<ProductSupplier>();
+    var ratingsCount = ViewBag.RatingsCount as int? ?? 0;
+    var averageRating = ViewBag.AverageRating as double? ?? 0;
+    var variantsCount = ViewBag.VariantsCount as int? ?? 0;
+
+    var fullStars = (int)averageRating;
+    var hasHalfStar = (averageRating - fullStars) >= 0.5;
+
+    ViewData["Breadcrumb"] = new List<(string Title, string Url)>
+    {
+        ("Dashboard", Url.Action("Index", "Dashboard", new { area = "Admin" })),
+        ("Products", Url.Action("Index", "Products", new { area = "Admin" })),
+        (Model.Name, null)
+    };
+}
+
+<div class="container-fluid">
+    <!-- Action Buttons Bar -->
+    <div class="card shadow-sm mb-4">
+        <div class="card-body py-3">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+                <div class="btn-group">
+                    <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-primary">
+                        <i class="bi bi-pencil"></i> Edit Product
+                    </a>
+                    <a asp-action="Images" asp-route-id="@Model.Id" class="btn btn-secondary">
+                        <i class="bi bi-images"></i> Images
+                    </a>
+                    <a asp-action="Variants" asp-route-id="@Model.Id" class="btn btn-warning">
+                        <i class="bi bi-diagram-3"></i> Variants (@ViewBag.VariantsCount)
+                    </a>
+                    <a asp-action="Stock" asp-route-id="@Model.Id" class="btn btn-info">
+                        <i class="bi bi-box"></i> Stock
+                    </a>
+                    <a asp-area="Admin" asp-controller="ProductFeatures" asp-action="Features" asp-route-id="@Model.Id" class="btn btn-success">
+                        <i class="bi bi-star"></i> Features
+                    </a>
+                </div>
+                <div class="btn-group">
+                    <a asp-action="Tags" asp-route-id="@Model.Id" class="btn btn-outline-primary">
+                        <i class="bi bi-tags"></i> Tags
+                    </a>
+                    <a asp-action="Suppliers" asp-route-id="@Model.Id" class="btn btn-outline-secondary">
+                        <i class="bi bi-truck"></i> Suppliers
+                    </a>
+                    <a asp-action="PriceHistory" asp-route-id="@Model.Id" class="btn btn-outline-info">
+                        <i class="bi bi-graph-up"></i> Price History
+                    </a>
+                    <a asp-action="Ratings" asp-route-id="@Model.Id" class="btn btn-outline-warning">
+                        <i class="bi bi-star"></i> Ratings
+                    </a>
+                    <button type="button" class="btn btn-outline-danger" onclick="confirmDelete()">
+                        <i class="bi bi-trash"></i> Delete
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Tabs Section -->
+    <div class="card shadow-sm mb-4">
+        <div class="card-header">
+            <ul class="nav nav-tabs card-header-tabs" id="productTabs" role="tablist">
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link active" id="basic-tab" data-bs-toggle="tab" data-bs-target="#basic" type="button" role="tab">
+                        <i class="bi bi-info-circle"></i> Basic Info
+                    </button>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link" id="inventory-tab" data-bs-toggle="tab" data-bs-target="#inventory" type="button" role="tab">
+                        <i class="bi bi-box"></i> Inventory
+                    </button>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link" id="images-tab" data-bs-toggle="tab" data-bs-target="#images" type="button" role="tab">
+                        <i class="bi bi-images"></i> Images
+                    </button>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link" id="variants-tab" data-bs-toggle="tab" data-bs-target="#variants" type="button" role="tab">
+                        <i class="bi bi-diagram-3"></i> Variants (@variantsCount)
+                    </button>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link" id="features-tab" data-bs-toggle="tab" data-bs-target="#features" type="button" role="tab">
+                        <i class="bi bi-star"></i> Features
+                    </button>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link" id="tags-tab" data-bs-toggle="tab" data-bs-target="#tags" type="button" role="tab">
+                        <i class="bi bi-tags"></i> Tags
+                    </button>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link" id="suppliers-tab" data-bs-toggle="tab" data-bs-target="#suppliers" type="button" role="tab">
+                        <i class="bi bi-truck"></i> Suppliers
+                    </button>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link" id="ratings-tab" data-bs-toggle="tab" data-bs-target="#ratings" type="button" role="tab">
+                        <i class="bi bi-star-fill"></i> Ratings
+                    </button>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link" id="seo-tab" data-bs-toggle="tab" data-bs-target="#seo" type="button" role="tab">
+                        <i class="bi bi-graph-up"></i> SEO
+                    </button>
+                </li>
+            </ul>
+        </div>
+        <div class="card-body">
+            <div class="tab-content">
+                <!-- ==================== BASIC INFO TAB ==================== -->
+                <div class="tab-pane fade show active" id="basic" role="tabpanel">
+                    <div class="row">
+                        <div class="col-md-4 text-center">
+                            @if (!string.IsNullOrEmpty(Model.PrimaryImageUrl))
+                            {
+                                <img src="@Model.PrimaryImageUrl" alt="@Model.Name" class="img-fluid rounded shadow-sm mb-3" style="max-height: 200px;" />
+                            }
+                            else
+                            {
+                                <div class="bg-light rounded d-flex align-items-center justify-content-center mb-3" style="height: 200px;">
+                                    <i class="bi bi-image text-muted fs-1"></i>
+                                </div>
+                            }
+                            <a asp-action="Images" asp-route-id="@Model.Id" class="btn btn-sm btn-outline-primary">
+                                <i class="bi bi-camera"></i> Manage Images
+                            </a>
+                        </div>
+                        <div class="col-md-8">
+                            <h3>@Model.Name</h3>
+                            <div class="mb-2">
+                                <span class="badge bg-secondary">SKU: @Model.Sku</span>
+                                <span class="badge bg-light text-dark ms-1">Slug: @Model.Slug</span>
+                                @if (Model.IsDigital)
+                                {
+                                    <span class="badge bg-info ms-1"><i class="bi bi-download"></i> Digital</span>
+                                }
+                            </div>
+                            <div class="row mt-3">
+                                <div class="col-6">
+                                    <small class="text-muted d-block">Category</small>
+                                    <span class="fw-bold">
+                                        @if (!string.IsNullOrEmpty(Model.CategoryName))
+                                        {
+                                            <i class="bi bi-folder"></i> @Model.CategoryName
+                                        }
+                                        else
+                                        {
+                                            <span class="text-muted">Not assigned</span>
+                                        }
+                                    </span>
+                                </div>
+                                <div class="col-6">
+                                    <small class="text-muted d-block">Brand</small>
+                                    <span class="fw-bold">
+                                        @if (!string.IsNullOrEmpty(Model.BrandName))
+                                        {
+                                            <i class="bi bi-building"></i> @Model.BrandName
+                                        }
+                                        else
+                                        {
+                                            <span class="text-muted">Not assigned</span>
+                                        }
+                                    </span>
+                                </div>
+                                <div class="col-6 mt-2">
+                                    <small class="text-muted d-block">Condition</small>
+                                    <span class="badge @(Model.Condition == ProductCondition.New ? "bg-success" : Model.Condition == ProductCondition.Refurbished ? "bg-warning" : "bg-secondary")">
+                                        @Model.Condition
+                                    </span>
+                                </div>
+                                <div class="col-6 mt-2">
+                                    <small class="text-muted d-block">Status</small>
+                                    <div class="form-check form-switch d-inline-block">
+                                        <input type="checkbox" class="form-check-input toggle-status" data-id="@Model.Id" @(Model.IsActive ? "checked" : "") />
+                                        <span class="ms-1 @(Model.IsActive ? "text-success" : "text-secondary")">@(Model.IsActive ? "Active" : "Inactive")</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <hr />
+                    <div>
+                        <h6>Short Description</h6>
+                        <p class="text-muted">@(Model.ShortDescription ?? "No short description provided.")</p>
+                    </div>
+                    @if (!string.IsNullOrEmpty(Model.LongDescription))
+                    {
+                        <div>
+                            <h6>Full Description</h6>
+                            <div class="long-description">
+                                @Html.Raw(Model.LongDescription.Replace("\n", "<br />"))
+                            </div>
+                        </div>
+                    }
+                </div>
+
+                <!-- ==================== INVENTORY TAB ==================== -->
+                <div class="tab-pane fade" id="inventory" role="tabpanel">
+                    @if (inventory != null)
+                    {
+                        var stockStatus = inventory.StockStatus;
+                        var statusClass = stockStatus switch
+                        {
+                            StockStatus.InStock => "success",
+                            StockStatus.LowStock => "warning",
+                            StockStatus.OutOfStock => "danger",
+                            StockStatus.PreOrder => "info",
+                            StockStatus.BackOrder => "primary",
+                            _ => "secondary"
+                        };
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="text-center mb-3">
+                                    <span class="badge bg-@statusClass fs-6 px-3 py-2">
+                                        <i class="bi bi-circle-fill"></i> @stockStatus
+                                    </span>
+                                </div>
+                                <div class="row text-center">
+                                    <div class="col-4">
+                                        <h3 class="mb-0">@inventory.AvailableQuantity</h3>
+                                        <small class="text-muted">Available</small>
+                                    </div>
+                                    <div class="col-4">
+                                        <h3 class="mb-0">@inventory.Quantity</h3>
+                                        <small class="text-muted">Total</small>
+                                    </div>
+                                    <div class="col-4">
+                                        <h3 class="mb-0">@inventory.SoldQuantity</h3>
+                                        <small class="text-muted">Sold</small>
+                                    </div>
+                                </div>
+                                <div class="progress mt-3" style="height: 8px;">
+                                    @{
+                                        var soldPercentage = inventory.Quantity > 0 ? (inventory.SoldQuantity * 100 / inventory.Quantity) : 0;
+                                        var availablePercentage = inventory.Quantity > 0 ? (inventory.AvailableQuantity * 100 / inventory.Quantity) : 0;
+                                    }
+                                    <div class="progress-bar bg-success" style="width: @availablePercentage%" title="Available"></div>
+                                    <div class="progress-bar bg-secondary" style="width: @soldPercentage%" title="Sold"></div>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="small">
+                                    <div class="d-flex justify-content-between mb-2">
+                                        <span class="text-muted">Reserved:</span>
+                                        <span>@inventory.ReservedQuantity units</span>
+                                    </div>
+                                    <div class="d-flex justify-content-between mb-2">
+                                        <span class="text-muted">Min. threshold:</span>
+                                        <span>@inventory.MinimumStockThreshold units</span>
+                                    </div>
+                                </div>
+                                @if (inventory.AvailableQuantity <= inventory.MinimumStockThreshold && inventory.AvailableQuantity > 0)
+                                {
+                                    <div class="alert alert-warning mt-3 py-2">
+                                        <i class="bi bi-exclamation-triangle"></i> Low stock alert!
+                                    </div>
+                                }
+                                else if (inventory.AvailableQuantity <= 0)
+                                {
+                                    <div class="alert alert-danger mt-3 py-2">
+                                        <i class="bi bi-x-circle"></i> Out of stock!
+                                    </div>
+                                }
+                            </div>
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="text-center py-4">
+                            <i class="bi bi-box display-4 text-muted"></i>
+                            <p class="text-muted mt-2">No inventory record</p>
+                        </div>
+                    }
+                    <div class="mt-3">
+                        <a asp-action="Stock" asp-route-id="@Model.Id" class="btn btn-primary">
+                            <i class="bi bi-pencil"></i> Manage Inventory
+                        </a>
+                    </div>
+                </div>
+
+                <!-- ==================== IMAGES TAB ==================== -->
+                <div class="tab-pane fade" id="images" role="tabpanel">
+                    <div class="text-center">
+                        @if (!string.IsNullOrEmpty(Model.PrimaryImageUrl))
+                        {
+                            <img src="@Model.PrimaryImageUrl" alt="@Model.Name" class="img-fluid rounded shadow-sm mb-3" style="max-height: 300px;" />
+                            <div class="text-muted small">Primary Image</div>
+                        }
+                        else
+                        {
+                            <div class="bg-light rounded d-flex align-items-center justify-content-center mb-3" style="height: 200px;">
+                                <i class="bi bi-image text-muted fs-1"></i>
+                            </div>
+                        }
+                        <a asp-action="Images" asp-route-id="@Model.Id" class="btn btn-primary mt-2">
+                            <i class="bi bi-images"></i> Manage Images
+                        </a>
+                    </div>
+                </div>
+
+                <!-- ==================== VARIANTS TAB ==================== -->
+                <div class="tab-pane fade" id="variants" role="tabpanel">
+                    @if (variantsCount > 0)
+                    {
+                        <div class="text-center py-3">
+                            <i class="bi bi-diagram-3 display-4 text-muted"></i>
+                            <p class="mb-3">This product has <strong>@variantsCount</strong> variant(s)</p>
+                            <a asp-action="Variants" asp-route-id="@Model.Id" class="btn btn-primary">
+                                <i class="bi bi-pencil"></i> Manage Variants
+                            </a>
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="text-center py-4">
+                            <i class="bi bi-diagram-3 display-4 text-muted"></i>
+                            <p class="text-muted mt-2">No variants added yet</p>
+                            <a asp-action="AddVariant" asp-route-productId="@Model.Id" class="btn btn-primary">
+                                <i class="bi bi-plus-lg"></i> Add First Variant
+                            </a>
+                        </div>
+                    }
+                </div>
+
+                <!-- ==================== FEATURES TAB ==================== -->
+                <div class="tab-pane fade" id="features" role="tabpanel">
+                    <div id="productFeaturesContainer">
+                        <div class="text-center py-4">
+                            <div class="spinner-border text-primary" role="status">
+                                <span class="visually-hidden">Loading features...</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="mt-3 text-center">
+                        <a asp-area="Admin" asp-controller="ProductFeatures" asp-action="Features" asp-route-id="@Model.Id" class="btn btn-success">
+                            <i class="bi bi-star"></i> Manage Features
+                        </a>
+                    </div>
+                </div>
+
+                <!-- ==================== TAGS TAB ==================== -->
+                <div class="tab-pane fade" id="tags" role="tabpanel">
+                    @if (tags.Any())
+                    {
+                        <div class="d-flex flex-wrap gap-2 mb-3">
+                            @foreach (var tag in tags)
+                            {
+                                <span class="badge bg-primary p-2">
+                                    <i class="bi bi-tag"></i> @tag
+                                </span>
+                            }
+                        </div>
+                        <a asp-action="Tags" asp-route-id="@Model.Id" class="btn btn-primary">
+                            <i class="bi bi-pencil"></i> Manage Tags
+                        </a>
+                    }
+                    else
+                    {
+                        <div class="text-center py-4">
+                            <i class="bi bi-tags display-4 text-muted"></i>
+                            <p class="text-muted mt-2">No tags assigned</p>
+                            <a asp-action="Tags" asp-route-id="@Model.Id" class="btn btn-primary">
+                                <i class="bi bi-plus-lg"></i> Add Tags
+                            </a>
+                        </div>
+                    }
+                </div>
+
+                <!-- ==================== SUPPLIERS TAB ==================== -->
+                <div class="tab-pane fade" id="suppliers" role="tabpanel">
+                    @if (suppliers.Any())
+                    {
+                        <div class="list-group">
+                            @foreach (var supplier in suppliers)
+                            {
+                                <div class="list-group-item">
+                                    <div class="d-flex justify-content-between align-items-center">
+                                        <div>
+                                            <strong>@supplier.Supplier?.Name</strong>
+                                            @if (supplier.IsPrimary)
+                                            {
+                                                <span class="badge bg-primary ms-2">Primary</span>
+                                            }
+                                            <div class="small text-muted mt-1">
+                                                Purchase Price: @supplier.PurchasePrice.ToString("C") |
+                                                Min Order: @supplier.MinimumOrderQuantity |
+                                                Lead Time: @supplier.LeadTimeDays days
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            }
+                        </div>
+                        <div class="mt-3">
+                            <a asp-action="Suppliers" asp-route-id="@Model.Id" class="btn btn-primary">
+                                <i class="bi bi-pencil"></i> Manage Suppliers
+                            </a>
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="text-center py-4">
+                            <i class="bi bi-truck display-4 text-muted"></i>
+                            <p class="text-muted mt-2">No suppliers assigned</p>
+                            <a asp-action="Suppliers" asp-route-id="@Model.Id" class="btn btn-primary">
+                                <i class="bi bi-plus-lg"></i> Assign Suppliers
+                            </a>
+                        </div>
+                    }
+                </div>
+
+                <!-- ==================== RATINGS TAB ==================== -->
+                <div class="tab-pane fade" id="ratings" role="tabpanel">
+                    <div class="text-center">
+                        <div class="display-4 fw-bold text-primary">@averageRating.ToString("0.0")</div>
+                        <div class="mb-2">
+                            @for (int i = 1; i <= 5; i++)
+                            {
+                                if (i <= fullStars)
+                                {
+                                    <i class="bi bi-star-fill text-warning fs-3"></i>
+                                }
+                                else if (i == fullStars + 1 && hasHalfStar)
+                                {
+                                    <i class="bi bi-star-half text-warning fs-3"></i>
+                                }
+                                else
+                                {
+                                    <i class="bi bi-star text-warning fs-3"></i>
+                                }
+                            }
+                        </div>
+                        <div class="text-muted">Based on @ratingsCount review(s)</div>
+                        <div class="mt-3">
+                            <a asp-action="Ratings" asp-route-id="@Model.Id" class="btn btn-primary">
+                                <i class="bi bi-chat-dots"></i> View All Reviews
+                            </a>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ==================== SEO TAB ==================== -->
+                <div class="tab-pane fade" id="seo" role="tabpanel">
+                    @if (!string.IsNullOrEmpty(Model.MetaTitle) || !string.IsNullOrEmpty(Model.MetaDescription))
+                    {
+                        <div class="seo-preview p-3 border rounded bg-light">
+                            <div class="text-primary fw-bold fs-5">@(Model.MetaTitle ?? Model.Name)</div>
+                            <div class="text-success small">@($"{Context.Request.Scheme}://{Context.Request.Host}/products/{Model.Slug}")</div>
+                            <div class="text-secondary small mt-1">
+                                @if (!string.IsNullOrEmpty(Model.MetaDescription))
+                                {
+                                    @(Model.MetaDescription.Length > 160 ? Model.MetaDescription.Substring(0, 157) + "..." : Model.MetaDescription)
+                                }
+                                else
+                                {
+                                    @("No meta description set")
+                                }
+                            </div>
+                        </div>
+
+                        @if (!string.IsNullOrEmpty(Model.MetaKeywords))
+                        {
+                            <div class="mt-3">
+                                <strong>Meta Keywords:</strong>
+                                <div class="mt-2">
+                                    @foreach (var keyword in Model.MetaKeywords.Split(','))
+                                    {
+                                        <span class="badge bg-light text-dark me-1 p-2">@keyword.Trim()</span>
+                                    }
+                                </div>
+                            </div>
+                        }
+                    }
+                    else
+                    {
+                        <div class="text-center py-4">
+                            <i class="bi bi-search display-4 text-muted"></i>
+                            <p class="text-muted mt-2">No SEO information configured</p>
+                        </div>
+                    }
+                    <div class="mt-3">
+                        <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-primary">
+                            <i class="bi bi-pencil"></i> Edit SEO Settings
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Right Sidebar Cards (Pricing, Metadata) -->
+    <div class="row">
+        <div class="col-md-6">
+            <!-- Pricing Card -->
+            <div class="card shadow-sm">
+                <div class="card-header">
+                    <h5 class="card-title mb-0">
+                        <i class="bi bi-currency-dollar"></i> Pricing
+                    </h5>
+                </div>
+                <div class="card-body">
+                    @if (Model.HasActiveDiscount)
+                    {
+                        <div class="text-center mb-3">
+                            <span class="badge bg-danger mb-2 fs-6">
+                                <i class="bi bi-tag"></i> @Model.DiscountPercentage% OFF
+                            </span>
+                            <div>
+                                <span class="text-muted text-decoration-line-through fs-4">@Model.Price.ToString("C")</span>
+                                <span class="text-danger fw-bold fs-1 ms-2">@Model.DiscountedPrice.ToString("C")</span>
+                            </div>
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="text-center mb-3">
+                            <span class="fw-bold fs-1 text-primary">@Model.Price.ToString("C")</span>
+                        </div>
+                    }
+                    <hr />
+                    <div class="row small">
+                        <div class="col-6"><span class="text-muted">Compare at price:</span></div>
+                        <div class="col-6 text-end"><span>@Model.CompareAtPrice.ToString("C")</span></div>
+                        <div class="col-6 mt-1"><span class="text-muted">Cost per unit:</span></div>
+                        <div class="col-6 mt-1 text-end"><span>@Model.CostPerUnit.ToString("C")</span></div>
+                        <div class="col-6 mt-1"><span class="text-muted">Profit margin:</span></div>
+                        <div class="col-6 mt-1 text-end">
+                            @{
+                                var profit = Model.Price - Model.CostPerUnit;
+                                var profitPercent = Model.CostPerUnit > 0 ? (profit / Model.CostPerUnit) * 100 : 0;
+                            }
+                            <span class="@(profit > 0 ? "text-success" : profit < 0 ? "text-danger" : "text-muted") fw-bold">
+                                @profit.ToString("C") (@profitPercent.ToString("F1")%)
+                            </span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-6">
+            <!-- Metadata Card -->
+            <div class="card shadow-sm">
+                <div class="card-header">
+                    <h5 class="card-title mb-0">
+                        <i class="bi bi-info-circle"></i> Metadata
+                    </h5>
+                </div>
+                <div class="card-body small">
+                    <div class="d-flex justify-content-between mb-2">
+                        <span class="text-muted">Created by:</span>
+                        <span>@(Model.CreatedBy ?? "System")</span>
+                    </div>
+                    <div class="d-flex justify-content-between mb-2">
+                        <span class="text-muted">Created at:</span>
+                        <span>@Model.CreatedAt.ToString("yyyy-MM-dd HH:mm:ss")</span>
+                    </div>
+                    @if (Model.UpdatedAt.HasValue)
+                    {
+                        <div class="d-flex justify-content-between mb-2">
+                            <span class="text-muted">Last updated:</span>
+                            <span>@Model.UpdatedAt.Value.ToString("yyyy-MM-dd HH:mm:ss")</span>
+                        </div>
+                    }
+                    @if (!string.IsNullOrEmpty(Model.UpdatedBy))
+                    {
+                        <div class="d-flex justify-content-between">
+                            <span class="text-muted">Updated by:</span>
+                            <span>@Model.UpdatedBy</span>
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Delete Confirmation Form -->
+<form id="deleteForm" asp-action="Delete" method="post" style="display:none;">
+    @Html.AntiForgeryToken()
+    <input type="hidden" name="id" value="@Model.Id" />
+</form>
+
+@section Scripts {
+    <script>
+        // ==================== TOGGLE FUNCTIONS ====================
+        $('.toggle-status').change(function() {
+            var id = $(this).data('id');
+            var $checkbox = $(this);
+
+            $.post('@Url.Action("ToggleStatus")', { id: id })
+                .done(function(response) {
+                    if (response.success) {
+                        toastr.success('Status updated successfully');
+                        var $span = $checkbox.closest('.form-check').find('span');
+                        if (response.isActive) {
+                            $span.removeClass('text-secondary').addClass('text-success').text('Active');
+                        } else {
+                            $span.removeClass('text-success').addClass('text-secondary').text('Inactive');
+                        }
+                    } else {
+                        toastr.error(response.message || 'Failed to update status');
+                        $checkbox.prop('checked', !$checkbox.prop('checked'));
+                    }
+                })
+                .fail(function() {
+                    toastr.error('An error occurred');
+                    $checkbox.prop('checked', !$checkbox.prop('checked'));
+                });
+        });
+
+        // ==================== DELETE FUNCTIONS ====================
+        function confirmDelete() {
+            var hasOrders = @(ViewBag.HasOrders == true ? "true" : "false");
+            var hasVariants = @(variantsCount > 0 ? "true" : "false");
+
+            var warningMessage = '';
+            if (hasOrders) {
+                warningMessage = '<div class="alert alert-danger mt-3">This product has existing orders! It can only be soft-deleted.</div>';
+            } else if (hasVariants) {
+                warningMessage = '<div class="alert alert-warning mt-3">This product has variants. Deleting will also remove all variants.</div>';
+            }
+
+            Swal.fire({
+                title: 'Delete Product?',
+                html: `
+                    <p>Are you sure you want to delete <strong>@Html.Raw(Model.Name)</strong>?</p>
+                    <p class="text-muted small">The product will be moved to trash. You can restore it later.</p>
+                    ${warningMessage}
+                `,
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonColor: '#d33',
+                cancelButtonColor: '#3085d6',
+                confirmButtonText: 'Yes, delete it!',
+                cancelButtonText: 'Cancel',
+                showDenyButton: !hasOrders,
+                denyButtonText: 'Permanent Delete',
+                denyButtonColor: '#6c757d'
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    document.getElementById('deleteForm').submit();
+                } else if (result.isDenied && !hasOrders) {
+                    Swal.fire({
+                        title: 'Permanent Delete?',
+                        html: `<span class="text-danger">This action CANNOT be undone!</span><br>All product data will be permanently removed.`,
+                        icon: 'error',
+                        showCancelButton: true,
+                        confirmButtonColor: '#d33',
+                        confirmButtonText: 'Yes, delete permanently!',
+                        cancelButtonText: 'Cancel'
+                    }).then((result) => {
+                        if (result.isConfirmed) {
+                            $.post('@Url.Action("PermanentDelete")', { id: @Model.Id })
+                                .done(function() {
+                                    toastr.success('Product permanently deleted');
+                                    setTimeout(() => window.location.href = '@Url.Action("Index")', 1500);
+                                })
+                                .fail(function() {
+                                    toastr.error('Failed to delete product');
+                                });
+                        }
+                    });
+                }
+            });
+        }
+
+        // ==================== FEATURES LOADING ====================
+        function loadProductFeatures() {
+            var productId = @Model.Id;
+
+            $.get('/Admin/ProductFeatures/GetProductFeatures', { productId: productId })
+                .done(function(response) {
+                    if (response.success && response.data && response.data.length > 0) {
+                        var html = '<div class="row">';
+                        response.data.forEach(function(feature) {
+                            html += `
+                                <div class="col-md-6 mb-3">
+                                    <div class="card h-100 border-0 shadow-sm">
+                                        <div class="card-body">
+                                            <div class="d-flex align-items-center mb-2">
+                                                ${feature.icon ? `<i class="bi ${feature.icon} fs-4 text-primary me-2"></i>` : '<i class="bi bi-star fs-4 text-muted me-2"></i>'}
+                                                <h6 class="card-title mb-0 fw-bold">${escapeHtml(feature.name)}</h6>
+                                            </div>
+                                            ${feature.description ? `<p class="card-text small text-muted">${escapeHtml(feature.description)}</p>` : ''}
+                                            ${feature.value ? `<div class="mt-2"><span class="badge bg-info">${escapeHtml(feature.value)}</span></div>` : ''}
+                                        </div>
+                                    </div>
+                                </div>
+                            `;
+                        });
+                        html += '</div>';
+                        $('#productFeaturesContainer').html(html);
+                    } else {
+                        $('#productFeaturesContainer').html(`
+                            <div class="text-center py-4">
+                                <i class="bi bi-star display-4 text-muted"></i>
+                                <p class="text-muted mt-2">No features assigned to this product yet.</p>
+                                <a href="/Admin/ProductFeatures/Features/${productId}" class="btn btn-sm btn-success">
+                                    <i class="bi bi-plus-lg"></i> Add Features
+                                </a>
+                            </div>
+                        `);
+                    }
+                })
+                .fail(function() {
+                    $('#productFeaturesContainer').html(`
+                        <div class="alert alert-danger">
+                            <i class="bi bi-exclamation-triangle"></i> Failed to load features.
+                        </div>
+                    `);
+                });
+        }
+
+        function escapeHtml(text) {
+            if (!text) return '';
+            return $('<div>').text(text).html();
+        }
+
+        // Load features when features tab is clicked
+        $('#features-tab').on('shown.bs.tab', function() {
+            loadProductFeatures();
+        });
+
+        // Read more for long description
+        $(document).ready(function() {
+            if ($('.long-description').text().length > 500) {
+                var content = $('.long-description').html();
+                var truncated = content.substring(0, 500) + '...';
+                $('.long-description').html(truncated + ' <a href="#" class="read-more-link">Read more</a>');
+
+                $(document).on('click', '.read-more-link', function(e) {
+                    e.preventDefault();
+                    $('.long-description').html(content);
+                });
+            }
+        });
+    </script>
+
+    <style>
+        .long-description {
+            line-height: 1.6;
+        }
+
+        .read-more-link {
+            color: #3498db;
+            text-decoration: none;
+        }
+
+            .read-more-link:hover {
+                text-decoration: underline;
+            }
+
+        .seo-preview {
+            transition: all 0.3s ease;
+        }
+
+            .seo-preview:hover {
+                background-color: #e8f0fe !important;
+                border-left: 3px solid #4285f4;
+            }
+
+        .nav-tabs .nav-link {
+            color: #495057;
+        }
+
+            .nav-tabs .nav-link.active {
+                font-weight: 600;
+                border-bottom: 2px solid #0d6efd;
+            }
+
+        @@media print {
+            .btn-group, .dropdown, .form-check, .nav-tabs {
+                display: none !important;
+            }
+
+            .card {
+                break-inside: avoid;
+            }
+        }
+    </style>
+}

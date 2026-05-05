@@ -1,43 +1,108 @@
 import React from "react";
 import { motion } from "framer-motion";
-import { CpuChipIcon, UsersIcon, GlobeAltIcon, RocketLaunchIcon } from "@heroicons/react/24/outline";
+import { CpuChipIcon, RocketLaunchIcon, UsersIcon, GlobeAltIcon } from "@heroicons/react/24/outline";
 
 const AboutPage = () => {
-  const values = [
-    { icon: CpuChipIcon, title: "Innovation", description: "Cutting-edge technology for modern projects" },
-    { icon: UsersIcon, title: "Community", description: "Building a global maker community" },
-    { icon: GlobeAltIcon, title: "Global Reach", description: "Shipping worldwide with fast delivery" },
-    { icon: RocketLaunchIcon, title: "Growth", description: "Constantly expanding our product range" },
+  const stats = [
+    { label: "Products", value: "500+", icon: CpuChipIcon },
+    { label: "Happy Customers", value: "10K+", icon: UsersIcon },
+    { label: "Countries", value: "50+", icon: GlobeAltIcon },
+    { label: "Years Experience", value: "5+", icon: RocketLaunchIcon },
   ];
 
   return (
-    <div className="pb-24 md:pb-8">
-      <section className="relative bg-gradient-to-r from-indigo-900/50 to-purple-900/50 py-20">
-        <div className="max-w-4xl mx-auto text-center px-4">
-          <h1 className="text-4xl md:text-5xl font-bold mb-6">About Debug IoT</h1>
-          <p className="text-xl text-gray-300">Empowering innovators and makers since 2024 with premium electronic components.</p>
-        </div>
-      </section>
-      <section className="py-16">
-        <div className="max-w-4xl mx-auto px-4 text-center">
-          <h2 className="text-3xl font-bold mb-6">Our Mission</h2>
-          <p className="text-lg text-gray-300">To democratize access to cutting-edge technology by providing high-quality components and exceptional support to makers worldwide.</p>
-        </div>
-      </section>
-      <section className="py-16 bg-gray-800/30">
-        <div className="max-w-7xl mx-auto px-4">
-          <h2 className="text-3xl font-bold text-center mb-12">Our Values</h2>
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8">
-            {values.map((value, index) => (
-              <motion.div key={value.title} initial={{ opacity: 0, y: 30 }} whileInView={{ opacity: 1, y: 0 }} transition={{ delay: index * 0.1 }} className="text-center">
-                <div className="bg-indigo-600/20 w-20 h-20 rounded-full flex items-center justify-center mx-auto mb-4"><value.icon className="h-10 w-10 text-indigo-400" /></div>
-                <h3 className="text-xl font-semibold mb-2">{value.title}</h3>
-                <p className="text-gray-400">{value.description}</p>
-              </motion.div>
-            ))}
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 pb-24 md:pb-8">
+      <div className="text-center mb-12">
+        <motion.h1 
+          initial={{ opacity: 0, y: -30 }}
+          animate={{ opacity: 1, y: 0 }}
+          className="text-4xl md:text-5xl font-bold gradient-text mb-4"
+        >
+          About Debug IoT
+        </motion.h1>
+        <motion.p 
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          transition={{ delay: 0.2 }}
+          className="text-gray-400 max-w-2xl mx-auto"
+        >
+          Your trusted partner in IoT and robotics innovation
+        </motion.p>
+      </div>
+
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-6 mb-12">
+        {stats.map((stat, index) => (
+          <motion.div
+            key={stat.label}
+            initial={{ opacity: 0, scale: 0.9 }}
+            whileInView={{ opacity: 1, scale: 1 }}
+            transition={{ delay: index * 0.1 }}
+            className="card p-6 text-center"
+          >
+            <stat.icon className="h-12 w-12 text-indigo-400 mx-auto mb-3" />
+            <div className="text-2xl font-bold text-indigo-400">{stat.value}</div>
+            <div className="text-gray-400 text-sm">{stat.label}</div>
+          </motion.div>
+        ))}
+      </div>
+
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-8 mb-12">
+        <motion.div
+          initial={{ opacity: 0, x: -30 }}
+          whileInView={{ opacity: 1, x: 0 }}
+          className="card p-6"
+        >
+          <h2 className="text-2xl font-bold mb-4 gradient-text">Our Mission</h2>
+          <p className="text-gray-300 leading-relaxed">
+            To empower innovators, makers, and engineers with high-quality IoT devices, 
+            robotics components, and cutting-edge technology solutions that drive 
+            the future of automation and smart living.
+          </p>
+        </motion.div>
+
+        <motion.div
+          initial={{ opacity: 0, x: 30 }}
+          whileInView={{ opacity: 1, x: 0 }}
+          className="card p-6"
+        >
+          <h2 className="text-2xl font-bold mb-4 gradient-text">Our Vision</h2>
+          <p className="text-gray-300 leading-relaxed">
+            To become the global leader in IoT and robotics distribution, making 
+            advanced technology accessible to everyone, from hobbyists to professionals.
+          </p>
+        </motion.div>
+      </div>
+
+      <motion.div
+        initial={{ opacity: 0, y: 30 }}
+        whileInView={{ opacity: 1, y: 0 }}
+        className="card p-6 mb-12"
+      >
+        <h2 className="text-2xl font-bold mb-6 text-center gradient-text">Our Core Values</h2>
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+          <div className="text-center">
+            <div className="w-12 h-12 bg-indigo-600/20 rounded-full flex items-center justify-center mx-auto mb-3">
+              <CpuChipIcon className="h-6 w-6 text-indigo-400" />
+            </div>
+            <h3 className="font-semibold mb-2">Quality First</h3>
+            <p className="text-gray-400 text-sm">Premium components verified for reliability</p>
+          </div>
+          <div className="text-center">
+            <div className="w-12 h-12 bg-indigo-600/20 rounded-full flex items-center justify-center mx-auto mb-3">
+              <UsersIcon className="h-6 w-6 text-indigo-400" />
+            </div>
+            <h3 className="font-semibold mb-2">Customer Focus</h3>
+            <p className="text-gray-400 text-sm">24/7 support and expert guidance</p>
+          </div>
+          <div className="text-center">
+            <div className="w-12 h-12 bg-indigo-600/20 rounded-full flex items-center justify-center mx-auto mb-3">
+              <RocketLaunchIcon className="h-6 w-6 text-indigo-400" />
+            </div>
+            <h3 className="font-semibold mb-2">Innovation</h3>
+            <p className="text-gray-400 text-sm">Always bringing latest technology first</p>
           </div>
         </div>
-      </section>
+      </motion.div>
     </div>
   );
 };

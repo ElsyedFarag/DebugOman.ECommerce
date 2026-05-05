@@ -9,6 +9,13 @@
         [MaxLength(150)]
         public string Name { get; set; }
 
+        [MaxLength(200)]
+        public string? Icon { get; set; }
+        
+        [MaxLength(200)]
+        public string? Color { get; set; }
+
+
         [Required]
         [MaxLength(150)]
         [RegularExpression(@"^[a-z0-9-]+$")]

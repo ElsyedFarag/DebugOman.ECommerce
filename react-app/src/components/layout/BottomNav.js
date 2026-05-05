@@ -3,6 +3,7 @@ import { NavLink, useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
 import { useCart } from "../../contexts/CartContext";
 import { useAuth } from "../../contexts/AuthContext";
+import { useWishlist } from "../../contexts/WishlistContext";
 import {
   HomeIcon,
   ShoppingBagIcon,
@@ -20,6 +21,7 @@ import {
 const BottomNav = () => {
   const { cartCount } = useCart();
   const { isAuthenticated } = useAuth();
+  const { wishlistCount } = useWishlist();
   const navigate = useNavigate();
 
   const navItems = [
@@ -37,7 +39,7 @@ const BottomNav = () => {
             key={item.path}
             to={item.path}
             className={({ isActive }) =>
-              `flex flex-col items-center justify-center py-1 px-3 rounded-lg transition-all duration-200 ${
+              `flex flex-col items-center justify-center py-1 px-3 rounded-lg transition-all duration-200 relative ${
                 isActive ? "text-indigo-400" : "text-gray-400 hover:text-gray-300"
               }`
             }
@@ -56,6 +58,15 @@ const BottomNav = () => {
                   <item.icon className="h-6 w-6" />
                 )}
                 <span className="text-xs mt-1">{item.label}</span>
+                {item.label === "Wishlist" && wishlistCount > 0 && (
+                  <motion.span
+                    initial={{ scale: 0 }}
+                    animate={{ scale: 1 }}
+                    className="absolute -top-1 right-1/4 bg-gradient-to-r from-red-500 to-pink-500 text-white text-xs rounded-full h-5 w-5 flex items-center justify-center shadow-lg"
+                  >
+                    {wishlistCount > 9 ? "9+" : wishlistCount}
+                  </motion.span>
+                )}
               </>
             )}
           </NavLink>

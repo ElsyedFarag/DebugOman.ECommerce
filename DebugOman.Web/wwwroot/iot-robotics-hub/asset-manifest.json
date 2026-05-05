@@ -1,13 +1,33 @@
 {
   "files": {
-    "main.css": "/iot-robotics-hub/static/css/main.554691fc.css",
-    "main.js": "/iot-robotics-hub/static/js/main.b9563927.js",
+    "main.css": "/iot-robotics-hub/static/css/main.30034360.css",
+    "main.js": "/iot-robotics-hub/static/js/main.98c40ad6.js",
+    "static/css/457.ab7eb340.chunk.css": "/iot-robotics-hub/static/css/457.ab7eb340.chunk.css",
+    "static/js/457.8e9d1ad8.chunk.js": "/iot-robotics-hub/static/js/457.8e9d1ad8.chunk.js",
+    "static/js/265.2cead92a.chunk.js": "/iot-robotics-hub/static/js/265.2cead92a.chunk.js",
+    "static/js/999.bb340e33.chunk.js": "/iot-robotics-hub/static/js/999.bb340e33.chunk.js",
+    "static/js/583.735982c9.chunk.js": "/iot-robotics-hub/static/js/583.735982c9.chunk.js",
+    "static/js/528.58d4c239.chunk.js": "/iot-robotics-hub/static/js/528.58d4c239.chunk.js",
+    "static/js/742.328974d4.chunk.js": "/iot-robotics-hub/static/js/742.328974d4.chunk.js",
+    "static/js/372.0d629726.chunk.js": "/iot-robotics-hub/static/js/372.0d629726.chunk.js",
+    "static/js/294.1114afb7.chunk.js": "/iot-robotics-hub/static/js/294.1114afb7.chunk.js",
+    "static/js/343.aa33ff70.chunk.js": "/iot-robotics-hub/static/js/343.aa33ff70.chunk.js",
     "index.html": "/iot-robotics-hub/index.html",
-    "main.554691fc.css.map": "/iot-robotics-hub/static/css/main.554691fc.css.map",
-    "main.b9563927.js.map": "/iot-robotics-hub/static/js/main.b9563927.js.map"
+    "main.30034360.css.map": "/iot-robotics-hub/static/css/main.30034360.css.map",
+    "main.98c40ad6.js.map": "/iot-robotics-hub/static/js/main.98c40ad6.js.map",
+    "457.ab7eb340.chunk.css.map": "/iot-robotics-hub/static/css/457.ab7eb340.chunk.css.map",
+    "457.8e9d1ad8.chunk.js.map": "/iot-robotics-hub/static/js/457.8e9d1ad8.chunk.js.map",
+    "265.2cead92a.chunk.js.map": "/iot-robotics-hub/static/js/265.2cead92a.chunk.js.map",
+    "999.bb340e33.chunk.js.map": "/iot-robotics-hub/static/js/999.bb340e33.chunk.js.map",
+    "583.735982c9.chunk.js.map": "/iot-robotics-hub/static/js/583.735982c9.chunk.js.map",
+    "528.58d4c239.chunk.js.map": "/iot-robotics-hub/static/js/528.58d4c239.chunk.js.map",
+    "742.328974d4.chunk.js.map": "/iot-robotics-hub/static/js/742.328974d4.chunk.js.map",
+    "372.0d629726.chunk.js.map": "/iot-robotics-hub/static/js/372.0d629726.chunk.js.map",
+    "294.1114afb7.chunk.js.map": "/iot-robotics-hub/static/js/294.1114afb7.chunk.js.map",
+    "343.aa33ff70.chunk.js.map": "/iot-robotics-hub/static/js/343.aa33ff70.chunk.js.map"
   },
   "entrypoints": [
-    "static/css/main.554691fc.css",
-    "static/js/main.b9563927.js"
+    "static/css/main.30034360.css",
+    "static/js/main.98c40ad6.js"
   ]
 }

@@ -1,0 +1,229 @@
+﻿@model HeroSlideViewModel
+
+@{
+    ViewData["Title"] = "Slide Details";
+
+    ViewData["Breadcrumb"] = new List<(string Title, string Url)>
+    {
+        ("Dashboard", Url.Action("Index", "Dashboard", new { area = "Admin" })),
+        ("Hero Slides", Url.Action("Index", "HeroSlides", new { area = "Admin" })),
+        (Model?.Title ?? "Slide Details", null)
+    };
+}
+
+<div class="container-fluid px-4">
+    <!-- Header -->
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-4">
+        <div>
+            <h1 class="h2 fw-bold mb-1">
+                <i class="bi bi-image text-primary me-2"></i>Slide Details
+            </h1>
+            <p class="text-muted mb-0">View slide information and details</p>
+        </div>
+        <div class="mt-2 mt-sm-0">
+            <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-warning rounded-pill px-4">
+                <i class="bi bi-pencil me-2"></i>Edit Slide
+            </a>
+            <a asp-action="Index" class="btn btn-secondary rounded-pill px-4">
+                <i class="bi bi-arrow-left me-2"></i>Back to List
+            </a>
+        </div>
+    </div>
+
+    @if (TempData["Success"] != null)
+    {
+        <div class="alert alert-success alert-dismissible fade show mb-4" role="alert">
+            <i class="bi bi-check-circle-fill me-2"></i>@TempData["Success"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    }
+
+    @if (TempData["Error"] != null)
+    {
+        <div class="alert alert-danger alert-dismissible fade show mb-4" role="alert">
+            <i class="bi bi-exclamation-triangle-fill me-2"></i>@TempData["Error"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    }
+
+    <div class="row g-4">
+        <!-- Left Column - Slide Preview -->
+        <div class="col-lg-5">
+            <div class="card border-0 shadow-sm">
+                <div class="card-header bg-transparent border-0 pt-4 px-4">
+                    <h5 class="mb-0 fw-semibold">
+                        <i class="bi bi-eye text-primary me-2"></i>Slide Preview
+                    </h5>
+                </div>
+                <div class="card-body p-4">
+                    <div class="slide-preview rounded overflow-hidden" style="background: @(Model.Gradient ?? "linear-gradient(135deg, #667eea 0%, #764ba2 100%)")">
+                        <div class="position-relative">
+                            @if (!string.IsNullOrEmpty(Model.ImageUrl))
+                            {
+                                <img src="@Model.ImageUrl" alt="@Model.Title" class="w-100" style="height: 250px; object-fit: cover;" />
+                            }
+                            else
+                            {
+                                <div class="d-flex align-items-center justify-content-center" style="height: 250px;">
+                                    <i class="bi bi-image fs-1 text-white-50"></i>
+                                </div>
+                            }
+                            <div class="position-absolute bottom-0 start-0 end-0 p-4 text-white" style="background: linear-gradient(to top, rgba(0,0,0,0.7), transparent);">
+                                <h3 class="mb-1 fw-bold">@Model.Title</h3>
+                                @if (!string.IsNullOrEmpty(Model.Subtitle))
+                                {
+                                    <p class="mb-0">@Model.Subtitle</p>
+                                }
+                                @if (!string.IsNullOrEmpty(Model.CtaText))
+                                {
+                                    <a href="@(Model.CtaLink ?? "#")" class="btn btn-primary btn-sm mt-2">
+                                        @Model.CtaText
+                                    </a>
+                                }
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Right Column - Details -->
+        <div class="col-lg-7">
+            <div class="card border-0 shadow-sm">
+                <div class="card-header bg-transparent border-0 pt-4 px-4">
+                    <h5 class="mb-0 fw-semibold">
+                        <i class="bi bi-info-circle text-primary me-2"></i>Information
+                    </h5>
+                </div>
+                <div class="card-body p-4">
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <div class="border-bottom pb-2 mb-3">
+                                <label class="text-muted small text-uppercase mb-1">ID</label>
+                                <p class="fw-semibold mb-0">#@Model.Id</p>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="border-bottom pb-2 mb-3">
+                                <label class="text-muted small text-uppercase mb-1">Order</label>
+                                <p class="fw-semibold mb-0">@Model.Order</p>
+                            </div>
+                        </div>
+                        <div class="col-md-12">
+                            <div class="border-bottom pb-2 mb-3">
+                                <label class="text-muted small text-uppercase mb-1">Title</label>
+                                <p class="fw-semibold mb-0 fs-5">@Model.Title</p>
+                            </div>
+                        </div>
+                        <div class="col-md-12">
+                            <div class="border-bottom pb-2 mb-3">
+                                <label class="text-muted small text-uppercase mb-1">Subtitle</label>
+                                <p class="mb-0">@(!string.IsNullOrEmpty(Model.Subtitle) ? Model.Subtitle : "<span class='text-muted'>Not specified</span>")</p>
+                            </div>
+                        </div>
+                        <div class="col-md-12">
+                            <div class="border-bottom pb-2 mb-3">
+                                <label class="text-muted small text-uppercase mb-1">Description</label>
+                                <p class="mb-0">@(!string.IsNullOrEmpty(Model.Description) ? Model.Description : "<span class='text-muted'>Not specified</span>")</p>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="border-bottom pb-2 mb-3">
+                                <label class="text-muted small text-uppercase mb-1">CTA Text</label>
+                                <p class="mb-0">
+                                    @if (!string.IsNullOrEmpty(Model.CtaText))
+                                    {
+                                        <span class="badge bg-primary">@Model.CtaText</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="text-muted">Not specified</span>
+                                    }
+                                </p>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="border-bottom pb-2 mb-3">
+                                <label class="text-muted small text-uppercase mb-1">CTA Link</label>
+                                <p class="mb-0">
+                                    @if (!string.IsNullOrEmpty(Model.CtaLink))
+                                    {
+                                        <a href="@Model.CtaLink" target="_blank" class="text-decoration-none">
+                                            @Model.CtaLink <i class="bi bi-box-arrow-up-right small"></i>
+                                        </a>
+                                    }
+                                    else
+                                    {
+                                        <span class="text-muted">Not specified</span>
+                                    }
+                                </p>
+                            </div>
+                        </div>
+                        <div class="col-md-12">
+                            <div class="border-bottom pb-2 mb-3">
+                                <label class="text-muted small text-uppercase mb-1">Gradient</label>
+                                @if (!string.IsNullOrEmpty(Model.Gradient))
+                                {
+                                    <div class="d-flex align-items-center gap-2 mt-1">
+                                        <div style="width: 80px; height: 40px; background: @Model.Gradient; border-radius: 8px;"></div>
+                                        <code class="small">@Model.Gradient</code>
+                                    </div>
+                                }
+                                else
+                                {
+                                    <p class="text-muted mb-0">Default gradient</p>
+                                }
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="border-bottom pb-2 mb-3">
+                                <label class="text-muted small text-uppercase mb-1">Status</label>
+                                <div class="mt-1">
+                                    @if (Model.IsActive)
+                                    {
+                                        <span class="badge bg-success">
+                                            <i class="bi bi-check-circle-fill me-1"></i>Active
+                                        </span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge bg-danger">
+                                            <i class="bi bi-x-circle-fill me-1"></i>Inactive
+                                        </span>
+                                    }
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="border-bottom pb-2 mb-3">
+                                <label class="text-muted small text-uppercase mb-1">Image URL</label>
+                                @if (!string.IsNullOrEmpty(Model.ImageUrl))
+                                {
+                                    <div class="mt-1">
+                                        <a href="@Model.ImageUrl" target="_blank" class="text-decoration-none small">
+                                            View Image <i class="bi bi-box-arrow-up-right"></i>
+                                        </a>
+                                    </div>
+                                }
+                                else
+                                {
+                                    <p class="text-muted mb-0">No image</p>
+                                }
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .slide-preview {
+        box-shadow: 0 5px 20px rgba(0,0,0,0.1);
+    }
+
+    body.dark-mode .slide-preview {
+        box-shadow: 0 5px 20px rgba(0,0,0,0.3);
+    }
+</style>

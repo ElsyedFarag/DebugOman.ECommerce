@@ -1,23 +1,33 @@
-import React, { useRef } from "react";
+import React, { useRef, useEffect } from "react";
 import { Swiper, SwiperSlide } from "swiper/react";
 import { Autoplay, Navigation, Pagination } from "swiper/modules";
 import { Link } from "react-router-dom";
 import { ChevronLeftIcon, ChevronRightIcon } from "@heroicons/react/24/outline";
-import ProductCard from "../ui/ProductCard";
 
 import "swiper/css";
 import "swiper/css/navigation";
 import "swiper/css/pagination";
+import ProductCard from "../product/ProductCard";
 
 const ProductSwiper = ({ title, products, viewAllLink, subtitle }) => {
   const prevRef = useRef(null);
   const nextRef = useRef(null);
+  const swiperRef = useRef(null);
+
+  useEffect(() => {
+    if (swiperRef.current && swiperRef.current.params) {
+      swiperRef.current.params.navigation.prevEl = prevRef.current;
+      swiperRef.current.params.navigation.nextEl = nextRef.current;
+      swiperRef.current.navigation.init();
+      swiperRef.current.navigation.update();
+    }
+  }, [products]);
 
   if (!products || products.length === 0) return null;
 
   return (
     <div className="relative py-8 w-full">
-      <div className="flex justify-between items-center mb-6">
+      <div className="flex justify-between items-center mb-6 flex-wrap gap-4">
         <div>
           <h2 className="text-2xl md:text-3xl font-bold gradient-text">{title}</h2>
           {subtitle && <p className="text-gray-400 text-sm mt-1">{subtitle}</p>}
@@ -54,6 +64,9 @@ const ProductSwiper = ({ title, products, viewAllLink, subtitle }) => {
         </button>
 
         <Swiper
+          onBeforeInit={(swiper) => {
+            swiperRef.current = swiper;
+          }}
           modules={[Autoplay, Navigation, Pagination]}
           spaceBetween={16}
           slidesPerView={1.5}
@@ -68,36 +81,14 @@ const ProductSwiper = ({ title, products, viewAllLink, subtitle }) => {
             pauseOnMouseEnter: true,
           }}
           breakpoints={{
-            320: { 
-              slidesPerView: 1.2, 
-              spaceBetween: 12 
-            },
-            480: { 
-              slidesPerView: 1.5, 
-              spaceBetween: 16 
-            },
-            640: { 
-              slidesPerView: 1.5, 
-              spaceBetween: 16 
-            },
-            768: { 
-              slidesPerView: 2, 
-              spaceBetween: 20 
-            },
-            1024: { 
-              slidesPerView: 3, 
-              spaceBetween: 24 
-            },
-            1280: { 
-              slidesPerView: 4, 
-              spaceBetween: 24 
-            },
+            320: { slidesPerView: 1.2, spaceBetween: 12 },
+            480: { slidesPerView: 1.5, spaceBetween: 16 },
+            640: { slidesPerView: 1.5, spaceBetween: 16 },
+            768: { slidesPerView: 2, spaceBetween: 20 },
+            1024: { slidesPerView: 3, spaceBetween: 24 },
+            1280: { slidesPerView: 4, spaceBetween: 24 },
           }}
           className="product-swiper !pb-12 !overflow-visible"
-          onBeforeInit={(swiper) => {
-            swiper.params.navigation.prevEl = prevRef.current;
-            swiper.params.navigation.nextEl = nextRef.current;
-          }}
         >
           {products.map((product, index) => (
             <SwiperSlide key={product.id}>

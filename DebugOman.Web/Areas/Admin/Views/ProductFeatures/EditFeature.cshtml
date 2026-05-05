@@ -1,0 +1,85 @@
+﻿@model UpdateProductFeatureViewModel
+@{
+    ViewData["Title"] = "Edit Feature";
+
+    ViewData["Breadcrumb"] = new List<(string Title, string Url)>
+    {
+        ("Dashboard", Url.Action("Index", "Dashboard", new { area = "Admin" })),
+        ("Products", Url.Action("Index", "Products", new { area = "Admin" })),
+        ("Manage Features", Url.Action("ManageFeatures", "Products", new { area = "Admin" })),
+        ("Edit Feature", null)
+    };
+}
+
+<div class="container-fluid">
+    <div class="row justify-content-center">
+        <div class="col-md-8">
+            <div class="card shadow-sm">
+                <div class="card-header">
+                    <h4 class="card-title mb-0">
+                        <i class="bi bi-pencil-square"></i> Edit Feature
+                    </h4>
+                </div>
+                <div class="card-body">
+                    <form asp-action="EditFeature" method="post">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" asp-for="Id" />
+
+                        <div class="mb-3">
+                            <label asp-for="Name" class="form-label fw-bold">
+                                <i class="bi bi-tag"></i> Feature Name <span class="text-danger">*</span>
+                            </label>
+                            <input asp-for="Name" class="form-control" />
+                            <span asp-validation-for="Name" class="text-danger"></span>
+                        </div>
+
+                        <div class="mb-3">
+                            <label asp-for="Icon" class="form-label fw-bold">
+                                <i class="bi bi-icons"></i> Icon (Bootstrap Icon)
+                            </label>
+                            <div class="input-group">
+                                <input asp-for="Icon" class="form-control" />
+                                <span class="input-group-text">
+                                    <i class="bi @(Model.Icon ?? "bi-star")" id="iconPreview"></i>
+                                </span>
+                            </div>
+                            <span asp-validation-for="Icon" class="text-danger"></span>
+                            <small class="text-muted">Enter Bootstrap icon class (e.g., bi-truck, bi-shield-check)</small>
+                        </div>
+
+                        <div class="mb-3">
+                            <label asp-for="Description" class="form-label fw-bold">
+                                <i class="bi bi-file-text"></i> Description
+                            </label>
+                            <textarea asp-for="Description" class="form-control" rows="4"></textarea>
+                            <span asp-validation-for="Description" class="text-danger"></span>
+                        </div>
+
+                        <div class="mt-4">
+                            <button type="submit" class="btn btn-primary">
+                                <i class="bi bi-save"></i> Save Changes
+                            </button>
+                            <a asp-action="ManageFeatures" class="btn btn-secondary">
+                                <i class="bi bi-x-circle"></i> Cancel
+                            </a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+        $('#Icon').on('input', function() {
+            var iconClass = $(this).val();
+            if (iconClass) {
+                $('#iconPreview').removeClass().addClass('bi ' + iconClass);
+            } else {
+                $('#iconPreview').removeClass().addClass('bi bi-star');
+            }
+        });
+    </script>
+}

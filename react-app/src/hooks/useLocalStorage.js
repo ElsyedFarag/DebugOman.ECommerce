@@ -6,7 +6,7 @@ export const useLocalStorage = (key, initialValue) => {
       const item = window.localStorage.getItem(key);
       return item ? JSON.parse(item) : initialValue;
     } catch (error) {
-      console.error(error);
+      console.error("Error reading localStorage:", error);
       return initialValue;
     }
   });
@@ -15,7 +15,7 @@ export const useLocalStorage = (key, initialValue) => {
     try {
       window.localStorage.setItem(key, JSON.stringify(storedValue));
     } catch (error) {
-      console.error(error);
+      console.error("Error writing to localStorage:", error);
     }
   }, [key, storedValue]);
 
