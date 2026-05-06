@@ -1,6 +1,7 @@
 ﻿using DebugOman.Application.DTOs.Products;
 using DebugOman.Application.Interfaces;
 using DebugOman.Domain.Entities;
+using Microsoft.AspNetCore.Cors;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
@@ -200,7 +201,107 @@ namespace DebugOman.Controllers
 
             return Ok(result);
         }
+        [HttpGet("filtered")]
+        public async Task<IActionResult> GetFilteredProducts(
+            [FromQuery] string? search,
+            [FromQuery] string? category,
+            [FromQuery] int page = 1,
+            [FromQuery] int pageSize = 12,
+            [FromQuery] string? sortBy = "newest",
+            [FromQuery] decimal? minPrice = null,
+            [FromQuery] decimal? maxPrice = null)
+        {
+            var query = _unitOfWork.Repository<Product>()
+                .Query()
+                .Include(p => p.Category)
+                .Include(p => p.Inventories)
+                .Include(p => p.Ratings)
+                .Include(p => p.Images)
+                .Where(p => p.IsPublished && !p.IsDeleted);
 
+            // Apply search filter
+            if (!string.IsNullOrWhiteSpace(search))
+            {
+                var searchLower = search.ToLower();
+                query = query.Where(p =>
+                    (p.Name != null && p.Name.ToLower().Contains(searchLower)) ||
+                    (p.ShortDescription != null && p.ShortDescription.ToLower().Contains(searchLower)));
+            }
+
+            // Apply category filter
+            if (!string.IsNullOrWhiteSpace(category) && category != "All")
+            {
+                query = query.Where(p => p.Category != null && p.Category.Name == category);
+            }
+
+            // Get all products matching search and category
+            var products = await query.ToListAsync();
+
+            // Calculate discounted prices and filter by price range
+            var productsWithPrice = products.Select(p => new
+            {
+                Product = p,
+                DiscountedPrice = p.GetDiscountedPrice(),
+                AverageRating = p.GetAverageRating(),
+                RatingsCount = p.GetRatingsCount()
+            }).ToList();
+
+            // Apply price filter (using calculated discounted price)
+            if (minPrice.HasValue && minPrice.Value > 0)
+            {
+                productsWithPrice = productsWithPrice.Where(x => x.DiscountedPrice >= minPrice.Value).ToList();
+            }
+
+            if (maxPrice.HasValue && maxPrice.Value > 0)
+            {
+                productsWithPrice = productsWithPrice.Where(x => x.DiscountedPrice <= maxPrice.Value).ToList();
+            }
+
+            // Apply sorting
+            productsWithPrice = sortBy switch
+            {
+                "price_asc" => productsWithPrice.OrderBy(x => x.DiscountedPrice).ToList(),
+                "price_desc" => productsWithPrice.OrderByDescending(x => x.DiscountedPrice).ToList(),
+                "popular" => productsWithPrice.OrderByDescending(x => x.RatingsCount).ToList(),
+                "rating" => productsWithPrice.OrderByDescending(x => x.AverageRating).ToList(),
+                "newest" => productsWithPrice.OrderByDescending(x => x.Product.CreatedAt).ToList(),
+                _ => productsWithPrice.OrderByDescending(x => x.Product.CreatedAt).ToList()
+            };
+
+            var totalCount = productsWithPrice.Count;
+            var totalPages = (int)Math.Ceiling(totalCount / (double)pageSize);
+
+            // Apply pagination
+            var pagedProducts = productsWithPrice
+                .Skip((page - 1) * pageSize)
+                .Take(pageSize)
+                .Select(x => x.Product)
+                .ToList();
+
+            var result = pagedProducts.Select(Map).ToList();
+
+            return Ok(new
+            {
+                Products = result,
+                TotalCount = totalCount,
+                TotalPages = totalPages,
+                CurrentPage = page,
+                PageSize = pageSize
+            });
+        }
+
+        [HttpGet("categories")]
+        public async Task<ActionResult<IEnumerable<string>>> GetCategories()
+        {
+            var categories = await _unitOfWork.Repository<Category>()
+                .Query()
+                .Where(c => c.Products.Any(p => p.IsPublished && !p.IsDeleted))
+                .Select(c => c.Name)
+                .Distinct()
+                .ToListAsync();
+
+            return Ok(categories);
+        }
         // ============================
         // SAFE MAPPER (NO dynamic)
         // ============================

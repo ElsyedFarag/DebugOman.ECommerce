@@ -81,3 +81,35 @@ export const searchProducts = async (query) => {
     return [];
   }
 };
+
+
+export const getFilteredProducts = async (params = {}) => {
+  try {
+    const queryParams = new URLSearchParams();
+    
+    if (params.search) queryParams.append('search', params.search);
+    if (params.category && params.category !== 'All') queryParams.append('category', params.category);
+    if (params.page) queryParams.append('page', params.page);
+    if (params.pageSize) queryParams.append('pageSize', params.pageSize);
+    if (params.sortBy) queryParams.append('sortBy', params.sortBy);
+    if (params.minPrice) queryParams.append('minPrice', params.minPrice);
+    if (params.maxPrice) queryParams.append('maxPrice', params.maxPrice);
+    
+    const response = await api.get(`/products/filtered?${queryParams.toString()}`);
+    return response.data;
+  } catch (error) {
+    handleError(error);
+    return { products: [], totalCount: 0, totalPages: 0 };
+  }
+};
+
+// دالة للحصول على الفئات المتاحة
+export const getCategories = async () => {
+  try {
+    const response = await api.get('/products/categories');
+    return response.data;
+  } catch (error) {
+    handleError(error);
+    return [];
+  }
+};

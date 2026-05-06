@@ -10,7 +10,7 @@ import toast from "react-hot-toast";
 import { formatPrice, getDiscountPercent } from "../../utils/validators";
 
 const ProductCard = memo(({ product, index = 0 }) => {
-  // ✅ Hooks أولاً
+  // ✅ جميع Hooks أولاً
   const { addToCart } = useCart();
   const { isAuthenticated, user } = useAuth();
   const { isInWishlist, addToWishlist, removeFromWishlist } = useWishlist();
@@ -22,19 +22,15 @@ const ProductCard = memo(({ product, index = 0 }) => {
   const [imageError, setImageError] = useState(false);
   const isAddingRef = useRef(false);
 
-  // ✅ التحقق من وجود product
-  if (!product || !product.id) {
-    return null;
-  }
+  // ✅ تعريف isFavorite هنا (قبل useCallback)
+  const isFavorite = product && product.id ? isInWishlist(product.id) : false;
 
-  // ✅ حالة المفضلة من الـ Context
-  const isFavorite = isInWishlist(product.id);
-
-  // دالة إضافة/إزالة من المفضلة
+  // ✅ useCallback الآن يمكنها استخدام isFavorite
   const toggleFavorite = useCallback(async (e) => {
     e.preventDefault();
     e.stopPropagation();
     
+    if (!product || !product.id) return;
     if (isFavoriting) return;
     
     setIsFavoriting(true);
@@ -42,8 +38,10 @@ const ProductCard = memo(({ product, index = 0 }) => {
     try {
       if (isFavorite) {
         await removeFromWishlist(product.id);
+        toast.success("Removed from wishlist");
       } else {
         await addToWishlist(product);
+        toast.success("Added to wishlist");
       }
     } catch (error) {
       console.error("Error toggling favorite:", error);
@@ -53,12 +51,11 @@ const ProductCard = memo(({ product, index = 0 }) => {
     }
   }, [isFavorite, isFavoriting, product, addToWishlist, removeFromWishlist]);
 
-  // دالة إضافة إلى السلة
   const handleAddToCart = useCallback((e) => {
     e.preventDefault();
     e.stopPropagation();
     
-    if (isAddingRef.current || product.stock === 0) return;
+    if (!product || isAddingRef.current || product.stock === 0) return;
     
     isAddingRef.current = true;
     
@@ -71,12 +68,19 @@ const ProductCard = memo(({ product, index = 0 }) => {
       stock: product.stock
     });
     
+    toast.success(`${product.name} added to cart!`);
+    
     setTimeout(() => {
       isAddingRef.current = false;
     }, 800);
   }, [product, addToCart]);
 
-  // المتغيرات المحسوبة
+  // ✅ التحقق من وجود product
+  if (!product || !product.id) {
+    return null;
+  }
+
+  // المتغيرات المحسوبة (بعد التأكد من وجود product)
   const hasDiscount = product.oldPrice && product.oldPrice > product.price;
   const discountPercent = hasDiscount ? getDiscountPercent(product.oldPrice, product.price) : 0;
   const isLowStock = product.stock > 0 && product.stock < 20;
@@ -250,23 +254,6 @@ const ProductCard = memo(({ product, index = 0 }) => {
           </div>
         </div>
       </Link>
-
-      {isHovered && !isOutOfStock && (
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          exit={{ opacity: 0, y: 20 }}
-          transition={{ duration: 0.2 }}
-          className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-gray-900 via-gray-900/95 to-transparent p-4 rounded-b-xl z-10"
-        >
-          <Link 
-            to={`/product/${product.id}`} 
-            className="block text-center text-indigo-400 hover:text-indigo-300 text-sm font-semibold transition-colors"
-          >
-            Quick View →
-          </Link>
-        </motion.div>
-      )}
     </motion.div>
   );
 });
