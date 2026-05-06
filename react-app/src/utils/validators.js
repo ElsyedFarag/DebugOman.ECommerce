@@ -32,3 +32,20 @@ export const getDiscountPercent = (originalPrice, discountedPrice) => {
   if (!originalPrice || !discountedPrice || originalPrice <= discountedPrice) return 0;
   return Math.round(((originalPrice - discountedPrice) / originalPrice) * 100);
 };
+
+export const getIconClass = (icon) => {
+  if (!icon) return "bi bi-stars";
+
+  // لو already فيه bi-
+  if (icon.startsWith("bi-")) {
+    return `bi ${icon}`;
+  }
+
+  // لو حد بعت class كامل
+  if (icon.startsWith("bi ")) {
+    return icon;
+  }
+
+  // fallback
+  return `bi bi-${icon}`;
+};

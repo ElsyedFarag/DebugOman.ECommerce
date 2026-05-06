@@ -89,6 +89,7 @@ export const getFilteredProducts = async (params = {}) => {
     
     if (params.search) queryParams.append('search', params.search);
     if (params.category && params.category !== 'All') queryParams.append('category', params.category);
+    if (params.stockStatus && params.stockStatus !== 'All') queryParams.append('stockStatus', params.stockStatus);
     if (params.page) queryParams.append('page', params.page);
     if (params.pageSize) queryParams.append('pageSize', params.pageSize);
     if (params.sortBy) queryParams.append('sortBy', params.sortBy);
