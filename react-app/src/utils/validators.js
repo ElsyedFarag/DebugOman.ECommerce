@@ -37,11 +37,7 @@ export const getDiscountPercent = (originalPrice, discountedPrice) => {
 
 export const getIconClass = (icon) => {
   if (!icon) return "bi bi-stars";
-  if (icon.startsWith("bi-")) {
-    return `bi ${icon}`;
-  }
-  if (icon.startsWith("bi ")) {
-    return icon;
-  }
+  if (icon.startsWith("bi-")) return `bi ${icon}`;
+  if (icon.startsWith("bi ")) return icon;
   return `bi bi-${icon}`;
 };

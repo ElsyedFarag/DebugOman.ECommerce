@@ -10,42 +10,17 @@ import orderApi from "../api/orderApi";
 
 const CheckoutPage = () => {
   const navigate = useNavigate();
-  const { cart, clearCart, cartTotal, cartCount } = useCart();
+  const { cart, cartTotal, cartCount } = useCart(); // ✅ removed clearCart
   const { user, isAuthenticated } = useAuth();
   const [isProcessing, setIsProcessing] = useState(false);
-  const [formData, setFormData] = useState({
-    firstName: "",
-    lastName: "",
-    email: "",
-    phone: "",
-    address: "",
-    city: "",
-    state: "",
-    zipCode: "",
-  });
+  const [formData, setFormData] = useState({ firstName: "", lastName: "", email: "", phone: "", address: "", city: "", state: "", zipCode: "" });
   const [errors, setErrors] = useState({});
 
-  useEffect(() => {
-    if (cart.items.length === 0 && !isProcessing) {
-      navigate("/cart");
-    }
-  }, [cart.items.length, navigate, isProcessing]);
-
-  useEffect(() => {
-    if (isAuthenticated && user) {
-      setFormData(prev => ({
-        ...prev,
-        firstName: user.firstName || "",
-        lastName: user.lastName || "",
-        email: user.email || "",
-        phone: user.phoneNumber || "",
-      }));
-    }
-  }, [isAuthenticated, user]);
+  useEffect(() => { if (cart.items.length === 0 && !isProcessing) navigate("/cart"); }, [cart.items.length, navigate, isProcessing]);
+  useEffect(() => { if (isAuthenticated && user) setFormData(prev => ({ ...prev, firstName: user.firstName || "", lastName: user.lastName || "", email: user.email || "", phone: user.phoneNumber || "" })); }, [isAuthenticated, user]);
 
   const validateForm = () => {
     const newErrors = {};
-    
     if (!formData.firstName) newErrors.firstName = "First name is required";
     if (!formData.lastName) newErrors.lastName = "Last name is required";
     if (!formData.email) newErrors.email = "Email is required";
@@ -57,318 +32,75 @@ const CheckoutPage = () => {
     if (!formData.state) newErrors.state = "State is required";
     if (!formData.zipCode) newErrors.zipCode = "ZIP code is required";
     else if (!validateZipCode(formData.zipCode)) newErrors.zipCode = "Valid ZIP code is required";
-    
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
   };
 
-  const handleChange = (e) => {
-    const { name, value } = e.target;
-    setFormData(prev => ({ ...prev, [name]: value }));
-    if (errors[name]) {
-      setErrors(prev => ({ ...prev, [name]: "" }));
-    }
-  };
+  const handleChange = (e) => { const { name, value } = e.target; setFormData(prev => ({ ...prev, [name]: value })); if (errors[name]) setErrors(prev => ({ ...prev, [name]: "" })); };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (!validateForm()) return;
-    
     setIsProcessing(true);
-    
     try {
       if (cart.items.length === 0) throw new Error("Your cart is empty");
-      if (!isAuthenticated) {
-        toast.error("Please login to continue checkout");
-        navigate("/login", { state: { from: "/checkout" } });
-        return;
-      }
-
-      const orderRequest = {
-        customerName: `${formData.firstName} ${formData.lastName}`,
-        customerEmail: formData.email,
-        customerPhone: formData.phone,
-        shippingAddress: formData.address,
-        shippingCity: formData.city,
-        shippingState: formData.state,
-        shippingZipCode: formData.zipCode,
-        notes: `Order placed by ${formData.firstName} ${formData.lastName}`
+      if (!isAuthenticated) { toast.error("Please login to continue checkout"); navigate("/login", { state: { from: "/checkout" } }); return; }
+      
+      const orderRequest = { 
+        customerName: `${formData.firstName} ${formData.lastName}`, 
+        customerEmail: formData.email, 
+        customerPhone: formData.phone, 
+        shippingAddress: formData.address, 
+        shippingCity: formData.city, 
+        shippingState: formData.state, 
+        shippingZipCode: formData.zipCode, 
+        notes: `Order placed by ${formData.firstName} ${formData.lastName}` 
       };
       
       const orderResult = await orderApi.createOrderFromCart(orderRequest);
       if (!orderResult.success) throw new Error(orderResult.error || "Failed to create order");
-
-      const orderId = orderResult.orderId;
       
-      const paymentData = {
-        orderId: orderId,
-        currency: "OMR",
-        gateway: "Thawani",
-        customerName: `${formData.firstName} ${formData.lastName}`,
-        customerEmail: formData.email,
-        customerPhone: formData.phone,
-        shippingAddress: formData.address,
-        shippingCity: formData.city,
-        shippingState: formData.state,
-        shippingZipCode: formData.zipCode
+      const orderId = orderResult.orderId;
+      const paymentData = { 
+        orderId: orderId, 
+        currency: "OMR", 
+        gateway: "Thawani", 
+        customerName: `${formData.firstName} ${formData.lastName}`, 
+        customerEmail: formData.email, 
+        customerPhone: formData.phone, 
+        shippingAddress: formData.address, 
+        shippingCity: formData.city, 
+        shippingState: formData.state, 
+        shippingZipCode: formData.zipCode 
       };
-
+      
       const paymentResult = await paymentApi.createCheckoutSession(paymentData);
       
       if (paymentResult.success && paymentResult.redirect_url) {
-        localStorage.setItem("pendingOrder", JSON.stringify({
-          orderId: orderId,
-          orderNumber: orderResult.orderNumber,
-          transactionId: paymentResult.transaction_id,
-          sessionId: paymentResult.transaction_id,
-          timestamp: Date.now()
+        localStorage.setItem("pendingOrder", JSON.stringify({ 
+          orderId: orderId, 
+          orderNumber: orderResult.orderNumber, 
+          transactionId: paymentResult.transaction_id, 
+          sessionId: paymentResult.transaction_id, 
+          timestamp: Date.now() 
         }));
         
-        await clearCart();
+        // ✅ لا نقوم بمسح السلة هنا - سنتركها كما هي
+        // await clearCart(); // تم إزالة هذا السطر
+        
+        // ✅ نخزن السلة الحالية في localStorage مؤقتاً
+        localStorage.setItem("cartBeforePayment", JSON.stringify(cart.items));
+        
         window.location.href = paymentResult.redirect_url;
-      } else {
-        throw new Error(paymentResult.error || "Failed to create payment session");
-      }
-    } catch (error) {
-      console.error("Payment error:", error);
-      toast.error(error.message || "Failed to process payment. Please try again.");
-      setIsProcessing(false);
+      } else throw new Error(paymentResult.error || "Failed to create payment session");
+    } catch (error) { 
+      console.error("Payment error:", error); 
+      toast.error(error.message || "Failed to process payment. Please try again."); 
+      setIsProcessing(false); 
     }
   };
 
-  return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 pb-24 md:pb-8">
-      <h1 className="text-3xl font-bold gradient-text mb-8">Checkout</h1>
-      
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-        <div className="lg:col-span-2">
-          <form onSubmit={handleSubmit} className="space-y-6">
-            <div className="bg-gray-800/50 backdrop-blur-sm rounded-xl p-6 border border-gray-700">
-              <div className="flex items-center gap-2 mb-4">
-                <UserIcon className="h-6 w-6 text-indigo-400" />
-                <h2 className="text-xl font-semibold text-white">Personal Information</h2>
-                {isAuthenticated && (
-                  <span className="ml-auto text-xs text-green-400 bg-green-400/10 px-2 py-1 rounded">
-                    ✓ Account detected
-                  </span>
-                )}
-              </div>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div>
-                  <input
-                    type="text"
-                    name="firstName"
-                    placeholder="First Name"
-                    value={formData.firstName}
-                    onChange={handleChange}
-                    className={`w-full px-4 py-2 bg-gray-700/50 border rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent text-white ${
-                      errors.firstName ? "border-red-500" : "border-gray-600"
-                    }`}
-                  />
-                  {errors.firstName && <p className="text-red-400 text-xs mt-1">{errors.firstName}</p>}
-                </div>
-                <div>
-                  <input
-                    type="text"
-                    name="lastName"
-                    placeholder="Last Name"
-                    value={formData.lastName}
-                    onChange={handleChange}
-                    className={`w-full px-4 py-2 bg-gray-700/50 border rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent text-white ${
-                      errors.lastName ? "border-red-500" : "border-gray-600"
-                    }`}
-                  />
-                  {errors.lastName && <p className="text-red-400 text-xs mt-1">{errors.lastName}</p>}
-                </div>
-                <div>
-                  <input
-                    type="email"
-                    name="email"
-                    placeholder="Email Address"
-                    value={formData.email}
-                    onChange={handleChange}
-                    className={`w-full px-4 py-2 bg-gray-700/50 border rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent text-white ${
-                      errors.email ? "border-red-500" : "border-gray-600"
-                    }`}
-                  />
-                  {errors.email && <p className="text-red-400 text-xs mt-1">{errors.email}</p>}
-                </div>
-                <div>
-                  <input
-                    type="tel"
-                    name="phone"
-                    placeholder="Phone Number"
-                    value={formData.phone}
-                    onChange={handleChange}
-                    className={`w-full px-4 py-2 bg-gray-700/50 border rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent text-white ${
-                      errors.phone ? "border-red-500" : "border-gray-600"
-                    }`}
-                  />
-                  {errors.phone && <p className="text-red-400 text-xs mt-1">{errors.phone}</p>}
-                </div>
-              </div>
-            </div>
-
-            <div className="bg-gray-800/50 backdrop-blur-sm rounded-xl p-6 border border-gray-700">
-              <div className="flex items-center gap-2 mb-4">
-                <TruckIcon className="h-6 w-6 text-indigo-400" />
-                <h2 className="text-xl font-semibold text-white">Shipping Address</h2>
-              </div>
-              <div className="space-y-4">
-                <input
-                  type="text"
-                  name="address"
-                  placeholder="Street Address"
-                  value={formData.address}
-                  onChange={handleChange}
-                  className={`w-full px-4 py-2 bg-gray-700/50 border rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent text-white ${
-                    errors.address ? "border-red-500" : "border-gray-600"
-                  }`}
-                />
-                {errors.address && <p className="text-red-400 text-xs mt-1">{errors.address}</p>}
-                
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                  <div>
-                    <input
-                      type="text"
-                      name="city"
-                      placeholder="City"
-                      value={formData.city}
-                      onChange={handleChange}
-                      className={`w-full px-4 py-2 bg-gray-700/50 border rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent text-white ${
-                        errors.city ? "border-red-500" : "border-gray-600"
-                      }`}
-                    />
-                    {errors.city && <p className="text-red-400 text-xs mt-1">{errors.city}</p>}
-                  </div>
-                  <div>
-                    <input
-                      type="text"
-                      name="state"
-                      placeholder="State"
-                      value={formData.state}
-                      onChange={handleChange}
-                      className={`w-full px-4 py-2 bg-gray-700/50 border rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent text-white ${
-                        errors.state ? "border-red-500" : "border-gray-600"
-                      }`}
-                    />
-                    {errors.state && <p className="text-red-400 text-xs mt-1">{errors.state}</p>}
-                  </div>
-                  <div>
-                    <input
-                      type="text"
-                      name="zipCode"
-                      placeholder="ZIP Code"
-                      value={formData.zipCode}
-                      onChange={handleChange}
-                      className={`w-full px-4 py-2 bg-gray-700/50 border rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent text-white ${
-                        errors.zipCode ? "border-red-500" : "border-gray-600"
-                      }`}
-                    />
-                    {errors.zipCode && <p className="text-red-400 text-xs mt-1">{errors.zipCode}</p>}
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <div className="bg-gradient-to-r from-indigo-600/10 to-purple-600/10 backdrop-blur-sm rounded-xl p-6 border border-indigo-500/30">
-              <div className="flex items-center gap-2 mb-4">
-                <LockClosedIcon className="h-6 w-6 text-indigo-400" />
-                <h2 className="text-xl font-semibold text-white">Secure Payment</h2>
-              </div>
-              <div className="space-y-3">
-                <p className="text-gray-300">
-                  You will be redirected to Thawani secure payment gateway to complete your transaction.
-                </p>
-                <div className="flex items-center gap-4 text-sm text-gray-400">
-                  <span className="flex items-center gap-1">
-                    <ShieldCheckIcon className="h-4 w-4" />
-                    SSL Secure
-                  </span>
-                  <span>•</span>
-                  <span>Visa/Mastercard Accepted</span>
-                  <span>•</span>
-                  <span>3D Secure</span>
-                </div>
-              </div>
-            </div>
-
-            <button
-              type="submit"
-              disabled={isProcessing}
-              className="w-full bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 text-white font-semibold py-3 px-6 rounded-lg transition-all duration-200 transform hover:scale-[1.02] disabled:opacity-50 disabled:cursor-not-allowed disabled:transform-none"
-            >
-              {isProcessing ? (
-                <span className="flex items-center justify-center gap-2">
-                  <svg className="animate-spin h-5 w-5 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-                    <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
-                    <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-                  </svg>
-                  Processing...
-                </span>
-              ) : (
-                `Pay ${formatPrice(cartTotal)}`
-              )}
-            </button>
-            
-            <p className="text-center text-xs text-gray-500">
-              By placing your order, you agree to our Terms of Service and Privacy Policy.
-            </p>
-          </form>
-        </div>
-
-        <div className="lg:col-span-1">
-          <div className="bg-gray-800/50 backdrop-blur-sm rounded-xl p-6 sticky top-24 border border-gray-700">
-            <h2 className="text-xl font-bold text-white mb-4">Order Summary</h2>
-            <div className="space-y-3 max-h-64 overflow-y-auto mb-4 custom-scrollbar">
-              {cart.items.map((item) => {
-                const finalPrice = item.hasDiscount && item.discountedPrice < item.price 
-                  ? item.discountedPrice 
-                  : item.price;
-                const originalTotal = item.price * item.quantity;
-                const finalTotal = finalPrice * item.quantity;
-                const hasDiscount = item.hasDiscount && item.discountedPrice < item.price;
-                
-                return (
-                  <div key={item.id} className="flex flex-col text-sm border-b border-gray-700/50 pb-2">
-                    <div className="flex justify-between">
-                      <span className="text-gray-300 truncate">{item.name} x{item.quantity}</span>
-                      <div className="text-right">
-                        {hasDiscount ? (
-                          <>
-                            <span className="text-indigo-400 font-semibold">{formatPrice(finalTotal)}</span>
-                            <span className="text-gray-500 line-through text-xs ml-2">{formatPrice(originalTotal)}</span>
-                          </>
-                        ) : (
-                          <span className="font-semibold text-white">{formatPrice(finalTotal)}</span>
-                        )}
-                      </div>
-                    </div>
-                    {hasDiscount && (
-                      <div className="text-right text-xs text-green-400">
-                        Save {formatPrice(originalTotal - finalTotal)} ({item.discountPercentage}% off)
-                      </div>
-                    )}
-                  </div>
-                );
-              })}
-            </div>
-            
-            <div className="border-t border-gray-700 pt-3">
-              <div className="flex justify-between font-bold text-lg">
-                <span className="text-white">Total</span>
-                <span className="text-indigo-400">{formatPrice(cartTotal)}</span>
-              </div>
-            </div>
-            
-            <div className="mt-4 text-center text-xs text-gray-500">
-              <p>Items: {cartCount}</p>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
-  );
+  return (<div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 pb-24 md:pb-8"><h1 className="text-3xl font-bold gradient-text mb-8">Checkout</h1><div className="grid grid-cols-1 lg:grid-cols-3 gap-8"><div className="lg:col-span-2"><form onSubmit={handleSubmit} className="space-y-6"><div className="bg-gray-800/50 backdrop-blur-sm rounded-xl p-6 border border-gray-700"><div className="flex items-center gap-2 mb-4"><UserIcon className="h-6 w-6 text-indigo-400" /><h2 className="text-xl font-semibold text-white">Personal Information</h2>{isAuthenticated && <span className="ml-auto text-xs text-green-400 bg-green-400/10 px-2 py-1 rounded">✓ Account detected</span>}</div><div className="grid grid-cols-1 md:grid-cols-2 gap-4"><div><input type="text" name="firstName" placeholder="First Name" value={formData.firstName} onChange={handleChange} className={`w-full px-4 py-2 bg-gray-700/50 border rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent text-white ${errors.firstName ? "border-red-500" : "border-gray-600"}`} />{errors.firstName && <p className="text-red-400 text-xs mt-1">{errors.firstName}</p>}</div><div><input type="text" name="lastName" placeholder="Last Name" value={formData.lastName} onChange={handleChange} className={`w-full px-4 py-2 bg-gray-700/50 border rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent text-white ${errors.lastName ? "border-red-500" : "border-gray-600"}`} />{errors.lastName && <p className="text-red-400 text-xs mt-1">{errors.lastName}</p>}</div><div><input type="email" name="email" placeholder="Email Address" value={formData.email} onChange={handleChange} className={`w-full px-4 py-2 bg-gray-700/50 border rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent text-white ${errors.email ? "border-red-500" : "border-gray-600"}`} />{errors.email && <p className="text-red-400 text-xs mt-1">{errors.email}</p>}</div><div><input type="tel" name="phone" placeholder="Phone Number" value={formData.phone} onChange={handleChange} className={`w-full px-4 py-2 bg-gray-700/50 border rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent text-white ${errors.phone ? "border-red-500" : "border-gray-600"}`} />{errors.phone && <p className="text-red-400 text-xs mt-1">{errors.phone}</p>}</div></div></div><div className="bg-gray-800/50 backdrop-blur-sm rounded-xl p-6 border border-gray-700"><div className="flex items-center gap-2 mb-4"><TruckIcon className="h-6 w-6 text-indigo-400" /><h2 className="text-xl font-semibold text-white">Shipping Address</h2></div><div className="space-y-4"><input type="text" name="address" placeholder="Street Address" value={formData.address} onChange={handleChange} className={`w-full px-4 py-2 bg-gray-700/50 border rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent text-white ${errors.address ? "border-red-500" : "border-gray-600"}`} />{errors.address && <p className="text-red-400 text-xs mt-1">{errors.address}</p>}<div className="grid grid-cols-1 md:grid-cols-3 gap-4"><div><input type="text" name="city" placeholder="City" value={formData.city} onChange={handleChange} className={`w-full px-4 py-2 bg-gray-700/50 border rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent text-white ${errors.city ? "border-red-500" : "border-gray-600"}`} />{errors.city && <p className="text-red-400 text-xs mt-1">{errors.city}</p>}</div><div><input type="text" name="state" placeholder="State" value={formData.state} onChange={handleChange} className={`w-full px-4 py-2 bg-gray-700/50 border rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent text-white ${errors.state ? "border-red-500" : "border-gray-600"}`} />{errors.state && <p className="text-red-400 text-xs mt-1">{errors.state}</p>}</div><div><input type="text" name="zipCode" placeholder="ZIP Code" value={formData.zipCode} onChange={handleChange} className={`w-full px-4 py-2 bg-gray-700/50 border rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent text-white ${errors.zipCode ? "border-red-500" : "border-gray-600"}`} />{errors.zipCode && <p className="text-red-400 text-xs mt-1">{errors.zipCode}</p>}</div></div></div></div><div className="bg-gradient-to-r from-indigo-600/10 to-purple-600/10 backdrop-blur-sm rounded-xl p-6 border border-indigo-500/30"><div className="flex items-center gap-2 mb-4"><LockClosedIcon className="h-6 w-6 text-indigo-400" /><h2 className="text-xl font-semibold text-white">Secure Payment</h2></div><div className="space-y-3"><p className="text-gray-300">You will be redirected to Thawani secure payment gateway to complete your transaction.</p><div className="flex items-center gap-4 text-sm text-gray-400"><span className="flex items-center gap-1"><ShieldCheckIcon className="h-4 w-4" />SSL Secure</span><span>•</span><span>Visa/Mastercard Accepted</span><span>•</span><span>3D Secure</span></div></div></div><button type="submit" disabled={isProcessing} className="w-full bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 text-white font-semibold py-3 px-6 rounded-lg transition-all duration-200 transform hover:scale-[1.02] disabled:opacity-50 disabled:cursor-not-allowed disabled:transform-none">{isProcessing ? (<span className="flex items-center justify-center gap-2"><svg className="animate-spin h-5 w-5 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"><circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle><path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg>Processing...</span>) : `Pay ${formatPrice(cartTotal)}`}</button><p className="text-center text-xs text-gray-500">By placing your order, you agree to our Terms of Service and Privacy Policy.</p></form></div><div className="lg:col-span-1"><div className="bg-gray-800/50 backdrop-blur-sm rounded-xl p-6 sticky top-24 border border-gray-700"><h2 className="text-xl font-bold text-white mb-4">Order Summary</h2><div className="space-y-3 max-h-64 overflow-y-auto mb-4 custom-scrollbar">{cart.items.map((item) => { const finalPrice = item.hasDiscount && item.discountedPrice < item.price ? item.discountedPrice : item.price; const originalTotal = item.price * item.quantity; const finalTotal = finalPrice * item.quantity; const hasDiscount = item.hasDiscount && item.discountedPrice < item.price; return (<div key={item.id} className="flex flex-col text-sm border-b border-gray-700/50 pb-2"><div className="flex justify-between"><span className="text-gray-300 truncate">{item.name} x{item.quantity}</span><div className="text-right">{hasDiscount ? (<><span className="text-indigo-400 font-semibold">{formatPrice(finalTotal)}</span><span className="text-gray-500 line-through text-xs ml-2">{formatPrice(originalTotal)}</span></>) : (<span className="font-semibold text-white">{formatPrice(finalTotal)}</span>)}</div></div>{hasDiscount && <div className="text-right text-xs text-green-400">Save {formatPrice(originalTotal - finalTotal)} ({item.discountPercentage}% off)</div>}</div>); })}</div><div className="border-t border-gray-700 pt-3"><div className="flex justify-between font-bold text-lg"><span className="text-white">Total</span><span className="text-indigo-400">{formatPrice(cartTotal)}</span></div></div><div className="mt-4 text-center text-xs text-gray-500"><p>Items: {cartCount}</p></div></div></div></div></div>);
 };
 
 export default CheckoutPage;

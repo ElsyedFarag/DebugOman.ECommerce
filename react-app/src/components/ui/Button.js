@@ -36,11 +36,7 @@ const Button = ({
       className={`${baseStyles} ${variants[variant]} ${sizes[size]} ${className}`}
       {...props}
     >
-      {loading ? (
-        <div className="spinner-sm mx-auto" />
-      ) : (
-        children
-      )}
+      {loading ? <div className="spinner-sm mx-auto" /> : children}
     </motion.button>
   );
 };

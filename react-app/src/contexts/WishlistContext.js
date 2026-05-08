@@ -33,10 +33,7 @@ export const WishlistProvider = ({ children }) => {
       localStorage.setItem(storageKey, JSON.stringify(items));
       setWishlistItems(items);
       
-      window.dispatchEvent(new CustomEvent("favoritesUpdated", { 
-        detail: { count: items.length } 
-      }));
-      
+      window.dispatchEvent(new CustomEvent("favoritesUpdated", { detail: { count: items.length } }));
       return true;
     } catch (error) {
       console.error("Error saving wishlist:", error);
@@ -52,7 +49,6 @@ export const WishlistProvider = ({ children }) => {
     }
 
     setLoading(true);
-    
     try {
       if (wishlistItems.some(item => item.id === product.id)) {
         toast.info("Item already in wishlist", { icon: "❤️" });
@@ -66,7 +62,6 @@ export const WishlistProvider = ({ children }) => {
         toast.success(`${product.name} added to wishlist!`, { icon: "❤️" });
         return true;
       }
-      
       return false;
     } catch (error) {
       console.error("Error adding to wishlist:", error);
@@ -81,7 +76,6 @@ export const WishlistProvider = ({ children }) => {
     if (!productId) return false;
     
     setLoading(true);
-    
     try {
       const itemToRemove = wishlistItems.find(item => item.id === productId);
       const newItems = wishlistItems.filter(item => item.id !== productId);
@@ -91,7 +85,6 @@ export const WishlistProvider = ({ children }) => {
         toast.success(`${itemToRemove?.name || "Item"} removed from wishlist`, { icon: "💔" });
         return true;
       }
-      
       return false;
     } catch (error) {
       console.error("Error removing from wishlist:", error);
@@ -104,14 +97,8 @@ export const WishlistProvider = ({ children }) => {
 
   const toggleWishlist = useCallback(async (product) => {
     if (!product || !product.id) return false;
-    
     const isInWishlist = wishlistItems.some(item => item.id === product.id);
-    
-    if (isInWishlist) {
-      return await removeFromWishlist(product.id);
-    } else {
-      return await addToWishlist(product);
-    }
+    return isInWishlist ? await removeFromWishlist(product.id) : await addToWishlist(product);
   }, [wishlistItems, addToWishlist, removeFromWishlist]);
 
   const isInWishlist = useCallback((productId) => {
@@ -126,7 +113,6 @@ export const WishlistProvider = ({ children }) => {
     }
     
     setLoading(true);
-    
     try {
       const success = saveWishlist([]);
       if (success) {
@@ -150,11 +136,8 @@ export const WishlistProvider = ({ children }) => {
   useEffect(() => {
     const handleStorageChange = (e) => {
       const storageKey = getStorageKey();
-      if (e.key === storageKey) {
-        loadWishlist();
-      }
+      if (e.key === storageKey) loadWishlist();
     };
-    
     window.addEventListener("storage", handleStorageChange);
     return () => window.removeEventListener("storage", handleStorageChange);
   }, [getStorageKey, loadWishlist]);
@@ -162,26 +145,10 @@ export const WishlistProvider = ({ children }) => {
   const wishlistCount = useMemo(() => wishlistItems.length, [wishlistItems]);
 
   const contextValue = useMemo(() => ({
-    wishlistItems,
-    wishlistCount,
-    loading,
-    addToWishlist,
-    removeFromWishlist,
-    toggleWishlist,
-    isInWishlist,
-    clearWishlist,
-    loadWishlist,
-  }), [
-    wishlistItems,
-    wishlistCount,
-    loading,
-    addToWishlist,
-    removeFromWishlist,
-    toggleWishlist,
-    isInWishlist,
-    clearWishlist,
-    loadWishlist,
-  ]);
+    wishlistItems, wishlistCount, loading,
+    addToWishlist, removeFromWishlist, toggleWishlist,
+    isInWishlist, clearWishlist, loadWishlist,
+  }), [wishlistItems, wishlistCount, loading, addToWishlist, removeFromWishlist, toggleWishlist, isInWishlist, clearWishlist, loadWishlist]);
 
   return (
     <WishlistContext.Provider value={contextValue}>
@@ -192,8 +159,6 @@ export const WishlistProvider = ({ children }) => {
 
 export const useWishlist = () => {
   const context = useContext(WishlistContext);
-  if (!context) {
-    throw new Error("useWishlist must be used within WishlistProvider");
-  }
+  if (!context) throw new Error("useWishlist must be used within WishlistProvider");
   return context;
 };

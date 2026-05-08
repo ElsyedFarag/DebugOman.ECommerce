@@ -1,4 +1,3 @@
-// src/api/axios.js
 import axios from "axios";
 
 const api = axios.create({
@@ -16,24 +15,43 @@ api.interceptors.request.use(
       config.headers.Authorization = `Bearer ${token}`;
     }
     
-    // ✅ لا تقم بتحويل customerId إلى رقم - اتركه كما هو (string)
-    // لأن Backend يستخدم GUID (string)
+    // Add timing metadata for performance tracking
+    config.metadata = { startTime: new Date() };
     
-    console.log(`🚀 ${config.method?.toUpperCase()} ${config.url}`, config.data);
     return config;
   },
   (error) => Promise.reject(error)
 );
 
-// Response interceptor
+// Response interceptor with improved error handling
 api.interceptors.response.use(
-  (response) => response,
-  (error) => {
-    if (error.response?.status === 401) {
+  (response) => {
+    // Log request duration for development
+    if (response.config.metadata) {
+      const duration = new Date() - response.config.metadata.startTime;
+      console.log(`${response.config.method?.toUpperCase()} ${response.config.url} - ${duration}ms`);
+    }
+    return response;
+  },
+  async (error) => {
+    const originalRequest = error.config;
+    
+    // Handle unauthorized access (401)
+    if (error.response?.status === 401 && !originalRequest._retry) {
+      originalRequest._retry = true;
       localStorage.removeItem("token");
       localStorage.removeItem("user");
-      window.location.href = "/login";
+      // Dispatch custom event instead of direct redirect
+      window.dispatchEvent(new CustomEvent("auth:logout"));
+      return Promise.reject(error);
     }
+    
+    // Handle network errors
+    if (error.message === "Network Error") {
+      console.error("🌐 Network Error - Please check your connection");
+      return Promise.reject({ message: "network_error", details: "Cannot connect to server" });
+    }
+    
     return Promise.reject(error);
   }
 );

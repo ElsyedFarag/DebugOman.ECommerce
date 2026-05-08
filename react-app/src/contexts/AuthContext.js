@@ -1,9 +1,8 @@
-// src/contexts/AuthContext.jsx
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import React, { createContext, useContext, useState, useEffect, useCallback, useMemo } from 'react';
 import api from '../api/axios';
 import toast from 'react-hot-toast';
 
-const AuthContext = createContext();
+const AuthContext = createContext(null);
 
 export const useAuth = () => {
   const context = useContext(AuthContext);
@@ -19,44 +18,46 @@ export const AuthProvider = ({ children }) => {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    loadUserFromStorage();
+    const loadUser = () => {
+      try {
+        const token = localStorage.getItem('token');
+        const userStr = localStorage.getItem('user');
+        
+        if (token && userStr) {
+          const userData = JSON.parse(userStr);
+          setUser(userData);
+          setIsAuthenticated(true);
+          console.log("✅ User loaded from storage:", userData);
+        }
+      } catch (error) {
+        console.error("Error loading user:", error);
+        localStorage.removeItem('token');
+        localStorage.removeItem('user');
+      } finally {
+        setLoading(false);
+      }
+    };
+    
+    loadUser();
+    
+    const handleLogoutEvent = () => {
+      logout();
+    };
+    
+    window.addEventListener("auth:logout", handleLogoutEvent);
+    return () => window.removeEventListener("auth:logout", handleLogoutEvent);
   }, []);
 
-  const loadUserFromStorage = () => {
-    try {
-      const token = localStorage.getItem('token');
-      const userStr = localStorage.getItem('user');
-      
-      if (token && userStr) {
-        const userData = JSON.parse(userStr);
-        setUser(userData);
-        setIsAuthenticated(true);
-        console.log("✅ User loaded from storage:", userData);
-      }
-    } catch (error) {
-      console.error("Error loading user:", error);
-      localStorage.removeItem('token');
-      localStorage.removeItem('user');
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const login = async (email, password) => {
+  const login = useCallback(async (email, password) => {
     try {
       const response = await api.post('/Accounts/login', { email, password });
       
-      console.log("📝 Login response:", response.data);
-      
       if (response.data?.data?.token) {
-        // ID من Backend هو string (GUID)
-        const userId = response.data.data.id;
-        
         const userData = {
-          id: userId, // احتفظ به كـ string
+          id: response.data.data.id,
           email: response.data.data.email,
           name: response.data.data.name,
-          phone: response.data.data.phoneNumber || response.data.data.phone || "",
+          phone: response.data.data.phoneNumber || "",
         };
         
         localStorage.setItem('token', response.data.data.token);
@@ -66,7 +67,6 @@ export const AuthProvider = ({ children }) => {
         setIsAuthenticated(true);
         
         toast.success(`Welcome back, ${userData.name || userData.email}!`);
-        
         return { success: true, user: userData };
       }
       
@@ -77,25 +77,17 @@ export const AuthProvider = ({ children }) => {
       toast.error(errorMessage);
       return { success: false, error: errorMessage };
     }
-  };
+  }, []);
 
-  const register = async (name, email, password, confirmPassword) => {
+  const register = useCallback(async (name, email, password, confirmPassword) => {
     try {
       const response = await api.post('/Accounts/register', {
-        name,
-        email,
-        password,
-        confirmPassword
+        name, email, password, confirmPassword
       });
       
-      console.log("📝 Register response:", response.data);
-      
       if (response.data?.data?.token) {
-        // ID من Backend هو string (GUID)
-        const userId = response.data.data.id;
-        
         const userData = {
-          id: userId, // احتفظ به كـ string
+          id: response.data.data.id,
           email: response.data.data.email,
           name: response.data.data.name,
           phone: response.data.data.phoneNumber || "",
@@ -108,7 +100,6 @@ export const AuthProvider = ({ children }) => {
         setIsAuthenticated(true);
         
         toast.success(`Welcome, ${userData.name}! Your account has been created.`);
-        
         return { success: true, user: userData };
       }
       
@@ -116,45 +107,39 @@ export const AuthProvider = ({ children }) => {
     } catch (error) {
       console.error("Register error:", error);
       let errorMessage = "Registration failed";
-      
-      if (error.response?.data?.message) {
-        errorMessage = error.response.data.message;
-      } else if (error.response?.data?.errors) {
+      if (error.response?.data?.message) errorMessage = error.response.data.message;
+      else if (error.response?.data?.errors) {
         const errors = Object.values(error.response.data.errors).flat();
         errorMessage = errors.join(", ");
-      } else if (error.message) {
-        errorMessage = error.message;
       }
-      
       toast.error(errorMessage);
       return { success: false, error: errorMessage };
     }
-  };
+  }, []);
 
-  const logout = () => {
+  const logout = useCallback(() => {
     localStorage.removeItem('token');
     localStorage.removeItem('user');
     setUser(null);
     setIsAuthenticated(false);
     toast.success("Logged out successfully");
-  };
+  }, []);
 
-  const updateUser = (updatedData) => {
-    const currentUser = { ...user, ...updatedData };
-    localStorage.setItem('user', JSON.stringify(currentUser));
-    setUser(currentUser);
-  };
+  const updateUser = useCallback((updatedData) => {
+    setUser(prev => {
+      const newUser = { ...prev, ...updatedData };
+      localStorage.setItem('user', JSON.stringify(newUser));
+      return newUser;
+    });
+  }, []);
+
+  const contextValue = useMemo(() => ({
+    user, isAuthenticated, loading,
+    login, register, logout, updateUser,
+  }), [user, isAuthenticated, loading, login, register, logout, updateUser]);
 
   return (
-    <AuthContext.Provider value={{
-      user,
-      isAuthenticated,
-      loading,
-      login,
-      register,
-      logout,
-      updateUser,
-    }}>
+    <AuthContext.Provider value={contextValue}>
       {children}
     </AuthContext.Provider>
   );

@@ -15,9 +15,7 @@ const LoadingSpinner = ({ size = "md", fullScreen = false }) => {
       exit={{ opacity: 0 }}
       className="flex items-center justify-center"
     >
-      <div
-        className={`${sizes[size]} border-indigo-500/30 border-t-indigo-500 rounded-full animate-spin`}
-      />
+      <div className={`${sizes[size]} border-indigo-500/30 border-t-indigo-500 rounded-full animate-spin`} />
     </motion.div>
   );
 

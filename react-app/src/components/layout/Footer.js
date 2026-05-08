@@ -11,13 +11,9 @@ const Footer = () => {
           <div>
             <div className="flex items-center space-x-2 mb-4">
               <CpuChipIcon className="h-8 w-8 text-indigo-500" />
-              <span className="text-xl font-bold bg-gradient-to-r from-indigo-400 to-purple-400 bg-clip-text text-transparent">
-                Debug IoT
-              </span>
+              <span className="text-xl font-bold bg-gradient-to-r from-indigo-400 to-purple-400 bg-clip-text text-transparent">Debug IoT</span>
             </div>
-            <p className="text-gray-400 text-sm">
-              Your one-stop shop for all IoT devices, robotics kits, and electronic components.
-            </p>
+            <p className="text-gray-400 text-sm">Your one-stop shop for all IoT devices, robotics kits, and electronic components.</p>
           </div>
 
           <div>
@@ -43,18 +39,9 @@ const Footer = () => {
           <div>
             <h3 className="font-semibold text-lg mb-4">Contact Us</h3>
             <ul className="space-y-3">
-              <li className="flex items-center space-x-3 text-gray-400">
-                <EnvelopeIcon className="h-5 w-5" />
-                <span>support@debugiot.com</span>
-              </li>
-              <li className="flex items-center space-x-3 text-gray-400">
-                <PhoneIcon className="h-5 w-5" />
-                <span>+1 (555) 123-4567</span>
-              </li>
-              <li className="flex items-center space-x-3 text-gray-400">
-                <MapPinIcon className="h-5 w-5" />
-                <span>123 Tech Valley, Silicon Valley, CA</span>
-              </li>
+              <li className="flex items-center space-x-3 text-gray-400"><EnvelopeIcon className="h-5 w-5" /><span>support@debugiot.com</span></li>
+              <li className="flex items-center space-x-3 text-gray-400"><PhoneIcon className="h-5 w-5" /><span>+1 (555) 123-4567</span></li>
+              <li className="flex items-center space-x-3 text-gray-400"><MapPinIcon className="h-5 w-5" /><span>123 Tech Valley, Silicon Valley, CA</span></li>
             </ul>
           </div>
         </div>

@@ -27,10 +27,7 @@ const cartReducer = (state, action) => {
       if (existingItem) {
         newItems = state.items.map(item =>
           item.id === action.payload.id
-            ? { 
-                ...item, 
-                quantity: Math.min(item.quantity + 1, action.payload.stock || item.stock || 99)
-              }
+            ? { ...item, quantity: Math.min(item.quantity + 1, action.payload.stock || item.stock || 99) }
             : item
         );
       } else {
@@ -145,35 +142,19 @@ export const CartProvider = ({ children }) => {
       try {
         if (state.items.length > 0 && !state.synced) {
           const syncData = {
-            items: state.items.map(item => ({
-              id: item.id,
-              quantity: item.quantity
-            }))
+            items: state.items.map(item => ({ id: item.id, quantity: item.quantity }))
           };
           
           const result = await cartApi.syncCart(syncData);
           
           if (result.items) {
-            dispatch({ 
-              type: "SET_CART", 
-              payload: { 
-                items: result.items, 
-                total: result.total 
-              } 
-            });
+            dispatch({ type: "SET_CART", payload: { items: result.items, total: result.total } });
             toast.success("Cart synchronized with your account");
           }
         } else {
           const result = await cartApi.getCart();
-          
           if (result.items) {
-            dispatch({ 
-              type: "SET_CART", 
-              payload: { 
-                items: result.items, 
-                total: result.total 
-              } 
-            });
+            dispatch({ type: "SET_CART", payload: { items: result.items, total: result.total } });
           }
         }
       } catch (error) {
@@ -247,7 +228,6 @@ export const CartProvider = ({ children }) => {
       toast.error("Invalid product");
       return;
     }
-    
     dispatch({ type: "ADD_TO_CART", payload: product });
     await syncToServer("ADD_TO_CART", product);
   }, [syncToServer]);
@@ -277,18 +257,9 @@ export const CartProvider = ({ children }) => {
   const cartTotal = useMemo(() => state.total, [state.total]);
 
   const contextValue = useMemo(() => ({
-    cart: {
-      items: state.items,
-      total: state.total,
-      synced: state.synced
-    },
-    addToCart,
-    removeFromCart,
-    updateQuantity,
-    clearCart,
-    cartCount,
-    cartTotal,
-    isSynced: state.synced
+    cart: { items: state.items, total: state.total, synced: state.synced },
+    addToCart, removeFromCart, updateQuantity, clearCart,
+    cartCount, cartTotal, isSynced: state.synced
   }), [state.items, state.total, state.synced, addToCart, removeFromCart, updateQuantity, clearCart, cartCount, cartTotal]);
 
   return (
@@ -300,8 +271,6 @@ export const CartProvider = ({ children }) => {
 
 export const useCart = () => {
   const context = useContext(CartContext);
-  if (!context) {
-    throw new Error("useCart must be used within CartProvider");
-  }
+  if (!context) throw new Error("useCart must be used within CartProvider");
   return context;
 };

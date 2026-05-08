@@ -328,6 +328,33 @@ namespace DebugOman.Controllers
 
             return Ok(categories);
         }
+
+
+        [HttpGet("{id}/related")]
+        public async Task<IActionResult> GetRelatedProducts(int id)
+        {
+            var product = await _unitOfWork.Repository<Product>()
+                .Query()
+                .Include(p => p.Category)
+                .FirstOrDefaultAsync(p => p.Id == id);
+
+            if (product == null) return NotFound();
+
+            var related = await _unitOfWork.Repository<Product>()
+                .Query()
+                .Include(p => p.Category)
+                .Include(p => p.Images)
+                .Include(p => p.Ratings)
+                .Where(p => p.Id != id &&
+                            p.CategoryId == product.CategoryId &&
+                            p.IsPublished &&
+                            !p.IsDeleted)
+                .OrderByDescending(p => p.GetAverageRating())
+                .Take(8)
+                .ToListAsync();
+
+            return Ok(related.Select(p => Map(p)));
+        }
         // ============================
         // SAFE MAPPER (NO dynamic)
         // ============================

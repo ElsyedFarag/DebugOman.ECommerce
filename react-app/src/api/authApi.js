@@ -1,4 +1,3 @@
-// src/api/authApi.js
 import api from "./axios";
 
 const handleError = (error) => {
@@ -8,7 +7,6 @@ const handleError = (error) => {
     const status = error.response.status;
     const data = error.response.data;
     
-    // معالجة رسائل الخطأ المنظمة من الـ API
     if (data && data.message) {
       return Promise.reject(data.message);
     }
@@ -17,7 +15,6 @@ const handleError = (error) => {
       return Promise.reject(data);
     }
     
-    // معالجة حسب كود الخطأ
     switch (status) {
       case 400:
         return Promise.reject(data?.message || "Invalid request. Please check your information.");
@@ -39,7 +36,6 @@ const handleError = (error) => {
   return Promise.reject(error.message || "An error occurred");
 };
 
-// تسجيل مستخدم جديد
 export const register = async (registerData) => {
   try {
     const response = await api.post("/Accounts/register", {
@@ -64,7 +60,6 @@ export const register = async (registerData) => {
   }
 };
 
-// تسجيل الدخول
 export const login = async (loginData) => {
   try {
     const response = await api.post("/Accounts/login", {
@@ -87,7 +82,6 @@ export const login = async (loginData) => {
   }
 };
 
-// تسجيل الخروج
 export const logout = async () => {
   try {
     localStorage.removeItem("token");
@@ -99,7 +93,6 @@ export const logout = async () => {
   }
 };
 
-// ✅ الحصول على معلومات المستخدم الحالي
 export const getCurrentUser = async () => {
   try {
     const response = await api.get("/Accounts/current-user");
@@ -109,7 +102,6 @@ export const getCurrentUser = async () => {
   }
 };
 
-// ✅ تحديث الملف الشخصي
 export const updateProfile = async (profileData) => {
   try {
     const response = await api.put("/Accounts/profile", {
@@ -119,7 +111,6 @@ export const updateProfile = async (profileData) => {
       address: profileData.address,
     });
     
-    // تحديث معلومات المستخدم المخزنة محلياً
     if (response.data?.data) {
       const currentUser = JSON.parse(localStorage.getItem("user") || "{}");
       const updatedUser = { ...currentUser, ...response.data.data };
@@ -132,7 +123,6 @@ export const updateProfile = async (profileData) => {
   }
 };
 
-// ✅ تغيير كلمة المرور
 export const changePassword = async (passwordData) => {
   try {
     const response = await api.post("/Accounts/change-password", {
@@ -147,7 +137,6 @@ export const changePassword = async (passwordData) => {
   }
 };
 
-// ✅ طلب إعادة تعيين كلمة المرور (نسيت كلمة المرور)
 export const forgotPassword = async (email) => {
   try {
     const response = await api.post("/Accounts/forgot-password", { email });
@@ -157,7 +146,6 @@ export const forgotPassword = async (email) => {
   }
 };
 
-// ✅ إعادة تعيين كلمة المرور
 export const resetPassword = async (resetData) => {
   try {
     const response = await api.post("/Accounts/reset-password", {
@@ -172,7 +160,6 @@ export const resetPassword = async (resetData) => {
   }
 };
 
-// ✅ تأكيد البريد الإلكتروني
 export const confirmEmail = async (userId, token) => {
   try {
     const response = await api.post("/Accounts/confirm-email", { userId, token });
@@ -182,7 +169,6 @@ export const confirmEmail = async (userId, token) => {
   }
 };
 
-// ✅ إعادة إرسال تأكيد البريد الإلكتروني
 export const resendConfirmationEmail = async (email) => {
   try {
     const response = await api.post("/Accounts/resend-confirmation", { email });

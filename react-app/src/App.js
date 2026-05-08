@@ -53,7 +53,6 @@ function App() {
                       <Route path="/product/:id" element={<ProductDetailsPage />} />
                       <Route path="/cart" element={<CartPage />} />
                       <Route path="/checkout" element={<CheckoutPage />} />
-                      {/* ✅ إضافة Routes الدفع */}
                       <Route path="/payment-success" element={<PaymentSuccessPage />} />
                       <Route path="/payment-cancelled" element={<PaymentCancelledPage />} />
                       <Route path="/about" element={<AboutPage />} />

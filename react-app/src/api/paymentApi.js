@@ -1,4 +1,3 @@
-// src/api/paymentApi.js
 import api from "./axios";
 
 const paymentApi = {
@@ -20,14 +19,12 @@ const paymentApi = {
     }
   },
 
-  // التحقق من حالة الدفع
   verifyPayment: async (transactionId) => {
     try {
       const response = await api.get(`/payment/verify/${transactionId}`);
       return response.data;
     } catch (error) {
       console.error("Error verifying payment:", error);
-      // إذا كان الخطأ 404، هذا يعني أن payment غير موجود
       if (error.response?.status === 404) {
         return { success: false, status: "not_found", message: "Payment session not found" };
       }
@@ -35,7 +32,6 @@ const paymentApi = {
     }
   },
 
-  // الحصول على حالة الدفع
   getPaymentStatus: async (transactionId) => {
     try {
       const response = await api.get(`/payment/status/${transactionId}`);

@@ -1,7 +1,6 @@
-// src/components/forms/AuthModal.js
 import React, { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { XMarkIcon, EyeIcon, EyeSlashIcon, CpuChipIcon, ExclamationTriangleIcon, CheckCircleIcon } from "@heroicons/react/24/outline";
+import { XMarkIcon, EyeIcon, EyeSlashIcon, CpuChipIcon } from "@heroicons/react/24/outline";
 import { useAuth } from "../../contexts/AuthContext";
 import Button from "../ui/Button";
 import { validateEmail, validatePassword, validateName } from "../../utils/validators";
@@ -10,12 +9,7 @@ const AuthModal = ({ isOpen, onClose, onSuccess }) => {
   const [isLogin, setIsLogin] = useState(true);
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
-  const [formData, setFormData] = useState({ 
-    name: "", 
-    email: "", 
-    password: "", 
-    confirmPassword: "" 
-  });
+  const [formData, setFormData] = useState({ name: "", email: "", password: "", confirmPassword: "" });
   const [errors, setErrors] = useState({});
   const [serverError, setServerError] = useState(null);
   const [successMessage, setSuccessMessage] = useState(null);
@@ -35,28 +29,17 @@ const AuthModal = ({ isOpen, onClose, onSuccess }) => {
   const validateForm = () => {
     const newErrors = {};
     
-    if (!formData.email) {
-      newErrors.email = "Email is required";
-    } else if (!validateEmail(formData.email)) {
-      newErrors.email = "Please enter a valid email address";
-    }
+    if (!formData.email) newErrors.email = "Email is required";
+    else if (!validateEmail(formData.email)) newErrors.email = "Please enter a valid email address";
     
-    if (!formData.password) {
-      newErrors.password = "Password is required";
-    } else if (!validatePassword(formData.password)) {
-      newErrors.password = "Password must be at least 6 characters";
-    }
+    if (!formData.password) newErrors.password = "Password is required";
+    else if (!validatePassword(formData.password)) newErrors.password = "Password must be at least 6 characters";
     
     if (!isLogin) {
-      if (!formData.name) {
-        newErrors.name = "Name is required";
-      } else if (!validateName(formData.name)) {
-        newErrors.name = "Name must be at least 2 characters";
-      }
+      if (!formData.name) newErrors.name = "Name is required";
+      else if (!validateName(formData.name)) newErrors.name = "Name must be at least 2 characters";
       
-      if (formData.password !== formData.confirmPassword) {
-        newErrors.confirmPassword = "Passwords do not match";
-      }
+      if (formData.password !== formData.confirmPassword) newErrors.confirmPassword = "Passwords do not match";
     }
     
     setErrors(newErrors);
@@ -73,12 +56,8 @@ const AuthModal = ({ isOpen, onClose, onSuccess }) => {
     
     try {
       let result;
-      
-      if (isLogin) {
-        result = await login(formData.email, formData.password);
-      } else {
-        result = await register(formData.name, formData.email, formData.password, formData.confirmPassword);
-      }
+      if (isLogin) result = await login(formData.email, formData.password);
+      else result = await register(formData.name, formData.email, formData.password, formData.confirmPassword);
       
       if (result.success) {
         setSuccessMessage(isLogin ? "Login successful! Redirecting..." : "Account created successfully! Redirecting...");
@@ -135,10 +114,7 @@ const AuthModal = ({ isOpen, onClose, onSuccess }) => {
                 <div className="relative overflow-hidden rounded-2xl shadow-2xl bg-gradient-to-br from-gray-900 via-gray-800 to-gray-900">
                   <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-indigo-500 via-purple-500 to-pink-500"></div>
                   
-                  <button 
-                    onClick={onClose} 
-                    className="absolute top-4 right-4 text-gray-400 hover:text-white transition-all z-10 p-1 rounded-lg hover:bg-gray-700"
-                  >
+                  <button onClick={onClose} className="absolute top-4 right-4 text-gray-400 hover:text-white transition-all z-10 p-1 rounded-lg hover:bg-gray-700">
                     <XMarkIcon className="h-6 w-6" />
                   </button>
                   
@@ -157,12 +133,7 @@ const AuthModal = ({ isOpen, onClose, onSuccess }) => {
 
                     <AnimatePresence>
                       {serverError && (
-                        <motion.div
-                          initial={{ opacity: 0, y: -10 }}
-                          animate={{ opacity: 1, y: 0 }}
-                          exit={{ opacity: 0, y: -10 }}
-                          className="mb-4 p-3 bg-red-500/20 border border-red-500/50 rounded-lg"
-                        >
+                        <motion.div initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }} className="mb-4 p-3 bg-red-500/20 border border-red-500/50 rounded-lg">
                           <p className="text-red-400 text-sm">{serverError}</p>
                         </motion.div>
                       )}
@@ -170,12 +141,7 @@ const AuthModal = ({ isOpen, onClose, onSuccess }) => {
 
                     <AnimatePresence>
                       {successMessage && (
-                        <motion.div
-                          initial={{ opacity: 0, y: -10 }}
-                          animate={{ opacity: 1, y: 0 }}
-                          exit={{ opacity: 0, y: -10 }}
-                          className="mb-4 p-3 bg-green-500/20 border border-green-500/50 rounded-lg"
-                        >
+                        <motion.div initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }} className="mb-4 p-3 bg-green-500/20 border border-green-500/50 rounded-lg">
                           <p className="text-green-400 text-sm">{successMessage}</p>
                         </motion.div>
                       )}
@@ -190,9 +156,7 @@ const AuthModal = ({ isOpen, onClose, onSuccess }) => {
                             placeholder="Full Name"
                             value={formData.name}
                             onChange={handleChange}
-                            className={`w-full px-4 py-2 bg-gray-700 border rounded-lg text-white focus:ring-2 focus:ring-indigo-500 focus:border-transparent ${
-                              errors.name ? "border-red-500" : "border-gray-600"
-                            }`}
+                            className={`w-full px-4 py-2 bg-gray-700 border rounded-lg text-white focus:ring-2 focus:ring-indigo-500 focus:border-transparent ${errors.name ? "border-red-500" : "border-gray-600"}`}
                             disabled={isLoading}
                           />
                           {errors.name && <p className="text-red-500 text-xs mt-1">{errors.name}</p>}
@@ -206,9 +170,7 @@ const AuthModal = ({ isOpen, onClose, onSuccess }) => {
                           placeholder="Email Address"
                           value={formData.email}
                           onChange={handleChange}
-                          className={`w-full px-4 py-2 bg-gray-700 border rounded-lg text-white focus:ring-2 focus:ring-indigo-500 focus:border-transparent ${
-                            errors.email ? "border-red-500" : "border-gray-600"
-                          }`}
+                          className={`w-full px-4 py-2 bg-gray-700 border rounded-lg text-white focus:ring-2 focus:ring-indigo-500 focus:border-transparent ${errors.email ? "border-red-500" : "border-gray-600"}`}
                           disabled={isLoading}
                         />
                         {errors.email && <p className="text-red-500 text-xs mt-1">{errors.email}</p>}
@@ -221,16 +183,10 @@ const AuthModal = ({ isOpen, onClose, onSuccess }) => {
                           placeholder="Password"
                           value={formData.password}
                           onChange={handleChange}
-                          className={`w-full px-4 py-2 bg-gray-700 border rounded-lg text-white focus:ring-2 focus:ring-indigo-500 focus:border-transparent pr-10 ${
-                            errors.password ? "border-red-500" : "border-gray-600"
-                          }`}
+                          className={`w-full px-4 py-2 bg-gray-700 border rounded-lg text-white focus:ring-2 focus:ring-indigo-500 focus:border-transparent pr-10 ${errors.password ? "border-red-500" : "border-gray-600"}`}
                           disabled={isLoading}
                         />
-                        <button
-                          type="button"
-                          onClick={() => setShowPassword(!showPassword)}
-                          className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 hover:text-gray-300"
-                        >
+                        <button type="button" onClick={() => setShowPassword(!showPassword)} className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 hover:text-gray-300">
                           {showPassword ? <EyeSlashIcon className="h-5 w-5" /> : <EyeIcon className="h-5 w-5" />}
                         </button>
                         {errors.password && <p className="text-red-500 text-xs mt-1">{errors.password}</p>}
@@ -244,30 +200,17 @@ const AuthModal = ({ isOpen, onClose, onSuccess }) => {
                             placeholder="Confirm Password"
                             value={formData.confirmPassword}
                             onChange={handleChange}
-                            className={`w-full px-4 py-2 bg-gray-700 border rounded-lg text-white focus:ring-2 focus:ring-indigo-500 focus:border-transparent pr-10 ${
-                              errors.confirmPassword ? "border-red-500" : "border-gray-600"
-                            }`}
+                            className={`w-full px-4 py-2 bg-gray-700 border rounded-lg text-white focus:ring-2 focus:ring-indigo-500 focus:border-transparent pr-10 ${errors.confirmPassword ? "border-red-500" : "border-gray-600"}`}
                             disabled={isLoading}
                           />
-                          <button
-                            type="button"
-                            onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-                            className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 hover:text-gray-300"
-                          >
+                          <button type="button" onClick={() => setShowConfirmPassword(!showConfirmPassword)} className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 hover:text-gray-300">
                             {showConfirmPassword ? <EyeSlashIcon className="h-5 w-5" /> : <EyeIcon className="h-5 w-5" />}
                           </button>
                           {errors.confirmPassword && <p className="text-red-500 text-xs mt-1">{errors.confirmPassword}</p>}
                         </div>
                       )}
 
-                      <Button
-                        type="submit"
-                        variant="primary"
-                        size="lg"
-                        loading={isLoading}
-                        disabled={isLoading}
-                        className="w-full"
-                      >
+                      <Button type="submit" variant="primary" size="lg" loading={isLoading} disabled={isLoading} className="w-full">
                         {isLoading ? "Processing..." : (isLogin ? "Sign In" : "Create Account")}
                       </Button>
                     </form>
@@ -275,11 +218,7 @@ const AuthModal = ({ isOpen, onClose, onSuccess }) => {
                     <div className="mt-6 text-center">
                       <p className="text-gray-400 text-sm">
                         {isLogin ? "New user? " : "Already have an account? "}
-                        <button 
-                          onClick={switchMode}
-                          disabled={isLoading}
-                          className="text-indigo-400 hover:text-indigo-300 font-semibold transition-colors"
-                        >
+                        <button onClick={switchMode} disabled={isLoading} className="text-indigo-400 hover:text-indigo-300 font-semibold transition-colors">
                           {isLogin ? "Create Account" : "Sign In"}
                         </button>
                       </p>

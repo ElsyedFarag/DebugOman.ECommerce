@@ -6,7 +6,6 @@ import Features from "../components/sections/Features";
 import Newsletter from "../components/sections/Newsletter";
 import Banner from "../components/sections/Banner";
 import LoadingSpinner from "../components/common/LoadingSpinner";
-
 import {
   getFeaturedProducts,
   getProductsByCategory,
