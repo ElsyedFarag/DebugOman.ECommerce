@@ -4,18 +4,19 @@ using DebugOman.Application.Interfaces;
 using System.Text;
 using Microsoft.Extensions.Logging;
 using System.Security.Claims;
+using DebugOman.Domain.Entities;
 
 namespace DebugOman.Application.Services
 {
     public class UserService : IUserService
     {
-        private readonly UserManager<IdentityUser> _userManager;
+        private readonly UserManager<ApplicationUser> _userManager;
         private readonly RoleManager<IdentityRole> _roleManager;
         private readonly IRoleService _roleService;
         private readonly ILogger<UserService> _logger;
 
         public UserService(
-            UserManager<IdentityUser> userManager,
+            UserManager<ApplicationUser> userManager,
             RoleManager<IdentityRole> roleManager,
             ILogger<UserService> logger,
             IRoleService roleService)
@@ -30,17 +31,17 @@ namespace DebugOman.Application.Services
         // User Management
         // ========================
 
-        public async Task<IdentityUser> GetByIdAsync(string userId)
+        public async Task<ApplicationUser> GetByIdAsync(string userId)
         {
             return await _userManager.FindByIdAsync(userId);
         }
 
-        public async Task<IEnumerable<IdentityUser>> GetAllUsersAsync()
+        public async Task<IEnumerable<ApplicationUser>> GetAllUsersAsync()
         {
             return await _userManager.Users.ToListAsync();
         }
 
-        public async Task<IdentityResult> CreateUserAsync(IdentityUser user, string password, string role)
+        public async Task<IdentityResult> CreateUserAsync(ApplicationUser user, string password, string role)
         {
             // Check if user already exists
             var existingUser = await _userManager.FindByEmailAsync(user.Email);
@@ -68,7 +69,7 @@ namespace DebugOman.Application.Services
             return IdentityResult.Success;
         }
 
-        public async Task<IdentityResult> UpdateUserAsync(IdentityUser user)
+        public async Task<IdentityResult> UpdateUserAsync(ApplicationUser user)
         {
             var existingUser = await _userManager.FindByIdAsync(user.Id);
             if (existingUser == null)
@@ -238,7 +239,7 @@ namespace DebugOman.Application.Services
         // Search & Filter
         // ========================
 
-        public async Task<IEnumerable<IdentityUser>> SearchUsersAsync(string searchTerm)
+        public async Task<IEnumerable<ApplicationUser>> SearchUsersAsync(string searchTerm)
         {
             if (string.IsNullOrWhiteSpace(searchTerm))
                 return await GetAllUsersAsync();
@@ -250,12 +251,12 @@ namespace DebugOman.Application.Services
                 .ToListAsync();
         }
 
-        public async Task<IEnumerable<IdentityUser>> GetUsersInRoleAsync(string role)
+        public async Task<IEnumerable<ApplicationUser>> GetUsersInRoleAsync(string role)
         {
             return await _userManager.GetUsersInRoleAsync(role);
         }
 
-        public async Task<IEnumerable<IdentityUser>> GetActiveUsersAsync()
+        public async Task<IEnumerable<ApplicationUser>> GetActiveUsersAsync()
         {
             return await _userManager.Users
                 .Where(u => !u.LockoutEnabled || u.LockoutEnd < DateTime.UtcNow)

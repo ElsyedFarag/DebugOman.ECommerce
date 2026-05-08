@@ -1,5 +1,6 @@
 ﻿using System.Security.Claims;
 using DebugOman.Application.Interfaces;
+using DebugOman.Domain.Entities;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 
@@ -8,12 +9,12 @@ namespace DebugOman.Application.Services
     public class RoleService : IRoleService
     {
         private readonly RoleManager<IdentityRole> _roleManager;
-        private readonly UserManager<IdentityUser> _userManager;
+        private readonly UserManager<ApplicationUser> _userManager;
         private readonly IAuditLogService _auditLogService;
 
         public RoleService(
             RoleManager<IdentityRole> roleManager,
-            UserManager<IdentityUser> userManager,
+            UserManager<ApplicationUser> userManager,
             IAuditLogService auditLogService)
         {
             _roleManager = roleManager;
@@ -99,7 +100,7 @@ namespace DebugOman.Application.Services
             return await _userManager.GetRolesAsync(user);
         }
 
-        public async Task<IList<IdentityUser>> GetUsersInRoleAsync(string roleName)
+        public async Task<IList<ApplicationUser>> GetUsersInRoleAsync(string roleName)
         {
             var users = await _userManager.GetUsersInRoleAsync(roleName);
             return users.ToList();

@@ -13,6 +13,7 @@ namespace DebugOman.Infrastructure
             services.AddScoped(typeof(IRepository<>), typeof(Repository<>));
             services.AddScoped<IUnitOfWork, UnitOfWork>();
 
+
             services.AddScoped<IEmailSender, EmailSender>();
             services.AddScoped<DatabaseInitializer>();
 

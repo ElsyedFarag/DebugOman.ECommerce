@@ -331,7 +331,6 @@ namespace DebugOman.Application.Services
 
                 var order = new Order
                 {
-                    OrderNumber = await _orderService.GenerateOrderNumberAsync(),
                     Source = OrderSource.Quotation,
                     CustomerId = quotation.CustomerId,
                     CashierId = cashierId,

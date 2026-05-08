@@ -22,6 +22,9 @@ namespace DebugOman.Infrastructure.Configurations
             builder.Property(i => i.InvoiceDate)
                 .HasDefaultValueSql("GETUTCDATE()");
 
+            builder.Property(builder => builder.DueDate)
+                .HasDefaultValueSql("DATEADD(DAY, 7, GETUTCDATE())");
+
             builder.Property(i => i.Status)
                 .HasConversion<int>()
                 .HasDefaultValue(InvoiceStatus.Draft);

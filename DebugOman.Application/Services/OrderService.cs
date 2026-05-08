@@ -91,7 +91,6 @@ namespace DebugOman.Application.Services
             {
                 var order = new Order
                 {
-                    OrderNumber = await GenerateOrderNumberAsync(),
                     OrderDate = DateTime.UtcNow,
                     CustomerId = model.CustomerId,
                     Discount = model.Discount,
@@ -589,42 +588,6 @@ namespace DebugOman.Application.Services
             };
         }
 
-        public async Task<string> GenerateOrderNumberAsync()
-        {
-            var lastOrders = await _unitOfWork.Repository<Order>().GetAllAsync(orderBy: q => q.OrderByDescending(o => o.Id), asNoTracking: true);
-            var lastOrder = lastOrders.FirstOrDefault();
-
-            if (lastOrder == null || string.IsNullOrEmpty(lastOrder.OrderNumber))
-                return $"ORD-{DateTime.Now:yyyyMMdd}-0001";
-
-            var parts = lastOrder.OrderNumber.Split('-');
-            if (parts.Length == 3 && parts[1] == DateTime.Now.ToString("yyyyMMdd"))
-            {
-                if (int.TryParse(parts[2], out int num))
-                    return $"ORD-{DateTime.Now:yyyyMMdd}-{(num + 1):D4}";
-            }
-
-            return $"ORD-{DateTime.Now:yyyyMMdd}-0001";
-        }
-
-        private async Task<string> GenerateInvoiceNumberAsync()
-        {
-            var lastInvoices = await _unitOfWork.Repository<Invoice>().GetAllAsync(orderBy: q => q.OrderByDescending(i => i.Id), asNoTracking: true);
-            var lastInvoice = lastInvoices.FirstOrDefault();
-
-            if (lastInvoice == null || string.IsNullOrEmpty(lastInvoice.InvoiceNumber))
-                return $"INV-{DateTime.Now:yyyyMMdd}-0001";
-
-            var parts = lastInvoice.InvoiceNumber.Split('-');
-            if (parts.Length == 3 && parts[1] == DateTime.Now.ToString("yyyyMMdd"))
-            {
-                if (int.TryParse(parts[2], out int num))
-                    return $"INV-{DateTime.Now:yyyyMMdd}-{(num + 1):D4}";
-            }
-
-            return $"INV-{DateTime.Now:yyyyMMdd}-0001";
-        }
-
         private async Task<Invoice?> GenerateInvoiceForOrderAsync(int orderId)
         {
             var order = await _unitOfWork.Repository<Order>().FirstOrDefaultAsync(
@@ -646,11 +609,9 @@ namespace DebugOman.Application.Services
             if (!orderLines.Any())
                 return null;
 
-            var invoiceNumber = await GenerateInvoiceNumberAsync();
 
             var invoice = new Invoice
             {
-                InvoiceNumber = invoiceNumber,
                 OrderId = orderId,
                 CustomerId = order.CustomerId,
                 CashierId = order.CashierId,

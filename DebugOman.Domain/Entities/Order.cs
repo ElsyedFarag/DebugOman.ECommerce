@@ -6,7 +6,7 @@
         public int Id { get; set; }
 
         [Required, MaxLength(50)]
-        public string OrderNumber { get; set; } = string.Empty;
+        public string OrderNumber { get; set; } = $"ORD-{DateTime.UtcNow:yyyyMMddHHmmss}-{Guid.NewGuid().ToString().Substring(0, 4).ToUpper()}";
 
         // POS / Online
         [Required]
@@ -15,6 +15,15 @@
         // Customer (nullable for POS orders)
         public int? CustomerId { get; set; }
         public virtual Customer? Customer { get; set; }
+        public string? CustomerName { get; set; }       
+        public string? CustomerEmail { get; set; }         
+        public string? CustomerPhone { get; set; }
+
+
+        public string? ShippingAddress { get; set; }    
+        public string? ShippingCity { get; set; }      
+        public string? ShippingState { get; set; }    
+        public string? ShippingZipCode { get; set; }
 
         // Cashier / Employee
         public int? CashierId { get; set; }

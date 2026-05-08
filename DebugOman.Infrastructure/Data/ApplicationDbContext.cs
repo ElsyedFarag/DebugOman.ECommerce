@@ -7,7 +7,7 @@ using Microsoft.AspNetCore.Identity;
 
 namespace DebugOman.Infrastructure.Data;
 
-public class ApplicationDbContext : IdentityDbContext<IdentityUser>
+public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
 {
     private readonly IHttpContextAccessor? _httpContextAccessor;
 
@@ -69,6 +69,8 @@ public class ApplicationDbContext : IdentityDbContext<IdentityUser>
 
     public DbSet<HeroSlide> HeroSlides { get; set; }
     public DbSet<Banner> Banners { get; set; }
+    public DbSet<Cart> Carts { get; set; }
+    public DbSet<CartItem> CartItems { get; set; }
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);

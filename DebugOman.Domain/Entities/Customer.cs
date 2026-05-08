@@ -10,7 +10,7 @@
         public string? IdentityUserId { get; set; }
 
         [Display(Name = "User Account")]
-        public virtual IdentityUser? IdentityUser { get; set; }
+        public virtual ApplicationUser? IdentityUser { get; set; }
 
         [Required(ErrorMessage = "First name is required")]
         [MaxLength(100, ErrorMessage = "First name cannot exceed 100 characters")]

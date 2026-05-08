@@ -191,7 +191,9 @@ namespace DebugOman.Controllers
         public async Task<IActionResult> Search(string query)
         {
             var products = await _unitOfWork.Repository<Product>().Query()
-                .Include(i => i.Category).Include(i => i.Inventories).Include(i => i.Ratings).ToListAsync();
+                .Include(i => i.Category)
+                .Include(i => i.Images)
+                .ToListAsync();
 
             if (products == null)
                 return Ok(new List<ProductDto>());

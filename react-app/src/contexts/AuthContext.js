@@ -1,116 +1,161 @@
-import React, { createContext, useContext, useState, useCallback, useMemo } from "react";
-import { useLocalStorage } from "../hooks/useLocalStorage";
-import { validateEmail } from "../utils/validators";
+// src/contexts/AuthContext.jsx
+import React, { createContext, useContext, useState, useEffect } from 'react';
+import api from '../api/axios';
+import toast from 'react-hot-toast';
 
-const AuthContext = createContext(null);
-
-export const AuthProvider = ({ children }) => {
-  const [user, setUser] = useLocalStorage("user", null);
-  const [loading, setLoading] = useState(false);
-
-  const login = useCallback(async (email, password) => {
-    setLoading(true);
-    try {
-      await new Promise(resolve => setTimeout(resolve, 800));
-      
-      if (!email || !password) {
-        return { success: false, error: "Email and password are required" };
-      }
-      
-      if (!validateEmail(email)) {
-        return { success: false, error: "Please enter a valid email address" };
-      }
-      
-      const mockUser = { 
-        id: Date.now(),
-        email, 
-        name: email.split("@")[0],
-        avatar: `https://ui-avatars.com/api/?name=${email.split("@")[0]}&background=6366f1&color=fff`,
-        createdAt: new Date().toISOString()
-      };
-      setUser(mockUser);
-      return { success: true, user: mockUser };
-    } catch (error) {
-      return { success: false, error: error.message };
-    } finally {
-      setLoading(false);
-    }
-  }, [setUser]);
-
-  const register = useCallback(async (name, email, password) => {
-    setLoading(true);
-    try {
-      await new Promise(resolve => setTimeout(resolve, 800));
-      
-      if (!name || !email || !password) {
-        return { success: false, error: "All fields are required" };
-      }
-      
-      if (name.length < 2) {
-        return { success: false, error: "Name must be at least 2 characters" };
-      }
-      
-      if (!validateEmail(email)) {
-        return { success: false, error: "Please enter a valid email address" };
-      }
-      
-      if (password.length < 6) {
-        return { success: false, error: "Password must be at least 6 characters" };
-      }
-      
-      const mockUser = { 
-        id: Date.now(),
-        email, 
-        name,
-        avatar: `https://ui-avatars.com/api/?name=${encodeURIComponent(name)}&background=6366f1&color=fff`,
-        createdAt: new Date().toISOString()
-      };
-      setUser(mockUser);
-      return { success: true, user: mockUser };
-    } catch (error) {
-      return { success: false, error: error.message };
-    } finally {
-      setLoading(false);
-    }
-  }, [setUser]);
-
-  const logout = useCallback(() => {
-    setUser(null);
-    Object.keys(localStorage).forEach(key => {
-      if (key.startsWith("favorites_")) {
-        localStorage.removeItem(key);
-      }
-    });
-  }, [setUser]);
-
-  const updateProfile = useCallback(async (data) => {
-    if (!user) return { success: false, error: "Not authenticated" };
-    const updatedUser = { ...user, ...data };
-    setUser(updatedUser);
-    return { success: true, user: updatedUser };
-  }, [user, setUser]);
-
-  const contextValue = useMemo(() => ({
-    user,
-    login,
-    register,
-    logout,
-    updateProfile,
-    loading,
-    isAuthenticated: !!user
-  }), [user, login, register, logout, updateProfile, loading]);
-
-  return (
-    <AuthContext.Provider value={contextValue}>
-      {children}
-    </AuthContext.Provider>
-  );
-};
+const AuthContext = createContext();
 
 export const useAuth = () => {
   const context = useContext(AuthContext);
   if (!context) {
-    throw new Error("useAuth must be used within AuthProvider");
+    throw new Error('useAuth must be used within AuthProvider');
   }
   return context;
+};
+
+export const AuthProvider = ({ children }) => {
+  const [user, setUser] = useState(null);
+  const [isAuthenticated, setIsAuthenticated] = useState(false);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    loadUserFromStorage();
+  }, []);
+
+  const loadUserFromStorage = () => {
+    try {
+      const token = localStorage.getItem('token');
+      const userStr = localStorage.getItem('user');
+      
+      if (token && userStr) {
+        const userData = JSON.parse(userStr);
+        setUser(userData);
+        setIsAuthenticated(true);
+        console.log("✅ User loaded from storage:", userData);
+      }
+    } catch (error) {
+      console.error("Error loading user:", error);
+      localStorage.removeItem('token');
+      localStorage.removeItem('user');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const login = async (email, password) => {
+    try {
+      const response = await api.post('/Accounts/login', { email, password });
+      
+      console.log("📝 Login response:", response.data);
+      
+      if (response.data?.data?.token) {
+        // ID من Backend هو string (GUID)
+        const userId = response.data.data.id;
+        
+        const userData = {
+          id: userId, // احتفظ به كـ string
+          email: response.data.data.email,
+          name: response.data.data.name,
+          phone: response.data.data.phoneNumber || response.data.data.phone || "",
+        };
+        
+        localStorage.setItem('token', response.data.data.token);
+        localStorage.setItem('user', JSON.stringify(userData));
+        
+        setUser(userData);
+        setIsAuthenticated(true);
+        
+        toast.success(`Welcome back, ${userData.name || userData.email}!`);
+        
+        return { success: true, user: userData };
+      }
+      
+      return { success: false, error: "Invalid response from server" };
+    } catch (error) {
+      console.error("Login error:", error);
+      const errorMessage = error.response?.data?.message || error.message || "Login failed";
+      toast.error(errorMessage);
+      return { success: false, error: errorMessage };
+    }
+  };
+
+  const register = async (name, email, password, confirmPassword) => {
+    try {
+      const response = await api.post('/Accounts/register', {
+        name,
+        email,
+        password,
+        confirmPassword
+      });
+      
+      console.log("📝 Register response:", response.data);
+      
+      if (response.data?.data?.token) {
+        // ID من Backend هو string (GUID)
+        const userId = response.data.data.id;
+        
+        const userData = {
+          id: userId, // احتفظ به كـ string
+          email: response.data.data.email,
+          name: response.data.data.name,
+          phone: response.data.data.phoneNumber || "",
+        };
+        
+        localStorage.setItem('token', response.data.data.token);
+        localStorage.setItem('user', JSON.stringify(userData));
+        
+        setUser(userData);
+        setIsAuthenticated(true);
+        
+        toast.success(`Welcome, ${userData.name}! Your account has been created.`);
+        
+        return { success: true, user: userData };
+      }
+      
+      return { success: false, error: "Invalid response from server" };
+    } catch (error) {
+      console.error("Register error:", error);
+      let errorMessage = "Registration failed";
+      
+      if (error.response?.data?.message) {
+        errorMessage = error.response.data.message;
+      } else if (error.response?.data?.errors) {
+        const errors = Object.values(error.response.data.errors).flat();
+        errorMessage = errors.join(", ");
+      } else if (error.message) {
+        errorMessage = error.message;
+      }
+      
+      toast.error(errorMessage);
+      return { success: false, error: errorMessage };
+    }
+  };
+
+  const logout = () => {
+    localStorage.removeItem('token');
+    localStorage.removeItem('user');
+    setUser(null);
+    setIsAuthenticated(false);
+    toast.success("Logged out successfully");
+  };
+
+  const updateUser = (updatedData) => {
+    const currentUser = { ...user, ...updatedData };
+    localStorage.setItem('user', JSON.stringify(currentUser));
+    setUser(currentUser);
+  };
+
+  return (
+    <AuthContext.Provider value={{
+      user,
+      isAuthenticated,
+      loading,
+      login,
+      register,
+      logout,
+      updateUser,
+    }}>
+      {children}
+    </AuthContext.Provider>
+  );
 };

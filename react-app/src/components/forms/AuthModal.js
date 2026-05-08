@@ -1,12 +1,12 @@
+// src/components/forms/AuthModal.js
 import React, { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { XMarkIcon, EyeIcon, EyeSlashIcon, CpuChipIcon } from "@heroicons/react/24/outline";
+import { XMarkIcon, EyeIcon, EyeSlashIcon, CpuChipIcon, ExclamationTriangleIcon, CheckCircleIcon } from "@heroicons/react/24/outline";
 import { useAuth } from "../../contexts/AuthContext";
 import Button from "../ui/Button";
-import toast from "react-hot-toast";
 import { validateEmail, validatePassword, validateName } from "../../utils/validators";
 
-const AuthModal = ({ isOpen, onClose }) => {
+const AuthModal = ({ isOpen, onClose, onSuccess }) => {
   const [isLogin, setIsLogin] = useState(true);
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
@@ -17,6 +17,8 @@ const AuthModal = ({ isOpen, onClose }) => {
     confirmPassword: "" 
   });
   const [errors, setErrors] = useState({});
+  const [serverError, setServerError] = useState(null);
+  const [successMessage, setSuccessMessage] = useState(null);
   const [isLoading, setIsLoading] = useState(false);
   const { login, register } = useAuth();
 
@@ -24,6 +26,8 @@ const AuthModal = ({ isOpen, onClose }) => {
     if (!isOpen) {
       setFormData({ name: "", email: "", password: "", confirmPassword: "" });
       setErrors({});
+      setServerError(null);
+      setSuccessMessage(null);
       setIsLoading(false);
     }
   }, [isOpen]);
@@ -64,27 +68,29 @@ const AuthModal = ({ isOpen, onClose }) => {
     if (!validateForm()) return;
     
     setIsLoading(true);
+    setServerError(null);
+    setSuccessMessage(null);
     
     try {
+      let result;
+      
       if (isLogin) {
-        const result = await login(formData.email, formData.password);
-        if (result.success) {
-          toast.success("Welcome back! 🎉");
-          onClose();
-        } else {
-          toast.error(result.error);
-        }
+        result = await login(formData.email, formData.password);
       } else {
-        const result = await register(formData.name, formData.email, formData.password);
-        if (result.success) {
-          toast.success("Account created successfully! 🚀");
+        result = await register(formData.name, formData.email, formData.password, formData.confirmPassword);
+      }
+      
+      if (result.success) {
+        setSuccessMessage(isLogin ? "Login successful! Redirecting..." : "Account created successfully! Redirecting...");
+        setTimeout(() => {
           onClose();
-        } else {
-          toast.error(result.error);
-        }
+          if (onSuccess) onSuccess();
+        }, 1500);
+      } else {
+        setServerError(result.error);
       }
     } catch (error) {
-      toast.error("Something went wrong. Please try again.");
+      setServerError(error.message || "Something went wrong. Please try again.");
     } finally {
       setIsLoading(false);
     }
@@ -93,9 +99,16 @@ const AuthModal = ({ isOpen, onClose }) => {
   const handleChange = (e) => {
     const { name, value } = e.target;
     setFormData(prev => ({ ...prev, [name]: value }));
-    if (errors[name]) {
-      setErrors(prev => ({ ...prev, [name]: "" }));
-    }
+    if (errors[name]) setErrors(prev => ({ ...prev, [name]: "" }));
+    if (serverError) setServerError(null);
+  };
+
+  const switchMode = () => {
+    setIsLogin(!isLogin);
+    setFormData({ name: "", email: "", password: "", confirmPassword: "" });
+    setErrors({});
+    setServerError(null);
+    setSuccessMessage(null);
   };
 
   return (
@@ -116,6 +129,7 @@ const AuthModal = ({ isOpen, onClose }) => {
                 initial={{ opacity: 0, scale: 0.95, y: 30 }}
                 animate={{ opacity: 1, scale: 1, y: 0 }}
                 exit={{ opacity: 0, scale: 0.95, y: 30 }}
+                transition={{ type: "spring", damping: 25, stiffness: 300 }}
                 className="relative w-full max-w-md"
               >
                 <div className="relative overflow-hidden rounded-2xl shadow-2xl bg-gradient-to-br from-gray-900 via-gray-800 to-gray-900">
@@ -133,13 +147,39 @@ const AuthModal = ({ isOpen, onClose }) => {
                       <div className="inline-flex p-3 bg-gradient-to-r from-indigo-600 to-purple-600 rounded-2xl mb-4 shadow-lg">
                         <CpuChipIcon className="h-8 w-8 text-white" />
                       </div>
-                      <h2 className="text-3xl font-bold gradient-text mb-2">
+                      <h2 className="text-3xl font-bold bg-gradient-to-r from-indigo-400 to-purple-400 bg-clip-text text-transparent mb-2">
                         {isLogin ? "Welcome Back" : "Join the Future"}
                       </h2>
                       <p className="text-gray-400 text-sm">
                         {isLogin ? "Sign in to your account" : "Create your account to get started"}
                       </p>
                     </div>
+
+                    <AnimatePresence>
+                      {serverError && (
+                        <motion.div
+                          initial={{ opacity: 0, y: -10 }}
+                          animate={{ opacity: 1, y: 0 }}
+                          exit={{ opacity: 0, y: -10 }}
+                          className="mb-4 p-3 bg-red-500/20 border border-red-500/50 rounded-lg"
+                        >
+                          <p className="text-red-400 text-sm">{serverError}</p>
+                        </motion.div>
+                      )}
+                    </AnimatePresence>
+
+                    <AnimatePresence>
+                      {successMessage && (
+                        <motion.div
+                          initial={{ opacity: 0, y: -10 }}
+                          animate={{ opacity: 1, y: 0 }}
+                          exit={{ opacity: 0, y: -10 }}
+                          className="mb-4 p-3 bg-green-500/20 border border-green-500/50 rounded-lg"
+                        >
+                          <p className="text-green-400 text-sm">{successMessage}</p>
+                        </motion.div>
+                      )}
+                    </AnimatePresence>
 
                     <form onSubmit={handleSubmit} className="space-y-4">
                       {!isLogin && (
@@ -150,12 +190,12 @@ const AuthModal = ({ isOpen, onClose }) => {
                             placeholder="Full Name"
                             value={formData.name}
                             onChange={handleChange}
-                            className={`input-field ${errors.name ? "border-red-500" : ""}`}
-                            autoComplete="name"
+                            className={`w-full px-4 py-2 bg-gray-700 border rounded-lg text-white focus:ring-2 focus:ring-indigo-500 focus:border-transparent ${
+                              errors.name ? "border-red-500" : "border-gray-600"
+                            }`}
+                            disabled={isLoading}
                           />
-                          {errors.name && (
-                            <p className="text-red-500 text-xs mt-1 animate-fade-in">{errors.name}</p>
-                          )}
+                          {errors.name && <p className="text-red-500 text-xs mt-1">{errors.name}</p>}
                         </div>
                       )}
 
@@ -166,12 +206,12 @@ const AuthModal = ({ isOpen, onClose }) => {
                           placeholder="Email Address"
                           value={formData.email}
                           onChange={handleChange}
-                          className={`input-field ${errors.email ? "border-red-500" : ""}`}
-                          autoComplete="email"
+                          className={`w-full px-4 py-2 bg-gray-700 border rounded-lg text-white focus:ring-2 focus:ring-indigo-500 focus:border-transparent ${
+                            errors.email ? "border-red-500" : "border-gray-600"
+                          }`}
+                          disabled={isLoading}
                         />
-                        {errors.email && (
-                          <p className="text-red-500 text-xs mt-1 animate-fade-in">{errors.email}</p>
-                        )}
+                        {errors.email && <p className="text-red-500 text-xs mt-1">{errors.email}</p>}
                       </div>
 
                       <div className="relative">
@@ -181,19 +221,19 @@ const AuthModal = ({ isOpen, onClose }) => {
                           placeholder="Password"
                           value={formData.password}
                           onChange={handleChange}
-                          className={`input-field ${errors.password ? "border-red-500" : ""} pr-10`}
-                          autoComplete={isLogin ? "current-password" : "new-password"}
+                          className={`w-full px-4 py-2 bg-gray-700 border rounded-lg text-white focus:ring-2 focus:ring-indigo-500 focus:border-transparent pr-10 ${
+                            errors.password ? "border-red-500" : "border-gray-600"
+                          }`}
+                          disabled={isLoading}
                         />
                         <button
                           type="button"
                           onClick={() => setShowPassword(!showPassword)}
-                          className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 hover:text-gray-300 transition-colors"
+                          className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 hover:text-gray-300"
                         >
                           {showPassword ? <EyeSlashIcon className="h-5 w-5" /> : <EyeIcon className="h-5 w-5" />}
                         </button>
-                        {errors.password && (
-                          <p className="text-red-500 text-xs mt-1 animate-fade-in">{errors.password}</p>
-                        )}
+                        {errors.password && <p className="text-red-500 text-xs mt-1">{errors.password}</p>}
                       </div>
 
                       {!isLogin && (
@@ -204,19 +244,19 @@ const AuthModal = ({ isOpen, onClose }) => {
                             placeholder="Confirm Password"
                             value={formData.confirmPassword}
                             onChange={handleChange}
-                            className={`input-field ${errors.confirmPassword ? "border-red-500" : ""} pr-10`}
-                            autoComplete="new-password"
+                            className={`w-full px-4 py-2 bg-gray-700 border rounded-lg text-white focus:ring-2 focus:ring-indigo-500 focus:border-transparent pr-10 ${
+                              errors.confirmPassword ? "border-red-500" : "border-gray-600"
+                            }`}
+                            disabled={isLoading}
                           />
                           <button
                             type="button"
                             onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-                            className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 hover:text-gray-300 transition-colors"
+                            className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 hover:text-gray-300"
                           >
                             {showConfirmPassword ? <EyeSlashIcon className="h-5 w-5" /> : <EyeIcon className="h-5 w-5" />}
                           </button>
-                          {errors.confirmPassword && (
-                            <p className="text-red-500 text-xs mt-1 animate-fade-in">{errors.confirmPassword}</p>
-                          )}
+                          {errors.confirmPassword && <p className="text-red-500 text-xs mt-1">{errors.confirmPassword}</p>}
                         </div>
                       )}
 
@@ -228,7 +268,7 @@ const AuthModal = ({ isOpen, onClose }) => {
                         disabled={isLoading}
                         className="w-full"
                       >
-                        {isLogin ? "Sign In" : "Create Account"}
+                        {isLoading ? "Processing..." : (isLogin ? "Sign In" : "Create Account")}
                       </Button>
                     </form>
 
@@ -236,10 +276,8 @@ const AuthModal = ({ isOpen, onClose }) => {
                       <p className="text-gray-400 text-sm">
                         {isLogin ? "New user? " : "Already have an account? "}
                         <button 
-                          onClick={() => {
-                            setIsLogin(!isLogin);
-                            setErrors({});
-                          }} 
+                          onClick={switchMode}
+                          disabled={isLoading}
                           className="text-indigo-400 hover:text-indigo-300 font-semibold transition-colors"
                         >
                           {isLogin ? "Create Account" : "Sign In"}

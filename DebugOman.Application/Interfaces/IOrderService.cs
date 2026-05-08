@@ -18,7 +18,6 @@ namespace DebugOman.Application.Interfaces
         Task<OrderDetailsViewModel> ConfirmOrderAsync(int orderId);
         Task<bool> CancelOrderAsync(int orderId, string reason);
         Task<bool> DeleteOrderAsync(int id);
-        Task<string> GenerateOrderNumberAsync();
 
         // Invoice
         Task<Invoice> GenerateInvoiceFromOrderAsync(int orderId, int? cashierId = null);

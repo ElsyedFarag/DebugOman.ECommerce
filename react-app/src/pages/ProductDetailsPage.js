@@ -44,7 +44,6 @@ const ProductDetailsPage = () => {
       try {
         const data = await getProductById(parseInt(id));
         setProduct(data);
-        // Reset selected variant if exists
         if (data.variants && data.variants.length > 0) {
           setSelectedVariant(data.variants[0]);
         }
@@ -83,7 +82,6 @@ const ProductDetailsPage = () => {
       quantity: selectedQuantity
     };
     
-    // Add multiple quantities
     for (let i = 0; i < selectedQuantity; i++) {
       addToCart(cartItem);
     }
@@ -250,14 +248,12 @@ const ProductDetailsPage = () => {
       </button>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 lg:gap-12">
-        {/* Product Images Gallery */}
         <motion.div
           initial={{ opacity: 0, x: -30 }}
           animate={{ opacity: 1, x: 0 }}
           transition={{ duration: 0.5 }}
         >
           <div className="space-y-4">
-            {/* Main Image */}
             <div className="bg-gray-800 rounded-xl overflow-hidden aspect-square">
               <img
                 src={product.images?.[selectedImage]?.imageUrl || product.primaryImageUrl}
@@ -266,7 +262,6 @@ const ProductDetailsPage = () => {
               />
             </div>
             
-            {/* Thumbnails */}
             {product.images && product.images.length > 1 && (
               <div className="flex gap-2 overflow-x-auto pb-2">
                 {product.images.map((img, index) => (
@@ -291,13 +286,11 @@ const ProductDetailsPage = () => {
           </div>
         </motion.div>
 
-        {/* Product Info */}
         <motion.div
           initial={{ opacity: 0, x: 30 }}
           animate={{ opacity: 1, x: 0 }}
           transition={{ duration: 0.5 }}
         >
-          {/* Category & Brand */}
           <div className="mb-2 flex items-center gap-2 flex-wrap">
             <span className="text-sm text-indigo-400 bg-indigo-500/10 px-2 py-1 rounded-full">
               {product.categoryName}
@@ -313,14 +306,12 @@ const ProductDetailsPage = () => {
             {product.name}
           </h1>
           
-          {/* SKU */}
           {product.sku && (
             <p className="text-sm text-gray-500 mb-3">
               SKU: {product.sku}
             </p>
           )}
 
-          {/* Rating */}
           <div className="flex items-center gap-3 mb-4">
             {renderStars()}
             <span className="text-gray-400">({product.averageRating?.toFixed(1) || 0} / 5)</span>
@@ -331,7 +322,6 @@ const ProductDetailsPage = () => {
             )}
           </div>
 
-          {/* Stock Status */}
           <div className={`${stockInfo.bgColor} rounded-lg p-3 mb-4 flex items-center gap-2`}>
             <StockIcon className={`h-5 w-5 ${stockInfo.color}`} />
             <span className={`font-medium ${stockInfo.color}`}>
@@ -339,7 +329,6 @@ const ProductDetailsPage = () => {
             </span>
           </div>
 
-          {/* Delivery Message */}
           {product.deliveryMessage && canBeOrdered && (
             <div className="bg-blue-500/10 rounded-lg p-3 mb-4 flex items-center gap-2">
               <TruckIcon className="h-5 w-5 text-blue-500" />
@@ -349,7 +338,6 @@ const ProductDetailsPage = () => {
             </div>
           )}
 
-          {/* Price */}
           <div className="mb-6">
             <div className="flex items-baseline gap-3 flex-wrap">
               <span className="text-4xl lg:text-5xl font-bold text-indigo-400">
@@ -368,14 +356,12 @@ const ProductDetailsPage = () => {
             </div>
           </div>
 
-          {/* Short Description */}
           {product.shortDescription && (
             <p className="text-gray-300 mb-6 leading-relaxed">
               {product.shortDescription}
             </p>
           )}
 
-          {/* Variants */}
           {product.variants && product.variants.length > 0 && (
             <div className="mb-6">
               <h3 className="font-semibold mb-3 flex items-center gap-2">
@@ -409,7 +395,6 @@ const ProductDetailsPage = () => {
             </div>
           )}
 
-          {/* Features/Specifications */}
           {product.features && product.features.length > 0 && (
             <div className="mb-6">
               <h3 className="font-semibold mb-3 flex items-center gap-2">
@@ -434,7 +419,6 @@ const ProductDetailsPage = () => {
             </div>
           )}
 
-          {/* Tags */}
           {product.tags && product.tags.length > 0 && (
             <div className="mb-6">
               <h3 className="font-semibold mb-3 flex items-center gap-2">
@@ -451,7 +435,6 @@ const ProductDetailsPage = () => {
             </div>
           )}
 
-          {/* Long Description */}
           {product.longDescription && (
             <div className="mb-6">
               <h3 className="font-semibold mb-3">Description:</h3>
@@ -463,10 +446,8 @@ const ProductDetailsPage = () => {
             </div>
           )}
 
-          {/* Ratings Section */}
           {renderRatings()}
 
-          {/* Quantity Selector */}
           {canBeOrdered && (
             <div className="mb-6">
               <label className="block text-sm font-medium mb-2">Quantity:</label>
@@ -495,7 +476,6 @@ const ProductDetailsPage = () => {
             </div>
           )}
 
-          {/* Action Buttons */}
           <div className="flex gap-4">
             <button
               onClick={handleAddToCart}
@@ -519,7 +499,6 @@ const ProductDetailsPage = () => {
             </button>
           </div>
 
-          {/* Trust Badges */}
           <div className="mt-6 pt-6 border-t border-gray-700">
             <div className="grid grid-cols-3 gap-4 text-center">
               <div className="flex flex-col items-center gap-1">
@@ -537,7 +516,6 @@ const ProductDetailsPage = () => {
             </div>
           </div>
 
-          {/* SEO Meta Data Display (Hidden visually but available for SEO) */}
           <div className="hidden">
             <div itemProp="name">{product.name}</div>
             <div itemProp="description">{product.metaDescription || product.shortDescription}</div>

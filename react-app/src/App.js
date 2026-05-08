@@ -17,6 +17,8 @@ const ProductsPage = lazy(() => import("./pages/ProductsPage"));
 const ProductDetailsPage = lazy(() => import("./pages/ProductDetailsPage"));
 const CartPage = lazy(() => import("./pages/CartPage"));
 const CheckoutPage = lazy(() => import("./pages/CheckoutPage"));
+const PaymentSuccessPage = lazy(() => import("./pages/PaymentSuccessPage"));
+const PaymentCancelledPage = lazy(() => import("./pages/PaymentCancelledPage"));
 const AboutPage = lazy(() => import("./pages/AboutPage"));
 const ContactPage = lazy(() => import("./pages/ContactPage"));
 const FavoritePage = lazy(() => import("./pages/FavoritePage"));
@@ -51,6 +53,9 @@ function App() {
                       <Route path="/product/:id" element={<ProductDetailsPage />} />
                       <Route path="/cart" element={<CartPage />} />
                       <Route path="/checkout" element={<CheckoutPage />} />
+                      {/* ✅ إضافة Routes الدفع */}
+                      <Route path="/payment-success" element={<PaymentSuccessPage />} />
+                      <Route path="/payment-cancelled" element={<PaymentCancelledPage />} />
                       <Route path="/about" element={<AboutPage />} />
                       <Route path="/contact" element={<ContactPage />} />
                       <Route path="/favorites" element={<FavoritePage />} />

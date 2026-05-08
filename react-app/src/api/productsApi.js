@@ -82,7 +82,6 @@ export const searchProducts = async (query) => {
   }
 };
 
-
 export const getFilteredProducts = async (params = {}) => {
   try {
     const queryParams = new URLSearchParams();
@@ -101,16 +100,5 @@ export const getFilteredProducts = async (params = {}) => {
   } catch (error) {
     handleError(error);
     return { products: [], totalCount: 0, totalPages: 0 };
-  }
-};
-
-// دالة للحصول على الفئات المتاحة
-export const getCategories = async () => {
-  try {
-    const response = await api.get('/products/categories');
-    return response.data;
-  } catch (error) {
-    handleError(error);
-    return [];
   }
 };

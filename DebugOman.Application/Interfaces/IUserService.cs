@@ -1,4 +1,5 @@
-﻿using Microsoft.AspNetCore.Identity;
+﻿using DebugOman.Domain.Entities;
+using Microsoft.AspNetCore.Identity;
 using System.Security.Claims;
 
 namespace DebugOman.Application.Interfaces
@@ -6,10 +7,10 @@ namespace DebugOman.Application.Interfaces
     public interface IUserService
     {
         // User Management
-        Task<IdentityUser> GetByIdAsync(string userId);
-        Task<IEnumerable<IdentityUser>> GetAllUsersAsync();
-        Task<IdentityResult> CreateUserAsync(IdentityUser user, string password, string role);
-        Task<IdentityResult> UpdateUserAsync(IdentityUser user);
+        Task<ApplicationUser> GetByIdAsync(string userId);
+        Task<IEnumerable<ApplicationUser>> GetAllUsersAsync();
+        Task<IdentityResult> CreateUserAsync(ApplicationUser user, string password, string role);
+        Task<IdentityResult> UpdateUserAsync(ApplicationUser user);
         Task<IdentityResult> DeleteUserAsync(string userId);
         Task<IdentityResult> ChangePasswordAsync(string userId, string currentPassword, string newPassword);
         Task<IdentityResult> ResetPasswordAsync(string userId, string newPassword);
@@ -28,9 +29,9 @@ namespace DebugOman.Application.Interfaces
         Task<IdentityResult> RemoveClaimAsync(string userId, IdentityUserClaim<string> claim);
 
         // Search & Filter
-        Task<IEnumerable<IdentityUser>> SearchUsersAsync(string searchTerm);
-        Task<IEnumerable<IdentityUser>> GetUsersInRoleAsync(string role);
-        Task<IEnumerable<IdentityUser>> GetActiveUsersAsync();
+        Task<IEnumerable<ApplicationUser>> SearchUsersAsync(string searchTerm);
+        Task<IEnumerable<ApplicationUser>> GetUsersInRoleAsync(string role);
+        Task<IEnumerable<ApplicationUser>> GetActiveUsersAsync();
 
         // Statistics
         Task<int> GetTotalUsersCountAsync();

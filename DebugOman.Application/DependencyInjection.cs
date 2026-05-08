@@ -1,6 +1,7 @@
 ﻿using DebugOman.Application.Interfaces;
 using DebugOman.Application.Mappings;
 using DebugOman.Application.Services;
+using DebugOman.Infrastructure.Services;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace DebugOman.Application
@@ -53,6 +54,8 @@ namespace DebugOman.Application
             services.AddScoped<IPaymentMethodService, PaymentMethodService>();
             services.AddScoped<IProductFeatureService, ProductFeatureService>();
 
+            services.AddScoped<IAccountService, AccountService>();
+            services.AddScoped<IJwtService, JwtService>();
             services.AddScoped<ICacheService, CacheService>();
 
 

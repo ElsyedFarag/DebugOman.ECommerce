@@ -22,9 +22,11 @@ export const validateZipCode = (zipCode) => {
 };
 
 export const formatPrice = (price) => {
-  return new Intl.NumberFormat("en-US", {
+  return new Intl.NumberFormat("en-OM", {
     style: "currency",
-    currency: "USD",
+    currency: "OMR",
+    minimumFractionDigits: 3,
+    maximumFractionDigits: 3,
   }).format(price);
 };
 
@@ -35,17 +37,11 @@ export const getDiscountPercent = (originalPrice, discountedPrice) => {
 
 export const getIconClass = (icon) => {
   if (!icon) return "bi bi-stars";
-
-  // لو already فيه bi-
   if (icon.startsWith("bi-")) {
     return `bi ${icon}`;
   }
-
-  // لو حد بعت class كامل
   if (icon.startsWith("bi ")) {
     return icon;
   }
-
-  // fallback
   return `bi bi-${icon}`;
 };

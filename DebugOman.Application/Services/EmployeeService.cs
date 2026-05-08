@@ -11,11 +11,11 @@ namespace DebugOman.Application.Services
     public class EmployeeService : IEmployeeService
     {
         private readonly IUnitOfWork _unitOfWork;
-        private readonly UserManager<IdentityUser> _userManager;
+        private readonly UserManager<ApplicationUser> _userManager;
 
         public EmployeeService(
             IUnitOfWork unitOfWork,
-            UserManager<IdentityUser> userManager)
+            UserManager<ApplicationUser> userManager)
         {
             _unitOfWork = unitOfWork;
             _userManager = userManager;
@@ -84,7 +84,7 @@ namespace DebugOman.Application.Services
             try
             {
                 // 6. Create Identity User
-                var user = new IdentityUser
+                var user = new ApplicationUser
                 {
                     UserName = employee.Email,
                     Email = employee.Email,

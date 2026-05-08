@@ -6,7 +6,7 @@
         public int Id { get; set; }
 
         [Required, MaxLength(50)]
-        public string InvoiceNumber { get; set; } = string.Empty;
+        public string InvoiceNumber { get; set; } = $"INV-{DateTime.UtcNow:yyyyMMddHHmmss}-{Guid.NewGuid().ToString().Substring(0, 4).ToUpper()}";
 
         public int? OrderId { get; set; }
 
@@ -50,6 +50,8 @@
 
         [Column(TypeName = "decimal(18,2)")]
         public decimal RemainingAmount => TotalAmount - PaidAmount;
+        public DateTime DueDate { get; set; } = DateTime.UtcNow.AddDays(7);
+
 
         [MaxLength(500)]
         public string? Notes { get; set; }

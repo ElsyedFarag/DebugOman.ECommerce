@@ -1,4 +1,5 @@
-﻿using Microsoft.AspNetCore.Identity;
+﻿using DebugOman.Domain.Entities;
+using Microsoft.AspNetCore.Identity;
 
 namespace DebugOman.Application.Interfaces
 {
@@ -16,7 +17,7 @@ namespace DebugOman.Application.Interfaces
         Task<IdentityResult> AssignRoleToUserAsync(string userId, string roleName);
         Task<IdentityResult> RemoveRoleFromUserAsync(string userId, string roleName);
         Task<IList<string>> GetUserRolesAsync(string userId);
-        Task<IList<IdentityUser>> GetUsersInRoleAsync(string roleName);
+        Task<IList<ApplicationUser>> GetUsersInRoleAsync(string roleName);
         Task<bool> IsUserInRoleAsync(string userId, string roleName);
 
         // Permissions

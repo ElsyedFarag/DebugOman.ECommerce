@@ -1,32 +1,38 @@
+// src/api/axios.js
 import axios from "axios";
 
 const api = axios.create({
-  baseURL: "https://localhost:7058/api",
-  timeout: 10000,
+  baseURL: process.env.REACT_APP_API_URL || "https://localhost:7058/api",
   headers: {
     "Content-Type": "application/json",
   },
 });
 
-// Interceptor لإضافة token
+// Request interceptor
 api.interceptors.request.use(
   (config) => {
     const token = localStorage.getItem("token");
     if (token) {
       config.headers.Authorization = `Bearer ${token}`;
     }
+    
+    // ✅ لا تقم بتحويل customerId إلى رقم - اتركه كما هو (string)
+    // لأن Backend يستخدم GUID (string)
+    
+    console.log(`🚀 ${config.method?.toUpperCase()} ${config.url}`, config.data);
     return config;
   },
   (error) => Promise.reject(error)
 );
 
-// Interceptor لمعالجة الأخطاء
+// Response interceptor
 api.interceptors.response.use(
   (response) => response,
   (error) => {
     if (error.response?.status === 401) {
       localStorage.removeItem("token");
-      window.dispatchEvent(new Event("auth_logout"));
+      localStorage.removeItem("user");
+      window.location.href = "/login";
     }
     return Promise.reject(error);
   }

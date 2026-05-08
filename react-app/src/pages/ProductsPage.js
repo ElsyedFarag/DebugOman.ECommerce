@@ -15,21 +15,19 @@ import {
   ExclamationTriangleIcon,
   ClockIcon,
   ArrowPathIcon,
-  NoSymbolIcon,  // ✅ استبدال BanIcon بـ NoSymbolIcon
+  NoSymbolIcon,
 } from "@heroicons/react/24/outline";
 import ProductCard from "../components/product/ProductCard";
 
 const ProductsPage = () => {
   const [searchParams, setSearchParams] = useSearchParams();
   
-  // State
   const [products, setProducts] = useState([]);
   const [categories, setCategories] = useState(["All"]);
   const [loading, setLoading] = useState(true);
   const [totalPages, setTotalPages] = useState(0);
   const [totalCount, setTotalCount] = useState(0);
   
-  // Filter states
   const [searchTerm, setSearchTerm] = useState(searchParams.get("search") || "");
   const [selectedCategory, setSelectedCategory] = useState(
     searchParams.get("category") || "All"
@@ -44,7 +42,6 @@ const ProductsPage = () => {
     parseInt(searchParams.get("page")) || 1
   );
   
-  // UI state
   const [isFilterOpen, setIsFilterOpen] = useState(false);
   
   const debouncedSearch = useDebounce(searchTerm, 500);
@@ -52,17 +49,15 @@ const ProductsPage = () => {
   const debouncedMaxPrice = useDebounce(maxPrice, 500);
   const pageSize = 12;
 
-  // Stock status options
   const stockStatusOptions = [
     { value: "All", label: "All Products", icon: null, color: "", bgColor: "" },
     { value: "InStock", label: "In Stock", icon: CheckCircleIcon, color: "text-green-500", bgColor: "bg-green-500/10" },
     { value: "LowStock", label: "Low Stock", icon: ExclamationTriangleIcon, color: "text-orange-500", bgColor: "bg-orange-500/10" },
     { value: "PreOrder", label: "Pre-Order", icon: ClockIcon, color: "text-blue-500", bgColor: "bg-blue-500/10" },
     { value: "BackOrder", label: "Back Order", icon: ArrowPathIcon, color: "text-purple-500", bgColor: "bg-purple-500/10" },
-    { value: "OutOfStock", label: "Out of Stock", icon: NoSymbolIcon, color: "text-red-500", bgColor: "bg-red-500/10" }, // ✅ استخدام NoSymbolIcon
+    { value: "OutOfStock", label: "Out of Stock", icon: NoSymbolIcon, color: "text-red-500", bgColor: "bg-red-500/10" },
   ];
 
-  // Load categories
   useEffect(() => {
     const loadCategories = async () => {
       try {
@@ -77,7 +72,6 @@ const ProductsPage = () => {
     loadCategories();
   }, []);
 
-  // Load products with filtering and pagination
   const loadProducts = useCallback(async () => {
     setLoading(true);
     try {
@@ -117,7 +111,6 @@ const ProductsPage = () => {
     loadProducts();
   }, [loadProducts]);
 
-  // Update URL parameters
   useEffect(() => {
     const newParams = new URLSearchParams();
     if (debouncedSearch) newParams.set("search", debouncedSearch);
@@ -174,7 +167,6 @@ const ProductsPage = () => {
 
   const hasActiveFilters = searchTerm || selectedCategory !== "All" || selectedStockStatus !== "All" || minPrice > 0 || maxPrice < 1000 || sortBy !== "newest";
 
-  // Sort options
   const sortOptions = [
     { value: "newest", label: "Newest First" },
     { value: "price_asc", label: "Price: Low to High" },
@@ -185,7 +177,6 @@ const ProductsPage = () => {
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 pb-24 md:pb-8">
-      {/* Header */}
       <div className="mb-8">
         <h1 className="text-3xl font-bold gradient-text mb-2">Products</h1>
         <p className="text-gray-400">
@@ -193,7 +184,6 @@ const ProductsPage = () => {
         </p>
       </div>
 
-      {/* Search and Filter Bar */}
       <div className="flex flex-col md:flex-row gap-4 mb-8">
         <form onSubmit={(e) => e.preventDefault()} className="flex-1 relative">
           <MagnifyingGlassIcon className="absolute left-3 top-1/2 transform -translate-y-1/2 h-5 w-5 text-gray-400" />
@@ -229,7 +219,6 @@ const ProductsPage = () => {
           )}
         </button>
 
-        {/* Sort Dropdown */}
         <select
           value={sortBy}
           onChange={handleSortChange}
@@ -244,7 +233,6 @@ const ProductsPage = () => {
       </div>
 
       <div className="flex flex-col md:flex-row gap-8">
-        {/* Filters Sidebar */}
         <div
           className={`${isFilterOpen ? "block" : "hidden"} md:block w-full md:w-80 space-y-6`}
         >
@@ -262,7 +250,6 @@ const ProductsPage = () => {
             </div>
 
             <div className="space-y-6">
-              {/* Categories */}
               <div>
                 <h4 className="font-medium mb-3 text-gray-300">Categories</h4>
                 <div className="space-y-2 max-h-48 overflow-y-auto">
@@ -286,7 +273,6 @@ const ProductsPage = () => {
                 </div>
               </div>
 
-              {/* Stock Status Filter */}
               <div>
                 <h4 className="font-medium mb-3 text-gray-300">Stock Status</h4>
                 <div className="space-y-2">
@@ -323,7 +309,6 @@ const ProductsPage = () => {
                 </div>
               </div>
 
-              {/* Price Range */}
               <div>
                 <h4 className="font-medium mb-3 text-gray-300">Price Range</h4>
                 <div className="space-y-4">
@@ -362,7 +347,6 @@ const ProductsPage = () => {
                 </div>
               </div>
 
-              {/* Active Filters Summary */}
               {hasActiveFilters && (
                 <div>
                   <h4 className="font-medium mb-2 text-gray-300">Active Filters</h4>
@@ -400,11 +384,10 @@ const ProductsPage = () => {
           </div>
         </div>
 
-        {/* Products Grid */}
         <div className="flex-1">
           {loading ? (
             <div className="flex justify-center py-12">
-              <div className="w-12 h-12 border-4 border-indigo-500 border-t-transparent rounded-full animate-spin" />
+              <LoadingSpinner size="lg" />
             </div>
           ) : products.length === 0 ? (
             <motion.div
@@ -423,7 +406,6 @@ const ProductsPage = () => {
             </motion.div>
           ) : (
             <>
-              {/* Results info */}
               <div className="flex justify-between items-center mb-4 flex-wrap gap-2">
                 <p className="text-gray-400">
                   Found <span className="text-white font-medium">{totalCount}</span> products
@@ -433,7 +415,6 @@ const ProductsPage = () => {
                 </p>
               </div>
 
-              {/* Products Grid */}
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
                 <AnimatePresence mode="wait">
                   {products.map((product, index) => (
@@ -446,7 +427,6 @@ const ProductsPage = () => {
                 </AnimatePresence>
               </div>
 
-              {/* Pagination */}
               {totalPages > 1 && (
                 <div className="flex justify-center gap-2 mt-12">
                   <button

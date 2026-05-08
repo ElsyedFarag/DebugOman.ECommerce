@@ -2,6 +2,8 @@
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using DebugOman.Domain.Entities;
 using DebugOman.Domain.Enums;
+using Microsoft.AspNetCore.Identity;
+using SixLabors.ImageSharp;
 
 namespace DebugOman.Infrastructure.Configurations
 {
@@ -79,6 +81,19 @@ namespace DebugOman.Infrastructure.Configurations
                 .HasDefaultValue(false);
 
             builder.Property(a => a.CreatedAt)
+                .HasDefaultValueSql("GETUTCDATE()");
+        }
+    }
+    public class ApplicationUserConfiguration : IEntityTypeConfiguration<ApplicationUser>
+    {
+        public void Configure(EntityTypeBuilder<ApplicationUser> builder)
+        {
+            builder.Property(u => u.Name)
+                .HasMaxLength(200)
+                .IsRequired();
+
+            builder.Property(al => al.CreatedAt)
+                .IsRequired()
                 .HasDefaultValueSql("GETUTCDATE()");
         }
     }

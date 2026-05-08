@@ -11,7 +11,7 @@
         public string? IdentityUserId { get; set; }
 
         [Display(Name = "User Account")]
-        public virtual IdentityUser? IdentityUser { get; set; }
+        public virtual ApplicationUser? IdentityUser { get; set; }
 
         [Required, MaxLength(50)]
         public string FirstName { get; set; } = string.Empty;

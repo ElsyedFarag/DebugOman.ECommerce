@@ -9,13 +9,13 @@ namespace DebugOman.Infrastructure.Data
     public class DatabaseInitializer
     {
         private readonly ApplicationDbContext _context;
-        private readonly UserManager<IdentityUser> _userManager;
+        private readonly UserManager<ApplicationUser> _userManager;
         private readonly RoleManager<IdentityRole> _roleManager;
         private readonly ILogger<DatabaseInitializer> _logger;
 
         public DatabaseInitializer(
             ApplicationDbContext context,
-            UserManager<IdentityUser> userManager,
+            UserManager<ApplicationUser> userManager,
             RoleManager<IdentityRole> roleManager,
             ILogger<DatabaseInitializer> logger)
         {
@@ -84,13 +84,15 @@ namespace DebugOman.Infrastructure.Data
             }
 
             var username = await GenerateUniqueUsernameAsync(email);
-            user = new IdentityUser
+            user = new ApplicationUser
             {
+                Name = email.Split('@')[0],
                 UserName = username,
                 Email = email,
                 EmailConfirmed = true,
                 PhoneNumberConfirmed = true,
-                LockoutEnabled = false
+                LockoutEnabled = false,
+                CreatedAt = DateTime.UtcNow
             };
 
             var result = await _userManager.CreateAsync(user, password);

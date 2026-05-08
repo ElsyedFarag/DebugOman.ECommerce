@@ -1,4 +1,5 @@
 ﻿using DebugOman.Application.Interfaces;
+using DebugOman.Domain.Entities;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
@@ -94,7 +95,7 @@ namespace DebugOman.Web.Areas.Admin.Controllers
 
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Create(IdentityUser user, string password, string role)
+        public async Task<IActionResult> Create(ApplicationUser user, string password, string role)
         {
             if (ModelState.IsValid)
             {
@@ -141,7 +142,7 @@ namespace DebugOman.Web.Areas.Admin.Controllers
 
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Edit(string id, IdentityUser user, List<string> roles)
+        public async Task<IActionResult> Edit(string id, ApplicationUser user, List<string> roles)
         {
             if (id != user.Id)
                 return NotFound();
