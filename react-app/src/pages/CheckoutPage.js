@@ -16,45 +16,22 @@ const CheckoutPage = () => {
   const [formData, setFormData] = useState({ 
     firstName: "", lastName: "", email: "", phone: "", 
     address: "", city: "", state: "", zipCode: "",
-    shippingMethod: "standard" // ✅ إضافة طريقة الشحن الافتراضية
+    shippingMethod: "standard"
   });
   const [errors, setErrors] = useState({});
 
-  // ✅ تعريف خيارات الشحن
   const shippingOptions = [
-    { 
-      id: "standard", 
-      name: "Standard Shipping", 
-      price: 0, 
-      days: "5-7 business days",
-      description: "Free standard delivery"
-    },
-    { 
-      id: "express", 
-      name: "Express Shipping", 
-      price: 5.00, 
-      days: "2-3 business days",
-      description: "Faster delivery with tracking"
-    },
-    { 
-      id: "overnight", 
-      name: "Overnight Shipping", 
-      price: 15.00, 
-      days: "1-2 business days",
-      description: "Next day delivery for orders before 2 PM"
-    }
+    { id: "standard", name: "Standard Shipping", price: 0, days: "5-7 business days", description: "Free standard delivery" },
+    { id: "express", name: "Express Shipping", price: 5.00, days: "2-3 business days", description: "Faster delivery with tracking" },
+    { id: "overnight", name: "Overnight Shipping", price: 15.00, days: "1-2 business days", description: "Next day delivery for orders before 2 PM" },
   ];
 
-  // ✅ حساب إجمالي الشحن
   const getShippingCost = () => {
     const selectedOption = shippingOptions.find(opt => opt.id === formData.shippingMethod);
     return selectedOption ? selectedOption.price : 0;
   };
 
-  // ✅ حساب المجموع الكلي (المنتجات + الشحن)
-  const getTotalWithShipping = () => {
-    return cartTotal + getShippingCost();
-  };
+  const getTotalWithShipping = () => cartTotal + getShippingCost();
 
   useEffect(() => { 
     if (cart.items.length === 0 && !isProcessing) navigate("/cart"); 
@@ -108,15 +85,6 @@ const CheckoutPage = () => {
         return; 
       }
       
-      console.log("Cart items with variants:", cart.items.map(item => ({
-        name: item.name,
-        variantName: item.variantName,
-        price: item.price,
-        quantity: item.quantity,
-        variantId: item.variantId
-      })));
-      
-      // ✅ إضافة shippingMethod و shippingCost إلى الطلب
       const orderRequest = { 
         customerName: `${formData.firstName} ${formData.lastName}`, 
         customerEmail: formData.email, 
@@ -127,8 +95,8 @@ const CheckoutPage = () => {
         shippingZipCode: formData.zipCode, 
         notes: `Order placed by ${formData.firstName} ${formData.lastName}`,
         paymentMethod: "Thawani",
-        shippingMethod: formData.shippingMethod, // ✅ إضافة طريقة الشحن
-        shippingCost: getShippingCost() // ✅ إضافة تكلفة الشحن
+        shippingMethod: formData.shippingMethod,
+        shippingCost: getShippingCost()
       };
       
       const orderResult = await orderApi.createOrderFromCart(orderRequest);
@@ -158,7 +126,6 @@ const CheckoutPage = () => {
           sessionId: paymentResult.transaction_id, 
           timestamp: Date.now() 
         }));
-        
         localStorage.setItem("cartBeforePayment", JSON.stringify(cart.items));
         window.location.href = paymentResult.redirect_url;
       } else {
@@ -174,6 +141,7 @@ const CheckoutPage = () => {
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 pb-24 md:pb-8">
       <h1 className="text-3xl font-bold gradient-text mb-8">Checkout</h1>
+      
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
         <div className="lg:col-span-2">
           <form onSubmit={handleSubmit} className="space-y-6">
@@ -238,7 +206,7 @@ const CheckoutPage = () => {
               </div>
             </div>
 
-            {/* ✅ Shipping Method Selection */}
+            {/* Shipping Method */}
             <div className="bg-gray-800/50 backdrop-blur-sm rounded-xl p-6 border border-gray-700">
               <div className="flex items-center gap-2 mb-4">
                 <CubeIcon className="h-6 w-6 text-indigo-400" />
@@ -246,29 +214,13 @@ const CheckoutPage = () => {
               </div>
               <div className="space-y-3">
                 {shippingOptions.map((option) => (
-                  <label
-                    key={option.id}
-                    className={`flex items-center justify-between p-4 rounded-lg border-2 cursor-pointer transition-all ${
-                      formData.shippingMethod === option.id
-                        ? "border-indigo-500 bg-indigo-500/10"
-                        : "border-gray-600 hover:border-gray-500"
-                    }`}
-                  >
+                  <label key={option.id} className={`flex items-center justify-between p-4 rounded-lg border-2 cursor-pointer transition-all ${formData.shippingMethod === option.id ? "border-indigo-500 bg-indigo-500/10" : "border-gray-600 hover:border-gray-500"}`}>
                     <div className="flex items-center gap-3 flex-1">
-                      <input
-                        type="radio"
-                        name="shippingMethod"
-                        value={option.id}
-                        checked={formData.shippingMethod === option.id}
-                        onChange={handleChange}
-                        className="h-4 w-4 text-indigo-600 focus:ring-indigo-500 border-gray-600"
-                      />
+                      <input type="radio" name="shippingMethod" value={option.id} checked={formData.shippingMethod === option.id} onChange={handleChange} className="h-4 w-4 text-indigo-600 focus:ring-indigo-500 border-gray-600" />
                       <div className="flex-1">
                         <div className="flex items-center justify-between">
                           <span className="font-medium text-white">{option.name}</span>
-                          <span className="text-indigo-400 font-semibold">
-                            {option.price === 0 ? "FREE" : formatPrice(option.price)}
-                          </span>
+                          <span className="text-indigo-400 font-semibold">{option.price === 0 ? "FREE" : formatPrice(option.price)}</span>
                         </div>
                         <p className="text-sm text-gray-400">{option.description}</p>
                         <p className="text-xs text-gray-500">Estimated delivery: {option.days}</p>
@@ -276,9 +228,7 @@ const CheckoutPage = () => {
                     </div>
                   </label>
                 ))}
-                {errors.shippingMethod && (
-                  <p className="text-red-400 text-xs mt-1">{errors.shippingMethod}</p>
-                )}
+                {errors.shippingMethod && <p className="text-red-400 text-xs mt-1">{errors.shippingMethod}</p>}
               </div>
             </div>
 
@@ -300,8 +250,7 @@ const CheckoutPage = () => {
               </div>
             </div>
 
-            <button type="submit" disabled={isProcessing} 
-              className="w-full bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 text-white font-semibold py-3 px-6 rounded-lg transition-all duration-200 transform hover:scale-[1.02] disabled:opacity-50 disabled:cursor-not-allowed disabled:transform-none">
+            <button type="submit" disabled={isProcessing} className="w-full bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 text-white font-semibold py-3 px-6 rounded-lg transition-all duration-200 transform hover:scale-[1.02] disabled:opacity-50 disabled:cursor-not-allowed disabled:transform-none">
               {isProcessing ? (
                 <span className="flex items-center justify-center gap-2">
                   <svg className="animate-spin h-5 w-5 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
@@ -327,36 +276,19 @@ const CheckoutPage = () => {
                 return (
                   <div key={`${item.productId}_${item.variantId || 0}`} className="flex flex-col text-sm border-b border-gray-700/50 pb-2">
                     <div className="flex justify-between">
-                      <span className="text-gray-300 truncate">
-                        {item.name} {item.variantName && `(${item.variantName})`} x{item.quantity}
-                      </span>
-                      <div className="text-right">
-                        <span className="font-semibold text-white">{formatPrice(finalTotal)}</span>
-                      </div>
+                      <span className="text-gray-300 truncate">{item.name} {item.variantName && `(${item.variantName})`} x{item.quantity}</span>
+                      <div className="text-right"><span className="font-semibold text-white">{formatPrice(finalTotal)}</span></div>
                     </div>
                   </div>
                 );
               })}
             </div>
             <div className="border-t border-gray-700 pt-3 space-y-2">
-              <div className="flex justify-between text-sm">
-                <span className="text-gray-400">Subtotal</span>
-                <span className="text-white">{formatPrice(cartTotal)}</span>
-              </div>
-              <div className="flex justify-between text-sm">
-                <span className="text-gray-400">Shipping</span>
-                <span className="text-white">
-                  {getShippingCost() === 0 ? "FREE" : formatPrice(getShippingCost())}
-                </span>
-              </div>
-              <div className="flex justify-between font-bold text-lg pt-2">
-                <span className="text-white">Total</span>
-                <span className="text-indigo-400">{formatPrice(getTotalWithShipping())}</span>
-              </div>
+              <div className="flex justify-between text-sm"><span className="text-gray-400">Subtotal</span><span className="text-white">{formatPrice(cartTotal)}</span></div>
+              <div className="flex justify-between text-sm"><span className="text-gray-400">Shipping</span><span className="text-white">{getShippingCost() === 0 ? "FREE" : formatPrice(getShippingCost())}</span></div>
+              <div className="flex justify-between font-bold text-lg pt-2"><span className="text-white">Total</span><span className="text-indigo-400">{formatPrice(getTotalWithShipping())}</span></div>
             </div>
-            <div className="mt-4 text-center text-xs text-gray-500">
-              <p>Items: {cartCount}</p>
-            </div>
+            <div className="mt-4 text-center text-xs text-gray-500"><p>Items: {cartCount}</p></div>
           </div>
         </div>
       </div>

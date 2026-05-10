@@ -71,17 +71,14 @@ const ProductDetailsPage = () => {
     return () => window.removeEventListener("scroll", handleScroll);
   }, []);
 
-  // دالة إضافة إلى السلة مع دعم Variant
   const handleAddToCart = () => {
     if (isAdding || !product?.isInStock) return;
     setIsAdding(true);
     
-    // حساب السعر الصحيح للـ Variant
     const currentPrice = selectedVariant 
       ? product.price + selectedVariant.priceAdjustment 
       : product.price;
     
-    // تحضير بيانات المنتج للسلة
     const cartItem = {
       id: product.id,
       productId: product.id,
@@ -100,7 +97,6 @@ const ProductDetailsPage = () => {
       discountPercentage: product.discountPercentage
     };
     
-    // إضافة المنتج إلى السلة مع معلومات الـ Variant
     addToCart(cartItem);
     
     const variantText = selectedVariant ? ` (${selectedVariant.variantName})` : '';
@@ -196,10 +192,7 @@ const ProductDetailsPage = () => {
       <div className="bg-gray-800/50 border-b border-gray-700 sticky top-0 z-40 backdrop-blur-md">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3">
           <div className="flex items-center gap-4 text-sm">
-            <button 
-              onClick={() => navigate(-1)} 
-              className="flex items-center gap-2 text-gray-400 hover:text-indigo-400 transition-colors"
-            >
+            <button onClick={() => navigate(-1)} className="flex items-center gap-2 text-gray-400 hover:text-indigo-400 transition-colors">
               <ArrowLeftIcon className="h-4 w-4" /> Back
             </button>
             <div className="h-4 w-px bg-gray-700" />
@@ -228,36 +221,18 @@ const ProductDetailsPage = () => {
                   alt={product.images?.[selectedImage]?.altText || product.name} 
                   className="w-full h-full object-cover" 
                 />
-                <button 
-                  onClick={() => setIsZoomOpen(true)} 
-                  className="absolute bottom-4 right-4 p-2 bg-black/50 rounded-full backdrop-blur-sm opacity-0 group-hover:opacity-100 transition-opacity"
-                >
+                <button onClick={() => setIsZoomOpen(true)} className="absolute bottom-4 right-4 p-2 bg-black/50 rounded-full backdrop-blur-sm opacity-0 group-hover:opacity-100 transition-opacity">
                   <MagnifyingGlassIcon className="h-5 w-5 text-white" />
                 </button>
               </div>
               {zoomPosition && (
-                <div 
-                  className="hidden lg:block absolute inset-0 pointer-events-none overflow-hidden rounded-2xl" 
-                  style={{ 
-                    backgroundImage: `url(${product.images?.[selectedImage]?.imageUrl || product.primaryImageUrl})`, 
-                    backgroundPosition: `${zoomPosition.x}% ${zoomPosition.y}%`, 
-                    backgroundSize: "200%" 
-                  }} 
-                />
+                <div className="hidden lg:block absolute inset-0 pointer-events-none overflow-hidden rounded-2xl" style={{ backgroundImage: `url(${product.images?.[selectedImage]?.imageUrl || product.primaryImageUrl})`, backgroundPosition: `${zoomPosition.x}% ${zoomPosition.y}%`, backgroundSize: "200%" }} />
               )}
             </div>
             {product.images && product.images.length > 1 && (
               <div className="flex gap-3 mt-4 overflow-x-auto pb-2 scrollbar-thin">
                 {product.images.map((img, index) => (
-                  <button 
-                    key={img.id} 
-                    onClick={() => setSelectedImage(index)} 
-                    className={`relative flex-shrink-0 w-20 h-20 rounded-xl overflow-hidden border-2 transition-all ${
-                      selectedImage === index 
-                        ? "border-indigo-500 ring-2 ring-indigo-500/20 shadow-lg" 
-                        : "border-gray-700 hover:border-gray-500"
-                    }`}
-                  >
+                  <button key={img.id} onClick={() => setSelectedImage(index)} className={`relative flex-shrink-0 w-20 h-20 rounded-xl overflow-hidden border-2 transition-all ${selectedImage === index ? "border-indigo-500 ring-2 ring-indigo-500/20 shadow-lg" : "border-gray-700 hover:border-gray-500"}`}>
                     <img src={img.thumbnailUrl || img.imageUrl} alt={img.altText} className="w-full h-full object-cover" />
                   </button>
                 ))}
@@ -270,16 +245,11 @@ const ProductDetailsPage = () => {
             <div ref={stickyTriggerRef}>
               <div className="space-y-6">
                 <div className="flex items-center gap-2 flex-wrap">
-                  <Link 
-                    to={`/products?category=${product.categoryName}`} 
-                    className="text-sm text-indigo-400 bg-indigo-500/10 px-3 py-1 rounded-full hover:bg-indigo-500/20 transition"
-                  >
+                  <Link to={`/products?category=${product.categoryName}`} className="text-sm text-indigo-400 bg-indigo-500/10 px-3 py-1 rounded-full hover:bg-indigo-500/20 transition">
                     {product.categoryName}
                   </Link>
                   {product.brandName && product.brandName !== "No Brand" && (
-                    <span className="text-sm text-gray-400 bg-gray-700/50 px-3 py-1 rounded-full">
-                      {product.brandName}
-                    </span>
+                    <span className="text-sm text-gray-400 bg-gray-700/50 px-3 py-1 rounded-full">{product.brandName}</span>
                   )}
                 </div>
                 
@@ -290,9 +260,7 @@ const ProductDetailsPage = () => {
                 <div className="flex items-center gap-3">
                   {renderStars(product.averageRating)}
                   <span className="text-gray-400">({product.averageRating?.toFixed(1) || 0})</span>
-                  <Link to="#reviews" className="text-sm text-indigo-400 hover:underline">
-                    {product.ratingsCount} reviews
-                  </Link>
+                  <Link to="#reviews" className="text-sm text-indigo-400 hover:underline">{product.ratingsCount} reviews</Link>
                 </div>
                 
                 <div className="flex items-baseline gap-3 flex-wrap">
@@ -300,9 +268,7 @@ const ProductDetailsPage = () => {
                   {hasDiscount && product.oldPrice && (
                     <>
                       <span className="text-lg text-gray-500 line-through">{formatPrice(product.oldPrice)}</span>
-                      <span className="bg-green-600 text-white text-sm px-2 py-1 rounded-full">
-                        Save {discountPercent}%
-                      </span>
+                      <span className="bg-green-600 text-white text-sm px-2 py-1 rounded-full">Save {discountPercent}%</span>
                     </>
                   )}
                 </div>
@@ -327,10 +293,7 @@ const ProductDetailsPage = () => {
                       {product.variants.map((variant) => (
                         <button
                           key={variant.id}
-                          onClick={() => {
-                            setSelectedVariant(variant);
-                            setSelectedQuantity(1);
-                          }}
+                          onClick={() => { setSelectedVariant(variant); setSelectedQuantity(1); }}
                           className={`p-4 rounded-xl border-2 transition-all text-left ${
                             selectedVariant?.id === variant.id
                               ? "border-indigo-500 bg-indigo-500/10 ring-2 ring-indigo-500/20"
@@ -338,9 +301,7 @@ const ProductDetailsPage = () => {
                           }`}
                         >
                           <div className="font-medium text-white">{variant.variantName}</div>
-                          <div className="text-sm text-indigo-400 mt-1">
-                            {formatPrice(product.price + variant.priceAdjustment)}
-                          </div>
+                          <div className="text-sm text-indigo-400 mt-1">{formatPrice(product.price + variant.priceAdjustment)}</div>
                           <div className="text-xs text-gray-500 mt-1">Stock: {variant.quantity}</div>
                         </button>
                       ))}
@@ -354,21 +315,9 @@ const ProductDetailsPage = () => {
                     <label className="block text-sm font-medium text-white mb-3">Quantity:</label>
                     <div className="flex items-center gap-4">
                       <div className="flex items-center bg-gray-800 rounded-xl border border-gray-700">
-                        <button 
-                          onClick={() => handleQuantityChange(-1)} 
-                          disabled={selectedQuantity <= 1} 
-                          className="px-4 py-3 text-white hover:bg-gray-700 disabled:opacity-50 transition rounded-l-xl"
-                        >
-                          -
-                        </button>
+                        <button onClick={() => handleQuantityChange(-1)} disabled={selectedQuantity <= 1} className="px-4 py-3 text-white hover:bg-gray-700 disabled:opacity-50 transition rounded-l-xl">-</button>
                         <span className="w-16 text-center text-white font-semibold text-lg">{selectedQuantity}</span>
-                        <button 
-                          onClick={() => handleQuantityChange(1)} 
-                          disabled={selectedQuantity >= maxStock} 
-                          className="px-4 py-3 text-white hover:bg-gray-700 disabled:opacity-50 transition rounded-r-xl"
-                        >
-                          +
-                        </button>
+                        <button onClick={() => handleQuantityChange(1)} disabled={selectedQuantity >= maxStock} className="px-4 py-3 text-white hover:bg-gray-700 disabled:opacity-50 transition rounded-r-xl">+</button>
                       </div>
                       <span className="text-sm text-gray-400">{maxStock} items available</span>
                     </div>
@@ -377,39 +326,22 @@ const ProductDetailsPage = () => {
                 
                 {/* Action Buttons */}
                 <div className="flex gap-4 pt-4">
-                  <button 
-                    onClick={handleAddToCart} 
-                    disabled={isAdding || !canBeOrdered || !product.isPublished} 
-                    className="flex-1 bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-500 hover:to-purple-500 text-white font-semibold py-4 px-6 rounded-xl transition-all disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2 text-lg shadow-lg"
-                  >
+                  <button onClick={handleAddToCart} disabled={isAdding || !canBeOrdered || !product.isPublished} className="flex-1 bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-500 hover:to-purple-500 text-white font-semibold py-4 px-6 rounded-xl transition-all disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2 text-lg shadow-lg">
                     <ShoppingCartIcon className="h-5 w-5" />
                     {isAdding ? "Adding..." : !canBeOrdered ? "Out of Stock" : !product.isPublished ? "Coming Soon" : "Add to Cart"}
                   </button>
                   
-                  <button 
-                    onClick={handleToggleWishlist} 
-                    disabled={isWishlistLoading} 
-                    className="bg-gray-800 hover:bg-gray-700 p-4 rounded-xl transition-all disabled:opacity-50 border border-gray-700"
-                  >
-                    {inWishlist ? (
-                      <HeartSolidIcon className="h-6 w-6 text-red-500" />
-                    ) : (
-                      <HeartOutlineIcon className="h-6 w-6 text-gray-400 hover:text-red-500 transition" />
-                    )}
+                  <button onClick={handleToggleWishlist} disabled={isWishlistLoading} className="bg-gray-800 hover:bg-gray-700 p-4 rounded-xl transition-all disabled:opacity-50 border border-gray-700">
+                    {inWishlist ? <HeartSolidIcon className="h-6 w-6 text-red-500" /> : <HeartOutlineIcon className="h-6 w-6 text-gray-400 hover:text-red-500 transition" />}
                   </button>
                   
                   <div className="relative">
-                    <button 
-                      onClick={() => setShowShareMenu(!showShareMenu)} 
-                      className="bg-gray-800 hover:bg-gray-700 p-4 rounded-xl transition-all border border-gray-700"
-                    >
+                    <button onClick={() => setShowShareMenu(!showShareMenu)} className="bg-gray-800 hover:bg-gray-700 p-4 rounded-xl transition-all border border-gray-700">
                       <ShareIcon className="h-6 w-6 text-gray-400" />
                     </button>
                     {showShareMenu && (
                       <div className="absolute right-0 mt-2 w-48 bg-gray-800 rounded-xl shadow-xl border border-gray-700 z-10">
-                        <button onClick={copyShareLink} className="w-full text-left px-4 py-2 text-gray-300 hover:bg-gray-700 rounded-xl transition">
-                          Copy Link
-                        </button>
+                        <button onClick={copyShareLink} className="w-full text-left px-4 py-2 text-gray-300 hover:bg-gray-700 rounded-xl transition">Copy Link</button>
                       </div>
                     )}
                   </div>
@@ -439,34 +371,13 @@ const ProductDetailsPage = () => {
         <div className="mt-16">
           <div className="border-b border-gray-700">
             <div className="flex gap-6 overflow-x-auto">
-              <button 
-                onClick={() => setActiveTab("description")} 
-                className={`pb-3 px-1 font-medium transition-all relative ${
-                  activeTab === "description" 
-                    ? "text-indigo-400 border-b-2 border-indigo-400" 
-                    : "text-gray-400 hover:text-gray-300"
-                }`}
-              >
+              <button onClick={() => setActiveTab("description")} className={`pb-3 px-1 font-medium transition-all relative ${activeTab === "description" ? "text-indigo-400 border-b-2 border-indigo-400" : "text-gray-400 hover:text-gray-300"}`}>
                 <DocumentTextIcon className="h-5 w-5 inline mr-2" />Product Details
               </button>
-              <button 
-                onClick={() => setActiveTab("specifications")} 
-                className={`pb-3 px-1 font-medium transition-all relative ${
-                  activeTab === "specifications" 
-                    ? "text-indigo-400 border-b-2 border-indigo-400" 
-                    : "text-gray-400 hover:text-gray-300"
-                }`}
-              >
+              <button onClick={() => setActiveTab("specifications")} className={`pb-3 px-1 font-medium transition-all relative ${activeTab === "specifications" ? "text-indigo-400 border-b-2 border-indigo-400" : "text-gray-400 hover:text-gray-300"}`}>
                 <CpuChipIcon className="h-5 w-5 inline mr-2" />Specifications
               </button>
-              <button 
-                onClick={() => setActiveTab("reviews")} 
-                className={`pb-3 px-1 font-medium transition-all relative ${
-                  activeTab === "reviews" 
-                    ? "text-indigo-400 border-b-2 border-indigo-400" 
-                    : "text-gray-400 hover:text-gray-300"
-                }`}
-              >
+              <button onClick={() => setActiveTab("reviews")} className={`pb-3 px-1 font-medium transition-all relative ${activeTab === "reviews" ? "text-indigo-400 border-b-2 border-indigo-400" : "text-gray-400 hover:text-gray-300"}`}>
                 <StarIcon className="h-5 w-5 inline mr-2" />Reviews ({product.ratingsCount || 0})
               </button>
             </div>
@@ -475,17 +386,9 @@ const ProductDetailsPage = () => {
           <div className="py-8">
             <AnimatePresence mode="wait">
               {activeTab === "description" && (
-                <motion.div 
-                  key="description" 
-                  initial={{ opacity: 0, y: 10 }} 
-                  animate={{ opacity: 1, y: 0 }} 
-                  exit={{ opacity: 0, y: -10 }} 
-                  className="prose prose-invert max-w-none"
-                >
+                <motion.div key="description" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }} className="prose prose-invert max-w-none">
                   {product.longDescription ? (
-                    <div className="text-gray-300 leading-relaxed space-y-4 whitespace-pre-line">
-                      {product.longDescription}
-                    </div>
+                    <div className="text-gray-300 leading-relaxed space-y-4 whitespace-pre-line">{product.longDescription}</div>
                   ) : (
                     <p className="text-gray-400">No description available.</p>
                   )}
@@ -493,12 +396,7 @@ const ProductDetailsPage = () => {
               )}
               
               {activeTab === "specifications" && (
-                <motion.div 
-                  key="specifications" 
-                  initial={{ opacity: 0, y: 10 }} 
-                  animate={{ opacity: 1, y: 0 }} 
-                  exit={{ opacity: 0, y: -10 }}
-                >
+                <motion.div key="specifications" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }}>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     {product.features && product.features.map((feature, idx) => (
                       <div key={idx} className="flex items-start gap-3 p-4 bg-gray-800/30 rounded-xl hover:bg-gray-800/50 transition-all">
@@ -509,20 +407,13 @@ const ProductDetailsPage = () => {
                         </div>
                       </div>
                     ))}
-                    {(!product.features || product.features.length === 0) && (
-                      <p className="text-gray-400">No specifications available.</p>
-                    )}
+                    {(!product.features || product.features.length === 0) && <p className="text-gray-400">No specifications available.</p>}
                   </div>
                 </motion.div>
               )}
               
               {activeTab === "reviews" && (
-                <motion.div 
-                  key="reviews" 
-                  initial={{ opacity: 0, y: 10 }} 
-                  animate={{ opacity: 1, y: 0 }} 
-                  exit={{ opacity: 0, y: -10 }}
-                >
+                <motion.div key="reviews" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }}>
                   {product.ratings && product.ratings.length > 0 ? (
                     <div className="space-y-6">
                       {product.ratings.map((rating) => (
@@ -532,9 +423,7 @@ const ProductDetailsPage = () => {
                               {renderStars(rating.stars, "h-4 w-4")}
                               <span className="font-medium text-white">{rating.reviewerName}</span>
                             </div>
-                            <span className="text-sm text-gray-500">
-                              {new Date(rating.createdAt).toLocaleDateString()}
-                            </span>
+                            <span className="text-sm text-gray-500">{new Date(rating.createdAt).toLocaleDateString()}</span>
                           </div>
                           {rating.comment && <p className="text-gray-300">{rating.comment}</p>}
                         </div>
@@ -559,15 +448,9 @@ const ProductDetailsPage = () => {
           <div className="flex gap-3">
             <div className="flex-1">
               <div className="text-sm text-gray-400">Total Price</div>
-              <div className="text-xl font-bold text-indigo-400">
-                {formatPrice(currentPrice * selectedQuantity)}
-              </div>
+              <div className="text-xl font-bold text-indigo-400">{formatPrice(currentPrice * selectedQuantity)}</div>
             </div>
-            <button 
-              onClick={handleAddToCart} 
-              disabled={isAdding} 
-              className="flex-1 bg-indigo-600 text-white py-3 rounded-xl font-semibold flex items-center justify-center gap-2"
-            >
+            <button onClick={handleAddToCart} disabled={isAdding} className="flex-1 bg-indigo-600 text-white py-3 rounded-xl font-semibold flex items-center justify-center gap-2">
               <ShoppingCartIcon className="h-5 w-5" />Add to Cart
             </button>
           </div>
@@ -576,32 +459,17 @@ const ProductDetailsPage = () => {
 
       {/* Fullscreen Zoom Modal */}
       {isZoomOpen && (
-        <div 
-          className="fixed inset-0 z-50 bg-black/95 flex items-center justify-center p-4" 
-          onClick={() => setIsZoomOpen(false)}
-        >
-          <button 
-            className="absolute top-4 right-4 p-2 bg-white/10 rounded-full hover:bg-white/20 transition" 
-            onClick={() => setIsZoomOpen(false)}
-          >
+        <div className="fixed inset-0 z-50 bg-black/95 flex items-center justify-center p-4" onClick={() => setIsZoomOpen(false)}>
+          <button className="absolute top-4 right-4 p-2 bg-white/10 rounded-full hover:bg-white/20 transition" onClick={() => setIsZoomOpen(false)}>
             <XMarkIcon className="h-6 w-6 text-white" />
           </button>
-          <img 
-            src={product.images?.[selectedImage]?.imageUrl || product.primaryImageUrl} 
-            alt={product.name} 
-            className="max-w-full max-h-full object-contain" 
-            onClick={(e) => e.stopPropagation()} 
-          />
+          <img src={product.images?.[selectedImage]?.imageUrl || product.primaryImageUrl} alt={product.name} className="max-w-full max-h-full object-contain" onClick={(e) => e.stopPropagation()} />
         </div>
       )}
 
       {/* Sticky Sidebar for Desktop */}
       {isSticky && canBeOrdered && (
-        <motion.div 
-          initial={{ y: -100, opacity: 0 }} 
-          animate={{ y: 0, opacity: 1 }} 
-          className="hidden lg:block fixed top-0 right-0 left-0 bg-gray-900/95 backdrop-blur-md border-b border-gray-700 z-40 shadow-lg"
-        >
+        <motion.div initial={{ y: -100, opacity: 0 }} animate={{ y: 0, opacity: 1 }} className="hidden lg:block fixed top-0 right-0 left-0 bg-gray-900/95 backdrop-blur-md border-b border-gray-700 z-40 shadow-lg">
           <div className="max-w-7xl mx-auto px-8 py-3">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-4">
@@ -613,24 +481,11 @@ const ProductDetailsPage = () => {
               </div>
               <div className="flex items-center gap-4">
                 <div className="flex items-center gap-2">
-                  <button 
-                    onClick={() => handleQuantityChange(-1)} 
-                    className="bg-gray-800 px-3 py-1 rounded-lg hover:bg-gray-700 transition"
-                  >
-                    -
-                  </button>
+                  <button onClick={() => handleQuantityChange(-1)} className="bg-gray-800 px-3 py-1 rounded-lg hover:bg-gray-700 transition">-</button>
                   <span className="w-12 text-center font-semibold">{selectedQuantity}</span>
-                  <button 
-                    onClick={() => handleQuantityChange(1)} 
-                    className="bg-gray-800 px-3 py-1 rounded-lg hover:bg-gray-700 transition"
-                  >
-                    +
-                  </button>
+                  <button onClick={() => handleQuantityChange(1)} className="bg-gray-800 px-3 py-1 rounded-lg hover:bg-gray-700 transition">+</button>
                 </div>
-                <button 
-                  onClick={handleAddToCart} 
-                  className="bg-indigo-600 hover:bg-indigo-500 text-white px-6 py-2 rounded-xl font-semibold flex items-center gap-2"
-                >
+                <button onClick={handleAddToCart} className="bg-indigo-600 hover:bg-indigo-500 text-white px-6 py-2 rounded-xl font-semibold flex items-center gap-2">
                   <ShoppingCartIcon className="h-5 w-5" /> Add to Cart
                 </button>
               </div>

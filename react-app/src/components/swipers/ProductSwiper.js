@@ -32,13 +32,50 @@ const ProductSwiper = ({ title, products, viewAllLink, subtitle }) => {
           {subtitle && <p className="text-gray-400 text-sm mt-1">{subtitle}</p>}
           <div className="w-20 h-1 bg-gradient-to-r from-indigo-500 to-purple-500 rounded-full mt-2"></div>
         </div>
-        {viewAllLink && <Link to={viewAllLink} className="text-indigo-400 hover:text-indigo-300 font-semibold flex items-center gap-1 transition-colors group">View All<svg className="w-4 h-4 group-hover:translate-x-1 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" /></svg></Link>}
+        {viewAllLink && (
+          <Link to={viewAllLink} className="text-indigo-400 hover:text-indigo-300 font-semibold flex items-center gap-1 transition-colors group">
+            View All
+            <svg className="w-4 h-4 group-hover:translate-x-1 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
+            </svg>
+          </Link>
+        )}
       </div>
       <div className="relative">
-        <button ref={prevRef} className="absolute left-0 top-1/2 -translate-y-1/2 z-10 bg-gray-800/90 backdrop-blur-sm p-2 rounded-full shadow-lg cursor-pointer hover:bg-gray-700 transition-all hidden md:block -ml-4"><ChevronLeftIcon className="w-6 h-6 text-white" /></button>
-        <button ref={nextRef} className="absolute right-0 top-1/2 -translate-y-1/2 z-10 bg-gray-800/90 backdrop-blur-sm p-2 rounded-full shadow-lg cursor-pointer hover:bg-gray-700 transition-all hidden md:block -mr-4"><ChevronRightIcon className="w-6 h-6 text-white" /></button>
-        <Swiper onBeforeInit={(swiper) => { swiperRef.current = swiper; }} modules={[Autoplay, Navigation, Pagination]} spaceBetween={16} slidesPerView={1.5} navigation={{ prevEl: prevRef.current, nextEl: nextRef.current }} pagination={{ clickable: true, dynamicBullets: true }} autoplay={{ delay: 4000, disableOnInteraction: false, pauseOnMouseEnter: true }} breakpoints={{ 320: { slidesPerView: 1.2 }, 480: { slidesPerView: 1.5 }, 768: { slidesPerView: 2 }, 1024: { slidesPerView: 3 }, 1280: { slidesPerView: 4 } }} className="product-swiper !pb-12 !overflow-visible">
-          {products.map((product, index) => <SwiperSlide key={product.id}><ProductCard product={product} index={index} /></SwiperSlide>)}
+        <button
+          ref={prevRef}
+          className="absolute left-0 top-1/2 -translate-y-1/2 z-10 bg-gray-800/90 backdrop-blur-sm p-2 rounded-full shadow-lg cursor-pointer hover:bg-gray-700 transition-all hidden md:block -ml-4"
+        >
+          <ChevronLeftIcon className="w-6 h-6 text-white" />
+        </button>
+        <button
+          ref={nextRef}
+          className="absolute right-0 top-1/2 -translate-y-1/2 z-10 bg-gray-800/90 backdrop-blur-sm p-2 rounded-full shadow-lg cursor-pointer hover:bg-gray-700 transition-all hidden md:block -mr-4"
+        >
+          <ChevronRightIcon className="w-6 h-6 text-white" />
+        </button>
+        <Swiper
+          onBeforeInit={(swiper) => { swiperRef.current = swiper; }}
+          modules={[Autoplay, Navigation, Pagination]}
+          spaceBetween={16}
+          slidesPerView={1.5}
+          navigation={{ prevEl: prevRef.current, nextEl: nextRef.current }}
+          pagination={{ clickable: true, dynamicBullets: true }}
+          autoplay={{ delay: 4000, disableOnInteraction: false, pauseOnMouseEnter: true }}
+          breakpoints={{
+            320: { slidesPerView: 1.2 },
+            480: { slidesPerView: 1.5 },
+            768: { slidesPerView: 2 },
+            1024: { slidesPerView: 3 },
+            1280: { slidesPerView: 4 },
+          }}
+          className="product-swiper !pb-12 !overflow-visible"
+        >
+          {products.map((product, index) => (
+            <SwiperSlide key={product.id}>
+              <ProductCard product={product} index={index} />
+            </SwiperSlide>
+          ))}
         </Swiper>
       </div>
     </div>

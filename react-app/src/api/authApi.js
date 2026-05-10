@@ -15,18 +15,14 @@ const handleError = (error) => {
       return Promise.reject(data);
     }
     
-    switch (status) {
-      case 400:
-        return Promise.reject(data?.message || "Invalid request. Please check your information.");
-      case 401:
-        return Promise.reject(data?.message || "Invalid email or password. Please try again.");
-      case 409:
-        return Promise.reject(data?.message || "Email already exists. Please use a different email or login.");
-      case 500:
-        return Promise.reject("Server error. Please try again later.");
-      default:
-        return Promise.reject("An unexpected error occurred. Please try again.");
-    }
+    const errorMessages = {
+      400: "Invalid request. Please check your information.",
+      401: "Invalid email or password. Please try again.",
+      409: "Email already exists. Please use a different email or login.",
+      500: "Server error. Please try again later.",
+    };
+    
+    return Promise.reject(errorMessages[status] || "An unexpected error occurred. Please try again.");
   }
   
   if (error.message === "Network Error") {

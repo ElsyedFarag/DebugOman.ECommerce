@@ -10,11 +10,8 @@ import Footer from "./components/layout/Footer";
 import BottomNav from "./components/layout/BottomNav";
 import LoadingSpinner from "./components/common/LoadingSpinner";
 import ErrorBoundary from "./components/common/ErrorBoundary";
-import OrdersPage from "./pages/OrdersPage";
-import ProfilePage from "./pages/ProfilePage";
-import TrackOrderPage from "./pages/TrackOrderPage";
 
-// Lazy load pages
+// Lazy load pages for better performance
 const HomePage = lazy(() => import("./pages/HomePage"));
 const ProductsPage = lazy(() => import("./pages/ProductsPage"));
 const ProductDetailsPage = lazy(() => import("./pages/ProductDetailsPage"));
@@ -25,6 +22,9 @@ const PaymentCancelledPage = lazy(() => import("./pages/PaymentCancelledPage"));
 const AboutPage = lazy(() => import("./pages/AboutPage"));
 const ContactPage = lazy(() => import("./pages/ContactPage"));
 const FavoritePage = lazy(() => import("./pages/FavoritePage"));
+const OrdersPage = lazy(() => import("./pages/OrdersPage"));
+const ProfilePage = lazy(() => import("./pages/ProfilePage"));
+const TrackOrderPage = lazy(() => import("./pages/TrackOrderPage"));
 
 function App() {
   return (
@@ -64,9 +64,6 @@ function App() {
                       <Route path="/orders" element={<OrdersPage />} />
                       <Route path="/profile" element={<ProfilePage />} />
                       <Route path="/track-order/:orderId" element={<TrackOrderPage />} />
-
-
-
                     </Routes>
                   </Suspense>
                 </main>

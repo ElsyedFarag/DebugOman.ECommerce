@@ -19,7 +19,6 @@ const orderApi = {
     }
   },
 
-  // ✅ جلب تفاصيل الطلب بواسطة ID
   getOrderById: async (orderId) => {
     try {
       const response = await api.get(`/order/${orderId}`);
@@ -33,7 +32,6 @@ const orderApi = {
     }
   },
 
-  // ✅ جلب حالة الطلب
   getOrderStatus: async (orderId) => {
     try {
       const response = await api.get(`/order/${orderId}/status`);
@@ -48,7 +46,7 @@ const orderApi = {
     }
   },
 
-    getMyOrders: async (page = 1, pageSize = 10) => {
+  getMyOrders: async (page = 1, pageSize = 10) => {
     try {
       const response = await api.get(`/order/my-orders`, {
         params: { page, pageSize }

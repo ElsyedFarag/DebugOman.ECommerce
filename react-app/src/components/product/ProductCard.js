@@ -56,9 +56,14 @@ const ProductCard = memo(({ product, index = 0 }) => {
     
     isAddingRef.current = true;
     addToCart({
-      id: product.id, name: product.name, price: product.price,
-      image: product.image, category: product.category, stock: product.stock,
-      stockStatus: product.stockStatus, deliveryMessage: product.deliveryMessage
+      id: product.id,
+      name: product.name,
+      price: product.price,
+      image: product.image,
+      category: product.category,
+      stock: product.stock,
+      stockStatus: product.stockStatus,
+      deliveryMessage: product.deliveryMessage
     });
     setTimeout(() => { isAddingRef.current = false; }, 800);
   }, [product, addToCart]);
@@ -99,37 +104,101 @@ const ProductCard = memo(({ product, index = 0 }) => {
 
   return (
     <motion.div
-      initial={{ opacity: 0, y: 30 }} whileInView={{ opacity: 1, y: 0 }}
+      initial={{ opacity: 0, y: 30 }}
+      whileInView={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.4, delay: Math.min(index * 0.05, 0.3) }}
       viewport={{ once: true, margin: "-50px" }}
-      onMouseEnter={() => setIsHovered(true)} onMouseLeave={() => setIsHovered(false)}
+      onMouseEnter={() => setIsHovered(true)}
+      onMouseLeave={() => setIsHovered(false)}
       className="card group relative w-full bg-gray-800/50 backdrop-blur-sm rounded-xl overflow-hidden"
       whileHover={{ y: -5 }}
     >
-      <button onClick={toggleFavorite} disabled={isFavoriting} className="absolute top-3 right-3 z-20 bg-gray-900/80 backdrop-blur-sm p-2 rounded-full transition-all duration-300 hover:scale-110 disabled:opacity-50">
-        {isFavorite ? <HeartSolidIcon className="h-5 w-5 text-red-500 animate-pulse" /> : <HeartOutlineIcon className="h-5 w-5 text-gray-300 hover:text-red-400 transition-colors" />}
+      <button
+        onClick={toggleFavorite}
+        disabled={isFavoriting}
+        className="absolute top-3 right-3 z-20 bg-gray-900/80 backdrop-blur-sm p-2 rounded-full transition-all duration-300 hover:scale-110 disabled:opacity-50"
+      >
+        {isFavorite ? (
+          <HeartSolidIcon className="h-5 w-5 text-red-500 animate-pulse" />
+        ) : (
+          <HeartOutlineIcon className="h-5 w-5 text-gray-300 hover:text-red-400 transition-colors" />
+        )}
       </button>
 
       <Link to={`/product/${product.id}`} className="block">
         <div className="relative h-48 md:h-56 overflow-hidden bg-gray-700">
-          {!imageLoaded && !imageError && <div className="absolute inset-0 flex items-center justify-center"><div className="w-8 h-8 border-2 border-indigo-500 border-t-transparent rounded-full animate-spin" /></div>}
-          <motion.img src={imageUrl} alt={product.name} className={`w-full h-full object-cover transition-all duration-500 ${imageLoaded ? "opacity-100" : "opacity-0"} ${isHovered ? "scale-110" : "scale-100"}`} onLoad={() => setImageLoaded(true)} onError={() => { setImageError(true); setImageLoaded(true); }} loading="lazy" />
-          <div className="absolute top-2 left-2 bg-indigo-600/90 backdrop-blur-sm text-white text-xs px-2 py-1 rounded-full font-medium">{product.category || "General"}</div>
-          {stockBadge && !isOutOfStock && <div className={`absolute top-2 right-12 ${stockBadge.color} backdrop-blur-sm text-white text-xs px-2 py-1 rounded-full ${isLowStock ? 'animate-pulse' : ''}`}>{stockBadge.text}</div>}
-          {isOutOfStock && <div className="absolute inset-0 bg-black/70 flex items-center justify-center"><span className="bg-red-600 text-white px-3 py-1.5 rounded-full text-sm font-bold shadow-lg">Out of Stock</span></div>}
-          {isBestSeller && !isOutOfStock && <div className="absolute bottom-2 left-2 bg-yellow-500/90 backdrop-blur-sm text-black text-xs px-2 py-1 rounded-full font-semibold">⭐ Best Seller</div>}
-          {isNew && !isOutOfStock && <div className="absolute bottom-2 left-2 bg-green-500/90 backdrop-blur-sm text-white text-xs px-2 py-1 rounded-full font-semibold">🔥 New</div>}
-          {hasDiscount && !isOutOfStock && <div className="absolute bottom-2 right-2 bg-red-600/90 backdrop-blur-sm text-white text-xs px-2 py-1 rounded-full font-semibold">-{discountPercent}%</div>}
+          {!imageLoaded && !imageError && (
+            <div className="absolute inset-0 flex items-center justify-center">
+              <div className="w-8 h-8 border-2 border-indigo-500 border-t-transparent rounded-full animate-spin" />
+            </div>
+          )}
+          <motion.img
+            src={imageUrl}
+            alt={product.name}
+            className={`w-full h-full object-cover transition-all duration-500 ${imageLoaded ? "opacity-100" : "opacity-0"} ${isHovered ? "scale-110" : "scale-100"}`}
+            onLoad={() => setImageLoaded(true)}
+            onError={() => { setImageError(true); setImageLoaded(true); }}
+            loading="lazy"
+          />
+          <div className="absolute top-2 left-2 bg-indigo-600/90 backdrop-blur-sm text-white text-xs px-2 py-1 rounded-full font-medium">
+            {product.category || "General"}
+          </div>
+          {stockBadge && !isOutOfStock && (
+            <div className={`absolute top-2 right-12 ${stockBadge.color} backdrop-blur-sm text-white text-xs px-2 py-1 rounded-full ${isLowStock ? 'animate-pulse' : ''}`}>
+              {stockBadge.text}
+            </div>
+          )}
+          {isOutOfStock && (
+            <div className="absolute inset-0 bg-black/70 flex items-center justify-center">
+              <span className="bg-red-600 text-white px-3 py-1.5 rounded-full text-sm font-bold shadow-lg">Out of Stock</span>
+            </div>
+          )}
+          {isBestSeller && !isOutOfStock && (
+            <div className="absolute bottom-2 left-2 bg-yellow-500/90 backdrop-blur-sm text-black text-xs px-2 py-1 rounded-full font-semibold">
+              ⭐ Best Seller
+            </div>
+          )}
+          {isNew && !isOutOfStock && (
+            <div className="absolute bottom-2 left-2 bg-green-500/90 backdrop-blur-sm text-white text-xs px-2 py-1 rounded-full font-semibold">
+              🔥 New
+            </div>
+          )}
+          {hasDiscount && !isOutOfStock && (
+            <div className="absolute bottom-2 right-2 bg-red-600/90 backdrop-blur-sm text-white text-xs px-2 py-1 rounded-full font-semibold">
+              -{discountPercent}%
+            </div>
+          )}
         </div>
 
         <div className="p-4">
-          <h3 className="font-semibold text-base md:text-lg mb-1 hover:text-indigo-400 transition-colors line-clamp-1">{product.name}</h3>
-          <div className="flex items-center gap-2 mb-2">{renderStars()}<span className="text-xs text-gray-400">({product.rating || 0})</span>{product.reviews > 0 && <span className="text-xs text-green-500">{product.reviews} reviews</span>}</div>
-          {product.description && <p className="text-sm text-gray-400 mb-3 line-clamp-2">{product.description}</p>}
+          <h3 className="font-semibold text-base md:text-lg mb-1 hover:text-indigo-400 transition-colors line-clamp-1">
+            {product.name}
+          </h3>
+          <div className="flex items-center gap-2 mb-2">
+            {renderStars()}
+            <span className="text-xs text-gray-400">({product.rating || 0})</span>
+            {product.reviews > 0 && <span className="text-xs text-green-500">{product.reviews} reviews</span>}
+          </div>
+          {product.description && (
+            <p className="text-sm text-gray-400 mb-3 line-clamp-2">{product.description}</p>
+          )}
           <div className="flex items-center justify-between">
-            <div><div className="flex items-baseline gap-2 flex-wrap"><span className="text-xl md:text-2xl font-bold text-indigo-400">{formatPrice(product.price)}</span>{hasDiscount && <span className="text-sm text-gray-500 line-through">{formatPrice(product.oldPrice)}</span>}</div></div>
-            <button onClick={handleAddToCart} disabled={isAddingRef.current || !canBeOrdered} className={`bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-500 hover:to-purple-500 text-white p-2.5 rounded-lg transition-all duration-300 shadow-lg hover:shadow-xl disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:scale-100 hover:scale-110`}>
-              {isAddingRef.current ? <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" /> : <ShoppingCartIcon className="h-5 w-5" />}
+            <div>
+              <div className="flex items-baseline gap-2 flex-wrap">
+                <span className="text-xl md:text-2xl font-bold text-indigo-400">{formatPrice(product.price)}</span>
+                {hasDiscount && <span className="text-sm text-gray-500 line-through">{formatPrice(product.oldPrice)}</span>}
+              </div>
+            </div>
+            <button
+              onClick={handleAddToCart}
+              disabled={isAddingRef.current || !canBeOrdered}
+              className="bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-500 hover:to-purple-500 text-white p-2.5 rounded-lg transition-all duration-300 shadow-lg hover:shadow-xl disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:scale-100 hover:scale-110"
+            >
+              {isAddingRef.current ? (
+                <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+              ) : (
+                <ShoppingCartIcon className="h-5 w-5" />
+              )}
             </button>
           </div>
         </div>

@@ -1,4 +1,3 @@
-// src/contexts/CartContext.jsx
 import React, { createContext, useContext, useReducer, useCallback, useEffect, useMemo, useRef } from "react";
 import toast from "react-hot-toast";
 import { useLocalStorage } from "../hooks/useLocalStorage";
@@ -151,7 +150,7 @@ export const CartProvider = ({ children }) => {
 
   const [state, dispatch] = useReducer(cartReducer, initialState);
 
-  // مزامنة السلة مع الخادم
+  // Sync cart with server
   useEffect(() => {
     const syncCartWithServer = async () => {
       if (!isAuthenticated || !user || isSyncing.current) return;
@@ -202,7 +201,7 @@ export const CartProvider = ({ children }) => {
     syncCartWithServer();
   }, [isAuthenticated, user]);
 
-  // حفظ السلة محلياً للمستخدمين غير المسجلين
+  // Save cart locally for non-authenticated users
   useEffect(() => {
     if (!isAuthenticated) {
       const cartToSave = {
@@ -223,7 +222,7 @@ export const CartProvider = ({ children }) => {
     }
   }, [state.items, isAuthenticated, setSavedCart]);
 
-  // مزامنة الإجراءات مع الخادم
+  // Sync actions with server
   const syncToServer = useCallback(async (action, payload) => {
     if (!isAuthenticated) return true;
 
@@ -261,6 +260,7 @@ export const CartProvider = ({ children }) => {
     
     dispatch({ type: "ADD_TO_CART", payload: product });
     await syncToServer("ADD_TO_CART", { productId, variantId, quantity });
+    toast.success(`${product.name}${product.variantName ? ` (${product.variantName})` : ''} added to cart!`);
   }, [syncToServer]);
 
   const removeFromCart = useCallback(async (productId, variantId = null) => {
@@ -275,7 +275,6 @@ export const CartProvider = ({ children }) => {
     
     const finalVariantId = variantId || 0;
     
-    // البحث عن العنصر في السلة المحلية
     const item = state.items.find(item => 
       item.productId === productId && 
       (item.variantId || 0) === finalVariantId
@@ -283,7 +282,6 @@ export const CartProvider = ({ children }) => {
     
     if (!item) return;
     
-    // التحقق من الكمية المتاحة
     if (quantity > item.stock) {
       toast.error(`Only ${item.stock} items available`);
       return;
@@ -291,7 +289,6 @@ export const CartProvider = ({ children }) => {
     
     dispatch({ type: "UPDATE_QUANTITY", payload: { productId, variantId: finalVariantId, quantity } });
     
-    // مزامنة مع الخادم فقط إذا كان المستخدم مسجل دخول
     if (isAuthenticated) {
       try {
         await cartApi.updateCartItem(productId, finalVariantId, quantity);

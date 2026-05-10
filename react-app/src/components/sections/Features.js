@@ -14,7 +14,14 @@ const Features = () => {
     <section className="py-12 w-full">
       <div className="grid grid-cols-2 md:grid-cols-4 gap-6">
         {features.map((feature, index) => (
-          <motion.div key={feature.title} initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} transition={{ delay: index * 0.1 }} viewport={{ once: true }} className="text-center group">
+          <motion.div
+            key={feature.title}
+            initial={{ opacity: 0, y: 20 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            transition={{ delay: index * 0.1 }}
+            viewport={{ once: true }}
+            className="text-center group"
+          >
             <div className={`w-12 h-12 mx-auto mb-3 bg-gradient-to-r ${feature.color} rounded-full flex items-center justify-center group-hover:scale-110 transition-transform duration-300 shadow-lg`}>
               <feature.icon className="w-6 h-6 text-white" />
             </div>

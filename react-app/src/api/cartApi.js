@@ -1,4 +1,3 @@
-// src/api/cartApi.js
 import api from "./axios";
 
 const cartApi = {

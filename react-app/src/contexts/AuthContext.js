@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useState, useEffect, useCallback, useMemo } from 'react';
 import api from '../api/axios';
 import toast from 'react-hot-toast';
+import { login as loginApi, register as registerApi, logout as logoutApi } from '../api/authApi';
 
 const AuthContext = createContext(null);
 
@@ -50,18 +51,15 @@ export const AuthProvider = ({ children }) => {
 
   const login = useCallback(async (email, password) => {
     try {
-      const response = await api.post('/Accounts/login', { email, password });
+      const result = await loginApi({ email, password });
       
-      if (response.data?.data?.token) {
+      if (result?.token) {
         const userData = {
-          id: response.data.data.id,
-          email: response.data.data.email,
-          name: response.data.data.name,
-          phone: response.data.data.phoneNumber || "",
+          id: result.id,
+          email: result.email,
+          name: result.name,
+          phone: result.phoneNumber || "",
         };
-        
-        localStorage.setItem('token', response.data.data.token);
-        localStorage.setItem('user', JSON.stringify(userData));
         
         setUser(userData);
         setIsAuthenticated(true);
@@ -73,7 +71,7 @@ export const AuthProvider = ({ children }) => {
       return { success: false, error: "Invalid response from server" };
     } catch (error) {
       console.error("Login error:", error);
-      const errorMessage = error.response?.data?.message || error.message || "Login failed";
+      const errorMessage = typeof error === 'string' ? error : (error.message || "Login failed");
       toast.error(errorMessage);
       return { success: false, error: errorMessage };
     }
@@ -81,20 +79,15 @@ export const AuthProvider = ({ children }) => {
 
   const register = useCallback(async (name, email, password, confirmPassword) => {
     try {
-      const response = await api.post('/Accounts/register', {
-        name, email, password, confirmPassword
-      });
+      const result = await registerApi({ name, email, password, confirmPassword });
       
-      if (response.data?.data?.token) {
+      if (result?.token) {
         const userData = {
-          id: response.data.data.id,
-          email: response.data.data.email,
-          name: response.data.data.name,
-          phone: response.data.data.phoneNumber || "",
+          id: result.id,
+          email: result.email,
+          name: result.name,
+          phone: result.phoneNumber || "",
         };
-        
-        localStorage.setItem('token', response.data.data.token);
-        localStorage.setItem('user', JSON.stringify(userData));
         
         setUser(userData);
         setIsAuthenticated(true);
@@ -106,20 +99,14 @@ export const AuthProvider = ({ children }) => {
       return { success: false, error: "Invalid response from server" };
     } catch (error) {
       console.error("Register error:", error);
-      let errorMessage = "Registration failed";
-      if (error.response?.data?.message) errorMessage = error.response.data.message;
-      else if (error.response?.data?.errors) {
-        const errors = Object.values(error.response.data.errors).flat();
-        errorMessage = errors.join(", ");
-      }
+      const errorMessage = typeof error === 'string' ? error : (error.message || "Registration failed");
       toast.error(errorMessage);
       return { success: false, error: errorMessage };
     }
   }, []);
 
   const logout = useCallback(() => {
-    localStorage.removeItem('token');
-    localStorage.removeItem('user');
+    logoutApi();
     setUser(null);
     setIsAuthenticated(false);
     toast.success("Logged out successfully");
