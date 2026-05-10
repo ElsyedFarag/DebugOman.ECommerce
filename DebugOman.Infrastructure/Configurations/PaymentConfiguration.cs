@@ -16,7 +16,7 @@ namespace DebugOman.Infrastructure.Configurations
                 .HasColumnType("decimal(18,2)");
 
             builder.Property(p => p.Status)
-                .HasConversion<int>();
+                .HasConversion<string>();
 
             builder.Property(p => p.CreatedAt)
                 .HasDefaultValueSql("GETUTCDATE()");

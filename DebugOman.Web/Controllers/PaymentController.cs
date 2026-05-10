@@ -3,7 +3,6 @@ using Microsoft.EntityFrameworkCore;
 using DebugOman.Application.Interfaces;
 using DebugOman.Infrastructure.Data;
 using DebugOman.Domain.Enums;
-using System.Text.Json;
 
 namespace DebugOman.Web.Controllers
 {
@@ -14,18 +13,15 @@ namespace DebugOman.Web.Controllers
         private readonly IPaymentGateway _paymentGateway;
         private readonly ApplicationDbContext _dbContext;
         private readonly ILogger<PaymentController> _logger;
-        private readonly IConfiguration _configuration;
 
         public PaymentController(
             IPaymentGateway paymentGateway,
             ApplicationDbContext dbContext,
-            ILogger<PaymentController> logger,
-            IConfiguration configuration)
+            ILogger<PaymentController> logger)
         {
             _paymentGateway = paymentGateway;
             _dbContext = dbContext;
             _logger = logger;
-            _configuration = configuration;
         }
 
         [HttpPost("create")]
@@ -79,7 +75,9 @@ namespace DebugOman.Web.Controllers
                     redirect_url = result.RedirectUrl,
                     transaction_id = result.TransactionId,
                     order_id = order.Id,
-                    amount = order.TotalAmount
+                    order_number = order.OrderNumber,
+                    amount = order.TotalAmount,
+                    extra_data = result.ExtraData
                 });
             }
             catch (Exception ex)
@@ -113,12 +111,116 @@ namespace DebugOman.Web.Controllers
             }
         }
 
-        [HttpPost("verify/{transactionId}")]
-        public async Task<IActionResult> VerifyPayment(string transactionId)
+        [HttpGet("verify/{transactionId}")]
+        public async Task<IActionResult> VerifyPaymentStatus(string transactionId)
+        {
+            try
+            {
+                _logger.LogInformation("Verifying payment status for: {TransactionId}", transactionId);
+
+                var payment = await _dbContext.Payments
+                    .Include(p => p.Invoice)
+                    .ThenInclude(i => i.Order)
+                    .FirstOrDefaultAsync(p => p.TransactionId == transactionId);
+
+                if (payment == null)
+                {
+                    _logger.LogWarning("Payment not found: {TransactionId}", transactionId);
+                    return Ok(new
+                    {
+                        success = false,
+                        status = "not_found",
+                        message = "Payment session not found"
+                    });
+                }
+
+                if (payment.Status == PaymentStatus.Pending)
+                {
+                    var isVerified = await _paymentGateway.VerifyPaymentAsync(transactionId);
+
+                    if (isVerified)
+                    {
+                        payment.Status = PaymentStatus.Paid;
+                        payment.UpdatedAt = DateTime.UtcNow;
+
+                        if (payment.Invoice?.Order != null)
+                        {
+                            payment.Invoice.Order.PaymentStatus = PaymentStatus.Paid;
+                            payment.Invoice.Order.Status = OrderStatus.Processing;
+                            payment.Invoice.Order.UpdatedAt = DateTime.UtcNow;
+                        }
+
+                        await _dbContext.SaveChangesAsync();
+
+                        return Ok(new
+                        {
+                            success = true,
+                            status = "paid",
+                            message = "Payment confirmed",
+                            orderId = payment.Invoice?.Order?.Id,
+                            orderNumber = payment.Invoice?.Order?.OrderNumber
+                        });
+                    }
+                }
+
+                var status = payment.Status switch
+                {
+                    PaymentStatus.Paid => "paid",
+                    PaymentStatus.Failed => "failed",
+                    PaymentStatus.Refunded => "refunded",
+                    PaymentStatus.Partial => "partial",
+                    _ => "pending"
+                };
+
+                return Ok(new
+                {
+                    success = status == "paid",
+                    status = status,
+                    message = GetStatusMessage(status),
+                    paymentId = payment.Id,
+                    amount = payment.Amount,
+                    createdAt = payment.CreatedAt,
+                    orderId = payment.Invoice?.Order?.Id,
+                    orderNumber = payment.Invoice?.Order?.OrderNumber
+                });
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error verifying payment status");
+                return StatusCode(500, new { success = false, error = "Internal server error" });
+            }
+        }
+
+        // ✅ دالة جديدة للتحقق من الدفع (POST)
+        [HttpPost("verify-webhook/{transactionId}")]
+        public async Task<IActionResult> VerifyPaymentWebhook(string transactionId)
         {
             try
             {
                 var isVerified = await _paymentGateway.VerifyPaymentAsync(transactionId);
+
+                if (isVerified)
+                {
+                    var payment = await _dbContext.Payments
+                        .Include(p => p.Invoice)
+                        .ThenInclude(i => i.Order)
+                        .FirstOrDefaultAsync(p => p.TransactionId == transactionId);
+
+                    if (payment != null && payment.Status != PaymentStatus.Paid)
+                    {
+                        payment.Status = PaymentStatus.Paid;
+                        payment.UpdatedAt = DateTime.UtcNow;
+
+                        if (payment.Invoice?.Order != null)
+                        {
+                            payment.Invoice.Order.PaymentStatus = PaymentStatus.Paid;
+                            payment.Invoice.Order.Status = OrderStatus.Processing;
+                            payment.Invoice.Order.UpdatedAt = DateTime.UtcNow;
+                        }
+
+                        await _dbContext.SaveChangesAsync();
+                    }
+                }
 
                 return Ok(new
                 {
@@ -129,7 +231,7 @@ namespace DebugOman.Web.Controllers
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Error verifying payment");
+                _logger.LogError(ex, "Error verifying payment webhook");
                 return StatusCode(500, new { error = "Internal server error" });
             }
         }
@@ -156,72 +258,6 @@ namespace DebugOman.Web.Controllers
             {
                 _logger.LogError(ex, "Error processing refund");
                 return StatusCode(500, new { error = "Internal server error" });
-            }
-        }
-        [HttpGet("verify/{transactionId}")]
-        public async Task<IActionResult> VerifyPaymentStatus(string transactionId)
-        {
-            try
-            {
-                _logger.LogInformation("Verifying payment status for: {TransactionId}", transactionId);
-
-                // البحث عن الدفع في قاعدة البيانات
-                var payment = await _dbContext.Payments
-                    .Include(p => p.Invoice)
-                    .ThenInclude(i => i.Order)
-                    .FirstOrDefaultAsync(p => p.TransactionId == transactionId);
-
-                if (payment == null)
-                {
-                    _logger.LogWarning("Payment not found: {TransactionId}", transactionId);
-                    return Ok(new
-                    {
-                        success = false,
-                        status = "not_found",
-                        message = "Payment session not found"
-                    });
-                }
-
-                // إذا كان الدفع لا يزال معلقاً، تحقق من Thawani مباشرة
-                if (payment.Status == PaymentStatus.Pending)
-                {
-                    var isVerified = await _paymentGateway.VerifyPaymentAsync(transactionId);
-
-                    if (isVerified)
-                    {
-                        return Ok(new
-                        {
-                            success = true,
-                            status = "paid",
-                            message = "Payment confirmed"
-                        });
-                    }
-                }
-
-                // إرجاع الحالة الحالية
-                var status = payment.Status switch
-                {
-                    PaymentStatus.Paid => "paid",
-                    PaymentStatus.Failed => "failed",
-                    PaymentStatus.Refunded => "refunded",
-                    PaymentStatus.Partial => "partial",
-                    _ => "pending"
-                };
-
-                return Ok(new
-                {
-                    success = status == "paid",
-                    status = status,
-                    message = GetStatusMessage(status),
-                    paymentId = payment.Id,
-                    amount = payment.Amount,
-                    createdAt = payment.CreatedAt
-                });
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, "Error verifying payment status");
-                return StatusCode(500, new { success = false, error = "Internal server error" });
             }
         }
 

@@ -26,11 +26,11 @@ namespace DebugOman.Infrastructure.Configurations
                 .HasDefaultValueSql("DATEADD(DAY, 7, GETUTCDATE())");
 
             builder.Property(i => i.Status)
-                .HasConversion<int>()
+                .HasConversion<string>()
                 .HasDefaultValue(InvoiceStatus.Draft);
 
             builder.Property(i => i.PaymentStatus)
-                .HasConversion<int>()
+                .HasConversion<string>()
                 .HasDefaultValue(PaymentStatus.Pending);
 
             // MONEY

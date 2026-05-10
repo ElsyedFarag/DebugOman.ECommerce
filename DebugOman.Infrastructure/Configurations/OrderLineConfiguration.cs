@@ -10,20 +10,31 @@ namespace DebugOman.Infrastructure.Configurations
         {
             builder.ToTable("OrderLines");
 
+            // =========================
+            // Primary Key
+            // =========================
             builder.HasKey(ol => ol.Id);
 
             // =========================
             // Properties
             // =========================
+
             builder.Property(ol => ol.OrderId)
                 .IsRequired();
 
             builder.Property(ol => ol.ProductId)
                 .IsRequired();
 
+
             builder.Property(ol => ol.ProductNameSnapshot)
                 .HasMaxLength(200)
-                .IsRequired(false);
+                .IsRequired();
+
+            builder.Property(ol => ol.VariantNameSnapshot)
+                .HasMaxLength(200);
+
+            builder.Property(ol => ol.VariantSkuSnapshot)
+                .HasMaxLength(50);
 
             builder.Property(ol => ol.Quantity)
                 .IsRequired()
@@ -37,23 +48,31 @@ namespace DebugOman.Infrastructure.Configurations
                 .IsRequired()
                 .HasColumnType("decimal(18,2)");
 
+            builder.Property(ol => ol.CreatedAt)
+                .IsRequired()
+                .HasDefaultValueSql("GETUTCDATE()");
+
             // =========================
             // Indexes
             // =========================
+
             builder.HasIndex(ol => ol.OrderId)
                 .HasDatabaseName("IX_OrderLines_OrderId");
 
             builder.HasIndex(ol => ol.ProductId)
                 .HasDatabaseName("IX_OrderLines_ProductId");
 
-            // Composite index for order queries with products
-            builder.HasIndex(ol => new { ol.OrderId, ol.ProductId })
-                .IsUnique()
-                .HasDatabaseName("IX_OrderLines_OrderId_ProductId");
+            builder.HasIndex(ol => ol.VariantId)
+                .HasDatabaseName("IX_OrderLines_VariantId");
+
+            // لتحسين البحث داخل الطلب
+            builder.HasIndex(ol => new { ol.OrderId, ol.ProductId, ol.VariantId })
+                .HasDatabaseName("IX_OrderLines_Order_Product_Variant");
 
             // =========================
             // Relationships
             // =========================
+
             builder.HasOne(ol => ol.Order)
                 .WithMany(o => o.OrderLines)
                 .HasForeignKey(ol => ol.OrderId)

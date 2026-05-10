@@ -79,7 +79,7 @@ namespace DebugOman.Infrastructure.Payments.Thawani
 
                     var unitAmountInBaisa = (int)(unitPrice * 1000);
 
-                    if (unitAmountInBaisa < 100) unitAmountInBaisa = 100; // Minimum 100 baisa (0.100 OMR)
+                    if (unitAmountInBaisa < 100) unitAmountInBaisa = 100;
                     if (productName.Length > 40) productName = productName.Substring(0, 37) + "...";
 
                     var productTotalInBaisa = unitAmountInBaisa * ol.Quantity;
@@ -112,13 +112,14 @@ namespace DebugOman.Infrastructure.Payments.Thawani
                     { "customer_email", request.CustomerEmail ?? order.CustomerEmail ?? "guest@example.com" }
                 };
 
+
                 var body = new
                 {
                     client_reference_id = clientReferenceId,
                     mode = "payment",
                     products = products,
                     success_url = _settings.SuccessUrl,
-                    cancel_url = _settings.CancelUrl,
+                    cancel_url = _settings.CancelUrl,  
                     expire_in_minutes = _settings.ExpireInMinutes,
                     metadata = metadata
                 };
@@ -132,7 +133,6 @@ namespace DebugOman.Infrastructure.Payments.Thawani
                 _logger.LogInformation("Request Body: {Json}", json);
                 _logger.LogInformation("Secret Key (first 10 chars): {Key}", _settings.SecretKey?.Substring(0, Math.Min(10, _settings.SecretKey?.Length ?? 0)));
 
-                // تنظيف HttpClient لكل طلب
                 using var requestMessage = new HttpRequestMessage(HttpMethod.Post, $"{GetBaseUrl()}checkout/session");
                 requestMessage.Headers.Add("thawani-api-key", _settings.SecretKey);
                 requestMessage.Content = new StringContent(json, Encoding.UTF8, "application/json");
@@ -173,6 +173,7 @@ namespace DebugOman.Infrastructure.Payments.Thawani
                     return new PaymentResult { Success = false, ErrorMessage = "No session ID returned" };
                 }
 
+
                 var checkoutData = new ThawaniCheckoutData
                 {
                     SessionId = sessionId,
@@ -185,6 +186,7 @@ namespace DebugOman.Infrastructure.Payments.Thawani
                 if (payment != null)
                     await CreatePaymentTransaction(payment, sessionId, responseJson, "Create");
 
+
                 var redirectUrl = $"{_settings.CheckoutUrl}/{sessionId}?key={_settings.PublishableKey}";
                 _logger.LogInformation("✅ Payment session created! SessionId: {SessionId}", sessionId);
 
@@ -192,7 +194,13 @@ namespace DebugOman.Infrastructure.Payments.Thawani
                 {
                     Success = true,
                     TransactionId = sessionId,
-                    RedirectUrl = redirectUrl
+                    RedirectUrl = redirectUrl,
+                    ExtraData = new Dictionary<string, object>
+                    {
+                        { "session_id", sessionId },
+                        { "order_id", order.Id },
+                        { "order_number", order.OrderNumber }
+                    }
                 };
             }
             catch (JsonException jsonEx)
@@ -211,8 +219,6 @@ namespace DebugOman.Infrastructure.Payments.Thawani
                 return new PaymentResult { Success = false, ErrorMessage = ex.Message };
             }
         }
-
-        // باقي الميثودات كما هي...
         public async Task<bool> VerifyPaymentAsync(string transactionId)
         {
             try

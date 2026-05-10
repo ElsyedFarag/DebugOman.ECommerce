@@ -20,18 +20,18 @@ public class OrderConfiguration : IEntityTypeConfiguration<Order>
             .HasMaxLength(50);
 
         builder.Property(o => o.Source)
-            .HasConversion<int>()
+            .HasConversion<string>()
             .IsRequired();
 
         builder.Property(o => o.Status)
-            .HasConversion<int>()
+            .HasConversion<string>()
             .IsRequired()
             .HasDefaultValue(OrderStatus.Pending);
 
         builder.Property(o => o.PaymentStatus)
-            .HasConversion<int>()
-            .IsRequired()
-            .HasDefaultValue(PaymentStatus.Pending);
+     .HasConversion<string>()
+     .IsRequired()
+     .HasDefaultValue(PaymentStatus.Pending);
 
         builder.Property(o => o.OrderDate)
             .IsRequired()

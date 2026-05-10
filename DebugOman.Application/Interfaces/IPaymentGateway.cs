@@ -16,6 +16,8 @@ namespace DebugOman.Application.Interfaces
         public string TransactionId { get; set; } = string.Empty;
         public string RedirectUrl { get; set; } = string.Empty;
         public string ErrorMessage { get; set; } = string.Empty;
+        public Dictionary<string, object> ExtraData { get; set; }
+
     }
 
     public class CreatePaymentRequest

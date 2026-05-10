@@ -1,3 +1,4 @@
+// src/api/cartApi.js
 import api from "./axios";
 
 const cartApi = {
@@ -7,13 +8,20 @@ const cartApi = {
       return response.data;
     } catch (error) {
       console.error("Error fetching cart:", error);
-      return { items: [], total: 0 };
+      if (error.response?.status === 401) {
+        return { items: [], total: 0 };
+      }
+      throw error;
     }
   },
 
-  addToCart: async (productId, quantity = 1) => {
+  addToCart: async (productId, variantId = null, quantity = 1) => {
     try {
-      const response = await api.post("/cart/add", { productId, quantity });
+      const payload = { productId, quantity };
+      if (variantId && variantId > 0) {
+        payload.variantId = variantId;
+      }
+      const response = await api.post("/cart/add", payload);
       return response.data;
     } catch (error) {
       console.error("Error adding to cart:", error);
@@ -21,9 +29,13 @@ const cartApi = {
     }
   },
 
-  updateCartItem: async (productId, quantity) => {
+  updateCartItem: async (productId, variantId = null, quantity) => {
     try {
-      const response = await api.put("/cart/update", { productId, quantity });
+      const payload = { productId, quantity };
+      if (variantId && variantId > 0) {
+        payload.variantId = variantId;
+      }
+      const response = await api.put("/cart/update", payload);
       return response.data;
     } catch (error) {
       console.error("Error updating cart:", error);
@@ -31,9 +43,13 @@ const cartApi = {
     }
   },
 
-  removeFromCart: async (productId) => {
+  removeFromCart: async (productId, variantId = null) => {
     try {
-      const response = await api.delete(`/cart/remove/${productId}`);
+      const params = {};
+      if (variantId && variantId > 0) {
+        params.variantId = variantId;
+      }
+      const response = await api.delete(`/cart/remove/${productId}`, { params });
       return response.data;
     } catch (error) {
       console.error("Error removing from cart:", error);

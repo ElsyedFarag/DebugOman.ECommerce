@@ -1,8 +1,6 @@
-﻿// DebugOman.Web/Controllers/CartController.cs
-using Microsoft.AspNetCore.Mvc;
+﻿using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using DebugOman.Domain.Entities;
-using DebugOman.Domain.Enums;
 using DebugOman.Infrastructure.Data;
 using Microsoft.AspNetCore.Authorization;
 using System.Security.Claims;
@@ -22,7 +20,6 @@ namespace DebugOman.Web.Controllers
             _logger = logger;
         }
 
-        // جلب سلة المستخدم
         [HttpGet]
         [Authorize]
         public async Task<IActionResult> GetUserCart()
@@ -52,25 +49,29 @@ namespace DebugOman.Web.Controllers
                 foreach (var item in cart.Items)
                 {
                     var product = item.Product;
-                    var discountedPrice = product?.GetDiscountedPrice() ?? item.UnitPrice;
+                    var currentPrice = item.UnitPrice;
                     var hasDiscount = product?.HasActiveDiscount() ?? false;
 
                     cartItems.Add(new CartItemResponseDto
                     {
                         Id = item.ProductId,
                         Name = item.ProductNameSnapshot,
-                        Price = item.UnitPrice,
+                        Price = currentPrice,
                         Quantity = item.Quantity,
                         ImageUrl = product?.GetPrimaryImageUrl(),
-                        Stock = product?.GetTotalAvailableStock() ?? 0,
+                        Stock = item.VariantId > 0
+                            ? product?.Variants?.FirstOrDefault(v => v.Id == item.VariantId)?.Quantity ?? 0
+                            : product?.GetTotalAvailableStock() ?? 0,
                         HasDiscount = hasDiscount,
-                        DiscountedPrice = discountedPrice,
-                        DiscountPercentage = product?.DiscountPercentage ?? 0
+                        DiscountedPrice = currentPrice,
+                        DiscountPercentage = product?.DiscountPercentage ?? 0,
+                        VariantId = item.VariantId,
+                        VariantName = item.VariantNameSnapshot,
+                        VariantSku = item.VariantSkuSnapshot
                     });
                 }
 
-                var total = cartItems.Sum(i =>
-                    (i.HasDiscount && i.DiscountedPrice < i.Price ? i.DiscountedPrice : i.Price) * i.Quantity);
+                var total = cartItems.Sum(i => i.Price * i.Quantity);
 
                 return Ok(new
                 {
@@ -87,15 +88,14 @@ namespace DebugOman.Web.Controllers
             }
         }
 
-        // إضافة منتج إلى السلة
         [HttpPost("add")]
         [Authorize]
         public async Task<IActionResult> AddToCart([FromBody] AddToCartRequest request)
         {
             try
             {
-                _logger.LogInformation("AddToCart called with ProductId: {ProductId}, Quantity: {Quantity}",
-                    request?.ProductId, request?.Quantity);
+                _logger.LogInformation("AddToCart called with ProductId: {ProductId}, VariantId: {VariantId}, Quantity: {Quantity}",
+                    request?.ProductId, request?.VariantId, request?.Quantity);
 
                 if (request == null)
                 {
@@ -120,6 +120,7 @@ namespace DebugOman.Web.Controllers
 
                 var product = await _dbContext.Products
                     .Include(p => p.Inventories)
+                    .Include(p => p.Variants)
                     .FirstOrDefaultAsync(p => p.Id == request.ProductId);
 
                 if (product == null)
@@ -132,7 +133,37 @@ namespace DebugOman.Web.Controllers
                     return BadRequest(new { error = "Product is not available" });
                 }
 
-                var availableStock = product.GetTotalAvailableStock();
+                ProductVariant? selectedVariant = null;
+                decimal finalPrice;
+                string variantName = "";
+                string variantSku = "";
+                int availableStock;
+
+                if (request.VariantId.HasValue && request.VariantId.Value > 0)
+                {
+                    selectedVariant = product.Variants?.FirstOrDefault(v => v.Id == request.VariantId.Value);
+                    if (selectedVariant == null)
+                    {
+                        return BadRequest(new { error = "Selected variant not found" });
+                    }
+
+                    finalPrice = product.Price + selectedVariant.PriceAdjustment;
+
+                    if (product.HasActiveDiscount())
+                    {
+                        finalPrice = finalPrice - (finalPrice * product.DiscountPercentage / 100);
+                    }
+
+                    variantName = selectedVariant.VariantName ?? "";
+                    variantSku = selectedVariant.Sku ?? "";
+                    availableStock = selectedVariant.Quantity;
+                }
+                else
+                {
+                    finalPrice = product.GetDiscountedPrice();
+                    availableStock = product.GetTotalAvailableStock();
+                }
+
                 if (availableStock < request.Quantity && !product.AllowBackOrder)
                 {
                     return BadRequest(new
@@ -143,9 +174,10 @@ namespace DebugOman.Web.Controllers
                 }
 
                 var cart = await GetOrCreateCart(userId);
-                var discountedPrice = product.GetDiscountedPrice();
 
-                var existingItem = cart.Items.FirstOrDefault(i => i.ProductId == request.ProductId);
+                var existingItem = cart.Items.FirstOrDefault(i =>
+                i.ProductId == request.ProductId &&
+                i.VariantId == (request.VariantId ?? 0));
 
                 if (existingItem != null)
                 {
@@ -154,12 +186,12 @@ namespace DebugOman.Web.Controllers
                     {
                         return BadRequest(new
                         {
-                            error = $"Cannot add more than {availableStock} items",
+                            error = $"Cannot add more than {availableStock} items for this variant",
                             availableStock
                         });
                     }
                     existingItem.Quantity = newQuantity;
-                    existingItem.UnitPrice = discountedPrice;
+                    existingItem.UnitPrice = finalPrice; 
                     existingItem.UpdatedAt = DateTime.UtcNow;
                 }
                 else
@@ -168,9 +200,12 @@ namespace DebugOman.Web.Controllers
                     {
                         ProductId = request.ProductId,
                         ProductNameSnapshot = product.Name,
-                        UnitPrice = discountedPrice,
+                        UnitPrice = finalPrice,
                         Quantity = request.Quantity,
-                        CreatedAt = DateTime.UtcNow
+                        CreatedAt = DateTime.UtcNow,
+                        VariantId = request.VariantId ?? 0,
+                        VariantNameSnapshot = variantName,
+                        VariantSkuSnapshot = variantSku
                     });
                 }
 
@@ -192,15 +227,14 @@ namespace DebugOman.Web.Controllers
             }
         }
 
-        // تحديث كمية منتج في السلة
         [HttpPut("update")]
         [Authorize]
         public async Task<IActionResult> UpdateCartItem([FromBody] UpdateCartItemRequest request)
         {
             try
             {
-                _logger.LogInformation("UpdateCartItem called with ProductId: {ProductId}, Quantity: {Quantity}",
-                    request?.ProductId, request?.Quantity);
+                _logger.LogInformation("UpdateCartItem called with ProductId: {ProductId}, VariantId: {VariantId}, Quantity: {Quantity}",
+                    request?.ProductId, request?.VariantId, request?.Quantity);
 
                 if (request == null)
                 {
@@ -223,28 +257,10 @@ namespace DebugOman.Web.Controllers
                     return Unauthorized(new { error = "User not authenticated" });
                 }
 
-                var product = await _dbContext.Products
-                    .Include(p => p.Inventories)
-                    .FirstOrDefaultAsync(p => p.Id == request.ProductId);
-
-                if (product == null)
-                {
-                    return NotFound(new { error = "Product not found" });
-                }
-
-                var availableStock = product.GetTotalAvailableStock();
-
-                if (request.Quantity > availableStock && !product.AllowBackOrder)
-                {
-                    return BadRequest(new
-                    {
-                        error = $"Only {availableStock} items available",
-                        availableStock
-                    });
-                }
-
                 var cart = await GetOrCreateCart(userId);
-                var item = cart.Items.FirstOrDefault(i => i.ProductId == request.ProductId);
+                var item = cart.Items.FirstOrDefault(i =>
+                    i.ProductId == request.ProductId &&
+                    i.VariantId == (request.VariantId ?? 0));
 
                 if (item == null)
                 {
@@ -257,14 +273,70 @@ namespace DebugOman.Web.Controllers
                 }
                 else
                 {
+                    var product = await _dbContext.Products
+                        .Include(p => p.Variants)
+                        .FirstOrDefaultAsync(p => p.Id == request.ProductId);
+
+                    int availableStock;
+                    if (request.VariantId.HasValue && request.VariantId.Value > 0)
+                    {
+                        var variant = product?.Variants?.FirstOrDefault(v => v.Id == request.VariantId.Value);
+                        availableStock = variant?.Quantity ?? 0;
+                    }
+                    else
+                    {
+                        availableStock = product?.GetTotalAvailableStock() ?? 0;
+                    }
+
+                    if (request.Quantity > availableStock && (product == null || !product.AllowBackOrder))
+                    {
+                        return BadRequest(new
+                        {
+                            error = $"Only {availableStock} items available",
+                            availableStock
+                        });
+                    }
+
                     item.Quantity = request.Quantity;
-                    item.UnitPrice = product.GetDiscountedPrice();
                     item.UpdatedAt = DateTime.UtcNow;
                 }
 
                 await _dbContext.SaveChangesAsync();
 
-                return Ok(new { success = true });
+                var updatedCart = await _dbContext.Carts
+                    .Include(c => c.Items)
+                    .ThenInclude(i => i.Product)
+                    .ThenInclude(p => p.Inventories)
+                    .FirstOrDefaultAsync(c => c.Id == cart.Id);
+
+                var cartItems = new List<CartItemResponseDto>();
+                foreach (var item2 in updatedCart.Items)
+                {
+                    var product = item2.Product;
+                    var currentPrice = item2.UnitPrice;
+
+                    cartItems.Add(new CartItemResponseDto
+                    {
+                        Id = item2.ProductId,
+                        Name = item2.ProductNameSnapshot,
+                        Price = currentPrice,
+                        Quantity = item2.Quantity,
+                        ImageUrl = product?.GetPrimaryImageUrl(),
+                        Stock = item2.VariantId > 0
+                            ? product?.Variants?.FirstOrDefault(v => v.Id == item2.VariantId)?.Quantity ?? 0
+                            : product?.GetTotalAvailableStock() ?? 0,
+                        HasDiscount = product?.HasActiveDiscount() ?? false,
+                        DiscountedPrice = currentPrice,
+                        DiscountPercentage = product?.DiscountPercentage ?? 0,
+                        VariantId = item2.VariantId,
+                        VariantName = item2.VariantNameSnapshot,
+                        VariantSku = item2.VariantSkuSnapshot
+                    });
+                }
+
+                var total = cartItems.Sum(i => i.Price * i.Quantity);
+
+                return Ok(new { success = true, items = cartItems, total });
             }
             catch (Exception ex)
             {
@@ -273,14 +345,13 @@ namespace DebugOman.Web.Controllers
             }
         }
 
-        // حذف منتج من السلة
         [HttpDelete("remove/{productId}")]
         [Authorize]
-        public async Task<IActionResult> RemoveFromCart(int productId)
+        public async Task<IActionResult> RemoveFromCart(int productId, [FromQuery] int? variantId = null)
         {
             try
             {
-                _logger.LogInformation("RemoveFromCart called with ProductId: {ProductId}", productId);
+                _logger.LogInformation("RemoveFromCart called with ProductId: {ProductId}, VariantId: {VariantId}", productId, variantId);
 
                 if (productId <= 0)
                 {
@@ -294,7 +365,9 @@ namespace DebugOman.Web.Controllers
                 }
 
                 var cart = await GetOrCreateCart(userId);
-                var item = cart.Items.FirstOrDefault(i => i.ProductId == productId);
+                var item = cart.Items.FirstOrDefault(i =>
+                    i.ProductId == productId &&
+                    i.VariantId == (variantId ?? 0));
 
                 if (item == null)
                 {
@@ -313,7 +386,6 @@ namespace DebugOman.Web.Controllers
             }
         }
 
-        // مزامنة السلة المحلية مع الخادم
         [HttpPost("sync")]
         [Authorize]
         public async Task<IActionResult> SyncCart([FromBody] SyncCartRequest request)
@@ -338,18 +410,47 @@ namespace DebugOman.Web.Controllers
                 foreach (var localItem in request.Items)
                 {
                     var product = await _dbContext.Products
+                        .Include(p => p.Variants)
                         .FirstOrDefaultAsync(p => p.Id == localItem.Id);
 
                     if (product == null || !product.IsActive || !product.IsPublished)
                         continue;
 
-                    var discountedPrice = product.GetDiscountedPrice();
-                    var existingItem = cart.Items.FirstOrDefault(i => i.ProductId == localItem.Id);
+                    decimal finalPrice;
+                    string variantName = "";
+                    string variantSku = "";
+
+                    if (localItem.VariantId.HasValue && localItem.VariantId.Value > 0)
+                    {
+                        var variant = product.Variants?.FirstOrDefault(v => v.Id == localItem.VariantId.Value);
+                        if (variant != null)
+                        {
+                            finalPrice = product.Price + variant.PriceAdjustment;
+                            if (product.HasActiveDiscount())
+                            {
+                                finalPrice = finalPrice - (finalPrice * product.DiscountPercentage / 100);
+                            }
+                            variantName = variant.VariantName ?? "";
+                            variantSku = variant.Sku ?? "";
+                        }
+                        else
+                        {
+                            continue;
+                        }
+                    }
+                    else
+                    {
+                        finalPrice = product.GetDiscountedPrice();
+                    }
+
+                    var existingItem = cart.Items.FirstOrDefault(i =>
+                        i.ProductId == localItem.Id &&
+                        i.VariantId == (localItem.VariantId ?? 0));
 
                     if (existingItem != null)
                     {
                         existingItem.Quantity = localItem.Quantity;
-                        existingItem.UnitPrice = discountedPrice;
+                        existingItem.UnitPrice = finalPrice;
                         existingItem.UpdatedAt = DateTime.UtcNow;
                     }
                     else if (localItem.Quantity > 0)
@@ -358,16 +459,18 @@ namespace DebugOman.Web.Controllers
                         {
                             ProductId = localItem.Id,
                             ProductNameSnapshot = product.Name,
-                            UnitPrice = discountedPrice,
+                            UnitPrice = finalPrice,
                             Quantity = localItem.Quantity,
-                            CreatedAt = DateTime.UtcNow
+                            CreatedAt = DateTime.UtcNow,
+                            VariantId = localItem.VariantId ?? 0,
+                            VariantNameSnapshot = variantName,
+                            VariantSkuSnapshot = variantSku
                         });
                     }
                 }
 
                 await _dbContext.SaveChangesAsync();
 
-                // إرجاع السلة المحدثة
                 var updatedCart = await _dbContext.Carts
                     .Include(c => c.Items)
                     .ThenInclude(i => i.Product)
@@ -378,25 +481,28 @@ namespace DebugOman.Web.Controllers
                 foreach (var item in updatedCart.Items)
                 {
                     var product = item.Product;
-                    var discountedPrice = product?.GetDiscountedPrice() ?? item.UnitPrice;
-                    var hasDiscount = product?.HasActiveDiscount() ?? false;
+                    var currentPrice = item.UnitPrice;
 
                     cartItems.Add(new CartItemResponseDto
                     {
                         Id = item.ProductId,
                         Name = item.ProductNameSnapshot,
-                        Price = item.UnitPrice,
+                        Price = currentPrice,
                         Quantity = item.Quantity,
                         ImageUrl = product?.GetPrimaryImageUrl(),
-                        Stock = product?.GetTotalAvailableStock() ?? 0,
-                        HasDiscount = hasDiscount,
-                        DiscountedPrice = discountedPrice,
-                        DiscountPercentage = product?.DiscountPercentage ?? 0
+                        Stock = item.VariantId > 0
+                            ? product?.Variants?.FirstOrDefault(v => v.Id == item.VariantId)?.Quantity ?? 0
+                            : product?.GetTotalAvailableStock() ?? 0,
+                        HasDiscount = product?.HasActiveDiscount() ?? false,
+                        DiscountedPrice = currentPrice,
+                        DiscountPercentage = product?.DiscountPercentage ?? 0,
+                        VariantId = item.VariantId,
+                        VariantName = item.VariantNameSnapshot,
+                        VariantSku = item.VariantSkuSnapshot
                     });
                 }
 
-                var total = cartItems.Sum(i =>
-                    (i.HasDiscount && i.DiscountedPrice < i.Price ? i.DiscountedPrice : i.Price) * i.Quantity);
+                var total = cartItems.Sum(i => i.Price * i.Quantity);
 
                 return Ok(new { items = cartItems, total });
             }
@@ -407,7 +513,6 @@ namespace DebugOman.Web.Controllers
             }
         }
 
-        // مسح السلة بالكامل
         [HttpDelete("clear")]
         [Authorize]
         public async Task<IActionResult> ClearCart()
@@ -441,7 +546,6 @@ namespace DebugOman.Web.Controllers
             }
         }
 
-        // الحصول على عدد المنتجات في السلة
         [HttpGet("count")]
         [Authorize]
         public async Task<IActionResult> GetCartCount()
@@ -473,16 +577,13 @@ namespace DebugOman.Web.Controllers
 
         private string? GetUserId()
         {
-            // محاولة الحصول على UserId من ClaimTypes.NameIdentifier
             var userId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
 
-            // إذا لم يوجد، جرب "sub"
             if (string.IsNullOrEmpty(userId))
             {
                 userId = User.FindFirst("sub")?.Value;
             }
 
-            // إذا لم يوجد، جرب "http://schemas.xmlsoap.org/ws/2005/05/identity/claims/nameidentifier"
             if (string.IsNullOrEmpty(userId))
             {
                 userId = User.FindFirst("http://schemas.xmlsoap.org/ws/2005/05/identity/claims/nameidentifier")?.Value;
@@ -517,16 +618,17 @@ namespace DebugOman.Web.Controllers
         #endregion
     }
 
-    // DTOs
     public class AddToCartRequest
     {
         public int ProductId { get; set; }
+        public int? VariantId { get; set; }
         public int Quantity { get; set; } = 1;
     }
 
     public class UpdateCartItemRequest
     {
         public int ProductId { get; set; }
+        public int? VariantId { get; set; }
         public int Quantity { get; set; }
     }
 
@@ -538,6 +640,7 @@ namespace DebugOman.Web.Controllers
     public class CartItemSyncDto
     {
         public int Id { get; set; }
+        public int? VariantId { get; set; }
         public int Quantity { get; set; }
     }
 
@@ -552,5 +655,8 @@ namespace DebugOman.Web.Controllers
         public bool HasDiscount { get; set; }
         public decimal DiscountedPrice { get; set; }
         public decimal DiscountPercentage { get; set; }
+        public int? VariantId { get; set; }
+        public string? VariantName { get; set; }
+        public string? VariantSku { get; set; }
     }
 }
