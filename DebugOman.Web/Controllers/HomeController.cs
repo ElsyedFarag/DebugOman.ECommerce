@@ -1,5 +1,3 @@
-using System.Diagnostics;
-using DebugOman.Domain.Entities;
 using Microsoft.AspNetCore.Mvc;
 
 namespace DebugOman.Web.Controllers;

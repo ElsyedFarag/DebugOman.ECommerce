@@ -1,3 +1,4 @@
+// src/api/cartApi.js
 import api from "./axios";
 
 const cartApi = {
@@ -8,9 +9,9 @@ const cartApi = {
     } catch (error) {
       console.error("Error fetching cart:", error);
       if (error.response?.status === 401) {
-        return { items: [], total: 0 };
+        return { items: [], total: 0, itemCount: 0 };
       }
-      throw error;
+      return { items: [], total: 0, itemCount: 0 };
     }
   },
 
@@ -24,7 +25,14 @@ const cartApi = {
       return response.data;
     } catch (error) {
       console.error("Error adding to cart:", error);
-      throw error;
+      if (error.response?.status === 401) {
+        throw new Error("Please login to add items to cart");
+      }
+      // ✅ إعادة رفع الخطأ مع الرسالة من السيرفر
+      if (error.response?.data?.error) {
+        throw new Error(error.response.data.error);
+      }
+      throw new Error("Failed to add item to cart");
     }
   },
 
@@ -38,7 +46,14 @@ const cartApi = {
       return response.data;
     } catch (error) {
       console.error("Error updating cart:", error);
-      throw error;
+      // ✅ إعادة رفع الخطأ مع الرسالة من السيرفر
+      if (error.response?.data?.error) {
+        throw new Error(error.response.data.error);
+      }
+      if (error.response?.data?.availableStock) {
+        throw new Error(`Only ${error.response.data.availableStock} items available`);
+      }
+      throw new Error("Failed to update cart");
     }
   },
 
@@ -52,7 +67,10 @@ const cartApi = {
       return response.data;
     } catch (error) {
       console.error("Error removing from cart:", error);
-      throw error;
+      if (error.response?.data?.error) {
+        throw new Error(error.response.data.error);
+      }
+      throw new Error("Failed to remove item from cart");
     }
   },
 
@@ -62,7 +80,7 @@ const cartApi = {
       return response.data;
     } catch (error) {
       console.error("Error syncing cart:", error);
-      throw error;
+      return { items: [], total: 0 };
     }
   },
 
@@ -72,7 +90,17 @@ const cartApi = {
       return response.data;
     } catch (error) {
       console.error("Error clearing cart:", error);
-      throw error;
+      return { success: false };
+    }
+  },
+
+  clearCartAfterPayment: async (orderId) => {
+    try {
+      const response = await api.post("/cart/clear-after-payment", { orderId });
+      return response.data;
+    } catch (error) {
+      console.error("Error clearing cart after payment:", error);
+      return { success: false };
     }
   }
 };

@@ -2,6 +2,7 @@
   "name": "iot-robotics-hub",
   "version": "1.0.0",
   "private": true,
+  "homepage": "/iot-robotics-hub",
   "dependencies": {
     "@heroicons/react": "^2.0.18",
     "@stripe/react-stripe-js": "^6.3.0",

@@ -1,3 +1,4 @@
+// src/contexts/CartContext.jsx
 import React, { createContext, useContext, useReducer, useCallback, useEffect, useMemo, useRef } from "react";
 import toast from "react-hot-toast";
 import { useLocalStorage } from "../hooks/useLocalStorage";
@@ -11,9 +12,10 @@ const cartReducer = (state, action) => {
     case "SET_CART":
       return {
         ...state,
-        items: action.payload.items,
-        total: action.payload.total,
-        synced: true
+        items: action.payload.items || [],
+        total: action.payload.total || 0,
+        synced: true,
+        isLoading: false
       };
 
     case "ADD_TO_CART": {
@@ -56,16 +58,14 @@ const cartReducer = (state, action) => {
         }];
       }
       
-      const newTotal = newItems.reduce((sum, item) => {
-        return sum + (item.price * item.quantity);
-      }, 0);
+      const newTotal = newItems.reduce((sum, item) => sum + (item.price * item.quantity), 0);
       
       return {
         ...state,
         items: newItems,
         total: newTotal,
         synced: false,
-        lastAction: { type: "ADD_TO_CART", productName: action.payload.name, variantName: action.payload.variantName }
+        isLoading: false
       };
     }
     
@@ -82,7 +82,7 @@ const cartReducer = (state, action) => {
         items: newItems,
         total: newTotal,
         synced: false,
-        lastAction: { type: "REMOVE_FROM_CART", productName: null }
+        isLoading: false
       };
     }
     
@@ -112,7 +112,28 @@ const cartReducer = (state, action) => {
         items: newItems,
         total: newTotal,
         synced: false,
-        lastAction: { type: "UPDATE_QUANTITY", productName: null }
+        isLoading: false
+      };
+    }
+    
+    case "ROLLBACK_QUANTITY": {
+      const productId = action.payload.productId;
+      const variantId = action.payload.variantId || 0;
+      const oldQuantity = action.payload.oldQuantity;
+      
+      const newItems = state.items.map(item =>
+        item.productId === productId && (item.variantId || 0) === variantId
+          ? { ...item, quantity: oldQuantity }
+          : item
+      );
+      
+      const newTotal = newItems.reduce((sum, item) => sum + (item.price * item.quantity), 0);
+      return {
+        ...state,
+        items: newItems,
+        total: newTotal,
+        synced: false,
+        isLoading: false
       };
     }
     
@@ -121,14 +142,14 @@ const cartReducer = (state, action) => {
         ...state,
         items: [],
         total: 0,
-        synced: false,
-        lastAction: { type: "CLEAR_CART", productName: null }
+        synced: true,
+        isLoading: false
       };
     
-    case "SET_SYNCED":
+    case "SET_LOADING":
       return {
         ...state,
-        synced: true
+        isLoading: action.payload
       };
     
     default:
@@ -140,25 +161,37 @@ export const CartProvider = ({ children }) => {
   const { user, isAuthenticated } = useAuth();
   const [savedCart, setSavedCart] = useLocalStorage("cart", { items: [] });
   const isSyncing = useRef(false);
+  const initialSyncDone = useRef(false);
 
   const initialState = useMemo(() => ({
     items: savedCart.items || [],
     total: (savedCart.items || []).reduce((sum, item) => sum + (item.price * (item.quantity || 1)), 0),
     synced: !isAuthenticated,
-    lastAction: null,
+    isLoading: false
   }), [savedCart.items, isAuthenticated]);
 
   const [state, dispatch] = useReducer(cartReducer, initialState);
 
-  // Sync cart with server
+  // تحميل السلة من السيرفر عند تسجيل الدخول
   useEffect(() => {
-    const syncCartWithServer = async () => {
-      if (!isAuthenticated || !user || isSyncing.current) return;
+    const loadCartFromServer = async () => {
+      if (!isAuthenticated || !user || initialSyncDone.current || isSyncing.current) return;
 
       isSyncing.current = true;
-      
+      dispatch({ type: "SET_LOADING", payload: true });
+
       try {
-        if (state.items.length > 0 && !state.synced) {
+        const serverCart = await cartApi.getCart();
+        
+        if (serverCart.items && serverCart.items.length > 0) {
+          const formattedItems = serverCart.items.map(item => ({
+            ...item,
+            id: `${item.productId}_${item.variantId || 0}`,
+            productId: item.id,
+            variantId: item.variantId || 0
+          }));
+          dispatch({ type: "SET_CART", payload: { items: formattedItems, total: serverCart.total } });
+        } else if (state.items.length > 0) {
           const syncData = {
             items: state.items.map(item => ({ 
               id: item.productId, 
@@ -166,44 +199,25 @@ export const CartProvider = ({ children }) => {
               quantity: item.quantity 
             }))
           };
-          
-          const result = await cartApi.syncCart(syncData);
-          
-          if (result.items) {
-            const formattedItems = result.items.map(item => ({
-              ...item,
-              id: `${item.productId}_${item.variantId || 0}`,
-              productId: item.id,
-              variantId: item.variantId || 0
-            }));
-            dispatch({ type: "SET_CART", payload: { items: formattedItems, total: result.total } });
-            toast.success("Cart synchronized with your account");
-          }
-        } else if (state.items.length === 0) {
-          const result = await cartApi.getCart();
-          if (result.items && result.items.length > 0) {
-            const formattedItems = result.items.map(item => ({
-              ...item,
-              id: `${item.productId}_${item.variantId || 0}`,
-              productId: item.id,
-              variantId: item.variantId || 0
-            }));
-            dispatch({ type: "SET_CART", payload: { items: formattedItems, total: result.total } });
-          }
+          await cartApi.syncCart(syncData);
+          dispatch({ type: "SET_SYNCED" });
         }
+        
+        initialSyncDone.current = true;
       } catch (error) {
-        console.error("Failed to sync cart:", error);
+        console.error("Failed to load cart from server:", error);
       } finally {
         isSyncing.current = false;
+        dispatch({ type: "SET_LOADING", payload: false });
       }
     };
 
-    syncCartWithServer();
+    loadCartFromServer();
   }, [isAuthenticated, user]);
 
-  // Save cart locally for non-authenticated users
+  // حفظ السلة محلياً للمستخدمين غير المسجلين
   useEffect(() => {
-    if (!isAuthenticated) {
+    if (!isAuthenticated && state.items.length > 0) {
       const cartToSave = {
         items: state.items.map(item => ({
           productId: item.productId,
@@ -222,32 +236,7 @@ export const CartProvider = ({ children }) => {
     }
   }, [state.items, isAuthenticated, setSavedCart]);
 
-  // Sync actions with server
-  const syncToServer = useCallback(async (action, payload) => {
-    if (!isAuthenticated) return true;
-
-    try {
-      switch (action) {
-        case "ADD_TO_CART":
-          await cartApi.addToCart(payload.productId, payload.variantId, payload.quantity);
-          break;
-        case "REMOVE_FROM_CART":
-          await cartApi.removeFromCart(payload.productId, payload.variantId);
-          break;
-        case "UPDATE_QUANTITY":
-          await cartApi.updateCartItem(payload.productId, payload.variantId, payload.quantity);
-          break;
-        case "CLEAR_CART":
-          await cartApi.clearCart();
-          break;
-      }
-      return true;
-    } catch (error) {
-      console.error(`Failed to sync ${action} to server:`, error);
-      return false;
-    }
-  }, [isAuthenticated]);
-
+  // إضافة منتج إلى السلة
   const addToCart = useCallback(async (product) => {
     if (!product?.productId && !product?.id) {
       toast.error("Invalid product");
@@ -258,18 +247,57 @@ export const CartProvider = ({ children }) => {
     const variantId = product.variantId || 0;
     const quantity = product.quantity || 1;
     
+    // تحديث الـ UI أولاً
     dispatch({ type: "ADD_TO_CART", payload: product });
-    await syncToServer("ADD_TO_CART", { productId, variantId, quantity });
+    
+    // مزامنة مع السيرفر
+    try {
+      await cartApi.addToCart(productId, variantId, quantity);
+    } catch (error) {
+      console.error("Failed to sync add to cart:", error);
+      toast.error(error.message || "Failed to add to cart");
+      // يمكن إعادة تحميل السلة من السيرفر هنا إذا أردت
+    }
+    
     toast.success(`${product.name}${product.variantName ? ` (${product.variantName})` : ''} added to cart!`);
-  }, [syncToServer]);
+  }, []);
 
+  // إزالة منتج من السلة
   const removeFromCart = useCallback(async (productId, variantId = null) => {
     if (!productId) return;
     const finalVariantId = variantId || 0;
+    
+    const itemToRemove = state.items.find(item => 
+      item.productId === productId && (item.variantId || 0) === finalVariantId
+    );
+    
+    if (!itemToRemove) return;
+    
+    // تحديث الـ UI أولاً
     dispatch({ type: "REMOVE_FROM_CART", payload: { productId, variantId: finalVariantId } });
-    await syncToServer("REMOVE_FROM_CART", { productId, variantId: finalVariantId });
-  }, [syncToServer]);
+    
+    // مزامنة مع السيرفر
+    try {
+      await cartApi.removeFromCart(productId, finalVariantId);
+      toast.success(`${itemToRemove.name} removed from cart`);
+    } catch (error) {
+      console.error("Failed to sync remove from cart:", error);
+      toast.error(error.message || "Failed to remove from cart");
+      // إعادة تحميل السلة من السيرفر
+      const serverCart = await cartApi.getCart();
+      if (serverCart.items) {
+        const formattedItems = serverCart.items.map(item => ({
+          ...item,
+          id: `${item.productId}_${item.variantId || 0}`,
+          productId: item.id,
+          variantId: item.variantId || 0
+        }));
+        dispatch({ type: "SET_CART", payload: { items: formattedItems, total: serverCart.total } });
+      }
+    }
+  }, [state.items]);
 
+  // ✅ تحديث كمية منتج - مع عرض رسالة الخطأ من السيرفر
   const updateQuantity = useCallback(async (productId, variantId = null, quantity) => {
     if (quantity < 1 || !productId) return;
     
@@ -282,40 +310,68 @@ export const CartProvider = ({ children }) => {
     
     if (!item) return;
     
+    // حفظ الكمية القديمة للرجوع إليها في حالة الفشل
+    const oldQuantity = item.quantity;
+    
+    // التحقق من الكمية المتاحة محلياً أولاً
     if (quantity > item.stock) {
       toast.error(`Only ${item.stock} items available`);
       return;
     }
     
+    // تحديث الـ UI أولاً (optimistic update)
     dispatch({ type: "UPDATE_QUANTITY", payload: { productId, variantId: finalVariantId, quantity } });
     
-    if (isAuthenticated) {
-      try {
-        await cartApi.updateCartItem(productId, finalVariantId, quantity);
-      } catch (error) {
-        console.error("Failed to sync update quantity:", error);
-        toast.error("Failed to update cart on server");
-      }
+    // محاولة المزامنة مع السيرفر
+    try {
+      await cartApi.updateCartItem(productId, finalVariantId, quantity);
+    } catch (error) {
+      // عرض رسالة الخطأ من السيرفر
+      const errorMessage = error.message || "Failed to update quantity";
+      toast.error(errorMessage);
+      
+      // الرجوع إلى الكمية القديمة
+      dispatch({ type: "ROLLBACK_QUANTITY", payload: { productId, variantId: finalVariantId, oldQuantity } });
     }
-  }, [state.items, isAuthenticated]);
+  }, [state.items]);
 
+  // تفريغ السلة بالكامل
   const clearCart = useCallback(async () => {
     if (state.items.length === 0) {
       toast.info("Cart is already empty");
       return;
     }
+    
+    // تحديث الـ UI أولاً
     dispatch({ type: "CLEAR_CART" });
-    await syncToServer("CLEAR_CART");
-  }, [state.items.length, syncToServer]);
+    
+    // مسح localStorage
+    localStorage.removeItem("cart");
+    
+    // مزامنة مع السيرفر
+    try {
+      await cartApi.clearCart();
+      toast.success("Cart cleared successfully");
+    } catch (error) {
+      console.error("Failed to clear cart:", error);
+      toast.error("Failed to clear cart");
+    }
+  }, [state.items.length]);
 
-  const cartCount = useMemo(() => state.items.reduce((sum, item) => sum + item.quantity, 0), [state.items]);
+  const cartCount = useMemo(() => state.items.reduce((sum, item) => sum + (item.quantity || 0), 0), [state.items]);
   const cartTotal = useMemo(() => state.total, [state.total]);
 
   const contextValue = useMemo(() => ({
     cart: { items: state.items, total: state.total, synced: state.synced },
-    addToCart, removeFromCart, updateQuantity, clearCart,
-    cartCount, cartTotal, isSynced: state.synced
-  }), [state.items, state.total, state.synced, addToCart, removeFromCart, updateQuantity, clearCart, cartCount, cartTotal]);
+    addToCart, 
+    removeFromCart, 
+    updateQuantity, 
+    clearCart,
+    cartCount, 
+    cartTotal, 
+    isSynced: state.synced,
+    isLoading: state.isLoading
+  }), [state.items, state.total, state.synced, state.isLoading, addToCart, removeFromCart, updateQuantity, clearCart, cartCount, cartTotal]);
 
   return (
     <CartContext.Provider value={contextValue}>

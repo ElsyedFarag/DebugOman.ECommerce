@@ -96,21 +96,17 @@
 
         public bool HasActiveDiscount()
         {
-            // لا يوجد خصم إذا كانت النسبة 0 أو أقل
             if (DiscountPercentage <= 0)
                 return false;
 
             var now = DateTime.UtcNow;
 
-            // إذا كان هناك تاريخ بداية ولم يحن الوقت بعد -> لا يوجد خصم
             if (DiscountStartDate.HasValue && DiscountStartDate.Value > now)
                 return false;
 
-            // إذا كان هناك تاريخ نهاية وانتهى -> لا يوجد خصم
             if (DiscountEndDate.HasValue && DiscountEndDate.Value < now)
                 return false;
 
-            // جميع الشروط تحققت -> يوجد خصم فعال
             return true;
         }
 

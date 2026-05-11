@@ -22,6 +22,7 @@ namespace DebugOman.Web.Controllers
             _logger = logger;
         }
 
+
         [HttpPost("create-from-cart")]
         public async Task<IActionResult> CreateOrderFromCart([FromBody] CreateOrderFromCartRequest request)
         {
@@ -36,7 +37,7 @@ namespace DebugOman.Web.Controllers
                 if (string.IsNullOrEmpty(userId))
                     return Unauthorized(new { error = "User not authenticated" });
 
-                var customer = await _dbContext.Customers.FirstOrDefaultAsync(c=>c.IdentityUserId == userId);
+                var customer = await _dbContext.Customers.FirstOrDefaultAsync(c => c.IdentityUserId == userId);
 
                 if (customer == null)
                     return Unauthorized(new { error = "Customer not found" });
@@ -48,7 +49,7 @@ namespace DebugOman.Web.Controllers
                     .Include(c => c.Items)
                         .ThenInclude(i => i.Product)
                         .ThenInclude(p => p.Variants)
-                    .FirstOrDefaultAsync(c => c.UserId == userId && !c.IsCheckedOut);
+                    .FirstOrDefaultAsync(c => c.CustomerId == customer.Id && !c.IsCheckedOut);
 
                 if (cart == null)
                     return NotFound(new { error = "No active cart found. Please add items to your cart first." });
@@ -60,15 +61,44 @@ namespace DebugOman.Web.Controllers
 
                 try
                 {
-                    decimal subTotal = 0, totalDiscount = 0;
-
-                    foreach (var item in cart.Items)
+                    foreach (var cartItem in cart.Items)
                     {
-                        var itemTotal = item.UnitPrice * item.Quantity;
-                        subTotal += itemTotal;
+                        bool stockAvailable = await CheckStockAvailability(cartItem);
+                        if (!stockAvailable)
+                        {
+                            return BadRequest(new { error = $"Insufficient stock for product: {cartItem.ProductNameSnapshot}" });
+                        }
                     }
+
+                    decimal subTotal = 0;
+                    decimal totalTax = 0;
+                    decimal totalDiscount = 0;
+                    const decimal taxRate = 0.05m;
+
+                    var invoiceItemsList = new List<InvoiceItem>();
+
+                    foreach (var cartItem in cart.Items)
+                    {
+                        var unitPrice = cartItem.UnitPrice;
+                        var itemTotal = unitPrice * cartItem.Quantity;
+                        var itemTax = itemTotal * taxRate;
+
+                        subTotal += itemTotal;
+                        totalTax += itemTax;
+
+                        invoiceItemsList.Add(new InvoiceItem
+                        {
+                            ProductId = cartItem.ProductId,
+                            ProductNameSnapshot = cartItem.ProductNameSnapshot,
+                            Quantity = cartItem.Quantity,
+                            UnitPrice = unitPrice,
+                            TotalPrice = itemTotal
+                        });
+                    }
+
                     decimal shippingCost = request.ShippingCost ?? 0;
                     string shippingMethod = request.ShippingMethod ?? "standard";
+                    decimal totalAmount = subTotal + totalTax + shippingCost - totalDiscount;
 
                     var order = new Order
                     {
@@ -86,12 +116,12 @@ namespace DebugOman.Web.Controllers
                         OrderDate = DateTime.UtcNow,
                         SubTotal = subTotal,
                         Discount = totalDiscount,
+                        Tax = totalTax,
                         Notes = request.Notes,
                         PaymentMethod = request.PaymentMethod,
                         ShippingCost = shippingCost,
                         ShippingMethod = shippingMethod,
-                        Tax = 0,
-                        TotalAmount = (subTotal - totalDiscount) + shippingCost,
+                        TotalAmount = totalAmount,
                         PaymentStatus = PaymentStatus.Pending,
                         CreatedAt = DateTime.UtcNow
                     };
@@ -118,55 +148,54 @@ namespace DebugOman.Web.Controllers
                         };
                         await _dbContext.OrderLines.AddAsync(orderLine);
 
-                        if (cartItem.VariantId > 0)
-                        {
-                            var variant = await _dbContext.ProductVariants
-                                .FirstOrDefaultAsync(v => v.Id == cartItem.VariantId);
-                            if (variant != null)
-                            {
-                                variant.Quantity -= cartItem.Quantity;
-                                variant.UpdatedAt = DateTime.UtcNow;
-                            }
-                        }
-                        else
-                        {
-                            var inventory = cartItem.Product?.Inventories?.FirstOrDefault();
-                            if (inventory != null)
-                            {
-                                inventory.Quantity -= cartItem.Quantity;
-                                inventory.SoldQuantity += cartItem.Quantity;
-                                inventory.UpdateStockStatus();
-                            }
-                        }
+                        await CreateStockReservation(orderLine, order.OrderNumber);
                     }
 
                     var invoice = new Invoice
                     {
                         OrderId = order.Id,
-                        InvoiceNumber = $"INV-{DateTime.UtcNow:yyyyMMddHHmmss}",
+                        CustomerId = customer.Id,
+                        InvoiceNumber = $"INV-{DateTime.UtcNow:yyyyMMddHHmmss}-{Guid.NewGuid().ToString().Substring(0, 4).ToUpper()}",
                         InvoiceDate = DateTime.UtcNow,
                         DueDate = DateTime.UtcNow.AddDays(7),
-                        TotalAmount = order.TotalAmount,
-                        SubTotal = order.SubTotal,
-                        Discount = order.Discount,
                         Status = InvoiceStatus.Draft,
                         PaymentStatus = PaymentStatus.Pending,
+                        SubTotal = subTotal,
+                        Discount = totalDiscount,
+                        Tax = totalTax,
+                        ShippingCost = shippingCost,
+                        TotalAmount = totalAmount,
+                        PaidAmount = 0,
+                        Notes = $"Invoice for Order #{order.OrderNumber}",
                         CreatedAt = DateTime.UtcNow
                     };
-                    await _dbContext.Invoices.AddAsync(invoice);
 
-                    cart.IsCheckedOut = true;
-                    cart.UpdatedAt = DateTime.UtcNow;
+                    await _dbContext.Invoices.AddAsync(invoice);
+                    await _dbContext.SaveChangesAsync();
+
+                    foreach (var invoiceItem in invoiceItemsList)
+                    {
+                        invoiceItem.InvoiceId = invoice.Id;
+                        await _dbContext.InvoiceItems.AddAsync(invoiceItem);
+                    }
 
                     await _dbContext.SaveChangesAsync();
                     await transaction.CommitAsync();
+
+                    _logger.LogInformation("Order and Invoice created successfully. OrderId: {OrderId}, InvoiceId: {InvoiceId}",
+                        order.Id, invoice.Id);
 
                     return Ok(new
                     {
                         success = true,
                         orderId = order.Id,
                         orderNumber = order.OrderNumber,
+                        invoiceId = invoice.Id,
+                        invoiceNumber = invoice.InvoiceNumber,
                         totalAmount = order.TotalAmount,
+                        subtotal = subTotal,
+                        tax = totalTax,
+                        shippingCost = shippingCost,
                         message = "Order created successfully"
                     });
                 }
@@ -183,7 +212,6 @@ namespace DebugOman.Web.Controllers
                 return StatusCode(500, new { error = "Failed to create order", details = ex.Message });
             }
         }
-
 
         [HttpGet("{id}")]
         public async Task<IActionResult> GetOrderById(int id)
@@ -203,10 +231,14 @@ namespace DebugOman.Web.Controllers
                 var order = await _dbContext.Orders
                     .Include(o => o.OrderLines)
                     .Include(o => o.Invoices)
+                        .ThenInclude(i => i.InvoiceItems)
+                            .ThenInclude(ii => ii.Product)
                     .FirstOrDefaultAsync(o => o.Id == id && o.CustomerId == customer.Id);
 
                 if (order == null)
                     return NotFound(new { error = "Order not found" });
+
+                var invoice = order.Invoices?.FirstOrDefault();
 
                 return Ok(new
                 {
@@ -241,7 +273,32 @@ namespace DebugOman.Web.Controllers
                             quantity = ol.Quantity,
                             unitPrice = ol.UnitPrice,
                             totalPrice = ol.TotalPrice
-                        })
+                        }),
+                        invoice = invoice != null ? new
+                        {
+                            id = invoice.Id,
+                            invoiceNumber = invoice.InvoiceNumber,
+                            invoiceDate = invoice.InvoiceDate,
+                            dueDate = invoice.DueDate,
+                            status = invoice.Status.ToString(),
+                            paymentStatus = invoice.PaymentStatus.ToString(),
+                            subtotal = invoice.SubTotal,
+                            discount = invoice.Discount,
+                            tax = invoice.Tax,
+                            shippingCost = invoice.ShippingCost,
+                            totalAmount = invoice.TotalAmount,
+                            paidAmount = invoice.PaidAmount,
+                            remainingAmount = invoice.RemainingAmount,
+                            notes = invoice.Notes,
+                            items = invoice.InvoiceItems?.Select(ii => new 
+                            {
+                                productId = ii.ProductId,
+                                productName = ii.ProductNameSnapshot,
+                                quantity = ii.Quantity,
+                                unitPrice = ii.UnitPrice,
+                                totalPrice = ii.TotalPrice
+                            })
+                        } : null
                     }
                 });
             }
@@ -249,6 +306,84 @@ namespace DebugOman.Web.Controllers
             {
                 _logger.LogError(ex, "Error getting order by id");
                 return StatusCode(500, new { error = "Failed to get order", details = ex.Message });
+            }
+        }
+
+        [HttpGet("{id}/invoice")]
+        public async Task<IActionResult> GetOrderInvoice(int id)
+        {
+            try
+            {
+                var userId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+                if (string.IsNullOrEmpty(userId))
+                    return Unauthorized(new { error = "User not authenticated" });
+
+                var customer = await _dbContext.Customers
+                    .FirstOrDefaultAsync(c => c.IdentityUserId == userId);
+
+                if (customer == null)
+                    return Unauthorized(new { error = "Customer not found" });
+
+                var invoice = await _dbContext.Invoices
+                    .Include(i => i.Order)
+                    .Include(i => i.InvoiceItems)
+                        .ThenInclude(ii => ii.Product)
+                    .FirstOrDefaultAsync(i => i.OrderId == id && i.CustomerId == customer.Id);
+
+                if (invoice == null)
+                    return NotFound(new { error = "Invoice not found" });
+
+                return Ok(new
+                {
+                    success = true,
+                    data = new
+                    {
+                        id = invoice.Id,
+                        invoiceNumber = invoice.InvoiceNumber,
+                        invoiceDate = invoice.InvoiceDate,
+                        dueDate = invoice.DueDate,
+                        status = invoice.Status.ToString(),
+                        paymentStatus = invoice.PaymentStatus.ToString(),
+                        subtotal = invoice.SubTotal,
+                        discount = invoice.Discount,
+                        tax = invoice.Tax,
+                        shippingCost = invoice.ShippingCost,
+                        totalAmount = invoice.TotalAmount,
+                        paidAmount = invoice.PaidAmount,
+                        remainingAmount = invoice.RemainingAmount,
+                        notes = invoice.Notes,
+                        createdAt = invoice.CreatedAt,
+                        paidAt = invoice.PaidAt,
+                        order = invoice.Order != null ? new
+                        {
+                            id = invoice.Order.Id,
+                            orderNumber = invoice.Order.OrderNumber,
+                            orderDate = invoice.Order.OrderDate,
+                            customerName = invoice.Order.CustomerName,
+                            customerEmail = invoice.Order.CustomerEmail,
+                            customerPhone = invoice.Order.CustomerPhone,
+                            shippingAddress = invoice.Order.ShippingAddress,
+                            shippingCity = invoice.Order.ShippingCity,
+                            shippingState = invoice.Order.ShippingState,
+                            shippingZipCode = invoice.Order.ShippingZipCode,
+                            shippingMethod = invoice.Order.ShippingMethod
+                        } : null,
+                        items = invoice.InvoiceItems.Select(ii => new
+                        {
+                            productId = ii.ProductId,
+                            productName = ii.ProductNameSnapshot,
+                            quantity = ii.Quantity,
+                            unitPrice = ii.UnitPrice,
+                            totalPrice = ii.TotalPrice,
+                            productImageUrl = ii.Product?.GetPrimaryImageUrl()
+                        })
+                    }
+                });
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error getting invoice for order {OrderId}", id);
+                return StatusCode(500, new { error = "Failed to get invoice", details = ex.Message });
             }
         }
 
@@ -268,10 +403,13 @@ namespace DebugOman.Web.Controllers
                     return Unauthorized(new { error = "Customer not found" });
 
                 var order = await _dbContext.Orders
+                    .Include(o => o.Invoices)
                     .FirstOrDefaultAsync(o => o.Id == id && o.CustomerId == customer.Id);
 
                 if (order == null)
                     return NotFound(new { error = "Order not found" });
+
+                var invoice = order.Invoices?.FirstOrDefault();
 
                 return Ok(new
                 {
@@ -280,7 +418,14 @@ namespace DebugOman.Web.Controllers
                     paymentStatus = order.PaymentStatus.ToString(),
                     orderNumber = order.OrderNumber,
                     totalAmount = order.TotalAmount,
-                    updatedAt = order.UpdatedAt
+                    updatedAt = order.UpdatedAt,
+                    invoice = invoice != null ? new
+                    {
+                        invoiceNumber = invoice.InvoiceNumber,
+                        invoiceStatus = invoice.Status.ToString(),
+                        dueDate = invoice.DueDate,
+                        remainingAmount = invoice.RemainingAmount
+                    } : null
                 });
             }
             catch (Exception ex)
@@ -307,6 +452,7 @@ namespace DebugOman.Web.Controllers
 
                 var query = _dbContext.Orders
                     .Include(o => o.OrderLines)
+                    .Include(o => o.Invoices)
                     .Where(o => o.CustomerId == customer.Id)
                     .OrderByDescending(o => o.CreatedAt);
 
@@ -322,7 +468,8 @@ namespace DebugOman.Web.Controllers
                         status = o.Status.ToString(),
                         paymentStatus = o.PaymentStatus.ToString(),
                         createdAt = o.CreatedAt,
-                        itemsCount = o.OrderLines.Sum(ol => ol.Quantity)
+                        itemsCount = o.OrderLines.Sum(ol => ol.Quantity),
+                        invoiceNumber = o.Invoices.FirstOrDefault() != null ? o.Invoices.First().InvoiceNumber : null
                     })
                     .ToListAsync();
 
@@ -345,6 +492,54 @@ namespace DebugOman.Web.Controllers
                 return StatusCode(500, new { error = "Failed to get orders" });
             }
         }
+
+
+        private async Task<bool> CheckStockAvailability(CartItem cartItem)
+        {
+            if (cartItem.VariantId.HasValue && cartItem.VariantId.Value > 0)
+            {
+                var variant = await _dbContext.ProductVariants
+                    .FirstOrDefaultAsync(v => v.Id == cartItem.VariantId.Value);
+
+                return variant != null && variant.Quantity >= cartItem.Quantity;
+            }
+            else
+            {
+                var product = await _dbContext.Products
+                    .Include(p => p.Inventories)
+                    .FirstOrDefaultAsync(p => p.Id == cartItem.ProductId);
+
+                var inventory = product?.Inventories?.FirstOrDefault();
+                return inventory != null && inventory.AvailableQuantity >= cartItem.Quantity;
+            }
+        }
+
+        private async Task CreateStockReservation(OrderLine orderLine, string orderNumber)
+        {
+            try
+            {
+                var reservation = new InventoryReservation
+                {
+                    ProductId = orderLine.ProductId,
+                    Quantity = orderLine.Quantity,
+                    Reference = $"Order_{orderNumber}",
+                    Action = "Reserve",
+                    ReservationDate = DateTime.UtcNow,
+                    ExpiryDate = DateTime.UtcNow.AddHours(24), 
+                    IsReleased = false
+                };
+                await _dbContext.InventoryReservations.AddAsync(reservation);
+
+                _logger.LogInformation("Created stock reservation for product {ProductId}, quantity {Quantity}, order {OrderNumber}",
+                    orderLine.ProductId, orderLine.Quantity, orderNumber);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error creating stock reservation");
+                throw;
+            }
+        }
+
     }
 
     public class CreateOrderFromCartRequest

@@ -3,7 +3,6 @@ using DebugOman.Domain.Entities;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.AspNetCore.Http;
 using System.Security.Claims;
-using Microsoft.AspNetCore.Identity;
 
 namespace DebugOman.Infrastructure.Data;
 
@@ -71,17 +70,15 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
     public DbSet<Banner> Banners { get; set; }
     public DbSet<Cart> Carts { get; set; }
     public DbSet<CartItem> CartItems { get; set; }
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
 
-        // Apply all configurations from this assembly - مرة واحدة فقط
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(ApplicationDbContext).Assembly);
 
-        // Global query filters for soft delete
         modelBuilder.Entity<Product>().HasQueryFilter(p => !p.IsDeleted);
 
-        // Configure decimal precision globally
         foreach (var entityType in modelBuilder.Model.GetEntityTypes())
         {
             foreach (var property in entityType.GetProperties())

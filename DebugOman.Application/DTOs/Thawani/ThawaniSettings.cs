@@ -1,17 +1,74 @@
-﻿using System.Text.Json.Serialization;
-
+﻿
 namespace DebugOman.Application.DTOs.Thawani
 {
     public class ThawaniSettings
     {
-        public string BaseUrl { get; set; } = string.Empty;
-        public string CheckoutUrl { get; set; } = string.Empty;
-        public string SecretKey { get; set; } = string.Empty;
-        public string PublishableKey { get; set; } = string.Empty;
-        public string WebhookSecret { get; set; } = string.Empty;
-        public int ExpireInMinutes { get; set; } = 1440;
+        public string Environment { get; set; } = "UAT";
+        public UATConfig UAT { get; set; } = new();
+        public ProductionConfig Production { get; set; } = new();
         public string SuccessUrl { get; set; } = string.Empty;
         public string CancelUrl { get; set; } = string.Empty;
+        public int ExpireInMinutes { get; set; } = 1440;
+
+        // خاصية محسوبة - تضمن وجود الشرطة المائلة
+        public string BaseUrl
+        {
+            get
+            {
+                var url = Environment == "UAT" ? UAT.BaseUrl : Production.BaseUrl;
+                return url?.TrimEnd('/') + "/";
+            }
+        }
+
+        public string CheckoutUrl
+        {
+            get
+            {
+                return Environment == "UAT" ? UAT.CheckoutUrl : Production.CheckoutUrl;
+            }
+        }
+
+        public string SecretKey
+        {
+            get
+            {
+                return Environment == "UAT" ? UAT.SecretKey : Production.SecretKey;
+            }
+        }
+
+        public string PublishableKey
+        {
+            get
+            {
+                return Environment == "UAT" ? UAT.PublishableKey : Production.PublishableKey;
+            }
+        }
+
+        public string WebhookSecret
+        {
+            get
+            {
+                return Environment == "UAT" ? UAT.WebhookSecret : Production.WebhookSecret;
+            }
+        }
+    }
+
+    public class UATConfig
+    {
+        public string BaseUrl { get; set; } = "https://uatcheckout.thawani.om/api/v1/";
+        public string CheckoutUrl { get; set; } = "https://uatcheckout.thawani.om/pay";
+        public string SecretKey { get; set; } = "rRQ26GcsZzoEhbrP2HZvLYDbn9C9et";
+        public string PublishableKey { get; set; } = "HGvTMLDssJghr9tlN9gr4DVYt0qyBy";
+        public string WebhookSecret { get; set; } = "whsec_AIeQV07NZrdHrCSRjosbjBeEqYfhEu";
+    }
+
+    public class ProductionConfig
+    {
+        public string BaseUrl { get; set; } = "https://checkout.thawani.om/api/v1/";
+        public string CheckoutUrl { get; set; } = "https://checkout.thawani.om/pay";
+        public string SecretKey { get; set; } = "erd5lFZaZRm7K80RJNECLejAuUBMFg";
+        public string PublishableKey { get; set; } = "jke2Gnw8vuTPZZ6TDWuih22NiJZjBG";
+        public string WebhookSecret { get; set; } = "whsec_AIeQV07NZrdHrCSRjosbjBeEqYfhEu";
     }
 
     public class ThawaniCheckoutRequest

@@ -26,31 +26,22 @@ namespace DebugOman.Infrastructure.Payments.Thawani
             _settings = settings.Value;
             _dbContext = dbContext;
             _logger = logger;
-
             _httpClient = new HttpClient();
             _httpClient.Timeout = TimeSpan.FromSeconds(30);
         }
 
-        private string GetBaseUrl()
-        {
-            return _settings.BaseUrl;
-        }
-
         public async Task<PaymentResult> CreatePaymentAsync(CreatePaymentRequest request)
         {
-            if (request == null)
-                return new PaymentResult { Success = false, ErrorMessage = "Request is null" };
-
-            if (request.OrderId <= 0)
-                return new PaymentResult { Success = false, ErrorMessage = "Invalid Order ID" };
-
-            if (request.Amount <= 0)
-                return new PaymentResult { Success = false, ErrorMessage = "Invalid payment amount" };
+            // Validate request
+            if (request == null || request.OrderId <= 0 || request.Amount <= 0)
+                return new PaymentResult { Success = false, ErrorMessage = "Invalid payment request" };
 
             try
             {
-                _logger.LogInformation("Starting payment creation for order: {OrderId}, Amount: {Amount} OMR", request.OrderId, request.Amount);
+                _logger.LogInformation("Starting payment creation for order: {OrderId}, Amount: {Amount} OMR",
+                    request.OrderId, request.Amount);
 
+                // Get order with all related data
                 var order = await _dbContext.Orders
                     .Include(o => o.OrderLines)
                         .ThenInclude(ol => ol.Product)
@@ -58,32 +49,34 @@ namespace DebugOman.Infrastructure.Payments.Thawani
                     .FirstOrDefaultAsync(o => o.Id == request.OrderId);
 
                 if (order == null)
-                {
-                    _logger.LogWarning("Order not found: {OrderId}", request.OrderId);
                     return new PaymentResult { Success = false, ErrorMessage = "Order not found" };
-                }
 
-                if (order.OrderLines == null || !order.OrderLines.Any())
-                {
-                    _logger.LogWarning("Order has no products: {OrderId}", order.Id);
-                    return new PaymentResult { Success = false, ErrorMessage = "Order has no products to pay for" };
-                }
+                if (!order.OrderLines?.Any() == true)
+                    return new PaymentResult { Success = false, ErrorMessage = "Order has no products" };
 
+                // Check if payment already exists for this order
+                var existingPayment = await _dbContext.Payments
+                    .Include(p => p.Invoice)
+                    .FirstOrDefaultAsync(p => p.Invoice.OrderId == order.Id && p.Status == PaymentStatus.Paid);
+
+                if (existingPayment != null)
+                    return new PaymentResult { Success = false, ErrorMessage = "Order already paid" };
+
+                // Prepare products for Thawani
                 var products = new List<object>();
                 decimal totalAmountInBaisa = 0;
 
                 foreach (var ol in order.OrderLines)
                 {
-                    var unitPrice = ol.UnitPrice;
-                    var productName = ol.ProductNameSnapshot ?? ol.Product?.Name ?? $"Product-{ol.ProductId}";
-
-                    var unitAmountInBaisa = (int)(unitPrice * 1000);
-
+                    var unitAmountInBaisa = (int)(ol.UnitPrice * 1000);
                     if (unitAmountInBaisa < 100) unitAmountInBaisa = 100;
-                    if (productName.Length > 40) productName = productName.Substring(0, 37) + "...";
 
                     var productTotalInBaisa = unitAmountInBaisa * ol.Quantity;
                     totalAmountInBaisa += productTotalInBaisa;
+
+                    var productName = ol.ProductNameSnapshot?.Length > 40
+                        ? ol.ProductNameSnapshot[..37] + "..."
+                        : ol.ProductNameSnapshot ?? $"Product-{ol.ProductId}";
 
                     products.Add(new
                     {
@@ -93,25 +86,20 @@ namespace DebugOman.Infrastructure.Payments.Thawani
                     });
                 }
 
-                const int minimumTotalAmountInBaisa = 100;
-                if (totalAmountInBaisa < minimumTotalAmountInBaisa)
-                {
-                    var errorMsg = $"Total amount {totalAmountInBaisa}Baisa is less than minimum {minimumTotalAmountInBaisa}Baisa";
-                    _logger.LogError(errorMsg);
-                    return new PaymentResult { Success = false, ErrorMessage = errorMsg };
-                }
-
+                // Prepare request to Thawani
                 var clientReferenceId = $"ORD{order.Id}_{DateTime.UtcNow:yyyyMMddHHmmss}";
                 if (clientReferenceId.Length > 50)
-                    clientReferenceId = clientReferenceId.Substring(0, 50);
+                    clientReferenceId = clientReferenceId[..50];
 
                 var metadata = new Dictionary<string, string>
                 {
                     { "order_id", order.Id.ToString() },
-                    { "customer_name", (request.CustomerName ?? order.CustomerName ?? "Guest") },
-                    { "customer_email", request.CustomerEmail ?? order.CustomerEmail ?? "guest@example.com" }
+                    { "order_number", order.OrderNumber },
+                    { "customer_name", request.CustomerName ?? order.CustomerName ?? "Guest" },
+                    { "customer_email", request.CustomerEmail ?? order.CustomerEmail ?? "guest@example.com" },
+                    { "customer_phone", request.CustomerPhone ?? order.CustomerPhone ?? "" },
+                    { "created_at", DateTime.UtcNow.ToString("o") }
                 };
-
 
                 var body = new
                 {
@@ -119,46 +107,40 @@ namespace DebugOman.Infrastructure.Payments.Thawani
                     mode = "payment",
                     products = products,
                     success_url = _settings.SuccessUrl,
-                    cancel_url = _settings.CancelUrl,  
+                    cancel_url = _settings.CancelUrl,
                     expire_in_minutes = _settings.ExpireInMinutes,
                     metadata = metadata
                 };
 
+                // Send request to Thawani
                 var json = JsonSerializer.Serialize(body, new JsonSerializerOptions
                 {
                     PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
                     DefaultIgnoreCondition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull
                 });
 
-                _logger.LogInformation("Request Body: {Json}", json);
-                _logger.LogInformation("Secret Key (first 10 chars): {Key}", _settings.SecretKey?.Substring(0, Math.Min(10, _settings.SecretKey?.Length ?? 0)));
-
-                using var requestMessage = new HttpRequestMessage(HttpMethod.Post, $"{GetBaseUrl()}checkout/session");
+                var endpoint = $"{_settings.BaseUrl}checkout/session";
+                using var requestMessage = new HttpRequestMessage(HttpMethod.Post, endpoint);
                 requestMessage.Headers.Add("thawani-api-key", _settings.SecretKey);
                 requestMessage.Content = new StringContent(json, Encoding.UTF8, "application/json");
 
                 var response = await _httpClient.SendAsync(requestMessage);
                 var responseJson = await response.Content.ReadAsStringAsync();
 
-                _logger.LogInformation("Response Status: {StatusCode}", response.StatusCode);
-                _logger.LogInformation("Response Body: {Response}", responseJson);
-
                 if (!response.IsSuccessStatusCode)
                 {
-                    _logger.LogError("Thawani API returned error status: {StatusCode}, Response: {Response}", response.StatusCode, responseJson);
                     await CreateFailedPaymentRecord(order, order.TotalAmount, $"HTTP {response.StatusCode}: {responseJson}");
                     return new PaymentResult { Success = false, ErrorMessage = $"Payment gateway error: {response.StatusCode}" };
                 }
 
+                // Parse response
                 using var doc = JsonDocument.Parse(responseJson);
                 var root = doc.RootElement;
-
                 var success = root.TryGetProperty("success", out var s) && s.GetBoolean();
-                var description = root.TryGetProperty("description", out var d) ? d.GetString() : "Unknown error";
 
                 if (!success)
                 {
-                    _logger.LogError("Thawani returned error: {Description}", description);
+                    var description = root.TryGetProperty("description", out var d) ? d.GetString() : "Unknown error";
                     await CreateFailedPaymentRecord(order, order.TotalAmount, description);
                     return new PaymentResult { Success = false, ErrorMessage = description };
                 }
@@ -166,29 +148,28 @@ namespace DebugOman.Infrastructure.Payments.Thawani
                 var data = root.GetProperty("data");
                 var sessionId = data.GetProperty("session_id").GetString();
                 var invoice = data.TryGetProperty("invoice", out var inv) ? inv.GetString() : null;
+                var paymentStatus = data.TryGetProperty("payment_status", out var ps) ? ps.GetString() : "unpaid";
 
-                if (string.IsNullOrEmpty(sessionId))
+                // Create payment record in your database
+                var payment = await CreateOrUpdatePaymentRecord(order, new ThawaniCheckoutData
                 {
-                    await CreateFailedPaymentRecord(order, order.TotalAmount, "No session ID returned");
-                    return new PaymentResult { Success = false, ErrorMessage = "No session ID returned" };
-                }
-
-
-                var checkoutData = new ThawaniCheckoutData
-                {
-                    SessionId = sessionId,
+                    SessionId = sessionId!,
                     Invoice = invoice ?? string.Empty,
-                    PaymentStatus = data.TryGetProperty("payment_status", out var ps) ? ps.GetString() : "unpaid",
-                    CreatedAt = data.TryGetProperty("created_at", out var ct) ? DateTime.Parse(ct.GetString()!) : DateTime.UtcNow
-                };
+                    PaymentStatus = paymentStatus,
+                    CreatedAt = DateTime.UtcNow
+                }, order.TotalAmount);
 
-                var payment = await CreatePaymentRecord(order, checkoutData, order.TotalAmount);
-                if (payment != null)
-                    await CreatePaymentTransaction(payment, sessionId, responseJson, "Create");
+                // Create transaction record
+                await CreatePaymentTransaction(payment, sessionId!, responseJson, "Create", PaymentStatus.Pending);
 
+                // Update order with Thawani reference
+                order.UpdatedAt = DateTime.UtcNow;
+                await _dbContext.SaveChangesAsync();
 
+                // Build redirect URL
                 var redirectUrl = $"{_settings.CheckoutUrl}/{sessionId}?key={_settings.PublishableKey}";
-                _logger.LogInformation("✅ Payment session created! SessionId: {SessionId}", sessionId);
+                _logger.LogInformation("✅ Payment session created! SessionId: {SessionId}, PaymentId: {PaymentId}",
+                    sessionId, payment.Id);
 
                 return new PaymentResult
                 {
@@ -198,20 +179,12 @@ namespace DebugOman.Infrastructure.Payments.Thawani
                     ExtraData = new Dictionary<string, object>
                     {
                         { "session_id", sessionId },
+                        { "payment_id", payment.Id },
                         { "order_id", order.Id },
-                        { "order_number", order.OrderNumber }
+                        { "order_number", order.OrderNumber },
+                        { "invoice_number", payment.ReferenceNumber }
                     }
                 };
-            }
-            catch (JsonException jsonEx)
-            {
-                _logger.LogError(jsonEx, "JSON parsing error");
-                return new PaymentResult { Success = false, ErrorMessage = $"JSON Error: {jsonEx.Message}" };
-            }
-            catch (HttpRequestException httpEx)
-            {
-                _logger.LogError(httpEx, "HTTP error in CreatePaymentAsync");
-                return new PaymentResult { Success = false, ErrorMessage = $"Network error: {httpEx.Message}" };
             }
             catch (Exception ex)
             {
@@ -219,26 +192,131 @@ namespace DebugOman.Infrastructure.Payments.Thawani
                 return new PaymentResult { Success = false, ErrorMessage = ex.Message };
             }
         }
+
+        private async Task<Payment> CreateOrUpdatePaymentRecord(Order order, ThawaniCheckoutData checkoutData, decimal amount)
+        {
+            var paymentMethod = await _dbContext.PaymentMethods
+                .FirstOrDefaultAsync(pm => pm.Gateway == "Thawani" && pm.Name.Contains("Thawani"));
+
+            if (paymentMethod == null)
+            {
+                paymentMethod = new PaymentMethod
+                {
+                    Name = "Thawani - Credit/Debit Cards",
+                    Description = "Secure payment via Thawani payment gateway",
+                    IsActive = true,
+                    Gateway = "Thawani",
+                    DisplayOrder = 10,
+                    CreatedAt = DateTime.UtcNow
+                };
+                await _dbContext.PaymentMethods.AddAsync(paymentMethod);
+                await _dbContext.SaveChangesAsync();
+            }
+
+            var invoice = await _dbContext.Invoices
+                .FirstOrDefaultAsync(i => i.OrderId == order.Id);
+
+            if (invoice == null)
+                throw new InvalidOperationException($"No invoice found for order {order.Id}");
+
+            var existingPayment = await _dbContext.Payments
+                .FirstOrDefaultAsync(p => p.TransactionId == checkoutData.SessionId);
+
+            if (existingPayment != null)
+            {
+                existingPayment.ReferenceNumber = checkoutData.Invoice;
+                existingPayment.UpdatedAt = DateTime.UtcNow;
+                await _dbContext.SaveChangesAsync();
+                return existingPayment;
+            }
+
+            var payment = new Payment
+            {
+                InvoiceId = invoice.Id,
+                PaymentMethodId = paymentMethod.Id,
+                Amount = amount,
+                Status = checkoutData.PaymentStatus == "paid" ? PaymentStatus.Paid : PaymentStatus.Pending,
+                ReferenceNumber = checkoutData.Invoice,
+                TransactionId = checkoutData.SessionId, 
+                GatewayPaymentId = null, 
+                Notes = $"Thawani payment session created at {checkoutData.CreatedAt:yyyy-MM-dd HH:mm:ss} UTC",
+                CreatedBy = "System",
+                CreatedAt = DateTime.UtcNow,
+                PaymentDate = DateTime.UtcNow
+            };
+
+            await _dbContext.Payments.AddAsync(payment);
+            await _dbContext.SaveChangesAsync();
+
+            return payment;
+        }
+        private async Task CreatePaymentTransaction(Payment payment, string gatewayTransactionId, string response, string transactionType, PaymentStatus status)
+        {
+            var transaction = new PaymentTransaction
+            {
+                PaymentId = payment.Id,
+                TransactionType = transactionType,
+                GatewayTransactionId = gatewayTransactionId,
+                GatewayResponse = response?.Length > 500 ? response[..500] : response,
+                Amount = payment.Amount,
+                Status = status.ToString(),
+                CreatedAt = DateTime.UtcNow,
+                IpAddress = null, // Can be set from request context
+                UserAgent = null   // Can be set from request context
+            };
+            await _dbContext.PaymentTransactions.AddAsync(transaction);
+            await _dbContext.SaveChangesAsync();
+            _logger.LogInformation("Created payment transaction for PaymentId: {PaymentId}, Type: {Type}",
+                payment.Id, transactionType);
+        }
+
+        private async Task CreateFailedPaymentRecord(Order order, decimal amount, string errorMessage)
+        {
+            var paymentMethod = await _dbContext.PaymentMethods
+                .FirstOrDefaultAsync(pm => pm.Gateway == "Thawani");
+
+            if (paymentMethod == null) return;
+
+            var invoice = await _dbContext.Invoices
+                .FirstOrDefaultAsync(i => i.OrderId == order.Id);
+
+            if (invoice == null) return;
+
+            var payment = new Payment
+            {
+                InvoiceId = invoice.Id,
+                PaymentMethodId = paymentMethod.Id,
+                Amount = amount,
+                Status = PaymentStatus.Failed,
+                ReferenceNumber = $"FAILED-{order.OrderNumber}",
+                Notes = $"Thawani payment failed: {errorMessage}",
+                CreatedBy = "System",
+                CreatedAt = DateTime.UtcNow,
+                PaymentDate = DateTime.UtcNow
+            };
+
+            await _dbContext.Payments.AddAsync(payment);
+            await _dbContext.SaveChangesAsync();
+        }
+
         public async Task<bool> VerifyPaymentAsync(string transactionId)
         {
             try
             {
                 _logger.LogInformation("Verifying payment: {TransactionId}", transactionId);
 
-                using var requestMessage = new HttpRequestMessage(HttpMethod.Get, $"{GetBaseUrl()}checkout/session/{transactionId}");
+                var endpoint = $"{_settings.BaseUrl}checkout/session/{transactionId}";
+                using var requestMessage = new HttpRequestMessage(HttpMethod.Get, endpoint);
                 requestMessage.Headers.Add("thawani-api-key", _settings.SecretKey);
 
                 var response = await _httpClient.SendAsync(requestMessage);
                 var responseJson = await response.Content.ReadAsStringAsync();
-
-                _logger.LogInformation("Verify Response: {StatusCode} - {Body}", response.StatusCode, responseJson);
 
                 if (!response.IsSuccessStatusCode)
                     return false;
 
                 using var doc = JsonDocument.Parse(responseJson);
                 var root = doc.RootElement;
-
                 var success = root.TryGetProperty("success", out var s) && s.GetBoolean();
 
                 if (!success)
@@ -248,27 +326,53 @@ namespace DebugOman.Infrastructure.Payments.Thawani
                 var paymentStatus = data.GetProperty("payment_status").GetString();
                 var isPaid = paymentStatus?.ToLower() == "paid";
 
+                var gatewayPaymentId = data.TryGetProperty("payment_id", out var pid) ? pid.GetString() : null;
+
                 var payment = await _dbContext.Payments
                     .Include(p => p.Invoice)
-                    .ThenInclude(i => i.Order)
-                    .FirstOrDefaultAsync(p => p.TransactionId == transactionId);
+                    .ThenInclude(i => i!.Order)
+                    .FirstOrDefaultAsync(p => p.TransactionId == transactionId || p.GatewayPaymentId == transactionId);
 
                 if (payment != null && payment.Status != (isPaid ? PaymentStatus.Paid : PaymentStatus.Failed))
                 {
+                    var previousStatus = payment.Status;
                     payment.Status = isPaid ? PaymentStatus.Paid : PaymentStatus.Failed;
                     payment.UpdatedAt = DateTime.UtcNow;
 
+                    if (!string.IsNullOrEmpty(gatewayPaymentId) && string.IsNullOrEmpty(payment.GatewayPaymentId))
+                    {
+                        payment.GatewayPaymentId = gatewayPaymentId;
+                    }
+
+                    if (isPaid)
+                        payment.PaymentDate = DateTime.UtcNow;
+
+                    await CreatePaymentTransaction(payment, transactionId, responseJson, "Verify", payment.Status);
+
                     if (payment.Invoice?.Order != null)
                     {
-                        payment.Invoice.Order.PaymentStatus = isPaid ? PaymentStatus.Paid : PaymentStatus.Failed;
-                        payment.Invoice.Order.UpdatedAt = DateTime.UtcNow;
+                        var order = payment.Invoice.Order;
+                        order.PaymentStatus = isPaid ? PaymentStatus.Paid : PaymentStatus.Failed;
+                        order.UpdatedAt = DateTime.UtcNow;
 
-                        if (isPaid && payment.Invoice.Order.Status == OrderStatus.Pending)
-                            payment.Invoice.Order.Status = OrderStatus.Processing;
+                        if (isPaid && order.Status == OrderStatus.Pending)
+                            order.Status = OrderStatus.Processing;
+                        else if (!isPaid)
+                            order.Status = OrderStatus.Cancelled;
+
+                        if (isPaid)
+                        {
+                            payment.Invoice.PaidAmount += payment.Amount;
+                            payment.Invoice.PaymentStatus = payment.Invoice.PaidAmount >= payment.Invoice.TotalAmount
+                                ? PaymentStatus.Paid
+                                : PaymentStatus.Partial;
+                            payment.Invoice.PaidAt = DateTime.UtcNow;
+                            payment.Invoice.UpdatedAt = DateTime.UtcNow;
+                        }
                     }
 
                     await _dbContext.SaveChangesAsync();
-                    _logger.LogInformation("Payment status updated to {Status}", isPaid ? "Paid" : "Failed");
+                    _logger.LogInformation("Payment status updated from {PreviousStatus} to {NewStatus}", previousStatus, payment.Status);
                 }
 
                 return isPaid;
@@ -279,7 +383,6 @@ namespace DebugOman.Infrastructure.Payments.Thawani
                 return false;
             }
         }
-
         public async Task<bool> RefundAsync(string transactionId, decimal amount)
         {
             try
@@ -288,6 +391,7 @@ namespace DebugOman.Infrastructure.Payments.Thawani
 
                 var payment = await _dbContext.Payments
                     .Include(p => p.Invoice)
+                    .ThenInclude(i => i!.Order)
                     .FirstOrDefaultAsync(p => p.TransactionId == transactionId);
 
                 if (payment == null)
@@ -302,20 +406,32 @@ namespace DebugOman.Infrastructure.Payments.Thawani
                     return false;
                 }
 
-                var refundRequest = new { payment_id = transactionId, reason = "Customer refund", amount = (int)(amount * 1000) };
-                var json = JsonSerializer.Serialize(refundRequest);
+                if (amount > payment.Amount)
+                {
+                    _logger.LogWarning("Refund amount {Amount} exceeds payment amount {PaymentAmount}", amount, payment.Amount);
+                    return false;
+                }
 
-                using var requestMessage = new HttpRequestMessage(HttpMethod.Post, $"{GetBaseUrl()}refunds");
+                var refundRequest = new
+                {
+                    payment_id = transactionId,
+                    reason = "Customer refund",
+                    amount = (int)(amount * 1000)
+                };
+
+                var json = JsonSerializer.Serialize(refundRequest);
+                var endpoint = $"{_settings.BaseUrl}refunds";
+
+                using var requestMessage = new HttpRequestMessage(HttpMethod.Post, endpoint);
                 requestMessage.Headers.Add("thawani-api-key", _settings.SecretKey);
                 requestMessage.Content = new StringContent(json, Encoding.UTF8, "application/json");
 
                 var response = await _httpClient.SendAsync(requestMessage);
                 var responseJson = await response.Content.ReadAsStringAsync();
 
-                _logger.LogInformation("Refund Response: {StatusCode} - {Body}", response.StatusCode, responseJson);
-
                 if (!response.IsSuccessStatusCode)
                 {
+                    _logger.LogError("Refund API call failed: {Response}", responseJson);
                     return false;
                 }
 
@@ -327,18 +443,33 @@ namespace DebugOman.Infrastructure.Payments.Thawani
                     Status = PaymentStatus.Refunded,
                     ReferenceNumber = $"REF-{DateTime.UtcNow:yyyyMMddHHmmss}",
                     TransactionId = $"{transactionId}_REFUND_{DateTime.UtcNow.Ticks}",
-                    Notes = $"Refund for transaction {transactionId}. Amount: {amount}",
+                    Notes = $"Refund for transaction {transactionId}. Amount: {amount} OMR. Reason: Customer request",
                     RefundedFromPaymentId = payment.Id,
+                    CreatedBy = "System",
                     CreatedAt = DateTime.UtcNow,
-                    CreatedBy = "System"
+                    PaymentDate = DateTime.UtcNow
                 };
 
                 await _dbContext.Payments.AddAsync(refundPayment);
-                payment.Status = amount >= payment.Amount ? PaymentStatus.Refunded : PaymentStatus.Partial;
-                payment.UpdatedAt = DateTime.UtcNow;
                 await _dbContext.SaveChangesAsync();
 
-                _logger.LogInformation("Refund completed successfully");
+                await CreatePaymentTransaction(refundPayment, refundPayment.TransactionId, responseJson, "Refund", PaymentStatus.Refunded);
+
+                payment.Status = amount >= payment.Amount ? PaymentStatus.Refunded : PaymentStatus.Partial;
+                payment.UpdatedAt = DateTime.UtcNow;
+
+                if (payment.Invoice != null)
+                {
+                    payment.Invoice.PaidAmount -= amount;
+                    payment.Invoice.PaymentStatus = payment.Invoice.PaidAmount <= 0
+                        ? PaymentStatus.Pending
+                        : (payment.Invoice.PaidAmount >= payment.Invoice.TotalAmount ? PaymentStatus.Paid : PaymentStatus.Partial);
+                    payment.Invoice.UpdatedAt = DateTime.UtcNow;
+                }
+
+                await _dbContext.SaveChangesAsync();
+                _logger.LogInformation("Refund completed successfully for transaction: {TransactionId}", transactionId);
+
                 return true;
             }
             catch (Exception ex)
@@ -352,116 +483,29 @@ namespace DebugOman.Infrastructure.Payments.Thawani
         {
             try
             {
-                _logger.LogInformation("Getting payment status: {TransactionId}", transactionId);
+                var payment = await _dbContext.Payments
+                    .FirstOrDefaultAsync(p => p.TransactionId == transactionId);
 
-                using var requestMessage = new HttpRequestMessage(HttpMethod.Get, $"{GetBaseUrl()}checkout/session/{transactionId}");
-                requestMessage.Headers.Add("thawani-api-key", _settings.SecretKey);
+                if (payment == null)
+                    return new PaymentStatusResult { Success = false, ErrorMessage = "Payment not found" };
 
-                var response = await _httpClient.SendAsync(requestMessage);
-                var responseJson = await response.Content.ReadAsStringAsync();
-
-                if (!response.IsSuccessStatusCode)
+                return new PaymentStatusResult
                 {
-                    return new PaymentStatusResult { Success = false, ErrorMessage = $"HTTP Error: {response.StatusCode}" };
-                }
-
-                using var doc = JsonDocument.Parse(responseJson);
-                var root = doc.RootElement;
-                var success = root.TryGetProperty("success", out var s) && s.GetBoolean();
-
-                if (!success)
-                {
-                    var description = root.TryGetProperty("description", out var d) ? d.GetString() : "Unknown error";
-                    return new PaymentStatusResult { Success = false, ErrorMessage = description };
-                }
-
-                var data = root.GetProperty("data");
-                var paymentStatus = data.GetProperty("payment_status").GetString();
-
-                return new PaymentStatusResult { Success = true, Status = paymentStatus ?? "unknown" };
+                    Success = true,
+                    Status = payment.Status.ToString().ToLower(),
+                    ExtraData = new Dictionary<string, object>
+                    {
+                        { "amount", payment.Amount },
+                        { "created_at", payment.CreatedAt },
+                        { "reference_number", payment.ReferenceNumber! }
+                    }
+                };
             }
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error getting payment status");
                 return new PaymentStatusResult { Success = false, ErrorMessage = ex.Message };
             }
-        }
-
-        private async Task<Payment> CreatePaymentRecord(Order order, ThawaniCheckoutData checkoutData, decimal amount)
-        {
-            var paymentMethod = await _dbContext.PaymentMethods.FirstOrDefaultAsync(pm => pm.Name.Contains("Thawani"));
-
-            if (paymentMethod == null)
-            {
-                paymentMethod = new PaymentMethod
-                {
-                    Name = "Thawani",
-                    Description = "Secure payment via Thawani - Credit/Debit Cards",
-                    IsActive = true,
-                    CreatedAt = DateTime.UtcNow,
-                    DisplayOrder = 5,
-                    Gateway = "Thawani",
-                };
-                await _dbContext.PaymentMethods.AddAsync(paymentMethod);
-                await _dbContext.SaveChangesAsync();
-                _logger.LogInformation("Thawani payment method was automatically added to database");
-            }
-
-            var invoice = await _dbContext.Invoices.FirstOrDefaultAsync(i => i.OrderId == order.Id)
-                ?? throw new InvalidOperationException($"No invoice for order {order.Id}");
-
-            var payment = new Payment
-            {
-                InvoiceId = invoice.Id,
-                PaymentMethodId = paymentMethod.Id,
-                Amount = amount,
-                Status = PaymentStatus.Pending,
-                ReferenceNumber = checkoutData.Invoice,
-                TransactionId = checkoutData.SessionId,
-                Notes = $"Thawani session created at {checkoutData.CreatedAt}",
-                CreatedBy = "System",
-                CreatedAt = DateTime.UtcNow
-            };
-            await _dbContext.Payments.AddAsync(payment);
-            await _dbContext.SaveChangesAsync();
-            return payment;
-        }
-
-        private async Task CreateFailedPaymentRecord(Order order, decimal amount, string errorMessage)
-        {
-            var paymentMethod = await _dbContext.PaymentMethods.FirstOrDefaultAsync(pm => pm.Name.Contains("Thawani"));
-            if (paymentMethod == null) return;
-            var invoice = await _dbContext.Invoices.FirstOrDefaultAsync(i => i.OrderId == order.Id);
-            if (invoice == null) return;
-            var payment = new Payment
-            {
-                InvoiceId = invoice.Id,
-                PaymentMethodId = paymentMethod.Id,
-                Amount = amount,
-                Status = PaymentStatus.Failed,
-                ReferenceNumber = $"FAILED-{order.OrderNumber}",
-                Notes = $"Thawani payment failed: {errorMessage}",
-                CreatedBy = "System",
-                CreatedAt = DateTime.UtcNow
-            };
-            await _dbContext.Payments.AddAsync(payment);
-            await _dbContext.SaveChangesAsync();
-        }
-
-        private async Task CreatePaymentTransaction(Payment payment, string gatewayTransactionId, string response, string transactionType)
-        {
-            var transaction = new PaymentTransaction
-            {
-                PaymentId = payment.Id,
-                TransactionType = transactionType,
-                GatewayTransactionId = gatewayTransactionId,
-                GatewayResponse = response?.Length > 500 ? response[..500] : response,
-                Amount = payment.Amount,
-                Status = payment.Status.ToString(),
-                CreatedAt = DateTime.UtcNow
-            };
-            await _dbContext.PaymentTransactions.AddAsync(transaction);
-            await _dbContext.SaveChangesAsync();
         }
     }
 }

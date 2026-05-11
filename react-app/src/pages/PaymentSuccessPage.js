@@ -1,3 +1,4 @@
+// src/pages/PaymentSuccessPage.jsx
 import React, { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { CheckCircleIcon, TruckIcon, PrinterIcon, ShareIcon, ShoppingBagIcon, MapPinIcon, EnvelopeIcon, PhoneIcon, ArrowRightIcon, DocumentTextIcon } from "@heroicons/react/24/outline";
@@ -10,13 +11,14 @@ import { formatPrice } from "../utils/validators";
 
 const PaymentSuccess = () => {
   const [searchParams] = useSearchParams();
-  const { clearCart } = useCart();
+  const { clearCart, cart } = useCart();
   const { user } = useAuth();
   const [paymentStatus, setPaymentStatus] = useState("loading");
   const [orderInfo, setOrderInfo] = useState(null);
   const [orderDetails, setOrderDetails] = useState(null);
   const [errorMessage, setErrorMessage] = useState("");
   const [retryCount, setRetryCount] = useState(0);
+  const [cartCleared, setCartCleared] = useState(false);
 
   const sessionId = searchParams.get("session_id") || searchParams.get("sessionId") || searchParams.get("payment_id");
   const orderIdFromUrl = searchParams.get("order_id") || searchParams.get("orderId");
@@ -34,65 +36,131 @@ const PaymentSuccess = () => {
 
   const pendingOrder = getPendingOrderFromStorage();
 
+  // دالة لحذف السلة محلياً ومن localStorage
+  const performClearCart = async (orderId) => {
+    if (cartCleared) return;
+    
+    try {
+      // مسح السلة من الـ API إذا كان لدينا orderId
+      if (orderId) {
+        await paymentApi.clearCartAfterPayment(orderId);
+      }
+      
+      // مسح السلة من Context
+      clearCart();
+      
+      // مسح البيانات من localStorage
+      localStorage.removeItem("pendingOrder");
+      localStorage.removeItem("cartBeforePayment");
+      localStorage.removeItem("cart");
+      
+      setCartCleared(true);
+      console.log("✅ Cart cleared successfully");
+      
+      // ✅ استخدام toast.success بدلاً من toast.info
+      toast.success("Your cart has been cleared successfully!", {
+        duration: 3000,
+        icon: "🛒"
+      });
+    } catch (error) {
+      console.error("Error clearing cart:", error);
+      // حتى لو فشل الـ API، نمسح الـ local storage و Context
+      clearCart();
+      localStorage.removeItem("pendingOrder");
+      localStorage.removeItem("cartBeforePayment");
+      localStorage.removeItem("cart");
+      setCartCleared(true);
+      
+      // ✅ استخدام toast.success بدلاً من toast.info
+      toast.success("Your cart has been cleared!", {
+        duration: 3000,
+        icon: "✅"
+      });
+    }
+  };
+
   useEffect(() => {
     const verifyAndFetchOrder = async () => {
       console.log("🔍 Starting payment verification...");
 
+      // حالة 1: تم الدفع بنجاح (من بوابة Thawani)
       if (paymentStatusParam === "paid" || paymentStatusParam === "success") {
         setPaymentStatus("success");
-        toast.success("Payment successful! 🎉");
-        if (pendingOrder) await fetchOrderDetails(pendingOrder.orderId);
-        setTimeout(() => { clearCart(); localStorage.removeItem("pendingOrder"); localStorage.removeItem("cartBeforePayment"); }, 1000);
+        toast.success("Payment successful! 🎉", { duration: 5000 });
+        
+        const orderId = pendingOrder?.orderId || orderIdFromUrl;
+        if (orderId) {
+          await fetchOrderDetails(orderId);
+          await performClearCart(orderId);
+        }
         return;
       }
 
+      // حالة 2: لدينا session_id من URL
       if (sessionId) {
         try {
           const result = await paymentApi.verifyPayment(sessionId);
           if (result.success && result.status === "paid") {
             setPaymentStatus("success");
-            toast.success("Payment confirmed successfully! 🎉");
+            toast.success("Payment confirmed successfully! 🎉", { duration: 5000 });
+            
             const orderId = result.orderId || pendingOrder?.orderId;
-            if (orderId) await fetchOrderDetails(orderId);
-            setTimeout(() => { clearCart(); localStorage.removeItem("pendingOrder"); localStorage.removeItem("cartBeforePayment"); }, 1000);
+            if (orderId) {
+              await fetchOrderDetails(orderId);
+              await performClearCart(orderId);
+            }
             return;
           } else if (result.status === "pending" && retryCount < 3) {
             setPaymentStatus("pending");
+            toast.loading("Waiting for payment confirmation...", { duration: 5000 });
             setTimeout(() => { setRetryCount(prev => prev + 1); window.location.reload(); }, 5000);
             return;
           }
-        } catch (error) { console.error("Error verifying payment:", error); }
+        } catch (error) { 
+          console.error("Error verifying payment:", error);
+          toast.error("Failed to verify payment. Please contact support if you were charged.");
+        }
       }
 
+      // حالة 3: لدينا order_id من URL
       if (orderIdFromUrl) {
         try {
           const orderStatus = await orderApi.getOrderStatus(orderIdFromUrl);
           if (orderStatus.success && orderStatus.paymentStatus === "Paid") {
             setPaymentStatus("success");
-            toast.success("Order confirmed! 🎉");
+            toast.success("Order confirmed! 🎉", { duration: 5000 });
             await fetchOrderDetails(orderIdFromUrl);
-            setTimeout(() => { clearCart(); localStorage.removeItem("pendingOrder"); localStorage.removeItem("cartBeforePayment"); }, 1000);
+            await performClearCart(orderIdFromUrl);
             return;
           }
-        } catch (error) { console.error("Error checking order status:", error); }
+        } catch (error) { 
+          console.error("Error checking order status:", error);
+        }
       }
 
+      // حالة 4: لدينا معلومات طلب في localStorage
       if (pendingOrder && !sessionId && !orderIdFromUrl) {
         setPaymentStatus("success");
-        toast.success("Order placed successfully! 🎉");
+        toast.success("Order placed successfully! 🎉", { duration: 5000 });
         await fetchOrderDetails(pendingOrder.orderId);
-        setTimeout(() => { clearCart(); localStorage.removeItem("pendingOrder"); localStorage.removeItem("cartBeforePayment"); }, 1000);
+        await performClearCart(pendingOrder.orderId);
         return;
       }
 
+      // حل أخير - التحقق من وجود سلة قبل الدفع
       const cartBeforePayment = localStorage.getItem("cartBeforePayment");
       if (cartBeforePayment && JSON.parse(cartBeforePayment).length > 0) {
         setPaymentStatus("success");
-        toast.success("Thank you for your order! 🎉");
+        toast.success("Thank you for your order! 🎉", { duration: 5000 });
         const cartItems = JSON.parse(cartBeforePayment);
-        const tempOrder = { orderNumber: `ORD-${Date.now()}`, totalAmount: cartItems.reduce((sum, item) => sum + (item.price * item.quantity), 0), items: cartItems, createdAt: new Date().toISOString() };
+        const tempOrder = { 
+          orderNumber: `ORD-${Date.now()}`, 
+          totalAmount: cartItems.reduce((sum, item) => sum + (item.price * item.quantity), 0), 
+          items: cartItems, 
+          createdAt: new Date().toISOString() 
+        };
         setOrderInfo(tempOrder);
-        setTimeout(() => { clearCart(); localStorage.removeItem("pendingOrder"); localStorage.removeItem("cartBeforePayment"); }, 1000);
+        await performClearCart(null);
         return;
       }
       
@@ -105,20 +173,40 @@ const PaymentSuccess = () => {
         const response = await orderApi.getOrderById(orderId);
         if (response.success) {
           setOrderDetails(response.data);
-          setOrderInfo({ orderId: response.data.id, orderNumber: response.data.orderNumber, totalAmount: response.data.totalAmount, createdAt: response.data.createdAt });
+          setOrderInfo({ 
+            orderId: response.data.id, 
+            orderNumber: response.data.orderNumber, 
+            totalAmount: response.data.totalAmount, 
+            createdAt: response.data.createdAt 
+          });
         }
-      } catch (error) { console.error("Error fetching order details:", error); }
+      } catch (error) { 
+        console.error("Error fetching order details:", error);
+        toast.error("Failed to fetch order details");
+      }
     };
 
-    if (paymentStatus === "loading") verifyAndFetchOrder();
+    if (paymentStatus === "loading") {
+      verifyAndFetchOrder();
+    }
   }, [sessionId, orderIdFromUrl, paymentStatusParam, pendingOrder, retryCount, clearCart, searchParams, user]);
 
   const handlePrintOrder = () => {
     const printWindow = window.open('', '_blank');
     printWindow.document.write(`
       <html><head><title>Order #${orderInfo?.orderNumber || 'N/A'}</title>
-      <style>body{font-family:Arial,sans-serif;padding:40px;max-width:800px;margin:0 auto}.header{text-align:center;margin-bottom:30px;border-bottom:2px solid #333;padding-bottom:20px}.order-info{margin-bottom:20px;background:#f5f5f5;padding:15px;border-radius:8px}table{width:100%;border-collapse:collapse;margin:20px 0}th,td{border:1px solid #ddd;padding:10px;text-align:left}th{background-color:#f2f2f2}.total{text-align:right;margin-top:20px;font-size:18px}.footer{margin-top:40px;text-align:center;font-size:12px;color:#666}</style>
-      </head><body><div class="header"><h1>Order Confirmation</h1><p>Thank you for your purchase from DebugOman!</p></div>
+      <style>
+        body{font-family:Arial,sans-serif;padding:40px;max-width:800px;margin:0 auto}
+        .header{text-align:center;margin-bottom:30px;border-bottom:2px solid #333;padding-bottom:20px}
+        .order-info{margin-bottom:20px;background:#f5f5f5;padding:15px;border-radius:8px}
+        table{width:100%;border-collapse:collapse;margin:20px 0}
+        th,td{border:1px solid #ddd;padding:10px;text-align:left}
+        th{background-color:#f2f2f2}
+        .total{text-align:right;margin-top:20px;font-size:18px}
+        .footer{margin-top:40px;text-align:center;font-size:12px;color:#666}
+      </style>
+      </head><body>
+      <div class="header"><h1>Order Confirmation</h1><p>Thank you for your purchase from DebugOman!</p></div>
       ${document.getElementById('order-print-content')?.innerHTML || ''}
       <div class="footer"><p>Thank you for shopping with DebugOman!</p><p>For any questions, please contact support@debugoman.com</p></div>
       </body></html>
@@ -128,7 +216,14 @@ const PaymentSuccess = () => {
 
   const handleShareOrder = () => {
     if (navigator.share) {
-      navigator.share({ title: `Order #${orderInfo?.orderNumber}`, text: `Check out my order from DebugOman`, url: window.location.href });
+      navigator.share({ 
+        title: `Order #${orderInfo?.orderNumber}`, 
+        text: `Check out my order from DebugOman`, 
+        url: window.location.href 
+      }).catch(() => {
+        navigator.clipboard.writeText(window.location.href);
+        toast.success("Link copied to clipboard!");
+      });
     } else {
       navigator.clipboard.writeText(window.location.href);
       toast.success("Link copied to clipboard!");
@@ -158,12 +253,22 @@ const PaymentSuccess = () => {
           <div className="inline-flex items-center justify-center w-24 h-24 bg-green-500/20 rounded-full mb-4">
             <CheckCircleIcon className="h-14 w-14 text-green-500" />
           </div>
-          <h1 className="text-3xl md:text-4xl font-bold text-white mb-3">Thank You For Your Order! 🎉</h1>
-          <p className="text-gray-300 text-lg max-w-2xl mx-auto">Your order has been confirmed and will be processed shortly.</p>
+          <h1 className="text-3xl md:text-4xl font-bold text-white mb-3">
+            Thank You For Your Order! 🎉
+          </h1>
+          <p className="text-gray-300 text-lg max-w-2xl mx-auto">
+            Your order has been confirmed and will be processed shortly.
+          </p>
           {orderInfo?.orderNumber && (
             <div className="mt-4 inline-flex items-center gap-2 bg-gray-800/50 rounded-full px-4 py-2">
               <DocumentTextIcon className="h-5 w-5 text-indigo-400" />
               <span className="text-sm text-gray-300">Order #: <span className="font-mono font-semibold text-white">{orderInfo.orderNumber}</span></span>
+            </div>
+          )}
+          {cartCleared && (
+            <div className="mt-4 inline-flex items-center gap-2 bg-green-500/20 rounded-full px-4 py-2">
+              <ShoppingBagIcon className="h-5 w-5 text-green-400" />
+              <span className="text-sm text-green-400">Your cart has been cleared successfully!</span>
             </div>
           )}
         </div>
@@ -176,7 +281,10 @@ const PaymentSuccess = () => {
               </div>
               <div id="order-print-content" className="p-6">
                 <div className="space-y-3 mb-6">
-                  <h3 className="font-semibold text-white flex items-center gap-2"><ShoppingBagIcon className="h-5 w-5" />Items Ordered ({cartItems.length})</h3>
+                  <h3 className="font-semibold text-white flex items-center gap-2">
+                    <ShoppingBagIcon className="h-5 w-5" />
+                    Items Ordered ({cartItems.length})
+                  </h3>
                   <div className="space-y-3">
                     {cartItems.map((item, idx) => (
                       <div key={idx} className="flex items-center justify-between py-3 border-b border-gray-700">
@@ -195,9 +303,18 @@ const PaymentSuccess = () => {
                 </div>
                 <div className="border-t border-gray-700 pt-4">
                   <div className="space-y-2">
-                    <div className="flex justify-between text-sm"><span className="text-gray-400">Subtotal</span><span className="text-white">{formatPrice(subtotal)}</span></div>
-                    <div className="flex justify-between text-sm"><span className="text-gray-400">Shipping Cost</span><span className="text-white">{shippingCost === 0 ? 'FREE' : formatPrice(shippingCost)}</span></div>
-                    <div className="flex justify-between text-lg font-bold pt-2 border-t border-gray-700"><span className="text-white">Total Amount</span><span className="text-indigo-400 text-xl">{formatPrice(total)}</span></div>
+                    <div className="flex justify-between text-sm">
+                      <span className="text-gray-400">Subtotal</span>
+                      <span className="text-white">{formatPrice(subtotal)}</span>
+                    </div>
+                    <div className="flex justify-between text-sm">
+                      <span className="text-gray-400">Shipping Cost</span>
+                      <span className="text-white">{shippingCost === 0 ? 'FREE' : formatPrice(shippingCost)}</span>
+                    </div>
+                    <div className="flex justify-between text-lg font-bold pt-2 border-t border-gray-700">
+                      <span className="text-white">Total Amount</span>
+                      <span className="text-indigo-400 text-xl">{formatPrice(total)}</span>
+                    </div>
                   </div>
                 </div>
               </div>
@@ -224,11 +341,19 @@ const PaymentSuccess = () => {
             </div>
 
             <div className="bg-gradient-to-r from-indigo-600/10 to-purple-600/10 backdrop-blur-sm rounded-xl p-6 border border-indigo-500/30">
-              <h3 className="font-semibold text-white mb-3 flex items-center gap-2"><PhoneIcon className="h-5 w-5 text-indigo-400" />Need Help?</h3>
+              <h3 className="font-semibold text-white mb-3 flex items-center gap-2">
+                <PhoneIcon className="h-5 w-5 text-indigo-400" />Need Help?
+              </h3>
               <p className="text-gray-300 text-sm mb-4">Our customer support team is available 24/7 to assist you.</p>
               <div className="space-y-2 text-sm">
-                <div className="flex items-center gap-2"><EnvelopeIcon className="h-4 w-4 text-indigo-400" /><a href="mailto:support@debugoman.com" className="text-gray-300 hover:text-white transition-colors">support@debugoman.com</a></div>
-                <div className="flex items-center gap-2"><PhoneIcon className="h-4 w-4 text-indigo-400" /><a href="tel:+96812345678" className="text-gray-300 hover:text-white transition-colors">+968 1234 5678</a></div>
+                <div className="flex items-center gap-2">
+                  <EnvelopeIcon className="h-4 w-4 text-indigo-400" />
+                  <a href="mailto:support@debugoman.com" className="text-gray-300 hover:text-white transition-colors">support@debugoman.com</a>
+                </div>
+                <div className="flex items-center gap-2">
+                  <PhoneIcon className="h-4 w-4 text-indigo-400" />
+                  <a href="tel:+96812345678" className="text-gray-300 hover:text-white transition-colors">+968 1234 5678</a>
+                </div>
               </div>
             </div>
           </div>
@@ -237,19 +362,37 @@ const PaymentSuccess = () => {
     );
   }
 
+  // حالة الفشل
   return (
     <div className="max-w-2xl mx-auto px-4 py-20 text-center">
       <div className="inline-flex items-center justify-center w-20 h-20 bg-yellow-500/20 rounded-full mb-4">
-        <svg className="h-12 w-12 text-yellow-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
+        <svg className="h-12 w-12 text-yellow-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+        </svg>
       </div>
       <h1 className="text-3xl font-bold mb-4 text-white">Payment Status Unknown</h1>
       <p className="text-gray-400 mb-4">We couldn't verify your payment status.</p>
-      {errorMessage && <p className="text-yellow-400 text-sm mb-6 bg-yellow-500/10 border border-yellow-500/30 rounded-lg p-3">{errorMessage}</p>}
+      {errorMessage && (
+        <p className="text-yellow-400 text-sm mb-6 bg-yellow-500/10 border border-yellow-500/30 rounded-lg p-3">
+          {errorMessage}
+        </p>
+      )}
       <div className="bg-gray-800/50 rounded-lg p-4 mb-6 text-left">
         <p className="text-sm text-gray-300 mb-2">📌 What you can do:</p>
-        <ul className="text-sm text-gray-400 space-y-1 list-disc list-inside"><li>Check your email for order confirmation</li><li>Check your bank statement</li><li>Contact our support team</li></ul>
+        <ul className="text-sm text-gray-400 space-y-1 list-disc list-inside">
+          <li>Check your email for order confirmation</li>
+          <li>Check your bank statement</li>
+          <li>Contact our support team</li>
+        </ul>
       </div>
-      <div className="space-x-4"><Link to="/orders" className="bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-3 px-6 rounded-lg inline-block">View My Orders</Link><Link to="/contact" className="bg-gray-700 hover:bg-gray-600 text-white font-semibold py-3 px-6 rounded-lg inline-block">Contact Support</Link></div>
+      <div className="space-x-4">
+        <Link to="/orders" className="bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-3 px-6 rounded-lg inline-block">
+          View My Orders
+        </Link>
+        <Link to="/contact" className="bg-gray-700 hover:bg-gray-600 text-white font-semibold py-3 px-6 rounded-lg inline-block">
+          Contact Support
+        </Link>
+      </div>
     </div>
   );
 };

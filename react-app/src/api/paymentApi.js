@@ -40,6 +40,16 @@ const paymentApi = {
       console.error("Error getting payment status:", error);
       throw error;
     }
+  },
+
+  clearCartAfterPayment: async (orderId) => {
+    try {
+      const response = await api.post("/cart/clear-after-payment", { orderId });
+      return response.data;
+    } catch (error) {
+      console.error("Error clearing cart after payment:", error);
+      return { success: false, error: error.response?.data?.error || error.message };
+    }
   }
 };
 

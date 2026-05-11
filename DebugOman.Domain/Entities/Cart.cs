@@ -5,9 +5,8 @@
         [Key]
         public int Id { get; set; }
 
-        [Required, MaxLength(450)]
-        public string UserId { get; set; } = string.Empty;
-
+        [Required]
+        public int CustomerId { get; set; }
         public bool IsCheckedOut { get; set; } = false;
 
         public DateTime CreatedAt { get; set; } = DateTime.UtcNow;

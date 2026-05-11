@@ -84,11 +84,15 @@ builder.Services.AddAuthentication(options =>
     };
 });
 
-// Thawani Settings
-builder.Services.Configure<ThawaniSettings>(
-    builder.Configuration.GetSection("Thawani"));
+builder.Services.AddHttpClient();
 
-builder.Services.AddScoped<IPaymentGateway, ThawaniGateway>();
+
+builder.Services.Configure<ThawaniSettings>(builder.Configuration.GetSection("Thawani"));
+
+
+builder.Services.AddScoped<ThawaniGateway>();
+builder.Services.AddScoped<IPaymentGateway, ThawaniGateway>(); 
+
 
 // Application and Infrastructure Services
 builder.Services.AddApplication();
@@ -109,7 +113,7 @@ builder.Services.AddCors(options =>
     options.AddPolicy("AllowReactApp", policy =>
     {
         policy
-            .WithOrigins("http://localhost:3000", "https://localhost:3000", "http://localhost:3001")
+            .WithOrigins("http://localhost:3000", "https://localhost:3000", "http://localhost:3001", "https://uncut-snazzy-player.ngrok-free.dev")
             .AllowAnyHeader()
             .AllowAnyMethod()
             .AllowCredentials();

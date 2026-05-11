@@ -40,5 +40,16 @@ namespace DebugOman.Application.Interfaces
         public bool Success { get; set; }
         public string Status { get; set; } = string.Empty;
         public string ErrorMessage { get; set; } = string.Empty;
+        public Dictionary<string, object> ExtraData { get; set; }
+    }
+
+    public class ThawaniSessionData
+    {
+        public string SessionId { get; set; } = "";
+        public string? ClientReferenceId { get; set; }
+        public string? InvoiceNumber { get; set; }
+        public string PaymentStatus { get; set; } = "";
+        public decimal TotalAmount { get; set; }
+        public Dictionary<string, string>? Metadata { get; set; }
     }
 }

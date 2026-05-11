@@ -46,6 +46,34 @@
             else
                 StockStatus = StockStatus.InStock;
         }
+
+
+        public bool Reserve(int quantity)
+        {
+            if (AvailableQuantity < quantity)
+                return false;
+
+            ReservedQuantity += quantity;
+            UpdateStockStatus();
+            return true;
+        }
+
+        public void ReleaseReservation(int quantity)
+        {
+            ReservedQuantity = Math.Max(0, ReservedQuantity - quantity);
+            UpdateStockStatus();
+        }
+
+        public void ConfirmReservation(int quantity)
+        {
+            if (ReservedQuantity < quantity)
+                throw new InvalidOperationException("Cannot confirm more than reserved");
+
+            Quantity -= quantity;
+            ReservedQuantity -= quantity;
+            SoldQuantity += quantity;
+            UpdateStockStatus();
+        }
     }
 
     public class InventoryMovement
@@ -109,6 +137,18 @@
         public bool IsReleased { get; set; }
 
         public DateTime? ReleasedAt { get; set; }
+
+
+        public bool IsValid()
+        {
+            return !IsReleased && !IsExpired;
+        }
+
+        public void Release()
+        {
+            IsReleased = true;
+            ReleasedAt = DateTime.UtcNow;
+        }
     }
 
     public class InventorySale

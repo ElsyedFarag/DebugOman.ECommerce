@@ -31,6 +31,9 @@
         [MaxLength(500)]
         public string? TransactionId { get; set; }
 
+        [MaxLength(100)]
+        public string? GatewayPaymentId { get; set; }
+
         [MaxLength(500)]
         public string? Notes { get; set; }
 

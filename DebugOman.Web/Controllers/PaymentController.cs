@@ -145,9 +145,12 @@ namespace DebugOman.Web.Controllers
 
                         if (payment.Invoice?.Order != null)
                         {
-                            payment.Invoice.Order.PaymentStatus = PaymentStatus.Paid;
-                            payment.Invoice.Order.Status = OrderStatus.Processing;
-                            payment.Invoice.Order.UpdatedAt = DateTime.UtcNow;
+                            var order = payment.Invoice.Order;
+                            order.PaymentStatus = PaymentStatus.Paid;
+                            order.Status = OrderStatus.Processing;
+                            order.UpdatedAt = DateTime.UtcNow;
+
+                            await ClearUserCartAfterPayment(order.CustomerId ?? 0, transactionId);
                         }
 
                         await _dbContext.SaveChangesAsync();
@@ -156,7 +159,7 @@ namespace DebugOman.Web.Controllers
                         {
                             success = true,
                             status = "paid",
-                            message = "Payment confirmed",
+                            message = "Payment confirmed and cart cleared successfully",
                             orderId = payment.Invoice?.Order?.Id,
                             orderNumber = payment.Invoice?.Order?.OrderNumber
                         });
@@ -191,7 +194,49 @@ namespace DebugOman.Web.Controllers
             }
         }
 
-        // ✅ دالة جديدة للتحقق من الدفع (POST)
+        private async Task ClearUserCartAfterPayment(int customerId, string transactionId)
+        {
+            try
+            {
+                var customer = await _dbContext.Customers
+                    .FirstOrDefaultAsync(c => c.Id == customerId);
+
+                if (customer == null)
+                {
+                    _logger.LogWarning("Customer not found for CustomerId: {CustomerId}", customerId);
+                    return;
+                }
+
+                var cart = await _dbContext.Carts
+                    .Include(c => c.Items)
+                    .FirstOrDefaultAsync(c => c.CustomerId == customer.Id && !c.IsCheckedOut);
+
+                if (cart != null)
+                {
+                    var itemsCount = cart.Items.Count;
+
+                    cart.Items.Clear();
+                    cart.IsCheckedOut = true;
+                    cart.UpdatedAt = DateTime.UtcNow;
+
+                    await _dbContext.SaveChangesAsync();
+
+                    _logger.LogInformation("Cart cleared successfully for UserId: {UserId}, CustomerId: {CustomerId}, TransactionId: {TransactionId}, ItemsRemoved: {ItemsCount}",
+                        customer.IdentityUserId, customerId, transactionId, itemsCount);
+                }
+                else
+                {
+                    _logger.LogInformation("No active cart found for UserId: {UserId}, CustomerId: {CustomerId}",
+                        customer.IdentityUserId, customerId);
+                }
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error clearing cart after payment for CustomerId: {CustomerId}, TransactionId: {TransactionId}",
+                    customerId, transactionId);
+            }
+        }
+
         [HttpPost("verify-webhook/{transactionId}")]
         public async Task<IActionResult> VerifyPaymentWebhook(string transactionId)
         {
@@ -213,9 +258,12 @@ namespace DebugOman.Web.Controllers
 
                         if (payment.Invoice?.Order != null)
                         {
-                            payment.Invoice.Order.PaymentStatus = PaymentStatus.Paid;
-                            payment.Invoice.Order.Status = OrderStatus.Processing;
-                            payment.Invoice.Order.UpdatedAt = DateTime.UtcNow;
+                            var order = payment.Invoice.Order;
+                            order.PaymentStatus = PaymentStatus.Paid;
+                            order.Status = OrderStatus.Processing;
+                            order.UpdatedAt = DateTime.UtcNow;
+
+                            await ClearUserCartAfterPayment(order.CustomerId ?? 0, transactionId);
                         }
 
                         await _dbContext.SaveChangesAsync();

@@ -4,6 +4,8 @@ using DebugOman.Domain.Entities;
 using DebugOman.Infrastructure.Data;
 using Microsoft.AspNetCore.Authorization;
 using System.Security.Claims;
+using System.Threading.Tasks;
+using DebugOman.Domain.Enums;
 
 namespace DebugOman.Web.Controllers
 {
@@ -26,19 +28,19 @@ namespace DebugOman.Web.Controllers
         {
             try
             {
-                var userId = GetUserId();
-                if (string.IsNullOrEmpty(userId))
+                var CustomerId = await GetCustomerId();
+                if (!CustomerId.HasValue)
                 {
                     return Unauthorized(new { error = "User not authenticated" });
                 }
 
-                _logger.LogInformation("Getting cart for user: {UserId}", userId);
+                _logger.LogInformation("Getting cart for user: {CustomerId}", CustomerId);
 
                 var cart = await _dbContext.Carts
                     .Include(c => c.Items)
                     .ThenInclude(i => i.Product)
                     .ThenInclude(p => p.Inventories)
-                    .FirstOrDefaultAsync(c => c.UserId == userId && !c.IsCheckedOut);
+                    .FirstOrDefaultAsync(c => c.CustomerId == CustomerId && !c.IsCheckedOut);
 
                 if (cart == null)
                 {
@@ -83,7 +85,7 @@ namespace DebugOman.Web.Controllers
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Error getting cart for user: {UserId}", GetUserId());
+                _logger.LogError(ex, "Error getting cart for user: {CustomerId}", GetCustomerId());
                 return StatusCode(500, new { error = "Failed to get cart", details = ex.Message });
             }
         }
@@ -112,8 +114,8 @@ namespace DebugOman.Web.Controllers
                     return BadRequest(new { error = "Quantity must be greater than 0" });
                 }
 
-                var userId = GetUserId();
-                if (string.IsNullOrEmpty(userId))
+                var CustomerId = await GetCustomerId();
+                if (!CustomerId.HasValue)
                 {
                     return Unauthorized(new { error = "User not authenticated" });
                 }
@@ -173,7 +175,7 @@ namespace DebugOman.Web.Controllers
                     });
                 }
 
-                var cart = await GetOrCreateCart(userId);
+                var cart = await GetOrCreateCart(CustomerId.Value);
 
                 var existingItem = cart.Items.FirstOrDefault(i =>
                 i.ProductId == request.ProductId &&
@@ -222,7 +224,7 @@ namespace DebugOman.Web.Controllers
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Error adding to cart for user: {UserId}", GetUserId());
+                _logger.LogError(ex, "Error adding to cart for user: {CustomerId}", GetCustomerId());
                 return StatusCode(500, new { error = "Failed to add to cart", details = ex.Message });
             }
         }
@@ -251,13 +253,13 @@ namespace DebugOman.Web.Controllers
                     return BadRequest(new { error = "Quantity cannot be negative" });
                 }
 
-                var userId = GetUserId();
-                if (string.IsNullOrEmpty(userId))
+                var CustomerId = await GetCustomerId();
+                if (!CustomerId.HasValue)
                 {
                     return Unauthorized(new { error = "User not authenticated" });
                 }
 
-                var cart = await GetOrCreateCart(userId);
+                var cart = await GetOrCreateCart(CustomerId.Value);
                 var item = cart.Items.FirstOrDefault(i =>
                     i.ProductId == request.ProductId &&
                     i.VariantId == (request.VariantId ?? 0));
@@ -340,7 +342,7 @@ namespace DebugOman.Web.Controllers
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Error updating cart for user: {UserId}", GetUserId());
+                _logger.LogError(ex, "Error updating cart for user: {CustomerId}", GetCustomerId());
                 return StatusCode(500, new { error = "Failed to update cart", details = ex.Message });
             }
         }
@@ -358,13 +360,13 @@ namespace DebugOman.Web.Controllers
                     return BadRequest(new { error = "Invalid product ID" });
                 }
 
-                var userId = GetUserId();
-                if (string.IsNullOrEmpty(userId))
+                var CustomerId = await GetCustomerId();
+                if (!CustomerId.HasValue)
                 {
                     return Unauthorized(new { error = "User not authenticated" });
                 }
 
-                var cart = await GetOrCreateCart(userId);
+                var cart = await GetOrCreateCart(CustomerId.Value);
                 var item = cart.Items.FirstOrDefault(i =>
                     i.ProductId == productId &&
                     i.VariantId == (variantId ?? 0));
@@ -381,7 +383,7 @@ namespace DebugOman.Web.Controllers
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Error removing from cart for user: {UserId}", GetUserId());
+                _logger.LogError(ex, "Error removing from cart for user: {CustomerId}", GetCustomerId());
                 return StatusCode(500, new { error = "Failed to remove from cart", details = ex.Message });
             }
         }
@@ -399,13 +401,13 @@ namespace DebugOman.Web.Controllers
                     return BadRequest(new { error = "Request body is required" });
                 }
 
-                var userId = GetUserId();
-                if (string.IsNullOrEmpty(userId))
+                var CustomerId = await GetCustomerId();
+                if (!CustomerId.HasValue)
                 {
                     return Unauthorized(new { error = "User not authenticated" });
                 }
 
-                var cart = await GetOrCreateCart(userId);
+                var cart = await GetOrCreateCart(CustomerId.Value);
 
                 foreach (var localItem in request.Items)
                 {
@@ -508,7 +510,7 @@ namespace DebugOman.Web.Controllers
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Error syncing cart for user: {UserId}", GetUserId());
+                _logger.LogError(ex, "Error syncing cart for user: {CustomerId}", GetCustomerId());
                 return StatusCode(500, new { error = "Failed to sync cart", details = ex.Message });
             }
         }
@@ -521,15 +523,15 @@ namespace DebugOman.Web.Controllers
             {
                 _logger.LogInformation("ClearCart called");
 
-                var userId = GetUserId();
-                if (string.IsNullOrEmpty(userId))
+                var CustomerId = await GetCustomerId();
+                if (!CustomerId.HasValue)
                 {
                     return Unauthorized(new { error = "User not authenticated" });
                 }
 
                 var cart = await _dbContext.Carts
                     .Include(c => c.Items)
-                    .FirstOrDefaultAsync(c => c.UserId == userId && !c.IsCheckedOut);
+                    .FirstOrDefaultAsync(c => c.CustomerId == CustomerId && !c.IsCheckedOut);
 
                 if (cart != null)
                 {
@@ -541,7 +543,7 @@ namespace DebugOman.Web.Controllers
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Error clearing cart for user: {UserId}", GetUserId());
+                _logger.LogError(ex, "Error clearing cart for user: {CustomerId}", GetCustomerId());
                 return StatusCode(500, new { error = "Failed to clear cart", details = ex.Message });
             }
         }
@@ -552,15 +554,15 @@ namespace DebugOman.Web.Controllers
         {
             try
             {
-                var userId = GetUserId();
-                if (string.IsNullOrEmpty(userId))
+                var CustomerId = await GetCustomerId();
+                if (!CustomerId.HasValue)
                 {
                     return Ok(new { count = 0 });
                 }
 
                 var cart = await _dbContext.Carts
                     .Include(c => c.Items)
-                    .FirstOrDefaultAsync(c => c.UserId == userId && !c.IsCheckedOut);
+                    .FirstOrDefaultAsync(c => c.CustomerId == CustomerId && !c.IsCheckedOut);
 
                 var count = cart?.Items.Sum(i => i.Quantity) ?? 0;
 
@@ -573,38 +575,91 @@ namespace DebugOman.Web.Controllers
             }
         }
 
-        #region Private Methods
 
-        private string? GetUserId()
+        [HttpPost("clear-after-payment")]
+        [Authorize]
+        public async Task<IActionResult> ClearCartAfterPayment([FromBody] ClearCartAfterPaymentRequest request)
         {
-            var userId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
-
-            if (string.IsNullOrEmpty(userId))
+            try
             {
-                userId = User.FindFirst("sub")?.Value;
-            }
+                _logger.LogInformation("ClearCartAfterPayment called for OrderId: {OrderId}", request?.OrderId);
 
-            if (string.IsNullOrEmpty(userId))
+                if (request == null || request.OrderId <= 0)
+                    return BadRequest(new { error = "Invalid order ID" });
+
+                var customerId = await GetCustomerId();
+                if (!customerId.HasValue)
+                    return Unauthorized(new { error = "User not authenticated" });
+
+                var order = await _dbContext.Orders
+                    .FirstOrDefaultAsync(o => o.Id == request.OrderId && o.CustomerId == customerId);
+
+                if (order == null)
+                    return NotFound(new { error = "Order not found" });
+
+                if (order.PaymentStatus != PaymentStatus.Paid)
+                    return BadRequest(new { error = "Order has not been paid yet" });
+
+                var cart = await _dbContext.Carts
+                    .Include(c => c.Items)
+                    .FirstOrDefaultAsync(c => c.CustomerId == customerId && !c.IsCheckedOut);
+
+                if (cart != null)
+                {
+                    cart.Items.Clear();
+                    cart.IsCheckedOut = true;
+                    cart.UpdatedAt = DateTime.UtcNow;
+                    await _dbContext.SaveChangesAsync();
+
+                    _logger.LogInformation("Cart cleared after successful payment for UserId: {UserId}, OrderId: {OrderId}", customerId, request.OrderId);
+                }
+
+                return Ok(new { success = true, message = "Cart cleared successfully" });
+            }
+            catch (Exception ex)
             {
-                userId = User.FindFirst("http://schemas.xmlsoap.org/ws/2005/05/identity/claims/nameidentifier")?.Value;
+                _logger.LogError(ex, "Error clearing cart after payment");
+                return StatusCode(500, new { error = "Failed to clear cart", details = ex.Message });
             }
-
-            _logger.LogInformation("Extracted UserId: {UserId}", userId);
-            return userId;
         }
 
-        private async Task<Cart> GetOrCreateCart(string userId)
+       
+        #region Private Methods
+
+        private async Task<int?> GetCustomerId()
+        {
+            var UserId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+
+            if (string.IsNullOrEmpty(UserId))
+            {
+                UserId = User.FindFirst("sub")?.Value;
+            }
+
+            if (string.IsNullOrEmpty(UserId))
+            {
+                UserId = User.FindFirst("http://schemas.xmlsoap.org/ws/2005/05/identity/claims/nameidentifier")?.Value;
+            }
+
+            var customer = await _dbContext.Customers.FirstOrDefaultAsync(c => c.IdentityUserId == UserId);
+            if (customer == null)
+                return null;
+
+            _logger.LogInformation("Extracted CustomerId: {CustomerId}", customer.Id);
+            return customer.Id;
+        }
+
+        private async Task<Cart> GetOrCreateCart(int CustomerId)
         {
             var cart = await _dbContext.Carts
                 .Include(c => c.Items)
-                .FirstOrDefaultAsync(c => c.UserId == userId && !c.IsCheckedOut);
+                .FirstOrDefaultAsync(c => c.CustomerId == CustomerId && !c.IsCheckedOut);
 
             if (cart == null)
             {
-                _logger.LogInformation("Creating new cart for user: {UserId}", userId);
+                _logger.LogInformation("Creating new cart for user: {CustomerId}", CustomerId);
                 cart = new Cart
                 {
-                    UserId = userId,
+                    CustomerId = CustomerId,
                     CreatedAt = DateTime.UtcNow,
                     Items = new List<CartItem>()
                 };
@@ -618,6 +673,10 @@ namespace DebugOman.Web.Controllers
         #endregion
     }
 
+    public class ClearCartAfterPaymentRequest
+    {
+        public int OrderId { get; set; }
+    }
     public class AddToCartRequest
     {
         public int ProductId { get; set; }
