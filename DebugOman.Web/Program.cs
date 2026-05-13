@@ -160,6 +160,7 @@ else
 // Basic middleware
 app.UseHttpsRedirection();
 app.UseStaticFiles();
+app.MapFallbackToFile("/iot-robotics-hub/index.html");
 
 // Request Localization
 app.UseRequestLocalization();

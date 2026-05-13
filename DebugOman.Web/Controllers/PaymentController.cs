@@ -209,7 +209,7 @@ namespace DebugOman.Web.Controllers
 
                 var cart = await _dbContext.Carts
                     .Include(c => c.Items)
-                    .FirstOrDefaultAsync(c => c.CustomerId == customer.Id && !c.IsCheckedOut);
+                    .FirstOrDefaultAsync(c => c.CustomerId == customer.IdentityUserId && !c.IsCheckedOut);
 
                 if (cart != null)
                 {

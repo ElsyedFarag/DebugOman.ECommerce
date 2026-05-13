@@ -2,7 +2,6 @@
   "name": "iot-robotics-hub",
   "version": "1.0.0",
   "private": true,
-  "homepage": "/iot-robotics-hub",
   "dependencies": {
     "@heroicons/react": "^2.0.18",
     "@stripe/react-stripe-js": "^6.3.0",
@@ -12,6 +11,7 @@
     "axios": "^1.16.0",
     "framer-motion": "^10.16.16",
     "http-proxy-middleware": "^3.0.5",
+    "lucide-react": "^1.14.0",
     "postcss": "^8.4.32",
     "react": "^18.2.0",
     "react-dom": "^18.2.0",

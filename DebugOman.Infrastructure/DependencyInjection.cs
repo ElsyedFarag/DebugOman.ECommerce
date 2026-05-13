@@ -1,4 +1,5 @@
 ﻿using DebugOman.Application.Interfaces;
+using DebugOman.Infrastructure.BackgroundJobs;
 using DebugOman.Infrastructure.Data;
 using DebugOman.Infrastructure.Repositories;
 using DebugOman.Infrastructure.Services;
@@ -16,6 +17,10 @@ namespace DebugOman.Infrastructure
 
             services.AddScoped<IEmailSender, EmailSender>();
             services.AddScoped<DatabaseInitializer>();
+
+
+            //services.AddHostedService<ExpiredReservationsCleanupService>();
+
 
             return services;
         }

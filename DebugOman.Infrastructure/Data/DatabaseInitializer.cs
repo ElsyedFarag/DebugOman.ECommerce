@@ -116,7 +116,7 @@ namespace DebugOman.Infrastructure.Data
             _logger.LogInformation("User created: {Email} | Role: {Role}", email, role);
         }
 
-        private async Task CreateCustomerRecordAsync(IdentityUser user, string email)
+        private async Task CreateCustomerRecordAsync(ApplicationUser user, string email)
         {
             var existing = await _context.Customers.FirstOrDefaultAsync(c => c.IdentityUserId == user.Id || c.Email == email);
             if (existing != null) return;
@@ -142,6 +142,10 @@ namespace DebugOman.Infrastructure.Data
 
             await _context.Customers.AddAsync(customer);
             await _context.SaveChangesAsync();
+
+            user.Customer = customer;
+            await _userManager.UpdateAsync(user);
+
             _logger.LogInformation("Customer record created for: {Email}", email);
         }
 

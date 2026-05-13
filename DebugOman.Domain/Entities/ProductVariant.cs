@@ -40,27 +40,9 @@
         public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
         public DateTime? UpdatedAt { get; set; }
 
-        public bool Reserve(int quantity)
+        public bool IsValidQuantity(decimal totalInventory)
         {
-            if (AvailableQuantity < quantity)
-                return false;
-
-            ReservedQuantity += quantity;
-            return true;
-        }
-
-        public void ReleaseReservation(int quantity)
-        {
-            ReservedQuantity = Math.Max(0, ReservedQuantity - quantity);
-        }
-
-        public void ConfirmReservation(int quantity)
-        {
-            if (ReservedQuantity < quantity)
-                throw new InvalidOperationException("Cannot confirm more than reserved");
-
-            Quantity -= quantity;
-            ReservedQuantity -= quantity;
+            return Quantity <= totalInventory;
         }
     }
 }

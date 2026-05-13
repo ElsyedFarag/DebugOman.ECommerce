@@ -4,8 +4,10 @@ namespace DebugOman.Application.Interfaces
 {
     public interface IAccountService
     {
-        Task<AuthDto> LoginAsync(LoginDto loginDto);
-        Task<AuthDto> RegisterAsync(RegisterDto registerDto);
-
+        Task<AuthDto> RegisterAsync(RegisterDto dto);
+        Task<AuthDto> LoginAsync(LoginDto dto);
+        Task<RefreshTokenResponseDto> RefreshTokenAsync(string refreshToken, string ipAddress);
+        Task RevokeRefreshTokenAsync(string refreshToken, string ipAddress);
+        Task LogoutAsync(string userId);
     }
 }

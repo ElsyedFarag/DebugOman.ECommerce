@@ -22,7 +22,6 @@ namespace DebugOman.Web.Controllers
             _logger = logger;
         }
 
-
         [HttpPost("create-from-cart")]
         public async Task<IActionResult> CreateOrderFromCart([FromBody] CreateOrderFromCartRequest request)
         {
@@ -38,7 +37,6 @@ namespace DebugOman.Web.Controllers
                     return Unauthorized(new { error = "User not authenticated" });
 
                 var customer = await _dbContext.Customers.FirstOrDefaultAsync(c => c.IdentityUserId == userId);
-
                 if (customer == null)
                     return Unauthorized(new { error = "Customer not found" });
 
@@ -49,7 +47,7 @@ namespace DebugOman.Web.Controllers
                     .Include(c => c.Items)
                         .ThenInclude(i => i.Product)
                         .ThenInclude(p => p.Variants)
-                    .FirstOrDefaultAsync(c => c.CustomerId == customer.Id && !c.IsCheckedOut);
+                    .FirstOrDefaultAsync(c => c.CustomerId == customer.IdentityUserId && !c.IsCheckedOut);
 
                 if (cart == null)
                     return NotFound(new { error = "No active cart found. Please add items to your cart first." });
@@ -63,7 +61,7 @@ namespace DebugOman.Web.Controllers
                 {
                     foreach (var cartItem in cart.Items)
                     {
-                        bool stockAvailable = await CheckStockAvailability(cartItem);
+                        bool stockAvailable = await CheckAndReserveStock(cartItem);
                         if (!stockAvailable)
                         {
                             return BadRequest(new { error = $"Insufficient stock for product: {cartItem.ProductNameSnapshot}" });
@@ -73,7 +71,7 @@ namespace DebugOman.Web.Controllers
                     decimal subTotal = 0;
                     decimal totalTax = 0;
                     decimal totalDiscount = 0;
-                    const decimal taxRate = 0.05m;
+                    const decimal taxRate = 0.0m;
 
                     var invoiceItemsList = new List<InvoiceItem>();
 
@@ -147,8 +145,6 @@ namespace DebugOman.Web.Controllers
                             VariantSkuSnapshot = cartItem.VariantSkuSnapshot
                         };
                         await _dbContext.OrderLines.AddAsync(orderLine);
-
-                        await CreateStockReservation(orderLine, order.OrderNumber);
                     }
 
                     var invoice = new Invoice
@@ -212,6 +208,55 @@ namespace DebugOman.Web.Controllers
                 return StatusCode(500, new { error = "Failed to create order", details = ex.Message });
             }
         }
+        private async Task<bool> CheckAndReserveStock(CartItem cartItem)
+        {
+            if (cartItem.VariantId.HasValue && cartItem.VariantId.Value > 0)
+            {
+                var variant = await _dbContext.ProductVariants
+                    .FirstOrDefaultAsync(v => v.Id == cartItem.VariantId.Value);
+
+                if (variant == null || variant.AvailableQuantity < cartItem.Quantity)
+                    return false;
+
+                variant.Quantity -= cartItem.Quantity;
+                variant.UpdatedAt = DateTime.UtcNow;
+
+                var inventory = await _dbContext.Inventories
+                    .FirstOrDefaultAsync(i => i.ProductId == cartItem.ProductId);
+
+                if (inventory != null)
+                {
+                    inventory.ReservedQuantity += cartItem.Quantity;
+                    inventory.UpdateStockStatus();
+                }
+            }
+            else
+            {
+                var inventory = await _dbContext.Inventories
+                    .FirstOrDefaultAsync(i => i.ProductId == cartItem.ProductId);
+
+                if (inventory == null || inventory.AvailableQuantity < cartItem.Quantity)
+                    return false;
+
+                inventory.Reserve(cartItem.Quantity);
+            }
+
+            var reservation = new InventoryReservation
+            {
+                ProductId = cartItem.ProductId,
+                Quantity = cartItem.Quantity,
+                Reference = $"Order_{Guid.NewGuid().ToString().Substring(0, 8)}",
+                Action = "Reserve",
+                ReservationDate = DateTime.UtcNow,
+                ExpiryDate = DateTime.UtcNow.AddMinutes(30), 
+                IsReleased = false
+            };
+            await _dbContext.InventoryReservations.AddAsync(reservation);
+
+            _logger.LogInformation("Reserved {Quantity} units for product {ProductId}", cartItem.Quantity, cartItem.ProductId);
+            return true;
+        }
+
 
         [HttpGet("{id}")]
         public async Task<IActionResult> GetOrderById(int id)
@@ -290,7 +335,7 @@ namespace DebugOman.Web.Controllers
                             paidAmount = invoice.PaidAmount,
                             remainingAmount = invoice.RemainingAmount,
                             notes = invoice.Notes,
-                            items = invoice.InvoiceItems?.Select(ii => new 
+                            items = invoice.InvoiceItems?.Select(ii => new
                             {
                                 productId = ii.ProductId,
                                 productName = ii.ProductNameSnapshot,
@@ -492,54 +537,6 @@ namespace DebugOman.Web.Controllers
                 return StatusCode(500, new { error = "Failed to get orders" });
             }
         }
-
-
-        private async Task<bool> CheckStockAvailability(CartItem cartItem)
-        {
-            if (cartItem.VariantId.HasValue && cartItem.VariantId.Value > 0)
-            {
-                var variant = await _dbContext.ProductVariants
-                    .FirstOrDefaultAsync(v => v.Id == cartItem.VariantId.Value);
-
-                return variant != null && variant.Quantity >= cartItem.Quantity;
-            }
-            else
-            {
-                var product = await _dbContext.Products
-                    .Include(p => p.Inventories)
-                    .FirstOrDefaultAsync(p => p.Id == cartItem.ProductId);
-
-                var inventory = product?.Inventories?.FirstOrDefault();
-                return inventory != null && inventory.AvailableQuantity >= cartItem.Quantity;
-            }
-        }
-
-        private async Task CreateStockReservation(OrderLine orderLine, string orderNumber)
-        {
-            try
-            {
-                var reservation = new InventoryReservation
-                {
-                    ProductId = orderLine.ProductId,
-                    Quantity = orderLine.Quantity,
-                    Reference = $"Order_{orderNumber}",
-                    Action = "Reserve",
-                    ReservationDate = DateTime.UtcNow,
-                    ExpiryDate = DateTime.UtcNow.AddHours(24), 
-                    IsReleased = false
-                };
-                await _dbContext.InventoryReservations.AddAsync(reservation);
-
-                _logger.LogInformation("Created stock reservation for product {ProductId}, quantity {Quantity}, order {OrderNumber}",
-                    orderLine.ProductId, orderLine.Quantity, orderNumber);
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, "Error creating stock reservation");
-                throw;
-            }
-        }
-
     }
 
     public class CreateOrderFromCartRequest

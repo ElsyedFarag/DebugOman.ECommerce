@@ -98,6 +98,7 @@ namespace DebugOman.Application.DTOs.Products
             public int Id { get; set; }
             public string? Location { get; set; }
             public int Quantity { get; set; }
+            public string StockStatus { get; set; }
             public int AvailableQuantity { get; set; }
             public int ReservedQuantity { get; set; }
             public int SoldQuantity { get; set; }
@@ -123,6 +124,8 @@ namespace DebugOman.Application.DTOs.Products
             public string? AttributesJson { get; set; }
             public decimal PriceAdjustment { get; set; }
             public int Quantity { get; set; }
+            public int ReservedQuantity { get; set; }
+            public int AvailableQuantity { get; set; }
             public string? ImageUrl { get; set; }
         }
 

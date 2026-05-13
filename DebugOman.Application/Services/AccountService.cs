@@ -3,6 +3,7 @@ using DebugOman.Application.Helpers.Constants;
 using DebugOman.Application.Interfaces;
 using DebugOman.Domain.Entities;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
 
 namespace DebugOman.Application.Services
 {
@@ -10,20 +11,18 @@ namespace DebugOman.Application.Services
     {
         private readonly UserManager<ApplicationUser> _userManager;
         private readonly SignInManager<ApplicationUser> _signInManager;
-        private readonly RoleManager<IdentityRole> _roleManager;
         private readonly IJwtService _jwtService;
         private readonly IUnitOfWork _unitOfWork;
+
         public AccountService(
             UserManager<ApplicationUser> userManager,
             SignInManager<ApplicationUser> signInManager,
             IJwtService jwtService,
-            RoleManager<IdentityRole> roleManager,
             IUnitOfWork unitOfWork)
         {
             _userManager = userManager;
             _signInManager = signInManager;
             _jwtService = jwtService;
-            _roleManager = roleManager;
             _unitOfWork = unitOfWork;
         }
 
@@ -38,7 +37,9 @@ namespace DebugOman.Application.Services
             // 2. Check if user exists
             var existingUser = await _userManager.FindByEmailAsync(dto.Email);
             if (existingUser != null)
-                throw new Exception("Email already exists.");
+                throw new Exception("This email address is already registered. Please login instead.");
+
+            var (firstName, lastName) = SplitName(dto.Name);
 
             // 3. Create user
             var user = new ApplicationUser
@@ -46,7 +47,14 @@ namespace DebugOman.Application.Services
                 UserName = dto.Email,
                 Email = dto.Email,
                 Name = dto.Name.Trim(),
-                CreatedAt = DateTime.UtcNow
+                CreatedAt = DateTime.UtcNow,
+                Customer = new Customer
+                {
+                    FirstName = firstName,
+                    LastName = lastName,
+                    Email = dto.Email,
+                    CreatedAt = DateTime.UtcNow
+                }
             };
 
             var createResult = await _userManager.CreateAsync(user, dto.Password);
@@ -55,41 +63,19 @@ namespace DebugOman.Application.Services
             {
                 var errors = string.Join(" | ",
                     createResult.Errors.Select(e => e.Description));
-
                 throw new Exception(errors);
             }
 
-            // 4. Assign role (بدون check كل مرة)
+            // 4. Assign role
             await _userManager.AddToRoleAsync(user, RoleConst.Customer);
 
-            // 5. Create customer داخل Transaction
-            try
-            {
-                await _unitOfWork.BeginTransactionAsync();
-
-                var (firstName, lastName) = SplitName(dto.Name);
-
-                var customer = new Customer
-                {
-                    IdentityUserId = user.Id,
-                    FirstName = firstName,
-                    LastName = lastName,
-                    Email = user.Email,
-                    CreatedAt = DateTime.UtcNow
-                };
-
-                await _unitOfWork.Repository<Customer>().AddAsync(customer);
-                await _unitOfWork.CommitAsync();
-            }
-            catch
-            {
-                await _unitOfWork.RollbackAsync();
-                throw;
-            }
-
-            // 6. Generate token
+            // 5. Generate tokens
             var roles = new List<string> { RoleConst.Customer };
-            var token = _jwtService.GenerateToken(user, roles);
+            var (accessToken, expiry) = _jwtService.GenerateAccessToken(user, roles);
+            var refreshToken = _jwtService.GenerateRefreshToken();
+
+            // 6. Save refresh token
+            await SaveRefreshToken(user.Id, refreshToken, ipAddress: "Registration");
 
             // 7. Return DTO
             return new AuthDto
@@ -97,7 +83,9 @@ namespace DebugOman.Application.Services
                 Id = user.Id,
                 Email = user.Email,
                 Name = user.Name,
-                Token = token,
+                Token = accessToken,
+                RefreshToken = refreshToken,
+                TokenExpiresAt = expiry,
                 Roles = roles,
                 CreatedAt = user.CreatedAt
             };
@@ -132,17 +120,125 @@ namespace DebugOman.Application.Services
             }
 
             var roles = await _userManager.GetRolesAsync(user);
-            var token = _jwtService.GenerateToken(user, roles);
+            var (accessToken, expiry) = _jwtService.GenerateAccessToken(user, roles);
+            var refreshToken = _jwtService.GenerateRefreshToken();
+
+            await RevokeOldRefreshTokens(user.Id);
+            await SaveRefreshToken(user.Id, refreshToken, ipAddress: "Login");
 
             return new AuthDto
             {
                 Id = user.Id,
                 Email = user.Email,
                 Name = user.Name,
-                Token = token,
+                Token = accessToken,
+                RefreshToken = refreshToken,
+                TokenExpiresAt = expiry,
                 Roles = roles.ToList(),
                 CreatedAt = user.CreatedAt
             };
+        }
+
+        public async Task<RefreshTokenResponseDto> RefreshTokenAsync(string refreshToken, string ipAddress)
+        {
+            if (string.IsNullOrWhiteSpace(refreshToken))
+                throw new ArgumentException("Refresh token is required");
+
+            var storedToken = await _unitOfWork.Repository<RefreshToken>()
+                .Query()
+                .Include(rt => rt.User)
+                .FirstOrDefaultAsync(rt => rt.Token == refreshToken);
+
+            if (storedToken == null)
+                throw new Exception("Invalid refresh token");
+
+            if (storedToken.IsRevoked || storedToken.ExpiryDate <= DateTime.UtcNow)
+                throw new Exception("Refresh token has been revoked or expired");
+
+            var user = storedToken.User;
+            var roles = await _userManager.GetRolesAsync(user);
+
+            var (newAccessToken, expiry) = _jwtService.GenerateAccessToken(user, roles);
+            var newRefreshToken = _jwtService.GenerateRefreshToken();
+
+            storedToken.RevokedAt = DateTime.UtcNow;
+            storedToken.RevokedByIp = ipAddress ?? "Unknown";
+            storedToken.ReplacedByToken = newRefreshToken;
+            storedToken.IsRevoked = true;
+
+            await _unitOfWork.SaveChangesAsync();
+
+            await SaveRefreshToken(user.Id, newRefreshToken, ipAddress ?? "Refresh");
+
+            return new RefreshTokenResponseDto
+            {
+                Token = newAccessToken,
+                RefreshToken = newRefreshToken,
+                ExpiresAt = expiry
+            };
+        }
+
+        public async Task RevokeRefreshTokenAsync(string refreshToken, string ipAddress)
+        {
+            var storedToken = await _unitOfWork.Repository<RefreshToken>()
+                .Query()
+                .FirstOrDefaultAsync(rt => rt.Token == refreshToken);
+
+            if (storedToken != null && !storedToken.IsRevoked && storedToken.ExpiryDate > DateTime.UtcNow)
+            {
+                storedToken.RevokedAt = DateTime.UtcNow;
+                storedToken.RevokedByIp = ipAddress ?? "Unknown";
+                storedToken.ReplacedByToken = string.Empty;
+                storedToken.IsRevoked = true;
+                await _unitOfWork.SaveChangesAsync();
+            }
+        }
+        public async Task LogoutAsync(string userId)
+        {
+            if (!string.IsNullOrEmpty(userId))
+            {
+                await RevokeOldRefreshTokens(userId);
+            }
+        }
+
+        private async Task SaveRefreshToken(string userId, string refreshToken, string ipAddress)
+        {
+            var token = new RefreshToken
+            {
+                Token = refreshToken,
+                UserId = userId,
+                ExpiryDate = DateTime.UtcNow.AddDays(7),
+                CreatedAt = DateTime.UtcNow,
+                CreatedByIp = ipAddress ?? "Unknown",
+                ReplacedByToken = string.Empty,
+                RevokedAt = null,
+                RevokedByIp = null,
+                IsRevoked = false 
+            };
+
+            await _unitOfWork.Repository<RefreshToken>()
+                .AddAsync(token);
+            await _unitOfWork.SaveChangesAsync();
+        }
+
+        private async Task RevokeOldRefreshTokens(string userId)
+        {
+            var tokens = await _unitOfWork.Repository<RefreshToken>()
+                .Query()
+                .Where(rt => rt.UserId == userId && !rt.IsRevoked && rt.ExpiryDate > DateTime.UtcNow)
+                .ToListAsync();
+
+            foreach (var token in tokens)
+            {
+                token.RevokedAt = DateTime.UtcNow;
+                token.ReplacedByToken = string.Empty;
+                token.IsRevoked = true;
+            }
+
+            if (tokens.Any())
+            {
+                await _unitOfWork.SaveChangesAsync();
+            }
         }
 
         private bool IsValidEmail(string email)
@@ -157,16 +253,15 @@ namespace DebugOman.Application.Services
                 return false;
             }
         }
+
         public (string FirstName, string LastName) SplitName(string fullName)
         {
             if (string.IsNullOrWhiteSpace(fullName))
                 return (string.Empty, string.Empty);
 
             var parts = fullName.Trim().Split(' ', StringSplitOptions.RemoveEmptyEntries);
-
             var firstName = parts.First();
-            var lastName = parts.Length > 1 ? parts.Last() : "";
-
+            var lastName = parts.Length > 1 ? string.Join(" ", parts.Skip(1)) : "";
             return (firstName, lastName);
         }
     }

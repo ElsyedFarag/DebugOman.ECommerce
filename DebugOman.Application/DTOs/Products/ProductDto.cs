@@ -15,6 +15,9 @@
         public double Rating { get; set; }
         public int Reviews { get; set; }
         public int Stock { get; set; }
+        public int TotalQuantity { get; set; }
+        public int TotalReservedQuantity { get; set; }
+        public int TotalSoldQuantity { get; set; }
         public string Description { get; set; } = "";
 
 

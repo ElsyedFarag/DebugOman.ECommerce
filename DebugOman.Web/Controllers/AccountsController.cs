@@ -1,8 +1,8 @@
 ﻿using DebugOman.Application.DTOs.Account;
 using DebugOman.Application.Interfaces;
-using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using System.IdentityModel.Claims;
 
 namespace DebugOman.Web.Controllers
 {
@@ -163,8 +163,98 @@ namespace DebugOman.Web.Controllers
                 });
             }
         }
+
+
+        [HttpPost("refresh-token")]
+        public async Task<IActionResult> RefreshToken([FromBody] RefreshTokenRequestDto request)
+        {
+            try
+            {
+                var ipAddress = Request.HttpContext.Connection.RemoteIpAddress?.ToString();
+                var result = await _accountService.RefreshTokenAsync(request.RefreshToken, ipAddress);
+
+                return Ok(new
+                {
+                    success = true,
+                    data = result,
+                    message = "Token refreshed successfully"
+                });
+            }
+            catch (Exception ex)
+            {
+                _logger.LogWarning(ex, "Refresh token failed");
+                return Unauthorized(new ErrorResponse
+                {
+                    StatusCode = 401,
+                    Message = ex.Message,
+                    ErrorType = "InvalidRefreshToken",
+                    Timestamp = DateTime.UtcNow
+                });
+            }
+        }
+
+        [HttpPost("revoke-refresh-token")]
+        [Authorize]
+        public async Task<IActionResult> RevokeRefreshToken([FromBody] RevokeRefreshTokenRequestDto request)
+        {
+            try
+            {
+                var ipAddress = Request.HttpContext.Connection.RemoteIpAddress?.ToString();
+                await _accountService.RevokeRefreshTokenAsync(request.RefreshToken, ipAddress);
+
+                return Ok(new
+                {
+                    success = true,
+                    message = "Refresh token revoked successfully"
+                });
+            }
+            catch (Exception ex)
+            {
+                return BadRequest(new ErrorResponse
+                {
+                    StatusCode = 400,
+                    Message = ex.Message,
+                    ErrorType = "RevokeFailed",
+                    Timestamp = DateTime.UtcNow
+                });
+            }
+        }
+
+        [HttpPost("logout")]
+        [Authorize]
+        public async Task<IActionResult> Logout()
+        {
+            try
+            {
+                var userId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+                await _accountService.LogoutAsync(userId);
+
+                return Ok(new
+                {
+                    success = true,
+                    message = "Logged out successfully"
+                });
+            }
+            catch (Exception ex)
+            {
+                return BadRequest(new ErrorResponse
+                {
+                    StatusCode = 400,
+                    Message = ex.Message,
+                    ErrorType = "LogoutFailed",
+                    Timestamp = DateTime.UtcNow
+                });
+            }
+        }
+
+
     }
 
+    // DTOs
+    public class RevokeRefreshTokenRequestDto
+    {
+        public string RefreshToken { get; set; }
+    }
     // Error response DTO
     public class ErrorResponse
     {
