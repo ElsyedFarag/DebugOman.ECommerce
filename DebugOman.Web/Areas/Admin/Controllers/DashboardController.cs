@@ -1,5 +1,4 @@
-﻿using DebugOman.Application.Helpers.Constants;
-using DebugOman.Application.Interfaces;
+﻿using DebugOman.Application.Interfaces;
 using DebugOman.Application.ViewModels.Dashboard;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -7,11 +6,12 @@ using Microsoft.AspNetCore.Mvc;
 namespace DebugOman.Web.Areas.Admin.Controllers
 {
     [Area("Admin")]
-    [Authorize]
+    [Authorize(AuthenticationSchemes = "Identity.Application")] 
     public class DashboardController : Controller
     {
         private readonly IDashboardService _dashboardService;
         private readonly IAuditLogService _auditLogService;
+
         public DashboardController(IDashboardService dashboardService, IAuditLogService auditLogService)
         {
             _dashboardService = dashboardService;

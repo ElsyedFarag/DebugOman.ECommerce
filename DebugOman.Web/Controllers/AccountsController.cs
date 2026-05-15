@@ -1,5 +1,6 @@
 ﻿using DebugOman.Application.DTOs.Account;
 using DebugOman.Application.Interfaces;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using System.IdentityModel.Claims;
@@ -194,7 +195,7 @@ namespace DebugOman.Web.Controllers
         }
 
         [HttpPost("revoke-refresh-token")]
-        [Authorize]
+        [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)] // تحديد JWT فقط
         public async Task<IActionResult> RevokeRefreshToken([FromBody] RevokeRefreshTokenRequestDto request)
         {
             try
@@ -246,7 +247,59 @@ namespace DebugOman.Web.Controllers
                 });
             }
         }
+        [HttpPut("profile")]
+        [Authorize]
+        public async Task<IActionResult> UpdateProfile([FromBody] UpdateProfileDto request)
+        {
+            try
+            {
+                var userId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+                if (string.IsNullOrEmpty(userId))
+                    return Unauthorized(new ErrorResponse
+                    {
+                        StatusCode = 401,
+                        Message = "User not authenticated",
+                        ErrorType = "Unauthorized",
+                        Timestamp = DateTime.UtcNow
+                    });
 
+                var result = await _accountService.UpdateProfileAsync(userId, request);
+
+                return Ok(new
+                {
+                    success = true,
+                    data = new
+                    {
+                        id = result.Id,
+                        email = result.Email,
+                        name = result.Name,
+                        createdAt = result.CreatedAt
+                    },
+                    message = "Profile updated successfully"
+                });
+            }
+            catch (ArgumentException ex)
+            {
+                return BadRequest(new ErrorResponse
+                {
+                    StatusCode = 400,
+                    Message = ex.Message,
+                    ErrorType = "ValidationError",
+                    Timestamp = DateTime.UtcNow
+                });
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error updating profile");
+                return StatusCode(500, new ErrorResponse
+                {
+                    StatusCode = 500,
+                    Message = "Failed to update profile",
+                    ErrorType = "ServerError",
+                    Timestamp = DateTime.UtcNow
+                });
+            }
+        }
 
     }
 
@@ -263,4 +316,5 @@ namespace DebugOman.Web.Controllers
         public string ErrorType { get; set; }
         public DateTime Timestamp { get; set; }
     }
+
 }

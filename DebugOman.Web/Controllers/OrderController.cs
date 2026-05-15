@@ -5,12 +5,13 @@ using DebugOman.Domain.Enums;
 using DebugOman.Infrastructure.Data;
 using Microsoft.AspNetCore.Authorization;
 using System.Security.Claims;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 
 namespace DebugOman.Web.Controllers
 {
     [ApiController]
     [Route("api/[controller]")]
-    [Authorize]
+    [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)] // تحديد JWT فقط
     public class OrderController : ControllerBase
     {
         private readonly ApplicationDbContext _dbContext;
@@ -279,6 +280,101 @@ namespace DebugOman.Web.Controllers
                         .ThenInclude(i => i.InvoiceItems)
                             .ThenInclude(ii => ii.Product)
                     .FirstOrDefaultAsync(o => o.Id == id && o.CustomerId == customer.Id);
+
+                if (order == null)
+                    return NotFound(new { error = "Order not found" });
+
+                var invoice = order.Invoices?.FirstOrDefault();
+
+                return Ok(new
+                {
+                    success = true,
+                    data = new
+                    {
+                        id = order.Id,
+                        orderNumber = order.OrderNumber,
+                        status = order.Status.ToString(),
+                        paymentStatus = order.PaymentStatus.ToString(),
+                        totalAmount = order.TotalAmount,
+                        subtotal = order.SubTotal,
+                        shippingCost = order.ShippingCost,
+                        shippingMethod = order.ShippingMethod,
+                        tax = order.Tax,
+                        discount = order.Discount,
+                        customerName = order.CustomerName,
+                        customerEmail = order.CustomerEmail,
+                        customerPhone = order.CustomerPhone,
+                        shippingAddress = order.ShippingAddress,
+                        shippingCity = order.ShippingCity,
+                        shippingState = order.ShippingState,
+                        shippingZipCode = order.ShippingZipCode,
+                        notes = order.Notes,
+                        createdAt = order.CreatedAt,
+                        orderDate = order.OrderDate,
+                        items = order.OrderLines.Select(ol => new
+                        {
+                            productId = ol.ProductId,
+                            productName = ol.ProductNameSnapshot,
+                            variantName = ol.VariantNameSnapshot,
+                            quantity = ol.Quantity,
+                            unitPrice = ol.UnitPrice,
+                            totalPrice = ol.TotalPrice
+                        }),
+                        invoice = invoice != null ? new
+                        {
+                            id = invoice.Id,
+                            invoiceNumber = invoice.InvoiceNumber,
+                            invoiceDate = invoice.InvoiceDate,
+                            dueDate = invoice.DueDate,
+                            status = invoice.Status.ToString(),
+                            paymentStatus = invoice.PaymentStatus.ToString(),
+                            subtotal = invoice.SubTotal,
+                            discount = invoice.Discount,
+                            tax = invoice.Tax,
+                            shippingCost = invoice.ShippingCost,
+                            totalAmount = invoice.TotalAmount,
+                            paidAmount = invoice.PaidAmount,
+                            remainingAmount = invoice.RemainingAmount,
+                            notes = invoice.Notes,
+                            items = invoice.InvoiceItems?.Select(ii => new
+                            {
+                                productId = ii.ProductId,
+                                productName = ii.ProductNameSnapshot,
+                                quantity = ii.Quantity,
+                                unitPrice = ii.UnitPrice,
+                                totalPrice = ii.TotalPrice
+                            })
+                        } : null
+                    }
+                });
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error getting order by id");
+                return StatusCode(500, new { error = "Failed to get order", details = ex.Message });
+            }
+        }
+        [HttpGet("by-number/{orderNumber}")]
+        public async Task<IActionResult> GetOrderByOrderNumber(string orderNumber)
+        {
+            try
+            {
+                var userId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+                if (string.IsNullOrEmpty(userId))
+                    return Unauthorized(new { error = "User not authenticated" });
+
+                var customer = await _dbContext.Customers
+                    .FirstOrDefaultAsync(c => c.IdentityUserId == userId);
+
+                if (customer == null)
+                    return Unauthorized(new { error = "Customer not found" });
+
+                var order = await _dbContext.Orders
+                    .Include(o => o.OrderLines)
+                    .Include(o => o.Invoices)
+                        .ThenInclude(i => i.InvoiceItems)
+                            .ThenInclude(ii => ii.Product)
+                    .FirstOrDefaultAsync(o => o.OrderNumber == orderNumber && o.CustomerId == customer.Id);
 
                 if (order == null)
                     return NotFound(new { error = "Order not found" });

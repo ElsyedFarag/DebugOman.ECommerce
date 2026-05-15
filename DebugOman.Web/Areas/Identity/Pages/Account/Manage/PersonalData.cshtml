@@ -3,22 +3,32 @@
 @{
     ViewData["Title"] = "Personal Data";
     ViewData["ActivePage"] = ManageNavPages.PersonalData;
+    Layout = "/Areas/Identity/Pages/Account/Manage/_Layout.cshtml";
 }
 
 <h3>@ViewData["Title"]</h3>
 
 <div class="row">
-    <div class="col-md-6">
-        <p>Your account contains personal data that you have given us. This page allows you to download or delete that data.</p>
-        <p>
-            <strong>Deleting this data will permanently remove your account, and this cannot be recovered.</strong>
-        </p>
-        <form id="download-data" asp-page="DownloadPersonalData" method="post">
-            <button class="btn btn-primary" type="submit">Download</button>
-        </form>
-        <p>
-            <a id="delete" asp-page="DeletePersonalData" class="btn btn-danger">Delete</a>
-        </p>
+    <div class="col-md-8">
+        <div class="alert alert-info" role="alert">
+            <p class="mb-0">
+                Your account contains personal data that you have given us.
+            </p>
+        </div>
+
+        <div class="alert alert-warning" role="alert">
+            <p class="mb-0">
+                <strong>Warning:</strong> Deleting this data will permanently remove your account, and this cannot be recovered.
+            </p>
+        </div>
+
+        <div class="mt-4">
+            <form id="download-data" asp-page="DownloadPersonalData" method="post" class="d-inline">
+                <button class="btn btn-primary" type="submit">Download Data</button>
+            </form>
+
+            <a id="delete" asp-page="DeletePersonalData" class="btn btn-danger ms-2">Delete Account</a>
+        </div>
     </div>
 </div>
 

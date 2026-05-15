@@ -114,7 +114,7 @@ namespace DebugOman.Infrastructure.Migrations
                 {
                     Id = table.Column<int>(type: "int", nullable: false)
                         .Annotation("SqlServer:Identity", "1, 1"),
-                    CustomerId = table.Column<int>(type: "int", nullable: false),
+                    CustomerId = table.Column<string>(type: "nvarchar(max)", nullable: false),
                     IsCheckedOut = table.Column<bool>(type: "bit", nullable: false),
                     CreatedAt = table.Column<DateTime>(type: "datetime2", nullable: false),
                     UpdatedAt = table.Column<DateTime>(type: "datetime2", nullable: true)
@@ -224,6 +224,86 @@ namespace DebugOman.Infrastructure.Migrations
                 });
 
             migrationBuilder.CreateTable(
+                name: "SiteSettings",
+                columns: table => new
+                {
+                    Id = table.Column<int>(type: "int", nullable: false)
+                        .Annotation("SqlServer:Identity", "1, 1"),
+                    SiteName = table.Column<string>(type: "nvarchar(200)", maxLength: 200, nullable: false),
+                    SiteDescription = table.Column<string>(type: "nvarchar(500)", maxLength: 500, nullable: false),
+                    SiteKeywords = table.Column<string>(type: "nvarchar(500)", maxLength: 500, nullable: false),
+                    LogoUrl = table.Column<string>(type: "nvarchar(500)", maxLength: 500, nullable: false),
+                    FaviconUrl = table.Column<string>(type: "nvarchar(500)", maxLength: 500, nullable: false),
+                    FooterLogoUrl = table.Column<string>(type: "nvarchar(500)", maxLength: 500, nullable: false),
+                    ContactEmail = table.Column<string>(type: "nvarchar(200)", maxLength: 200, nullable: false),
+                    ContactPhone = table.Column<string>(type: "nvarchar(50)", maxLength: 50, nullable: false),
+                    WhatsAppNumber = table.Column<string>(type: "nvarchar(50)", maxLength: 50, nullable: false),
+                    ContactAddress = table.Column<string>(type: "nvarchar(500)", maxLength: 500, nullable: false),
+                    GoogleMapsUrl = table.Column<string>(type: "nvarchar(500)", maxLength: 500, nullable: false),
+                    FacebookUrl = table.Column<string>(type: "nvarchar(500)", maxLength: 500, nullable: false),
+                    InstagramUrl = table.Column<string>(type: "nvarchar(500)", maxLength: 500, nullable: false),
+                    TwitterUrl = table.Column<string>(type: "nvarchar(500)", maxLength: 500, nullable: false),
+                    LinkedInUrl = table.Column<string>(type: "nvarchar(500)", maxLength: 500, nullable: false),
+                    YouTubeUrl = table.Column<string>(type: "nvarchar(500)", maxLength: 500, nullable: false),
+                    TikTokUrl = table.Column<string>(type: "nvarchar(500)", maxLength: 500, nullable: false),
+                    SnapchatUrl = table.Column<string>(type: "nvarchar(500)", maxLength: 500, nullable: false),
+                    FreeShippingThreshold = table.Column<decimal>(type: "decimal(18,2)", precision: 18, scale: 2, nullable: false),
+                    TaxRate = table.Column<decimal>(type: "decimal(18,2)", precision: 18, scale: 2, nullable: false),
+                    CurrencyCode = table.Column<string>(type: "nvarchar(10)", maxLength: 10, nullable: false),
+                    CurrencySymbol = table.Column<string>(type: "nvarchar(10)", maxLength: 10, nullable: false),
+                    DefaultShippingCost = table.Column<decimal>(type: "decimal(18,2)", precision: 18, scale: 2, nullable: false),
+                    MinimumOrderAmount = table.Column<decimal>(type: "decimal(18,2)", precision: 18, scale: 2, nullable: false),
+                    MaximumOrderAmount = table.Column<decimal>(type: "decimal(18,2)", precision: 18, scale: 2, nullable: false),
+                    DeliveryShippingCost = table.Column<decimal>(type: "decimal(18,2)", precision: 18, scale: 2, nullable: false),
+                    PickupShippingCost = table.Column<decimal>(type: "decimal(18,2)", precision: 18, scale: 2, nullable: false),
+                    DeliveryEstimatedDays = table.Column<int>(type: "int", nullable: false),
+                    PickupEstimatedDays = table.Column<int>(type: "int", nullable: false),
+                    StorePickupAddress = table.Column<string>(type: "nvarchar(max)", nullable: false),
+                    ProductsPerPage = table.Column<int>(type: "int", nullable: false),
+                    RelatedProductsLimit = table.Column<int>(type: "int", nullable: false),
+                    FeaturedProductsLimit = table.Column<int>(type: "int", nullable: false),
+                    BestSellersLimit = table.Column<int>(type: "int", nullable: false),
+                    NewArrivalsLimit = table.Column<int>(type: "int", nullable: false),
+                    EnableReviews = table.Column<bool>(type: "bit", nullable: false),
+                    EnableWishlist = table.Column<bool>(type: "bit", nullable: false),
+                    EnableCompare = table.Column<bool>(type: "bit", nullable: false),
+                    AllowGuestCheckout = table.Column<bool>(type: "bit", nullable: false),
+                    RequireAccountToCheckout = table.Column<bool>(type: "bit", nullable: false),
+                    DefaultPaymentGateway = table.Column<string>(type: "nvarchar(50)", maxLength: 50, nullable: false),
+                    EnableCashOnDelivery = table.Column<bool>(type: "bit", nullable: false),
+                    EnableOnlinePayment = table.Column<bool>(type: "bit", nullable: false),
+                    CodExtraFee = table.Column<decimal>(type: "decimal(18,2)", precision: 18, scale: 2, nullable: false),
+                    EnableFreeShipping = table.Column<bool>(type: "bit", nullable: false),
+                    EnableInternationalShipping = table.Column<bool>(type: "bit", nullable: false),
+                    InternationalShippingCost = table.Column<decimal>(type: "decimal(18,2)", precision: 18, scale: 2, nullable: false),
+                    EstimatedDeliveryDays = table.Column<int>(type: "int", nullable: false),
+                    InternationalDeliveryDays = table.Column<int>(type: "int", nullable: false),
+                    PrivacyPolicy = table.Column<string>(type: "nvarchar(max)", nullable: false),
+                    TermsOfService = table.Column<string>(type: "nvarchar(max)", nullable: false),
+                    ShippingPolicy = table.Column<string>(type: "nvarchar(max)", nullable: false),
+                    ReturnPolicy = table.Column<string>(type: "nvarchar(max)", nullable: false),
+                    RefundPolicy = table.Column<string>(type: "nvarchar(max)", nullable: false),
+                    CancellationPolicy = table.Column<string>(type: "nvarchar(max)", nullable: false),
+                    GoogleAnalyticsId = table.Column<string>(type: "nvarchar(200)", maxLength: 200, nullable: false),
+                    FacebookPixelId = table.Column<string>(type: "nvarchar(200)", maxLength: 200, nullable: false),
+                    GoogleTagManagerId = table.Column<string>(type: "nvarchar(200)", maxLength: 200, nullable: false),
+                    MetaVerificationCode = table.Column<string>(type: "nvarchar(500)", maxLength: 500, nullable: false),
+                    HeroTitle = table.Column<string>(type: "nvarchar(max)", nullable: false),
+                    HeroSubtitle = table.Column<string>(type: "nvarchar(max)", nullable: false),
+                    HeroButtonText = table.Column<string>(type: "nvarchar(100)", maxLength: 100, nullable: false),
+                    HeroButtonLink = table.Column<string>(type: "nvarchar(500)", maxLength: 500, nullable: false),
+                    HeroBackgroundImage = table.Column<string>(type: "nvarchar(500)", maxLength: 500, nullable: false),
+                    IsMaintenanceMode = table.Column<bool>(type: "bit", nullable: false),
+                    MaintenanceMessage = table.Column<string>(type: "nvarchar(max)", nullable: false),
+                    UpdatedAt = table.Column<DateTime>(type: "datetime2", nullable: false),
+                    UpdatedBy = table.Column<string>(type: "nvarchar(max)", nullable: true)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_SiteSettings", x => x.Id);
+                });
+
+            migrationBuilder.CreateTable(
                 name: "Suppliers",
                 columns: table => new
                 {
@@ -242,6 +322,21 @@ namespace DebugOman.Infrastructure.Migrations
                 constraints: table =>
                 {
                     table.PrimaryKey("PK_Suppliers", x => x.Id);
+                });
+
+            migrationBuilder.CreateTable(
+                name: "Wishlists",
+                columns: table => new
+                {
+                    Id = table.Column<int>(type: "int", nullable: false)
+                        .Annotation("SqlServer:Identity", "1, 1"),
+                    CustomerId = table.Column<string>(type: "nvarchar(max)", nullable: false),
+                    CreatedAt = table.Column<DateTime>(type: "datetime2", nullable: false),
+                    UpdatedAt = table.Column<DateTime>(type: "datetime2", nullable: true)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_Wishlists", x => x.Id);
                 });
 
             migrationBuilder.CreateTable(
@@ -657,6 +752,38 @@ namespace DebugOman.Infrastructure.Migrations
                         name: "FK_ProductVariants_Products_ProductId",
                         column: x => x.ProductId,
                         principalTable: "Products",
+                        principalColumn: "Id",
+                        onDelete: ReferentialAction.Cascade);
+                });
+
+            migrationBuilder.CreateTable(
+                name: "WishlistItems",
+                columns: table => new
+                {
+                    Id = table.Column<int>(type: "int", nullable: false)
+                        .Annotation("SqlServer:Identity", "1, 1"),
+                    WishlistId = table.Column<int>(type: "int", nullable: false),
+                    ProductId = table.Column<int>(type: "int", nullable: false),
+                    VariantId = table.Column<int>(type: "int", nullable: true),
+                    VariantNameSnapshot = table.Column<string>(type: "nvarchar(200)", maxLength: 200, nullable: true),
+                    VariantSkuSnapshot = table.Column<string>(type: "nvarchar(50)", maxLength: 50, nullable: true),
+                    ProductNameSnapshot = table.Column<string>(type: "nvarchar(200)", maxLength: 200, nullable: false),
+                    PriceSnapshot = table.Column<decimal>(type: "decimal(18,2)", precision: 18, scale: 2, nullable: false),
+                    CreatedAt = table.Column<DateTime>(type: "datetime2", nullable: false)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_WishlistItems", x => x.Id);
+                    table.ForeignKey(
+                        name: "FK_WishlistItems_Products_ProductId",
+                        column: x => x.ProductId,
+                        principalTable: "Products",
+                        principalColumn: "Id",
+                        onDelete: ReferentialAction.Cascade);
+                    table.ForeignKey(
+                        name: "FK_WishlistItems_Wishlists_WishlistId",
+                        column: x => x.WishlistId,
+                        principalTable: "Wishlists",
                         principalColumn: "Id",
                         onDelete: ReferentialAction.Cascade);
                 });
@@ -2760,6 +2887,16 @@ namespace DebugOman.Infrastructure.Migrations
                 table: "Suppliers",
                 column: "Rating");
 
+            migrationBuilder.CreateIndex(
+                name: "IX_WishlistItems_ProductId",
+                table: "WishlistItems",
+                column: "ProductId");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_WishlistItems_WishlistId",
+                table: "WishlistItems",
+                column: "WishlistId");
+
             migrationBuilder.AddForeignKey(
                 name: "FK_AspNetUserClaims_AspNetUsers_UserId",
                 table: "AspNetUserClaims",
@@ -2911,6 +3048,12 @@ namespace DebugOman.Infrastructure.Migrations
                 name: "Salaries");
 
             migrationBuilder.DropTable(
+                name: "SiteSettings");
+
+            migrationBuilder.DropTable(
+                name: "WishlistItems");
+
+            migrationBuilder.DropTable(
                 name: "AspNetRoles");
 
             migrationBuilder.DropTable(
@@ -2933,6 +3076,9 @@ namespace DebugOman.Infrastructure.Migrations
 
             migrationBuilder.DropTable(
                 name: "PurchaseReturns");
+
+            migrationBuilder.DropTable(
+                name: "Wishlists");
 
             migrationBuilder.DropTable(
                 name: "DeliveryNotes");

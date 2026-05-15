@@ -292,7 +292,7 @@ namespace DebugOman.Infrastructure.Migrations
                     b.HasIndex("Entity", "EntityId")
                         .HasDatabaseName("IX_AuditLogs_Entity_EntityId");
 
-                    b.ToTable("AuditLogs", (string)null);
+                    b.ToTable("AuditLogs");
                 });
 
             modelBuilder.Entity("DebugOman.Domain.Entities.Banner", b =>
@@ -577,7 +577,7 @@ namespace DebugOman.Infrastructure.Migrations
                     b.HasIndex("Name", "Slug", "IsActive")
                         .HasDatabaseName("IX_Brands_Search");
 
-                    b.ToTable("Brands", (string)null);
+                    b.ToTable("Brands");
                 });
 
             modelBuilder.Entity("DebugOman.Domain.Entities.Cart", b =>
@@ -603,7 +603,7 @@ namespace DebugOman.Infrastructure.Migrations
 
                     b.HasKey("Id");
 
-                    b.ToTable("Carts", (string)null);
+                    b.ToTable("Carts");
                 });
 
             modelBuilder.Entity("DebugOman.Domain.Entities.CartItem", b =>
@@ -655,7 +655,7 @@ namespace DebugOman.Infrastructure.Migrations
 
                     b.HasIndex("ProductId");
 
-                    b.ToTable("CartItems", (string)null);
+                    b.ToTable("CartItems");
                 });
 
             modelBuilder.Entity("DebugOman.Domain.Entities.Category", b =>
@@ -699,7 +699,7 @@ namespace DebugOman.Infrastructure.Migrations
                     b.HasIndex("Slug")
                         .IsUnique();
 
-                    b.ToTable("Categories", (string)null);
+                    b.ToTable("Categories");
                 });
 
             modelBuilder.Entity("DebugOman.Domain.Entities.Commission", b =>
@@ -1782,7 +1782,7 @@ namespace DebugOman.Infrastructure.Migrations
 
                     b.HasIndex("ProductId");
 
-                    b.ToTable("Inventories", (string)null);
+                    b.ToTable("Inventories");
                 });
 
             modelBuilder.Entity("DebugOman.Domain.Entities.InventoryMovement", b =>
@@ -1826,7 +1826,7 @@ namespace DebugOman.Infrastructure.Migrations
 
                     b.HasIndex("ProductId", "MovementType");
 
-                    b.ToTable("InventoryMovements", (string)null);
+                    b.ToTable("InventoryMovements");
                 });
 
             modelBuilder.Entity("DebugOman.Domain.Entities.InventoryReservation", b =>
@@ -1875,7 +1875,7 @@ namespace DebugOman.Infrastructure.Migrations
 
                     b.HasIndex("ProductId", "Reference");
 
-                    b.ToTable("InventoryReservations", (string)null);
+                    b.ToTable("InventoryReservations");
                 });
 
             modelBuilder.Entity("DebugOman.Domain.Entities.InventorySale", b =>
@@ -1906,7 +1906,7 @@ namespace DebugOman.Infrastructure.Migrations
 
                     b.HasIndex("ProductId", "OrderReference");
 
-                    b.ToTable("InventorySales", (string)null);
+                    b.ToTable("InventorySales");
                 });
 
             modelBuilder.Entity("DebugOman.Domain.Entities.Invoice", b =>
@@ -2057,7 +2057,7 @@ namespace DebugOman.Infrastructure.Migrations
 
                     b.HasIndex("ProductId");
 
-                    b.ToTable("InvoiceItems", (string)null);
+                    b.ToTable("InvoiceItems");
                 });
 
             modelBuilder.Entity("DebugOman.Domain.Entities.Notification", b =>
@@ -2133,7 +2133,7 @@ namespace DebugOman.Infrastructure.Migrations
                     b.HasIndex("UserId", "IsRead")
                         .HasDatabaseName("IX_Notifications_UserId_IsRead");
 
-                    b.ToTable("Notifications", (string)null);
+                    b.ToTable("Notifications");
                 });
 
             modelBuilder.Entity("DebugOman.Domain.Entities.Order", b =>
@@ -2789,7 +2789,7 @@ namespace DebugOman.Infrastructure.Migrations
 
                     b.HasIndex("ProductId");
 
-                    b.ToTable("ProductImages", (string)null);
+                    b.ToTable("ProductImages");
                 });
 
             modelBuilder.Entity("DebugOman.Domain.Entities.ProductPriceHistory", b =>
@@ -2828,7 +2828,7 @@ namespace DebugOman.Infrastructure.Migrations
 
                     b.HasIndex("ProductId");
 
-                    b.ToTable("ProductPriceHistories", (string)null);
+                    b.ToTable("ProductPriceHistories");
                 });
 
             modelBuilder.Entity("DebugOman.Domain.Entities.ProductProductFeature", b =>
@@ -2881,7 +2881,7 @@ namespace DebugOman.Infrastructure.Migrations
 
                     b.HasIndex("ProductId");
 
-                    b.ToTable("ProductRatings", (string)null);
+                    b.ToTable("ProductRatings");
                 });
 
             modelBuilder.Entity("DebugOman.Domain.Entities.ProductSupplier", b =>
@@ -2927,7 +2927,7 @@ namespace DebugOman.Infrastructure.Migrations
 
                     b.HasIndex("SupplierId");
 
-                    b.ToTable("ProductSuppliers", (string)null);
+                    b.ToTable("ProductSuppliers");
                 });
 
             modelBuilder.Entity("DebugOman.Domain.Entities.ProductTag", b =>
@@ -2953,7 +2953,7 @@ namespace DebugOman.Infrastructure.Migrations
 
                     b.HasIndex("ProductId");
 
-                    b.ToTable("ProductTags", (string)null);
+                    b.ToTable("ProductTags");
                 });
 
             modelBuilder.Entity("DebugOman.Domain.Entities.ProductVariant", b =>
@@ -3007,7 +3007,7 @@ namespace DebugOman.Infrastructure.Migrations
                     b.HasIndex("Sku")
                         .IsUnique();
 
-                    b.ToTable("ProductVariants", (string)null);
+                    b.ToTable("ProductVariants");
                 });
 
             modelBuilder.Entity("DebugOman.Domain.Entities.PurchaseOrder", b =>
@@ -3527,7 +3527,7 @@ namespace DebugOman.Infrastructure.Migrations
 
                     b.HasIndex("UserId");
 
-                    b.ToTable("RefreshTokens", (string)null);
+                    b.ToTable("RefreshTokens");
                 });
 
             modelBuilder.Entity("DebugOman.Domain.Entities.Salary", b =>
@@ -3691,6 +3691,298 @@ namespace DebugOman.Infrastructure.Migrations
                     b.ToTable("Salaries", (string)null);
                 });
 
+            modelBuilder.Entity("DebugOman.Domain.Entities.SiteSettings", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<bool>("AllowGuestCheckout")
+                        .HasColumnType("bit");
+
+                    b.Property<int>("BestSellersLimit")
+                        .HasColumnType("int");
+
+                    b.Property<string>("CancellationPolicy")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<decimal>("CodExtraFee")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("ContactAddress")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<string>("ContactEmail")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<string>("ContactPhone")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<string>("CurrencyCode")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("nvarchar(10)");
+
+                    b.Property<string>("CurrencySymbol")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("nvarchar(10)");
+
+                    b.Property<string>("DefaultPaymentGateway")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<decimal>("DefaultShippingCost")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<int>("DeliveryEstimatedDays")
+                        .HasColumnType("int");
+
+                    b.Property<decimal>("DeliveryShippingCost")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<bool>("EnableCashOnDelivery")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("EnableCompare")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("EnableFreeShipping")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("EnableInternationalShipping")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("EnableOnlinePayment")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("EnableReviews")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("EnableWishlist")
+                        .HasColumnType("bit");
+
+                    b.Property<int>("EstimatedDeliveryDays")
+                        .HasColumnType("int");
+
+                    b.Property<string>("FacebookPixelId")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<string>("FacebookUrl")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<string>("FaviconUrl")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<int>("FeaturedProductsLimit")
+                        .HasColumnType("int");
+
+                    b.Property<string>("FooterLogoUrl")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<decimal>("FreeShippingThreshold")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("GoogleAnalyticsId")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<string>("GoogleMapsUrl")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<string>("GoogleTagManagerId")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<string>("HeroBackgroundImage")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<string>("HeroButtonLink")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<string>("HeroButtonText")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("HeroSubtitle")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("HeroTitle")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("InstagramUrl")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<int>("InternationalDeliveryDays")
+                        .HasColumnType("int");
+
+                    b.Property<decimal>("InternationalShippingCost")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<bool>("IsMaintenanceMode")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("LinkedInUrl")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<string>("LogoUrl")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<string>("MaintenanceMessage")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<decimal>("MaximumOrderAmount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("MetaVerificationCode")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<decimal>("MinimumOrderAmount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<int>("NewArrivalsLimit")
+                        .HasColumnType("int");
+
+                    b.Property<int>("PickupEstimatedDays")
+                        .HasColumnType("int");
+
+                    b.Property<decimal>("PickupShippingCost")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("PrivacyPolicy")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int>("ProductsPerPage")
+                        .HasColumnType("int");
+
+                    b.Property<string>("RefundPolicy")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int>("RelatedProductsLimit")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("RequireAccountToCheckout")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("ReturnPolicy")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("ShippingPolicy")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("SiteDescription")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<string>("SiteKeywords")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<string>("SiteName")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<string>("SnapchatUrl")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<string>("StorePickupAddress")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<decimal>("TaxRate")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("TermsOfService")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("TikTokUrl")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<string>("TwitterUrl")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("UpdatedBy")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("WhatsAppNumber")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<string>("YouTubeUrl")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("SiteSettings");
+                });
+
             modelBuilder.Entity("DebugOman.Domain.Entities.Supplier", b =>
                 {
                     b.Property<int>("Id")
@@ -3748,7 +4040,7 @@ namespace DebugOman.Infrastructure.Migrations
 
                     b.HasIndex("Rating");
 
-                    b.ToTable("Suppliers", (string)null);
+                    b.ToTable("Suppliers");
                 });
 
             modelBuilder.Entity("DebugOman.Domain.Entities.Wishlist", b =>
@@ -3771,7 +4063,7 @@ namespace DebugOman.Infrastructure.Migrations
 
                     b.HasKey("Id");
 
-                    b.ToTable("Wishlists", (string)null);
+                    b.ToTable("Wishlists");
                 });
 
             modelBuilder.Entity("DebugOman.Domain.Entities.WishlistItem", b =>
@@ -3817,7 +4109,7 @@ namespace DebugOman.Infrastructure.Migrations
 
                     b.HasIndex("WishlistId");
 
-                    b.ToTable("WishlistItems", (string)null);
+                    b.ToTable("WishlistItems");
                 });
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRole", b =>

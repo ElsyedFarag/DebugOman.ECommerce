@@ -32,10 +32,10 @@ namespace DebugOman.Application.Services
             if (dto == null)
                 throw new ArgumentNullException(nameof(dto));
 
-            dto.Email = dto.Email?.Trim().ToLower();
+            dto.Email = dto.Email?.Trim().ToLower()!;
 
             // 2. Check if user exists
-            var existingUser = await _userManager.FindByEmailAsync(dto.Email);
+            var existingUser = await _userManager.FindByEmailAsync(dto.Email!);
             if (existingUser != null)
                 throw new Exception("This email address is already registered. Please login instead.");
 
@@ -48,36 +48,48 @@ namespace DebugOman.Application.Services
                 Email = dto.Email,
                 Name = dto.Name.Trim(),
                 CreatedAt = DateTime.UtcNow,
-                Customer = new Customer
-                {
-                    FirstName = firstName,
-                    LastName = lastName,
-                    Email = dto.Email,
-                    CreatedAt = DateTime.UtcNow
-                }
             };
 
             var createResult = await _userManager.CreateAsync(user, dto.Password);
 
             if (!createResult.Succeeded)
             {
-                var errors = string.Join(" | ",
-                    createResult.Errors.Select(e => e.Description));
+                var errors = string.Join(" | ", createResult.Errors.Select(e => e.Description));
                 throw new Exception(errors);
             }
 
-            // 4. Assign role
+            // 4. Create Customer entity and associate with user
+            var customer = new Customer
+            {
+                IdentityUserId = user.Id, // ربط الـ Customer مع ApplicationUser
+                FirstName = firstName,
+                LastName = lastName,
+                Email = dto.Email,
+                CreatedAt = DateTime.UtcNow
+            };
+
+            // إضافة العميل باستخدام UnitOfWork أو DbContext مباشرة
+            await _unitOfWork.Repository<Customer>().AddAsync(customer);
+
+            // تحديث الـ User بربط الـ Customer
+            user.Customer = customer;
+            await _userManager.UpdateAsync(user);
+
+            // 5. Assign role
             await _userManager.AddToRoleAsync(user, RoleConst.Customer);
 
-            // 5. Generate tokens
-            var roles = new List<string> { RoleConst.Customer };
+            // 6. Save changes to database
+            await _unitOfWork.SaveChangesAsync();
+
+            // 7. Generate tokens
+            var roles = await _userManager.GetRolesAsync(user);
             var (accessToken, expiry) = _jwtService.GenerateAccessToken(user, roles);
             var refreshToken = _jwtService.GenerateRefreshToken();
 
-            // 6. Save refresh token
+            // 8. Save refresh token
             await SaveRefreshToken(user.Id, refreshToken, ipAddress: "Registration");
 
-            // 7. Return DTO
+            // 9. Return DTO
             return new AuthDto
             {
                 Id = user.Id,
@@ -86,7 +98,7 @@ namespace DebugOman.Application.Services
                 Token = accessToken,
                 RefreshToken = refreshToken,
                 TokenExpiresAt = expiry,
-                Roles = roles,
+                Roles = roles.ToList(),
                 CreatedAt = user.CreatedAt
             };
         }
@@ -129,7 +141,7 @@ namespace DebugOman.Application.Services
             return new AuthDto
             {
                 Id = user.Id,
-                Email = user.Email,
+                Email = user.Email!,
                 Name = user.Name,
                 Token = accessToken,
                 RefreshToken = refreshToken,
@@ -263,6 +275,56 @@ namespace DebugOman.Application.Services
             var firstName = parts.First();
             var lastName = parts.Length > 1 ? string.Join(" ", parts.Skip(1)) : "";
             return (firstName, lastName);
+        }
+
+        public async Task<AuthDto> UpdateProfileAsync(string userId, UpdateProfileDto dto)
+        {
+            if (string.IsNullOrWhiteSpace(userId))
+                throw new ArgumentException("User ID is required");
+
+            var user = await _userManager.FindByIdAsync(userId);
+            if (user == null)
+                throw new Exception("User not found");
+
+            // تحديث الاسم إذا تم إرساله
+            if (!string.IsNullOrWhiteSpace(dto.Name))
+            {
+                user.Name = dto.Name.Trim();
+
+                var updateResult = await _userManager.UpdateAsync(user);
+                if (!updateResult.Succeeded)
+                {
+                    var errors = string.Join(", ", updateResult.Errors.Select(e => e.Description));
+                    throw new Exception(errors);
+                }
+            }
+
+            // تحديث معلومات العميل إذا وجد
+            var customer = await _unitOfWork.Repository<Customer>()
+                .Query()
+                .FirstOrDefaultAsync(c => c.IdentityUserId == userId);
+
+            if (customer != null && !string.IsNullOrWhiteSpace(dto.Name))
+            {
+                var (firstName, lastName) = SplitName(dto.Name);
+                customer.FirstName = firstName;
+                customer.LastName = lastName;
+                customer.UpdatedAt = DateTime.UtcNow;
+                _unitOfWork.Repository<Customer>().Update(customer);
+                await _unitOfWork.SaveChangesAsync();
+            }
+
+            // جلب الأدوار
+            var roles = await _userManager.GetRolesAsync(user);
+
+            return new AuthDto
+            {
+                Id = user.Id,
+                Email = user.Email,
+                Name = user.Name,
+                Roles = roles.ToList(),
+                CreatedAt = user.CreatedAt
+            };
         }
     }
 }

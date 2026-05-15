@@ -83,11 +83,11 @@ namespace DebugOman.Infrastructure.Data
                 return;
             }
 
-            var username = await GenerateUniqueUsernameAsync(email);
+            
             user = new ApplicationUser
             {
                 Name = email.Split('@')[0],
-                UserName = username,
+                UserName = email,
                 Email = email,
                 EmailConfirmed = true,
                 PhoneNumberConfirmed = true,

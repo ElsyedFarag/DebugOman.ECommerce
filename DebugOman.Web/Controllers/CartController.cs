@@ -2,6 +2,8 @@
 using DebugOman.Application.Interfaces;
 using DebugOman.Domain.Entities;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 
 namespace DebugOman.Web.Controllers
 {
@@ -22,6 +24,7 @@ namespace DebugOman.Web.Controllers
 
         // GET: api/cart/{customerId}
         [HttpGet("{customerId}")]
+        [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)] // تحديد JWT فقط
         public async Task<IActionResult> GetCart(string customerId)
         {
             try

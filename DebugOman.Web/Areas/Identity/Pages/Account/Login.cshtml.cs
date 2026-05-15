@@ -133,7 +133,7 @@ namespace DebugOman.Web.Areas.Identity.Pages.Account
                     }
                     else
                     {
-                        return LocalRedirect(returnUrl);
+                        return RedirectToAction("Index", "Dashboard", new { area = "Admin" });
                     }
                 }
                 if (result.RequiresTwoFactor)

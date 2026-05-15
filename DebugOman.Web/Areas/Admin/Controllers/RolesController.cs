@@ -1,5 +1,6 @@
 ﻿using System.Security.Claims;
 using DebugOman.Application.Interfaces;
+using DebugOman.Domain.Entities;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
@@ -11,13 +12,13 @@ namespace DebugOman.Web.Areas.Admin.Controllers
     public class RolesController : Controller
     {
         private readonly RoleManager<IdentityRole> _roleManager;
-        private readonly UserManager<IdentityUser> _userManager;
+        private readonly UserManager<ApplicationUser> _userManager;
         private readonly IRoleService _roleService;
         private readonly IAuditLogService _auditLogService;
 
         public RolesController(
             RoleManager<IdentityRole> roleManager,
-            UserManager<IdentityUser> userManager,
+            UserManager<ApplicationUser> userManager,
             IRoleService roleService,
             IAuditLogService auditLogService)
         {

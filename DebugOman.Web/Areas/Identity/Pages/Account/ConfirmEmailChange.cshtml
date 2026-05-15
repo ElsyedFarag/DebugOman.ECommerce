@@ -4,5 +4,26 @@
     ViewData["Title"] = "Confirm email change";
 }
 
-<h1>@ViewData["Title"]</h1>
-<partial name="_StatusMessage" model="Model.StatusMessage" />
+<div class="row justify-content-center">
+    <div class="col-md-6 col-lg-5">
+        <div class="card">
+            <div class="card-body text-center">
+                <h1 class="card-title h3 mb-4">@ViewData["Title"]</h1>
+                <partial name="_StatusMessage" model="Model.StatusMessage" />
+
+                @if (Model.StatusMessage?.StartsWith("Error") == false)
+                {
+                    <div class="mt-4">
+                        <a asp-page="/Account/Login" class="btn btn-primary">Click here to log in</a>
+                    </div>
+                }
+                else
+                {
+                    <div class="mt-4">
+                        <a asp-page="/Account/Login" class="btn btn-link">Return to login</a>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+</div>

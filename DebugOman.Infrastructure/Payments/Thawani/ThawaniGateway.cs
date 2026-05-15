@@ -106,7 +106,7 @@ namespace DebugOman.Infrastructure.Payments.Thawani
                     client_reference_id = clientReferenceId,
                     mode = "payment",
                     products = products,
-                    success_url = _settings.SuccessUrl,
+                    success_url = $"{_settings.SuccessUrl}?orderN={order.OrderNumber}",
                     cancel_url = _settings.CancelUrl,
                     expire_in_minutes = _settings.ExpireInMinutes,
                     metadata = metadata

@@ -1,5 +1,4 @@
-﻿// Program.cs
-using DebugOman.Application;
+﻿using DebugOman.Application;
 using DebugOman.Application.DTOs.Thawani;
 using DebugOman.Application.Hubs;
 using DebugOman.Application.Interfaces;
@@ -10,7 +9,6 @@ using DebugOman.Infrastructure.Payments.Thawani;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
 using System.Globalization;
 using System.Text;
@@ -24,7 +22,7 @@ var connectionString = builder.Configuration.GetConnectionString("DefaultConnect
 builder.Services.AddDbContext<ApplicationDbContext>(options =>
     options.UseSqlServer(connectionString));
 
-// Identity
+// Identity - التكوين الأساسي
 builder.Services
     .AddIdentity<ApplicationUser, IdentityRole>(options =>
     {
@@ -39,66 +37,106 @@ builder.Services
     .AddEntityFrameworkStores<ApplicationDbContext>()
     .AddDefaultTokenProviders();
 
-// JWT Authentication
+// JWT Settings
 var jwtSettings = builder.Configuration.GetSection("Jwt");
 var key = Encoding.UTF8.GetBytes(jwtSettings["Key"]!);
 
-builder.Services.AddAuthentication(options =>
-{
-    options.DefaultAuthenticateScheme = JwtBearerDefaults.AuthenticationScheme;
-    options.DefaultChallengeScheme = JwtBearerDefaults.AuthenticationScheme;
-})
-.AddJwtBearer(JwtBearerDefaults.AuthenticationScheme, options =>
-{
-    options.TokenValidationParameters = new TokenValidationParameters
+// إضافة JWT Authentication
+builder.Services.AddAuthentication()
+    .AddJwtBearer(JwtBearerDefaults.AuthenticationScheme, options =>
     {
-        ValidateIssuer = true,
-        ValidateAudience = true,
-        ValidateLifetime = true,
-        ValidateIssuerSigningKey = true,
-        ValidIssuer = jwtSettings["Issuer"],
-        ValidAudience = jwtSettings["Audience"],
-        IssuerSigningKey = new SymmetricSecurityKey(key),
-        ClockSkew = TimeSpan.Zero
-    };
-
-    options.Events = new JwtBearerEvents
-    {
-        OnMessageReceived = context =>
+        options.TokenValidationParameters = new TokenValidationParameters
         {
-            var accessToken = context.Request.Query["access_token"];
-            var path = context.HttpContext.Request.Path;
+            ValidateIssuer = true,
+            ValidateAudience = true,
+            ValidateLifetime = true,
+            ValidateIssuerSigningKey = true,
+            ValidIssuer = jwtSettings["Issuer"],
+            ValidAudience = jwtSettings["Audience"],
+            IssuerSigningKey = new SymmetricSecurityKey(key),
+            ClockSkew = TimeSpan.Zero
+        };
 
-            if (!string.IsNullOrEmpty(accessToken) &&
-                path.StartsWithSegments("/hubs/orders"))
+        options.Events = new JwtBearerEvents
+        {
+            OnMessageReceived = context =>
             {
-                context.Token = accessToken;
+                var accessToken = context.Request.Query["access_token"];
+                var path = context.HttpContext.Request.Path;
+
+                if (!string.IsNullOrEmpty(accessToken) &&
+                    path.StartsWithSegments("/hubs/orders"))
+                {
+                    context.Token = accessToken;
+                }
+
+                var authHeader = context.Request.Headers["Authorization"].FirstOrDefault();
+                if (string.IsNullOrEmpty(context.Token) &&
+                    authHeader?.StartsWith("Bearer ") == true)
+                {
+                    context.Token = authHeader.Substring("Bearer ".Length).Trim();
+                }
+
+                return Task.CompletedTask;
+            },
+            OnChallenge = context =>
+            {
+                // فقط لمسارات API نرجع 401 JSON
+                if (context.Request.Path.StartsWithSegments("/api"))
+                {
+                    context.HandleResponse();
+                    context.Response.StatusCode = 401;
+                    context.Response.ContentType = "application/json";
+                    var result = System.Text.Json.JsonSerializer.Serialize(new
+                    {
+                        message = "Unauthorized - Please provide a valid JWT token",
+                        statusCode = 401
+                    });
+                    return context.Response.WriteAsync(result);
+                }
+                return Task.CompletedTask;
             }
-            return Task.CompletedTask;
-        },
-        OnAuthenticationFailed = context =>
-        {
-            Console.WriteLine($"Authentication failed: {context.Exception.Message}");
-            return Task.CompletedTask;
-        }
-    };
+        };
+    });
+
+builder.Services.ConfigureApplicationCookie(options =>
+{
+    options.LoginPath = "/Identity/Account/Login";
+    options.LogoutPath = "/Identity/Account/Logout";
+    options.AccessDeniedPath = "/Identity/Account/AccessDenied";
+    options.ExpireTimeSpan = TimeSpan.FromHours(8);
+    options.SlidingExpiration = true;
+    options.Cookie.HttpOnly = true;
+    options.Cookie.SameSite = SameSiteMode.Lax;
+    options.ReturnUrlParameter = "returnUrl";
+    options.Cookie.Name = "DebugOman.Identity";
+});
+
+builder.Services.AddAuthorization(options =>
+{
+    options.AddPolicy("AdminOnly", policy =>
+    {
+        policy.AuthenticationSchemes.Add(IdentityConstants.ApplicationScheme);
+        policy.RequireAuthenticatedUser();
+        policy.RequireRole("Admin");
+    });
+
+    options.AddPolicy("ApiOnly", policy =>
+    {
+        policy.AuthenticationSchemes.Add(JwtBearerDefaults.AuthenticationScheme);
+        policy.RequireAuthenticatedUser();
+    });
 });
 
 builder.Services.AddHttpClient();
 
-
 builder.Services.Configure<ThawaniSettings>(builder.Configuration.GetSection("Thawani"));
-
-
 builder.Services.AddScoped<ThawaniGateway>();
-builder.Services.AddScoped<IPaymentGateway, ThawaniGateway>(); 
+builder.Services.AddScoped<IPaymentGateway, ThawaniGateway>();
 
-
-// Application and Infrastructure Services
 builder.Services.AddApplication();
 builder.Services.AddInfrastructure();
 
-// SignalR
 builder.Services.AddSignalR(options =>
 {
     options.EnableDetailedErrors = builder.Environment.IsDevelopment();
@@ -107,25 +145,22 @@ builder.Services.AddSignalR(options =>
     options.ClientTimeoutInterval = TimeSpan.FromSeconds(30);
 });
 
-// CORS - مهم جداً أن يكون قبل MVC
 builder.Services.AddCors(options =>
 {
     options.AddPolicy("AllowReactApp", policy =>
     {
         policy
-            .WithOrigins("http://localhost:3000", "https://localhost:3000", "http://localhost:3001", "https://uncut-snazzy-player.ngrok-free.dev")
+            .WithOrigins("http://localhost:3000", "https://localhost:3000", "https://debug-dev.premiumasp.net")
             .AllowAnyHeader()
             .AllowAnyMethod()
             .AllowCredentials();
     });
 });
 
-// MVC and Controllers
 builder.Services.AddControllersWithViews();
 builder.Services.AddRazorPages();
 builder.Services.AddDatabaseDeveloperPageExceptionFilter();
 
-// Additional Services
 builder.Services.AddMemoryCache();
 builder.Services.AddHttpContextAccessor();
 
@@ -143,9 +178,7 @@ Environment.SetEnvironmentVariable("EPPlusLicenseContext", "NonCommercial");
 
 var app = builder.Build();
 
-// 2. Configure Middleware Pipeline (الترتيب مهم جداً)
-
-// Development specific
+// Middleware Pipeline
 if (app.Environment.IsDevelopment())
 {
     app.UseMigrationsEndPoint();
@@ -157,21 +190,21 @@ else
     app.UseHsts();
 }
 
-// Basic middleware
 app.UseHttpsRedirection();
 app.UseStaticFiles();
+
 app.MapFallbackToFile("/iot-robotics-hub/index.html");
 
 // Request Localization
 app.UseRequestLocalization();
 
-// Routing
+// Routing - مهم جداً
 app.UseRouting();
 
-// CORS - مهم جداً أن يكون بين UseRouting و UseAuthentication
+// CORS
 app.UseCors("AllowReactApp");
 
-// Authentication & Authorization - الترتيب مهم
+// Authentication & Authorization - بهذا الترتيب
 app.UseAuthentication();
 app.UseAuthorization();
 
@@ -193,7 +226,7 @@ using (var scope = app.Services.CreateScope())
     }
 }
 
-// MVC Routes
+// MVC Routes - ترتيب المسارات
 app.MapControllerRoute(
     name: "areas",
     pattern: "{area:exists}/{controller=Home}/{action=Index}/{id?}");
@@ -202,7 +235,7 @@ app.MapControllerRoute(
     name: "default",
     pattern: "{controller=Home}/{action=Index}/{id?}");
 
-app.MapControllers();
+app.MapControllers(); // API Controllers
 app.MapRazorPages();
 
 app.Run();
