@@ -10,55 +10,106 @@
     };
 }
 
-<div class="container-fluid">
-    <div class="row justify-content-center">
-        <div class="col-md-6">
-            <div class="card">
-                <div class="card-header bg-warning text-white">
-                    <h4 class="mb-0">
-                        <i class="bi bi-arrow-left-right"></i> Adjust Stock
+<div class="adjust-stock-page">
+    <!-- Header -->
+    <div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-3 mb-4 pb-2 border-bottom">
+        <div>
+            <h1 class="h3 fw-bold mb-1">
+                <i class="bi bi-arrow-left-right text-warning me-2"></i>Adjust Stock
+            </h1>
+            <p class="text-muted mb-0 small">@Model.ProductName</p>
+        </div>
+        <div>
+            <a asp-action="Index" class="btn btn-outline-secondary btn-sm rounded-pill px-3">
+                <i class="bi bi-arrow-left me-1"></i>Back to List
+            </a>
+        </div>
+    </div>
+
+    <div class="row justify-content-center g-4">
+        <div class="col-12 col-lg-6">
+            <div class="card border-0 shadow-sm rounded-3">
+                <div class="card-header bg-warning text-dark rounded-top-3">
+                    <h4 class="mb-0 fs-6 fw-bold">
+                        <i class="bi bi-arrow-left-right me-2"></i>Adjust Stock
                     </h4>
                 </div>
                 <div class="card-body">
-                    <div class="alert alert-info">
-                        <i class="bi bi-info-circle"></i>
-                        Product: <strong>@Model.ProductName</strong><br />
-                        Current Quantity: <strong>@Model.CurrentQuantity.ToString("N0")</strong><br />
-                        Available Quantity: <strong>@Model.AvailableQuantity.ToString("N0")</strong>
+                    <!-- Current Stock Info -->
+                    <div class="info-card p-3 rounded-3 mb-4">
+                        <div class="row g-2">
+                            <div class="col-12">
+                                <div class="info-label">Product</div>
+                                <div class="info-value fw-bold">@Model.ProductName</div>
+                            </div>
+                            <div class="col-6">
+                                <div class="info-label">Current Quantity</div>
+                                <div class="info-value fw-bold">@Model.CurrentQuantity.ToString("N0")</div>
+                            </div>
+                            <div class="col-6">
+                                <div class="info-label">Available Quantity</div>
+                                <div class="info-value fw-bold text-success">@Model.AvailableQuantity.ToString("N0")</div>
+                            </div>
+                        </div>
                     </div>
 
                     <form asp-action="AdjustStock" method="post">
+                        @Html.AntiForgeryToken()
                         <input type="hidden" asp-for="ProductId" />
                         <input type="hidden" asp-for="CurrentQuantity" />
                         <input type="hidden" asp-for="AvailableQuantity" />
                         <input type="hidden" asp-for="ProductName" />
 
                         <div class="mb-3">
-                            <label asp-for="AdjustmentQuantity" class="form-label">
-                                <i class="bi bi-plus-slash-minus"></i> Adjustment Quantity
+                            <label asp-for="AdjustmentQuantity" class="form-label fw-bold small text-dark-mode">
+                                <i class="bi bi-plus-slash-minus me-1"></i> Adjustment Quantity
                             </label>
-                            <input asp-for="AdjustmentQuantity" class="form-control" type="number" />
-                            <span asp-validation-for="AdjustmentQuantity" class="text-danger"></span>
-                            <small class="text-muted">
+                            <div class="input-group input-group-sm">
+                                <span class="input-group-text">+/−</span>
+                                <input asp-for="AdjustmentQuantity" class="form-control" type="number" placeholder="e.g., 10 or -5" />
+                            </div>
+                            <span asp-validation-for="AdjustmentQuantity" class="text-danger small"></span>
+                            <div class="form-text small text-dark-mode-muted">
                                 Positive value = Add stock, Negative value = Remove stock
-                            </small>
+                            </div>
                         </div>
 
                         <div class="mb-3">
-                            <label asp-for="Reason" class="form-label">
-                                <i class="bi bi-chat-text"></i> Reason
+                            <label asp-for="Reason" class="form-label fw-bold small text-dark-mode">
+                                <i class="bi bi-chat-text me-1"></i> Reason
                             </label>
-                            <textarea asp-for="Reason" class="form-control" rows="3"
-                                      placeholder="Why are you adjusting the stock?"></textarea>
-                            <span asp-validation-for="Reason" class="text-danger"></span>
+                            <textarea asp-for="Reason" class="form-control form-control-sm" rows="3"
+                                      placeholder="Why are you adjusting the stock? (e.g., Stock count correction, Damaged items, Return)"></textarea>
+                            <span asp-validation-for="Reason" class="text-danger small"></span>
+                            <div class="form-text small text-dark-mode-muted">Provide a detailed reason for this adjustment</div>
                         </div>
 
-                        <div class="mt-4">
-                            <button type="submit" class="btn btn-warning">
-                                <i class="bi bi-check-circle"></i> Apply Adjustment
+                        <!-- Preview Section -->
+                        <div class="preview-box p-3 rounded-3 mb-4" id="previewBox" style="display: none;">
+                            <h6 class="fw-bold small mb-2">
+                                <i class="bi bi-eye me-1"></i> Adjustment Preview
+                            </h6>
+                            <div class="d-flex justify-content-between">
+                                <span class="text-dark-mode-muted">New Quantity:</span>
+                                <strong class="text-dark-mode" id="newQuantityPreview">0</strong>
+                            </div>
+                            <div class="d-flex justify-content-between mt-1">
+                                <span class="text-dark-mode-muted">New Available:</span>
+                                <strong class="text-dark-mode" id="newAvailablePreview">0</strong>
+                            </div>
+                        </div>
+
+                        <div class="alert alert-warning small p-3 rounded-3">
+                            <i class="bi bi-exclamation-triangle me-2"></i>
+                            <strong>Note:</strong> This adjustment will be recorded in the inventory movement history for audit purposes.
+                        </div>
+
+                        <div class="d-flex flex-wrap gap-2 mt-4 pt-2">
+                            <button type="submit" class="btn btn-warning btn-sm rounded-pill px-3">
+                                <i class="bi bi-check-circle me-1"></i> Apply Adjustment
                             </button>
-                            <a href="@Url.Action("Details", new { productId = Model.ProductId })" class="btn btn-secondary">
-                                <i class="bi bi-x-circle"></i> Cancel
+                            <a href="@Url.Action("Details", new { productId = Model.ProductId })" class="btn btn-secondary btn-sm rounded-pill px-3">
+                                <i class="bi bi-x-circle me-1"></i> Cancel
                             </a>
                         </div>
                     </form>
@@ -70,4 +121,140 @@
 
 @section Scripts {
     <partial name="_ValidationScriptsPartial" />
+
+    <style>
+        .adjust-stock-page {
+            max-width: 100%;
+            overflow-x: hidden;
+        }
+
+        body.dark-mode .text-dark-mode {
+            color: #f1f5f9 !important;
+        }
+
+        body.dark-mode .text-dark-mode-muted {
+            color: #94a3b8 !important;
+        }
+
+        .info-card {
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+        }
+
+        body.dark-mode .info-card {
+            background: #0f172a;
+            border-color: #334155;
+        }
+
+        .info-label {
+            font-size: 0.7rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            color: #64748b;
+            margin-bottom: 0.25rem;
+        }
+
+        body.dark-mode .info-label {
+            color: #94a3b8;
+        }
+
+        .info-value {
+            font-size: 1rem;
+            color: #1e293b;
+        }
+
+        body.dark-mode .info-value {
+            color: #e2e8f0;
+        }
+
+        .preview-box {
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+        }
+
+        body.dark-mode .preview-box {
+            background: #0f172a;
+            border-color: #334155;
+        }
+
+        body.dark-mode .card {
+            background: #1e293b;
+        }
+
+        body.dark-mode .card-header {
+            background: transparent !important;
+        }
+
+        body.dark-mode .form-control,
+        body.dark-mode .input-group-text {
+            background: #1e293b;
+            border-color: #475569;
+            color: #e2e8f0;
+        }
+
+            body.dark-mode .form-control:focus {
+                background: #1e293b;
+                border-color: #6366f1;
+                color: #ffffff;
+            }
+
+        body.dark-mode .input-group-text {
+            background: #334155;
+        }
+
+        .border-bottom {
+            border-color: #e2e8f0 !important;
+        }
+
+        body.dark-mode .border-bottom {
+            border-color: #334155 !important;
+        }
+
+        body.dark-mode .btn-outline-secondary {
+            border-color: #475569;
+            color: #cbd5e1;
+        }
+
+            body.dark-mode .btn-outline-secondary:hover {
+                background-color: #334155;
+            }
+
+        body.dark-mode .alert-warning {
+            background-color: #422800;
+            border-color: #713f12;
+            color: #fde047;
+        }
+
+        @@media (max-width: 768px) {
+            .card-body {
+                padding: 1rem !important;
+            }
+        }
+    </style>
+
+    <script>
+        // Live preview
+        $('#AdjustmentQuantity').on('input', function() {
+            var adjustment = parseInt($(this).val()) || 0;
+            var currentQty = @Model.CurrentQuantity;
+            var availableQty = @Model.AvailableQuantity;
+
+            var newQty = currentQty + adjustment;
+            var newAvailable = availableQty + adjustment;
+
+            if (adjustment !== 0) {
+                $('#previewBox').show();
+                $('#newQuantityPreview').text(newQty.toLocaleString());
+                $('#newAvailablePreview').text(newAvailable.toLocaleString());
+
+                if (newAvailable < 0) {
+                    $('#newAvailablePreview').addClass('text-danger').removeClass('text-dark-mode');
+                } else {
+                    $('#newAvailablePreview').removeClass('text-danger').addClass('text-dark-mode');
+                }
+            } else {
+                $('#previewBox').hide();
+            }
+        });
+    </script>
 }

@@ -4,235 +4,366 @@
     ViewData["Title"] = "Customer Details - " + Model.FullName;
 }
 
-<div class="page-header">
-    <div>
-        <h1 class="page-title">Customer Details</h1>
-        <p class="page-description">View complete customer information</p>
+<div class="customer-details-page">
+    <!-- Header -->
+    <div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-3 mb-4 pb-2 border-bottom">
+        <div>
+            <h1 class="h3 fw-bold mb-1">
+                <i class="bi bi-person-badge text-primary me-2"></i>Customer Details
+            </h1>
+            <p class="text-muted mb-0 small">View complete customer information</p>
+        </div>
+        <div class="d-flex flex-wrap gap-2">
+            <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-primary btn-sm rounded-pill px-3">
+                <i class="bi bi-pencil me-1"></i> Edit
+            </a>
+            <a asp-action="Index" class="btn btn-outline-secondary btn-sm rounded-pill px-3">
+                <i class="bi bi-arrow-left me-1"></i> Back
+            </a>
+        </div>
     </div>
-    <div>
-        <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-primary">
-            <i class="bi bi-pencil"></i> Edit
-        </a>
-        <a asp-action="Index" class="btn btn-outline-secondary">
-            <i class="bi bi-arrow-left"></i> Back to List
-        </a>
+
+    <div class="row g-4">
+        <!-- Left Column -->
+        <div class="col-12 col-lg-8">
+            <!-- Basic Information Card -->
+            <div class="card border-0 shadow-sm rounded-3 mb-4">
+                <div class="card-header bg-transparent border-0 pt-3 pb-0">
+                    <h5 class="mb-0 fw-semibold fs-6 text-dark-mode">
+                        <i class="bi bi-person text-primary me-2"></i>Basic Information
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="row g-3">
+                        <div class="col-12 col-md-6">
+                            <div class="info-group">
+                                <label class="text-dark-mode-muted">Full Name</label>
+                                <div class="fw-bold fs-5 text-dark-mode">@Model.FullName</div>
+                            </div>
+                            <div class="info-group">
+                                <label class="text-dark-mode-muted">Email</label>
+                                <div class="text-dark-mode">@(!string.IsNullOrEmpty(Model.Email) ? Model.Email : "—")</div>
+                            </div>
+                            <div class="info-group">
+                                <label class="text-dark-mode-muted">Phone</label>
+                                <div class="text-dark-mode">@(!string.IsNullOrEmpty(Model.PhoneNumber) ? Model.PhoneNumber : "—")</div>
+                            </div>
+                        </div>
+                        <div class="col-12 col-md-6">
+                            <div class="info-group">
+                                <label class="text-dark-mode-muted">Join Date</label>
+                                <div class="text-dark-mode">@Model.JoinDate.ToString("yyyy-MM-dd")</div>
+                            </div>
+                            <div class="info-group">
+                                <label class="text-dark-mode-muted">Status</label>
+                                <div>
+                                    @if (Model.IsActive)
+                                    {
+                                        <span class="badge bg-success">Active</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge bg-danger">Inactive</span>
+                                    }
+                                </div>
+                            </div>
+                            <div class="info-group">
+                                <label class="text-dark-mode-muted">Verified</label>
+                                <div>
+                                    @if (Model.IsVerified)
+                                    {
+                                        <span class="badge bg-success"><i class="bi bi-patch-check me-1"></i>Verified</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge bg-warning text-dark">Unverified</span>
+                                    }
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    @if (!string.IsNullOrEmpty(Model.Address))
+                    {
+                        <div class="info-group mt-2">
+                            <label class="text-dark-mode-muted">Address</label>
+                            <div class="text-dark-mode">@Model.Address</div>
+                            <div class="text-dark-mode">@Model.City, @Model.State @Model.ZipCode</div>
+                            <div class="text-dark-mode">@Model.Country</div>
+                        </div>
+                    }
+
+                    @if (!string.IsNullOrEmpty(Model.Notes))
+                    {
+                        <div class="info-group mt-2">
+                            <label class="text-dark-mode-muted">Notes</label>
+                            <div class="small text-dark-mode-muted">@Model.Notes</div>
+                        </div>
+                    }
+                </div>
+            </div>
+
+            <!-- Addresses Card -->
+            <div class="card border-0 shadow-sm rounded-3">
+                <div class="card-header bg-transparent border-0 pt-3 pb-0 d-flex flex-wrap justify-content-between align-items-center gap-2">
+                    <h5 class="mb-0 fw-semibold fs-6 text-dark-mode">
+                        <i class="bi bi-geo-alt text-success me-2"></i>Addresses
+                        <span class="badge bg-secondary ms-1">@Model.Addresses.Count</span>
+                    </h5>
+                    <a asp-action="AddAddress" asp-route-customerId="@Model.Id" class="btn btn-primary btn-sm rounded-pill px-3">
+                        <i class="bi bi-plus me-1"></i> Add Address
+                    </a>
+                </div>
+                <div class="card-body">
+                    @if (Model.Addresses.Any())
+                    {
+                        <div class="row g-3">
+                            @foreach (var address in Model.Addresses)
+                            {
+                                <div class="col-12 col-md-6">
+                                    <div class="address-card border rounded-3 p-3 @(address.IsDefault ? "border-primary default-address" : "")">
+                                        @if (address.IsDefault)
+                                        {
+                                            <span class="badge bg-primary float-end">Default</span>
+                                        }
+                                        <div class="fw-bold text-dark-mode">@address.Type</div>
+                                        <div class="small text-dark-mode-muted">@address.AddressLine1</div>
+                                        @if (!string.IsNullOrEmpty(address.AddressLine2))
+                                        {
+                                            <div class="small text-dark-mode-muted">@address.AddressLine2</div>
+                                        }
+                                        <div class="small text-dark-mode-muted">@address.City, @address.State @address.ZipCode</div>
+                                        <div class="small text-dark-mode-muted">@address.Country</div>
+                                    </div>
+                                </div>
+                            }
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="text-center py-4">
+                            <i class="bi bi-geo-alt fs-1 text-muted"></i>
+                            <p class="text-muted mt-2 mb-0 text-dark-mode-muted">No addresses added</p>
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+
+        <!-- Right Column -->
+        <div class="col-12 col-lg-4">
+            <!-- Statistics Card -->
+            <div class="card border-0 shadow-sm rounded-3 mb-4">
+                <div class="card-header bg-transparent border-0 pt-3 pb-0">
+                    <h5 class="mb-0 fw-semibold fs-6 text-dark-mode">
+                        <i class="bi bi-graph-up text-info me-2"></i>Statistics
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="stat-item text-center mb-3">
+                        <h3 class="text-primary mb-0 text-dark-mode">@Model.TotalOrders</h3>
+                        <small class="text-dark-mode-muted">Total Orders</small>
+                    </div>
+                    <div class="stat-item text-center mb-3">
+                        <h3 class="text-success mb-0 text-dark-mode">@Model.TotalSpent.ToString("C")</h3>
+                        <small class="text-dark-mode-muted">Total Spent</small>
+                    </div>
+                    <div class="stat-item text-center">
+                        <h3 class="text-info mb-0 text-dark-mode">@(Model.LastLoginDate?.ToString("yyyy-MM-dd") ?? "Never")</h3>
+                        <small class="text-dark-mode-muted">Last Login</small>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Recent Orders Card -->
+            <div class="card border-0 shadow-sm rounded-3">
+                <div class="card-header bg-transparent border-0 pt-3 pb-0 d-flex flex-wrap justify-content-between align-items-center gap-2">
+                    <h5 class="mb-0 fw-semibold fs-6 text-dark-mode">
+                        <i class="bi bi-cart text-warning me-2"></i>Recent Orders
+                    </h5>
+                    <a asp-action="Orders" asp-route-id="@Model.Id" class="btn btn-sm btn-link text-primary">View All</a>
+                </div>
+                <div class="card-body p-0">
+                    @if (Model.RecentOrders.Any())
+                    {
+                        <div class="list-group list-group-flush">
+                            @foreach (var order in Model.RecentOrders)
+                            {
+                                <div class="list-group-item bg-transparent">
+                                    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+                                        <div>
+                                            <code class="text-dark-mode">@order.OrderNumber</code>
+                                            <br />
+                                            <small class="text-dark-mode-muted">@order.OrderDate.ToString("yyyy-MM-dd")</small>
+                                        </div>
+                                        <div class="text-end">
+                                            <div class="fw-bold text-success">@order.TotalAmount.ToString("C")</div>
+                                            <span class="badge bg-secondary">@order.Status</span>
+                                        </div>
+                                    </div>
+                                </div>
+                            }
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="text-center py-4">
+                            <i class="bi bi-cart fs-1 text-muted"></i>
+                            <p class="text-muted mt-2 mb-0 text-dark-mode-muted">No orders yet</p>
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
     </div>
 </div>
 
-<div class="row">
-    <div class="col-md-8">
-        <!-- Basic Information Card -->
-        <div class="card">
-            <div class="card-header">
-                <i class="bi bi-person"></i> Basic Information
-            </div>
-            <div class="card-body">
-                <div class="row">
-                    <div class="col-md-6">
-                        <div class="info-group">
-                            <label>Full Name</label>
-                            <div class="fw-bold fs-5">@Model.FullName</div>
-                        </div>
-                        <div class="info-group">
-                            <label>Email</label>
-                            <div>@(!string.IsNullOrEmpty(Model.Email) ? Model.Email : "—")</div>
-                        </div>
-                        <div class="info-group">
-                            <label>Phone</label>
-                            <div>@(!string.IsNullOrEmpty(Model.PhoneNumber) ? Model.PhoneNumber : "—")</div>
-                        </div>
-                    </div>
-                    <div class="col-md-6">
-                        <div class="info-group">
-                            <label>Join Date</label>
-                            <div>@Model.JoinDate.ToString("yyyy-MM-dd")</div>
-                        </div>
-                        <div class="info-group">
-                            <label>Status</label>
-                            <div>
-                                @if (Model.IsActive)
-                                {
-                                    <span class="badge bg-success">Active</span>
-                                }
-                                else
-                                {
-                                    <span class="badge bg-danger">Inactive</span>
-                                }
-                            </div>
-                        </div>
-                        <div class="info-group">
-                            <label>Verified</label>
-                            <div>
-                                @if (Model.IsVerified)
-                                {
-                                    <span class="badge bg-success">Verified</span>
-                                }
-                                else
-                                {
-                                    <span class="badge bg-warning">Not Verified</span>
-                                }
-                            </div>
-                        </div>
-                    </div>
-                </div>
+@section Scripts {
+    <style>
+        /* ========================================
+                   CUSTOMER DETAILS - DARK MODE SUPPORT
+                ======================================== */
+        .customer-details-page {
+            max-width: 100%;
+            overflow-x: hidden;
+        }
 
-                @if (!string.IsNullOrEmpty(Model.Address))
-                {
-                    <div class="info-group">
-                        <label>Address</label>
-                        <div>@Model.Address</div>
-                        <div>@Model.City, @Model.State @Model.ZipCode</div>
-                        <div>@Model.Country</div>
-                    </div>
-                }
+        body.dark-mode .text-dark-mode {
+            color: #f1f5f9 !important;
+        }
 
-                @if (!string.IsNullOrEmpty(Model.Notes))
-                {
-                    <div class="info-group">
-                        <label>Notes</label>
-                        <div class="small text-muted">@Model.Notes</div>
-                    </div>
-                }
-            </div>
-        </div>
+        body.dark-mode .text-dark-mode-muted {
+            color: #94a3b8 !important;
+        }
 
-        <!-- Addresses Card -->
-        <div class="card mt-3">
-            <div class="card-header d-flex justify-content-between align-items-center">
-                <span><i class="bi bi-geo-alt"></i> Addresses (@Model.Addresses.Count)</span>
-                <a asp-action="AddAddress" asp-route-customerId="@Model.Id" class="btn btn-sm btn-primary">
-                    <i class="bi bi-plus"></i> Add Address
-                </a>
-            </div>
-            <div class="card-body">
-                @if (Model.Addresses.Any())
-                {
-                    <div class="row">
-                        @foreach (var address in Model.Addresses)
-                        {
-                            <div class="col-md-6 mb-3">
-                                <div class="border rounded p-3 @(address.IsDefault ? "border-primary bg-light" : "")">
-                                    @if (address.IsDefault)
-                                    {
-                                        <span class="badge bg-primary float-end">Default</span>
-                                    }
-                                    <div class="fw-bold">@address.Type</div>
-                                    <div>@address.AddressLine1</div>
-                                    @if (!string.IsNullOrEmpty(address.AddressLine2))
-                                    {
-                                        <div>@address.AddressLine2</div>
-                                    }
-                                    <div>@address.City, @address.State @address.ZipCode</div>
-                                    <div>@address.Country</div>
-                                </div>
-                            </div>
-                        }
-                    </div>
-                }
-                else
-                {
-                    <div class="text-center text-muted py-3">
-                        <i class="bi bi-geo-alt"></i> No addresses added
-                    </div>
-                }
-            </div>
-        </div>
-    </div>
+        body.dark-mode .card {
+            background: #1e293b;
+        }
 
-    <div class="col-md-4">
-        <!-- Statistics Card -->
-        <div class="card">
-            <div class="card-header">
-                <i class="bi bi-graph-up"></i> Statistics
-            </div>
-            <div class="card-body">
-                <div class="info-group text-center">
-                    <h3 class="text-primary">@Model.TotalOrders</h3>
-                    <small class="text-muted">Total Orders</small>
-                </div>
-                <div class="info-group text-center">
-                    <h3 class="text-success">@Model.TotalSpent.ToString("C")</h3>
-                    <small class="text-muted">Total Spent</small>
-                </div>
-                <div class="info-group text-center">
-                    <h3 class="text-info">@(Model.LastLoginDate?.ToString("yyyy-MM-dd") ?? "Never")</h3>
-                    <small class="text-muted">Last Login</small>
-                </div>
-            </div>
-        </div>
+        body.dark-mode .card-header {
+            background: transparent !important;
+        }
 
-        <!-- Recent Orders Card -->
-        <div class="card mt-3">
-            <div class="card-header d-flex justify-content-between align-items-center">
-                <span><i class="bi bi-cart"></i> Recent Orders</span>
-                <a asp-action="Orders" asp-route-id="@Model.Id" class="btn btn-sm btn-link">View All</a>
-            </div>
-            <div class="card-body p-0">
-                @if (Model.RecentOrders.Any())
-                {
-                    <div class="list-group list-group-flush">
-                        @foreach (var order in Model.RecentOrders)
-                        {
-                            <div class="list-group-item">
-                                <div class="d-flex justify-content-between">
-                                    <div>
-                                        <code>@order.OrderNumber</code>
-                                        <br />
-                                        <small class="text-muted">@order.OrderDate.ToString("yyyy-MM-dd")</small>
-                                    </div>
-                                    <div class="text-end">
-                                        <div class="fw-bold">@order.TotalAmount.ToString("C")</div>
-                                        <span class="badge bg-secondary">@order.Status</span>
-                                    </div>
-                                </div>
-                            </div>
-                        }
-                    </div>
-                }
-                else
-                {
-                    <div class="text-center text-muted py-3">
-                        <i class="bi bi-cart"></i> No orders yet
-                    </div>
-                }
-            </div>
-        </div>
-    </div>
-</div>
+        body.dark-mode .list-group-item {
+            background-color: transparent;
+            border-color: #334155;
+        }
 
-<style>
-    .info-group {
-        margin-bottom: 1rem;
-        padding-bottom: 0.5rem;
-        border-bottom: 1px solid #e9ecef;
-    }
+        /* Info Group */
+        .info-group {
+            margin-bottom: 1rem;
+            padding-bottom: 0.5rem;
+            border-bottom: 1px solid #e2e8f0;
+        }
+
+        body.dark-mode .info-group {
+            border-bottom-color: #334155;
+        }
 
         .info-group label {
             font-weight: 600;
-            color: #6c757d;
             margin-bottom: 0.25rem;
             display: block;
-            font-size: 0.75rem;
+            font-size: 0.7rem;
             text-transform: uppercase;
+            letter-spacing: 0.5px;
         }
 
-    .page-header {
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        margin-bottom: 1.5rem;
-        flex-wrap: wrap;
-        gap: 1rem;
-    }
+        /* Address Card */
+        .address-card {
+            background: #f8fafc;
+            border-color: #e2e8f0;
+            transition: all 0.2s ease;
+        }
 
-    .page-title {
-        margin: 0;
-        font-size: 1.75rem;
-        font-weight: 600;
-    }
+        body.dark-mode .address-card {
+            background: #0f172a;
+            border-color: #334155;
+        }
 
-    .page-description {
-        margin: 0;
-        color: #6c757d;
-    }
-</style>
+        .address-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+        }
+
+        body.dark-mode .address-card:hover {
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+        }
+
+        .default-address {
+            border-width: 2px;
+        }
+
+        /* Stat Item */
+        .stat-item {
+            padding: 0.75rem;
+            border-radius: 10px;
+            transition: all 0.2s ease;
+        }
+
+            .stat-item:hover {
+                background: #f8fafc;
+            }
+
+        body.dark-mode .stat-item:hover {
+            background: #0f172a;
+        }
+
+        /* Badges */
+        body.dark-mode .badge.bg-success {
+            background-color: #166534 !important;
+        }
+
+        body.dark-mode .badge.bg-danger {
+            background-color: #7f1a1a !important;
+        }
+
+        body.dark-mode .badge.bg-warning {
+            background-color: #713f12 !important;
+            color: #fde047 !important;
+        }
+
+        body.dark-mode .badge.bg-secondary {
+            background-color: #475569 !important;
+        }
+
+        /* Borders */
+        .border-bottom {
+            border-color: #e2e8f0 !important;
+        }
+
+        body.dark-mode .border-bottom {
+            border-color: #334155 !important;
+        }
+
+        /* Buttons */
+        body.dark-mode .btn-outline-secondary {
+            border-color: #475569;
+            color: #cbd5e1;
+        }
+
+            body.dark-mode .btn-outline-secondary:hover {
+                background-color: #334155;
+            }
+
+        /* Responsive */
+        @@media (max-width: 768px) {
+            .card-body {
+                padding: 1rem !important;
+            }
+
+            .info-group {
+                margin-bottom: 0.75rem;
+                padding-bottom: 0.35rem;
+            }
+
+            .address-card {
+                padding: 0.75rem !important;
+            }
+
+            .stat-item h3 {
+                font-size: 1.3rem !important;
+            }
+        }
+    </style>
+}

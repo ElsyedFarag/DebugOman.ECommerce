@@ -11,49 +11,67 @@
     };
 }
 
-<div class="container-fluid">
-    <div class="row justify-content-center">
-        <div class="col-md-10">
-            <div class="card">
-                <div class="card-header bg-primary text-white">
-                    <h5 class="mb-0">
-                        <i class="bi bi-database-fill-up"></i> Bulk Inventory Update
+<div class="bulk-update-page">
+    <!-- Header -->
+    <div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-3 mb-4 pb-2 border-bottom">
+        <div>
+            <h1 class="h3 fw-bold mb-1">
+                <i class="bi bi-database-fill-up text-primary me-2"></i>Bulk Inventory Update
+            </h1>
+            <p class="text-muted mb-0 small">Update multiple products at once</p>
+        </div>
+        <div>
+            <a asp-action="Index" class="btn btn-outline-secondary btn-sm rounded-pill px-3">
+                <i class="bi bi-arrow-left me-1"></i>Back to List
+            </a>
+        </div>
+    </div>
+
+    <div class="row justify-content-center g-4">
+        <div class="col-12 col-lg-10">
+            <div class="card border-0 shadow-sm rounded-3">
+                <div class="card-header bg-primary text-white rounded-top-3">
+                    <h5 class="mb-0 fs-6 fw-bold">
+                        <i class="bi bi-database-fill-up me-2"></i>Bulk Inventory Update
                     </h5>
                 </div>
                 <div class="card-body">
-                    <div class="alert alert-info">
-                        <i class="bi bi-info-circle"></i>
+                    <div class="alert alert-info small p-3 rounded-3">
+                        <i class="bi bi-info-circle me-2"></i>
                         <strong>Instructions:</strong> Choose the update type and provide data in JSON format.
                         You can upload an Excel file or manually enter the data.
                     </div>
 
                     <form asp-action="BulkUpdate" method="post" id="bulkUpdateForm">
+                        @Html.AntiForgeryToken()
+
+                        <!-- Update Type Selection -->
                         <div class="mb-3">
-                            <label class="form-label fw-bold">
-                                <i class="bi bi-tag"></i> Update Type
+                            <label class="form-label fw-bold small text-dark-mode">
+                                <i class="bi bi-tag me-1"></i> Update Type
                             </label>
-                            <div class="row">
-                                <div class="col-md-4">
+                            <div class="row g-2">
+                                <div class="col-12 col-md-4">
                                     <div class="form-check">
                                         <input type="radio" name="UpdateType" value="stock" class="form-check-input" id="stockUpdate" checked />
-                                        <label class="form-check-label" for="stockUpdate">
-                                            <i class="bi bi-box-seam"></i> Stock Quantity Update
+                                        <label class="form-check-label small text-dark-mode" for="stockUpdate">
+                                            <i class="bi bi-box-seam me-1"></i> Stock Quantity Update
                                         </label>
                                     </div>
                                 </div>
-                                <div class="col-md-4">
+                                <div class="col-12 col-md-4">
                                     <div class="form-check">
                                         <input type="radio" name="UpdateType" value="threshold" class="form-check-input" id="thresholdUpdate" />
-                                        <label class="form-check-label" for="thresholdUpdate">
-                                            <i class="bi bi-exclamation-triangle"></i> Minimum Threshold Update
+                                        <label class="form-check-label small text-dark-mode" for="thresholdUpdate">
+                                            <i class="bi bi-exclamation-triangle me-1"></i> Minimum Threshold Update
                                         </label>
                                     </div>
                                 </div>
-                                <div class="col-md-4">
+                                <div class="col-12 col-md-4">
                                     <div class="form-check">
                                         <input type="radio" name="UpdateType" value="adjustment" class="form-check-input" id="adjustmentUpdate" />
-                                        <label class="form-check-label" for="adjustmentUpdate">
-                                            <i class="bi bi-arrow-left-right"></i> Stock Adjustment
+                                        <label class="form-check-label small text-dark-mode" for="adjustmentUpdate">
+                                            <i class="bi bi-arrow-left-right me-1"></i> Stock Adjustment
                                         </label>
                                     </div>
                                 </div>
@@ -63,88 +81,93 @@
                         <!-- Stock Update Section -->
                         <div id="stockSection" class="update-section">
                             <div class="mb-3">
-                                <label class="form-label fw-bold">
-                                    <i class="bi bi-table"></i> Stock Data (JSON Format)
+                                <label class="form-label fw-bold small text-dark-mode">
+                                    <i class="bi bi-table me-1"></i> Stock Data (JSON Format)
                                 </label>
-                                <textarea name="StockDataJson" id="stockDataJson" class="form-control font-monospace" rows="8"
+                                <textarea name="StockDataJson" id="stockDataJson" class="form-control font-monospace" rows="6"
                                           placeholder='{
     "1": 100,
     "2": 50,
     "3": 200
 }'></textarea>
-                                <small class="text-muted">
+                                <div class="form-text small text-dark-mode-muted">
                                     Format: {"productId": newQuantity, "productId2": newQuantity2}
-                                </small>
+                                </div>
                             </div>
                         </div>
 
                         <!-- Threshold Update Section -->
                         <div id="thresholdSection" class="update-section" style="display: none;">
                             <div class="mb-3">
-                                <label class="form-label fw-bold">
-                                    <i class="bi bi-table"></i> Threshold Data (JSON Format)
+                                <label class="form-label fw-bold small text-dark-mode">
+                                    <i class="bi bi-table me-1"></i> Threshold Data (JSON Format)
                                 </label>
-                                <textarea name="ThresholdDataJson" id="thresholdDataJson" class="form-control font-monospace" rows="8"
+                                <textarea name="ThresholdDataJson" id="thresholdDataJson" class="form-control font-monospace" rows="6"
                                           placeholder='{
     "1": 10,
     "2": 15,
     "3": 20
 }'></textarea>
-                                <small class="text-muted">
+                                <div class="form-text small text-dark-mode-muted">
                                     Format: {"productId": newThreshold, "productId2": newThreshold2}
-                                </small>
+                                </div>
                             </div>
                         </div>
 
                         <!-- Adjustment Section -->
                         <div id="adjustmentSection" class="update-section" style="display: none;">
                             <div class="mb-3">
-                                <label class="form-label fw-bold">
-                                    <i class="bi bi-pencil"></i> Adjustment Reason
+                                <label asp-for="AdjustmentReason" class="form-label fw-bold small text-dark-mode">
+                                    <i class="bi bi-pencil me-1"></i> Adjustment Reason
                                 </label>
-                                <textarea asp-for="AdjustmentReason" class="form-control" rows="2"
+                                <textarea asp-for="AdjustmentReason" class="form-control form-control-sm" rows="2"
                                           placeholder="Enter reason for stock adjustments..."></textarea>
                             </div>
                             <div class="mb-3">
-                                <label class="form-label fw-bold">
-                                    <i class="bi bi-table"></i> Adjustment Data (JSON Format)
+                                <label class="form-label fw-bold small text-dark-mode">
+                                    <i class="bi bi-table me-1"></i> Adjustment Data (JSON Format)
                                 </label>
-                                <textarea name="AdjustmentDataJson" id="adjustmentDataJson" class="form-control font-monospace" rows="8"
+                                <textarea name="AdjustmentDataJson" id="adjustmentDataJson" class="form-control font-monospace" rows="6"
                                           placeholder='{
     "1": -5,
     "2": 10,
     "3": -2
 }'></textarea>
-                                <small class="text-muted">
-                                    Format: {"productId": adjustmentQuantity, "productId2": adjustmentQuantity2}
-                                    <br />
+                                <div class="form-text small text-dark-mode-muted">
+                                    Format: {"productId": adjustmentQuantity, "productId2": adjustmentQuantity2}<br />
                                     Use positive for adding stock, negative for removing stock
-                                </small>
+                                </div>
                             </div>
                         </div>
 
                         <!-- File Upload Option -->
-                        <div class="mt-3 mb-3">
-                            <label class="form-label fw-bold">
-                                <i class="bi bi-file-earmark-excel"></i> Or Upload Excel File
+                        <div class="upload-section p-3 rounded-3 mt-3">
+                            <label class="form-label fw-bold small text-dark-mode">
+                                <i class="bi bi-file-earmark-excel me-1"></i> Or Upload Excel File
                             </label>
-                            <input type="file" id="excelFile" class="form-control" accept=".xlsx,.xls" />
-                            <button type="button" class="btn btn-secondary btn-sm mt-2" onclick="parseExcel()">
-                                <i class="bi bi-file-earmark-spreadsheet"></i> Parse Excel
-                            </button>
+                            <div class="row g-2 align-items-end">
+                                <div class="col-12 col-md-8">
+                                    <input type="file" id="excelFile" class="form-control form-control-sm" accept=".xlsx,.xls" />
+                                </div>
+                                <div class="col-12 col-md-4">
+                                    <button type="button" class="btn btn-secondary btn-sm w-100" onclick="parseExcel()">
+                                        <i class="bi bi-file-earmark-spreadsheet me-1"></i> Parse Excel
+                                    </button>
+                                </div>
+                            </div>
                         </div>
 
-                        <div class="alert alert-warning mt-3">
-                            <i class="bi bi-exclamation-triangle"></i>
+                        <div class="alert alert-warning small p-3 rounded-3 mt-3">
+                            <i class="bi bi-exclamation-triangle me-2"></i>
                             <strong>Warning:</strong> Bulk updates cannot be undone. Please double-check your data before submitting.
                         </div>
 
-                        <div class="mt-4">
-                            <button type="submit" class="btn btn-success">
-                                <i class="bi bi-check-lg"></i> Apply Bulk Update
+                        <div class="d-flex flex-wrap gap-2 mt-4 pt-2">
+                            <button type="submit" class="btn btn-success btn-sm rounded-pill px-3">
+                                <i class="bi bi-check-lg me-1"></i> Apply Bulk Update
                             </button>
-                            <a asp-action="Index" class="btn btn-secondary">
-                                <i class="bi bi-x-lg"></i> Cancel
+                            <a asp-action="Index" class="btn btn-secondary btn-sm rounded-pill px-3">
+                                <i class="bi bi-x-lg me-1"></i> Cancel
                             </a>
                         </div>
                     </form>
@@ -156,6 +179,115 @@
 
 @section Scripts {
     <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+
+    <style>
+        .bulk-update-page {
+            max-width: 100%;
+            overflow-x: hidden;
+        }
+
+        body.dark-mode .text-dark-mode {
+            color: #f1f5f9 !important;
+        }
+
+        body.dark-mode .text-dark-mode-muted {
+            color: #94a3b8 !important;
+        }
+
+        body.dark-mode .card {
+            background: #1e293b;
+        }
+
+        body.dark-mode .card-header {
+            background: transparent !important;
+        }
+
+        body.dark-mode .form-control,
+        body.dark-mode .form-select {
+            background: #1e293b;
+            border-color: #475569;
+            color: #e2e8f0;
+        }
+
+            body.dark-mode .form-control:focus,
+            body.dark-mode .form-select:focus {
+                background: #1e293b;
+                border-color: #6366f1;
+                color: #ffffff;
+            }
+
+            body.dark-mode .form-control::placeholder {
+                color: #64748b;
+            }
+
+        .upload-section {
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+        }
+
+        body.dark-mode .upload-section {
+            background: #0f172a;
+            border-color: #334155;
+        }
+
+        .update-section {
+            animation: fadeIn 0.3s ease;
+        }
+
+        @@keyframes fadeIn {
+            from
+
+        {
+            opacity: 0;
+        }
+
+        to {
+            opacity: 1;
+        }
+
+        }
+
+        body.dark-mode .alert-info {
+            background-color: #082f49;
+            border-color: #0369a1;
+            color: #7dd3fc;
+        }
+
+        body.dark-mode .alert-warning {
+            background-color: #422800;
+            border-color: #713f12;
+            color: #fde047;
+        }
+
+        .border-bottom {
+            border-color: #e2e8f0 !important;
+        }
+
+        body.dark-mode .border-bottom {
+            border-color: #334155 !important;
+        }
+
+        body.dark-mode .btn-outline-secondary {
+            border-color: #475569;
+            color: #cbd5e1;
+        }
+
+            body.dark-mode .btn-outline-secondary:hover {
+                background-color: #334155;
+            }
+
+        .font-monospace {
+            font-family: 'SF Mono', Monaco, monospace;
+            font-size: 0.8rem;
+        }
+
+        @@media (max-width: 768px) {
+            .card-body {
+                padding: 1rem !important;
+            }
+        }
+    </style>
+
     <script>
         $(document).ready(function() {
             // Toggle sections based on update type
@@ -179,7 +311,14 @@
             var file = fileInput.files[0];
 
             if (!file) {
-                Swal.fire('Error', 'Please select an Excel file first', 'error');
+                Swal.fire({
+                    title: 'Error',
+                    text: 'Please select an Excel file first',
+                    icon: 'error',
+                    confirmButtonText: 'OK',
+                    background: document.body.classList.contains('dark-mode') ? '#1e293b' : '#ffffff',
+                    color: document.body.classList.contains('dark-mode') ? '#f1f5f9' : '#1e293b'
+                });
                 return;
             }
 
@@ -194,7 +333,6 @@
                 var jsonData = {};
 
                 if (updateType === 'stock' || updateType === 'threshold') {
-                    // Expected columns: ProductId, Value
                     rows.forEach(row => {
                         var productId = row.ProductId || row.productId || row.ID || row.id;
                         var value = row.Value || row.value || row.Quantity || row.quantity || row.Threshold || row.threshold;
@@ -205,13 +343,26 @@
 
                     if (updateType === 'stock') {
                         $('#stockDataJson').val(JSON.stringify(jsonData, null, 2));
-                        Swal.fire('Success', `Parsed ${Object.keys(jsonData).length} stock updates`, 'success');
+                        Swal.fire({
+                            title: 'Success',
+                            text: `Parsed ${Object.keys(jsonData).length} stock updates`,
+                            icon: 'success',
+                            confirmButtonText: 'OK',
+                            background: document.body.classList.contains('dark-mode') ? '#1e293b' : '#ffffff',
+                            color: document.body.classList.contains('dark-mode') ? '#f1f5f9' : '#1e293b'
+                        });
                     } else {
                         $('#thresholdDataJson').val(JSON.stringify(jsonData, null, 2));
-                        Swal.fire('Success', `Parsed ${Object.keys(jsonData).length} threshold updates`, 'success');
+                        Swal.fire({
+                            title: 'Success',
+                            text: `Parsed ${Object.keys(jsonData).length} threshold updates`,
+                            icon: 'success',
+                            confirmButtonText: 'OK',
+                            background: document.body.classList.contains('dark-mode') ? '#1e293b' : '#ffffff',
+                            color: document.body.classList.contains('dark-mode') ? '#f1f5f9' : '#1e293b'
+                        });
                     }
                 } else if (updateType === 'adjustment') {
-                    // Expected columns: ProductId, Adjustment
                     rows.forEach(row => {
                         var productId = row.ProductId || row.productId || row.ID || row.id;
                         var adjustment = row.Adjustment || row.adjustment || row.Quantity || row.quantity;
@@ -221,7 +372,14 @@
                     });
 
                     $('#adjustmentDataJson').val(JSON.stringify(jsonData, null, 2));
-                    Swal.fire('Success', `Parsed ${Object.keys(jsonData).length} adjustments`, 'success');
+                    Swal.fire({
+                        title: 'Success',
+                        text: `Parsed ${Object.keys(jsonData).length} adjustments`,
+                        icon: 'success',
+                        confirmButtonText: 'OK',
+                        background: document.body.classList.contains('dark-mode') ? '#1e293b' : '#ffffff',
+                        color: document.body.classList.contains('dark-mode') ? '#f1f5f9' : '#1e293b'
+                    });
                 }
             };
             reader.readAsArrayBuffer(file);
@@ -237,7 +395,14 @@
                 try {
                     data = JSON.parse($('#stockDataJson').val());
                     if (Object.keys(data).length === 0) {
-                        Swal.fire('Error', 'Please provide stock update data', 'error');
+                        Swal.fire({
+                            title: 'Error',
+                            text: 'Please provide stock update data',
+                            icon: 'error',
+                            confirmButtonText: 'OK',
+                            background: document.body.classList.contains('dark-mode') ? '#1e293b' : '#ffffff',
+                            color: document.body.classList.contains('dark-mode') ? '#f1f5f9' : '#1e293b'
+                        });
                         return false;
                     }
                     $('<input>').attr({
@@ -246,14 +411,28 @@
                         value: JSON.stringify(data)
                     }).appendTo(this);
                 } catch(e) {
-                    Swal.fire('Error', 'Invalid JSON format for stock data', 'error');
+                    Swal.fire({
+                        title: 'Error',
+                        text: 'Invalid JSON format for stock data',
+                        icon: 'error',
+                        confirmButtonText: 'OK',
+                        background: document.body.classList.contains('dark-mode') ? '#1e293b' : '#ffffff',
+                        color: document.body.classList.contains('dark-mode') ? '#f1f5f9' : '#1e293b'
+                    });
                     return false;
                 }
             } else if (updateType === 'threshold') {
                 try {
                     data = JSON.parse($('#thresholdDataJson').val());
                     if (Object.keys(data).length === 0) {
-                        Swal.fire('Error', 'Please provide threshold update data', 'error');
+                        Swal.fire({
+                            title: 'Error',
+                            text: 'Please provide threshold update data',
+                            icon: 'error',
+                            confirmButtonText: 'OK',
+                            background: document.body.classList.contains('dark-mode') ? '#1e293b' : '#ffffff',
+                            color: document.body.classList.contains('dark-mode') ? '#f1f5f9' : '#1e293b'
+                        });
                         return false;
                     }
                     $('<input>').attr({
@@ -262,14 +441,28 @@
                         value: JSON.stringify(data)
                     }).appendTo(this);
                 } catch(e) {
-                    Swal.fire('Error', 'Invalid JSON format for threshold data', 'error');
+                    Swal.fire({
+                        title: 'Error',
+                        text: 'Invalid JSON format for threshold data',
+                        icon: 'error',
+                        confirmButtonText: 'OK',
+                        background: document.body.classList.contains('dark-mode') ? '#1e293b' : '#ffffff',
+                        color: document.body.classList.contains('dark-mode') ? '#f1f5f9' : '#1e293b'
+                    });
                     return false;
                 }
             } else if (updateType === 'adjustment') {
                 try {
                     data = JSON.parse($('#adjustmentDataJson').val());
                     if (Object.keys(data).length === 0) {
-                        Swal.fire('Error', 'Please provide adjustment data', 'error');
+                        Swal.fire({
+                            title: 'Error',
+                            text: 'Please provide adjustment data',
+                            icon: 'error',
+                            confirmButtonText: 'OK',
+                            background: document.body.classList.contains('dark-mode') ? '#1e293b' : '#ffffff',
+                            color: document.body.classList.contains('dark-mode') ? '#f1f5f9' : '#1e293b'
+                        });
                         return false;
                     }
                     $('<input>').attr({
@@ -278,19 +471,29 @@
                         value: JSON.stringify(data)
                     }).appendTo(this);
                 } catch(e) {
-                    Swal.fire('Error', 'Invalid JSON format for adjustment data', 'error');
+                    Swal.fire({
+                        title: 'Error',
+                        text: 'Invalid JSON format for adjustment data',
+                        icon: 'error',
+                        confirmButtonText: 'OK',
+                        background: document.body.classList.contains('dark-mode') ? '#1e293b' : '#ffffff',
+                        color: document.body.classList.contains('dark-mode') ? '#f1f5f9' : '#1e293b'
+                    });
                     return false;
                 }
             }
 
             Swal.fire({
                 title: 'Confirm Bulk Update',
-                text: `You are about to update ${Object.keys(data).length} products. This action cannot be undone.`,
+                html: `You are about to update <strong>${Object.keys(data).length}</strong> products.<br>This action cannot be undone.`,
                 icon: 'warning',
                 showCancelButton: true,
                 confirmButtonColor: '#d33',
                 cancelButtonColor: '#3085d6',
-                confirmButtonText: 'Yes, proceed!'
+                confirmButtonText: 'Yes, proceed!',
+                cancelButtonText: 'Cancel',
+                background: document.body.classList.contains('dark-mode') ? '#1e293b' : '#ffffff',
+                color: document.body.classList.contains('dark-mode') ? '#f1f5f9' : '#1e293b'
             }).then((result) => {
                 if (result.isConfirmed) {
                     this.submit();

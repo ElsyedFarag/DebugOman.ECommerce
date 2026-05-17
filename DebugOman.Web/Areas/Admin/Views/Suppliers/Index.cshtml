@@ -8,50 +8,54 @@
     var totalCount = ViewBag.TotalCount ?? 0;
 }
 
-<div class="page-header">
-    <div>
-        <h1 class="page-title">Suppliers</h1>
-        <p class="page-description">Manage your product suppliers</p>
+<div class="suppliers-page">
+    <!-- Header -->
+    <div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-3 mb-4 pb-2 border-bottom">
+        <div>
+            <h1 class="h3 fw-bold mb-1">
+                <i class="bi bi-truck text-primary me-2"></i>Suppliers
+            </h1>
+            <p class="text-muted mb-0 small">Manage your product suppliers</p>
+        </div>
+        <div class="d-flex flex-wrap gap-2">
+            <a asp-action="Export" asp-route-search="@searchTerm" class="btn btn-outline-success btn-sm rounded-pill px-3">
+                <i class="bi bi-download me-1"></i> Export
+            </a>
+            <a asp-action="Create" class="btn btn-primary btn-sm rounded-pill px-3">
+                <i class="bi bi-plus-lg me-1"></i> Add Supplier
+            </a>
+        </div>
     </div>
-    <div>
-        <a asp-action="Export" asp-route-search="@searchTerm" class="btn btn-outline-success me-2">
-            <i class="bi bi-download"></i> Export
-        </a>
-        <a asp-action="Create" class="btn btn-primary">
-            <i class="bi bi-plus-lg"></i> Add Supplier
-        </a>
-    </div>
-</div>
 
-@if (TempData["Success"] != null)
-{
-    <div class="alert alert-success alert-dismissible fade show" role="alert">
-        <i class="bi bi-check-circle-fill"></i> @TempData["Success"]
-        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-    </div>
-}
+    <!-- Alerts -->
+    @if (TempData["Success"] != null)
+    {
+        <div class="alert alert-success alert-dismissible fade show small py-2" role="alert">
+            <i class="bi bi-check-circle-fill me-2"></i> @TempData["Success"]
+            <button type="button" class="btn-close btn-sm" data-bs-dismiss="alert"></button>
+        </div>
+    }
 
-@if (TempData["Error"] != null)
-{
-    <div class="alert alert-danger alert-dismissible fade show" role="alert">
-        <i class="bi bi-exclamation-triangle-fill"></i> @TempData["Error"]
-        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-    </div>
-}
+    @if (TempData["Error"] != null)
+    {
+        <div class="alert alert-danger alert-dismissible fade show small py-2" role="alert">
+            <i class="bi bi-exclamation-triangle-fill me-2"></i> @TempData["Error"]
+            <button type="button" class="btn-close btn-sm" data-bs-dismiss="alert"></button>
+        </div>
+    }
 
-<!-- Search and Filter Card -->
-<div class="card mb-4">
-    <div class="card-body">
-        <form method="get" asp-action="Index" class="row g-3" id="searchForm">
-            <div class="col-md-4">
-                <div class="input-group">
-                    <span class="input-group-text"><i class="bi bi-search"></i></span>
-                    <input type="text" name="search" class="form-control" placeholder="Search by name, email, or phone..."
+    <!-- Search and Filter Card -->
+    <div class="filter-section p-3 rounded-3 mb-4">
+        <form method="get" asp-action="Index" class="row g-2" id="searchForm">
+            <div class="col-12 col-sm-6 col-md-5 col-lg-4">
+                <div class="input-group input-group-sm">
+                    <span class="input-group-text bg-transparent border-end-0"><i class="bi bi-search"></i></span>
+                    <input type="text" name="search" class="form-control border-start-0" placeholder="Search by name, email, or phone..."
                            value="@searchTerm" id="searchInput" />
                 </div>
             </div>
-            <div class="col-md-3">
-                <select name="sort" class="form-select" id="sortSelect">
+            <div class="col-12 col-sm-6 col-md-4 col-lg-3">
+                <select name="sort" class="form-select form-select-sm" id="sortSelect">
                     <option value="name" selected="@(currentSort == "name")">Name (A-Z)</option>
                     <option value="name_desc" selected="@(currentSort == "name_desc")">Name (Z-A)</option>
                     <option value="rating" selected="@(currentSort == "rating")">Rating (High to Low)</option>
@@ -60,80 +64,79 @@
                     <option value="newest" selected="@(currentSort == "newest")">Newest First</option>
                 </select>
             </div>
-            <div class="col-md-2">
-                <button type="submit" class="btn btn-primary w-100">
-                    <i class="bi bi-search"></i> Search
+            <div class="col-6 col-sm-6 col-md-3 col-lg-3">
+                <button type="submit" class="btn btn-primary btn-sm w-100 rounded-pill">
+                    <i class="bi bi-search me-1"></i> Search
                 </button>
             </div>
-            <div class="col-md-3">
-                <a asp-action="Index" class="btn btn-outline-secondary w-100">
-                    <i class="bi bi-arrow-clockwise"></i> Reset Filters
+            <div class="col-6 col-sm-6 col-md-12 col-lg-2">
+                <a asp-action="Index" class="btn btn-outline-secondary btn-sm w-100 rounded-pill">
+                    <i class="bi bi-arrow-clockwise me-1"></i> Reset
                 </a>
             </div>
         </form>
     </div>
-</div>
 
-<!-- Summary Row -->
-<div class="row mb-3">
-    <div class="col-md-12">
-        <div class="d-flex justify-content-between align-items-center">
-            <span>
-                <i class="bi bi-truck"></i>
-                Found <strong>@totalCount</strong> supplier@(totalCount != 1 ? "s" : "")
-            </span>
-            <div class="btn-group btn-group-sm">
-                <a asp-action="Active" class="btn btn-outline-success">Active Only</a>
-                <a asp-action="TopRated" class="btn btn-outline-warning">Top Rated</a>
-            </div>
+    <!-- Summary Row -->
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+        <span class="small text-dark-mode-muted">
+            <i class="bi bi-truck me-1"></i>
+            Found <strong class="text-dark-mode">@totalCount</strong> supplier@(totalCount != 1 ? "s" : "")
+        </span>
+        <div class="d-flex gap-2">
+            <a asp-action="Active" class="btn btn-outline-success btn-sm rounded-pill px-3">Active Only</a>
+            <a asp-action="TopRated" class="btn btn-outline-warning btn-sm rounded-pill px-3">Top Rated</a>
         </div>
     </div>
-</div>
 
-<!-- Suppliers Table -->
-<div class="card">
-    <div class="card-header">
-        <i class="bi bi-table"></i> Suppliers List
-    </div>
-    <div class="card-body p-0">
-        @if (Model != null && Model.Any())
-        {
-            <div class="table-responsive">
-                <table class="table table-hover table-striped mb-0">
-                    <thead class="table-light">
-                        <tr>
-                            <th>Name</th>
-                            <th>Contact</th>
-                            <th>Rating</th>
-                            <th>Delay Count</th>
-                            <th>Products</th>
-                            <th>Status</th>
-                            <th>Created</th>
-                            <th style="width: 120px;">Actions</th>
-                    </thead>
-                    <tbody>
-                        @foreach (var supplier in Model)
-                        {
+    <!-- Suppliers Table - Desktop View -->
+    <div class="d-none d-lg-block card border-0 shadow-sm rounded-3">
+        <div class="card-header bg-transparent border-0 pt-3">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <i class="bi bi-table text-primary me-1"></i>
+                    <span class="fw-semibold text-dark-mode">Suppliers List</span>
+                    <span class="badge bg-secondary ms-2">@totalCount records</span>
+                </div>
+            </div>
+        </div>
+        <div class="card-body p-0">
+            @if (Model != null && Model.Any())
+            {
+                <div class="table-responsive">
+                    <table class="table table-hover mb-0">
+                        <thead class="table-light">
                             <tr>
-                                <td>
-                                    <strong>@supplier.Name</strong>
-                                </td>
-                                <td>
-                                    @if (!string.IsNullOrEmpty(supplier.Email))
-                                    {
-                                        <div><i class="bi bi-envelope"></i> @supplier.Email</div>
-                                    }
-                                    @if (!string.IsNullOrEmpty(supplier.Phone))
-                                    {
-                                        <div><i class="bi bi-telephone"></i> @supplier.Phone</div>
-                                    }
-                                    @if (string.IsNullOrEmpty(supplier.Email) && string.IsNullOrEmpty(supplier.Phone))
-                                    {
-                                        <span class="text-muted">—</span>
-                                    }
-                                </td>
-                                <td>
-                                    <div class="rating-display">
+                                <th class="text-dark-mode">Name</th>
+                                <th class="text-dark-mode">Contact</th>
+                                <th class="text-dark-mode">Rating</th>
+                                <th class="text-dark-mode">Delay Count</th>
+                                <th class="text-dark-mode">Products</th>
+                                <th class="text-dark-mode">Status</th>
+                                <th class="text-dark-mode d-none d-xl-table-cell">Created</th>
+                                <th class="text-dark-mode text-center">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var supplier in Model)
+                            {
+                                <tr>
+                                    <td class="fw-semibold text-dark-mode">@supplier.Name</td>
+                                    <td class="text-dark-mode-muted">
+                                        @if (!string.IsNullOrEmpty(supplier.Email))
+                                        {
+                                            <div class="small"><i class="bi bi-envelope me-1"></i> @supplier.Email</div>
+                                        }
+                                        @if (!string.IsNullOrEmpty(supplier.Phone))
+                                        {
+                                            <div class="small"><i class="bi bi-telephone me-1"></i> @supplier.Phone</div>
+                                        }
+                                        @if (string.IsNullOrEmpty(supplier.Email) && string.IsNullOrEmpty(supplier.Phone))
+                                        {
+                                            <span class="text-muted">—</span>
+                                        }
+                                    </td>
+                                    <td class="rating-display text-dark-mode">
                                         @for (int i = 1; i <= 5; i++)
                                         {
                                             if (i <= Math.Floor(supplier.Rating))
@@ -150,91 +153,197 @@
                                             }
                                         }
                                         <span class="ms-1 fw-bold">(@supplier.Rating.ToString("0.0"))</span>
-                                    </div>
-                                </td>
-                                <td>
-                                    @if (supplier.DelayCount > 0)
+                                    </td>
+                                    <td>
+                                        @if (supplier.DelayCount > 0)
+                                        {
+                                            <span class="badge bg-danger">@supplier.DelayCount delay@(supplier.DelayCount != 1 ? "s" : "")</span>
+                                        }
+                                        else
+                                        {
+                                            <span class="badge bg-success">No delays</span>
+                                        }
+                                    </td>
+                                    <td><span class="badge bg-info">@(supplier.ProductSuppliers?.Count ?? 0)</span></td>
+                                    <td>
+                                        <div class="form-check form-switch">
+                                            <input class="form-check-input toggle-status" type="checkbox" data-id="@supplier.Id" @(supplier.IsActive ? "checked" : "") />
+                                        </div>
+                                    </td>
+                                    <td class="d-none d-xl-table-cell text-dark-mode-muted small">@supplier.CreatedAt.ToString("yyyy-MM-dd")</td>
+                                    <td class="text-center">
+                                        <div class="btn-group btn-group-sm">
+                                            <a asp-action="Details" asp-route-id="@supplier.Id" class="btn btn-outline-info" title="Details">
+                                                <i class="bi bi-eye"></i>
+                                            </a>
+                                            <a asp-action="Edit" asp-route-id="@supplier.Id" class="btn btn-outline-primary" title="Edit">
+                                                <i class="bi bi-pencil"></i>
+                                            </a>
+                                            <a asp-action="Products" asp-route-id="@supplier.Id" class="btn btn-outline-secondary" title="Products">
+                                                <i class="bi bi-box"></i>
+                                            </a>
+                                            <button type="button" class="btn btn-outline-danger" title="Delete" onclick="confirmDelete(@supplier.Id, '@supplier.Name')">
+                                                <i class="bi bi-trash"></i>
+                                            </button>
+                                        </div>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- Pagination -->
+                @if (totalPages > 1)
+                {
+                    <div class="p-3 border-top">
+                        <nav aria-label="Page navigation">
+                            <ul class="pagination justify-content-center mb-0">
+                                <li class="page-item @(currentPage <= 1 ? "disabled" : "")">
+                                    <a class="page-link" href="#" data-page="@(currentPage - 1)">
+                                        <i class="bi bi-chevron-left"></i>
+                                    </a>
+                                </li>
+
+                                @for (int i = 1; i <= totalPages; i++)
+                                {
+                                    if (i == currentPage)
                                     {
-                                        <span class="badge bg-danger">@supplier.DelayCount delay@(supplier.DelayCount != 1 ? "s" : "")</span>
+                                        <li class="page-item active"><span class="page-link">@i</span></li>
+                                    }
+                                    else if (Math.Abs(i - currentPage) <= 2 || i == 1 || i == totalPages)
+                                    {
+                                        <li class="page-item"><a class="page-link" href="#" data-page="@i">@i</a></li>
+                                    }
+                                    else if (Math.Abs(i - currentPage) == 3)
+                                    {
+                                        <li class="page-item disabled"><span class="page-link">...</span></li>
+                                    }
+                                }
+
+                                <li class="page-item @(currentPage >= totalPages ? "disabled" : "")">
+                                    <a class="page-link" href="#" data-page="@(currentPage + 1)">
+                                        <i class="bi bi-chevron-right"></i>
+                                    </a>
+                                </li>
+                            </ul>
+                        </nav>
+                    </div>
+                }
+            }
+            else
+            {
+                <div class="text-center py-5">
+                    <i class="bi bi-truck fs-1 text-muted"></i>
+                    <h5 class="mt-3 text-dark-mode">No suppliers found</h5>
+                    <p class="text-muted text-dark-mode-muted mb-0">Get started by adding your first supplier</p>
+                    <a asp-action="Create" class="btn btn-primary btn-sm mt-3 rounded-pill">
+                        <i class="bi bi-plus-lg me-1"></i> Add Supplier
+                    </a>
+                </div>
+            }
+        </div>
+    </div>
+
+    <!-- Suppliers Cards - Mobile View -->
+    <div class="d-lg-none">
+        @if (Model != null && Model.Any())
+        {
+            @foreach (var supplier in Model)
+            {
+                <div class="supplier-card p-3 mb-3 rounded-3 border">
+                    <div class="d-flex justify-content-between align-items-start mb-2">
+                        <div>
+                            <h6 class="fw-bold mb-1 text-dark-mode">@supplier.Name</h6>
+                            <div class="rating-display text-dark-mode-muted small">
+                                @for (int i = 1; i <= 5; i++)
+                                {
+                                    if (i <= Math.Floor(supplier.Rating))
+                                    {
+                                        <i class="bi bi-star-fill text-warning"></i>
+                                    }
+                                    else if ((i - 0.5m) <= supplier.Rating)
+                                    {
+                                        <i class="bi bi-star-half text-warning"></i>
                                     }
                                     else
                                     {
-                                        <span class="badge bg-success">No delays</span>
+                                        <i class="bi bi-star text-muted"></i>
                                     }
-                                </td>
-                                <td>
-                                    <span class="badge bg-info">
-                                        @(supplier.ProductSuppliers?.Count ?? 0)
-                                    </span>
-                                </td>
-                                <td>
-                                    <div class="form-check form-switch">
-                                        <input class="form-check-input toggle-status"
-                                               type="checkbox"
-                                               data-id="@supplier.Id"
-                                        @(supplier.IsActive ? "checked" : "") />
-                                    </div>
-                                </td>
-                                <td>
-                                    <small class="text-muted">@supplier.CreatedAt.ToString("yyyy-MM-dd")</small>
-                                </td>
-                                <td>
-                                    <div class="btn-group btn-group-sm" role="group">
-                                        <a asp-action="Details" asp-route-id="@supplier.Id"
-                                           class="btn btn-outline-info" title="Details">
-                                            <i class="bi bi-eye"></i>
-                                        </a>
-                                        <a asp-action="Edit" asp-route-id="@supplier.Id"
-                                           class="btn btn-outline-primary" title="Edit">
-                                            <i class="bi bi-pencil"></i>
-                                        </a>
-                                        <a asp-action="Products" asp-route-id="@supplier.Id"
-                                           class="btn btn-outline-secondary" title="Products">
-                                            <i class="bi bi-box"></i>
-                                        </a>
-                                        <button type="button" class="btn btn-outline-danger"
-                                                title="Delete" onclick="confirmDelete(@supplier.Id, '@supplier.Name')">
-                                            <i class="bi bi-trash"></i>
-                                        </button>
-                                    </div>
-                                </td>
-                            </tr>
-                        }
-                    </tbody>
-                </table>
-            </div>
+                                }
+                                <span class="ms-1">(@supplier.Rating.ToString("0.0"))</span>
+                            </div>
+                        </div>
+                        <div class="form-check form-switch">
+                            <input class="form-check-input toggle-status" type="checkbox" data-id="@supplier.Id" @(supplier.IsActive ? "checked" : "") />
+                        </div>
+                    </div>
 
-            <!-- Pagination -->
+                    <div class="row g-2 small">
+                        @if (!string.IsNullOrEmpty(supplier.Email))
+                        {
+                            <div class="col-12">
+                                <i class="bi bi-envelope text-muted me-1"></i>
+                                <span class="text-dark-mode-muted">@supplier.Email</span>
+                            </div>
+                        }
+                        @if (!string.IsNullOrEmpty(supplier.Phone))
+                        {
+                            <div class="col-12">
+                                <i class="bi bi-telephone text-muted me-1"></i>
+                                <span class="text-dark-mode-muted">@supplier.Phone</span>
+                            </div>
+                        }
+                        <div class="col-6">
+                            <span class="badge bg-info">@(supplier.ProductSuppliers?.Count ?? 0) products</span>
+                        </div>
+                        <div class="col-6 text-end">
+                            @if (supplier.DelayCount > 0)
+                            {
+                                <span class="badge bg-danger">@supplier.DelayCount delays</span>
+                            }
+                            else
+                            {
+                                <span class="badge bg-success">No delays</span>
+                            }
+                        </div>
+                        <div class="col-12 mt-2">
+                            <small class="text-muted">Created: @supplier.CreatedAt.ToString("yyyy-MM-dd")</small>
+                        </div>
+                    </div>
+
+                    <div class="btn-group w-100 mt-3" role="group">
+                        <a asp-action="Details" asp-route-id="@supplier.Id" class="btn btn-outline-info btn-sm">
+                            <i class="bi bi-eye"></i>
+                        </a>
+                        <a asp-action="Edit" asp-route-id="@supplier.Id" class="btn btn-outline-primary btn-sm">
+                            <i class="bi bi-pencil"></i>
+                        </a>
+                        <a asp-action="Products" asp-route-id="@supplier.Id" class="btn btn-outline-secondary btn-sm">
+                            <i class="bi bi-box"></i>
+                        </a>
+                        <button type="button" class="btn btn-outline-danger btn-sm" onclick="confirmDelete(@supplier.Id, '@supplier.Name')">
+                            <i class="bi bi-trash"></i>
+                        </button>
+                    </div>
+                </div>
+            }
+
+            <!-- Pagination Mobile -->
             @if (totalPages > 1)
             {
-                <div class="card-footer">
+                <div class="d-flex justify-content-center mt-3">
                     <nav aria-label="Page navigation">
-                        <ul class="pagination justify-content-center mb-0">
+                        <ul class="pagination pagination-sm mb-0">
                             <li class="page-item @(currentPage <= 1 ? "disabled" : "")">
                                 <a class="page-link" href="#" data-page="@(currentPage - 1)">
-                                    <i class="bi bi-chevron-left"></i> Previous
+                                    <i class="bi bi-chevron-left"></i>
                                 </a>
                             </li>
-
-                            @for (int i = 1; i <= totalPages; i++)
-                            {
-                                if (i == currentPage)
-                                {
-                                    <li class="page-item active"><span class="page-link">@i</span></li>
-                                }
-                                else if (Math.Abs(i - currentPage) <= 2 || i == 1 || i == totalPages)
-                                {
-                                    <li class="page-item"><a class="page-link" href="#" data-page="@i">@i</a></li>
-                                }
-                                else if (Math.Abs(i - currentPage) == 3)
-                                {
-                                    <li class="page-item disabled"><span class="page-link">...</span></li>
-                                }
-                            }
-
+                            <li class="page-item active"><span class="page-link">@currentPage / @totalPages</span></li>
                             <li class="page-item @(currentPage >= totalPages ? "disabled" : "")">
                                 <a class="page-link" href="#" data-page="@(currentPage + 1)">
-                                    Next <i class="bi bi-chevron-right"></i>
+                                    <i class="bi bi-chevron-right"></i>
                                 </a>
                             </li>
                         </ul>
@@ -245,11 +354,11 @@
         else
         {
             <div class="text-center py-5">
-                <i class="bi bi-truck" style="font-size: 48px; color: #dee2e6;"></i>
-                <h5 class="mt-3">No suppliers found</h5>
-                <p class="text-muted">Get started by adding your first supplier</p>
-                <a asp-action="Create" class="btn btn-primary mt-2">
-                    <i class="bi bi-plus-lg"></i> Add Supplier
+                <i class="bi bi-truck fs-1 text-muted"></i>
+                <h5 class="mt-3 text-dark-mode">No suppliers found</h5>
+                <p class="text-muted text-dark-mode-muted mb-0">Get started by adding your first supplier</p>
+                <a asp-action="Create" class="btn btn-primary btn-sm mt-3 rounded-pill">
+                    <i class="bi bi-plus-lg me-1"></i> Add Supplier
                 </a>
             </div>
         }
@@ -263,6 +372,189 @@
 </form>
 
 @section Scripts {
+    <style>
+        /* ========================================
+                   SUPPLIERS PAGE - DARK MODE SUPPORT
+                ======================================== */
+        .suppliers-page {
+            max-width: 100%;
+            overflow-x: hidden;
+        }
+
+        body.dark-mode .text-dark-mode {
+            color: #f1f5f9 !important;
+        }
+
+        body.dark-mode .text-dark-mode-muted {
+            color: #94a3b8 !important;
+        }
+
+        .filter-section {
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+        }
+
+        body.dark-mode .filter-section {
+            background: #1e293b;
+            border-color: #334155;
+        }
+
+        .supplier-card {
+            background: #ffffff;
+            transition: all 0.2s ease;
+        }
+
+        body.dark-mode .supplier-card {
+            background: #1e293b;
+            border-color: #334155 !important;
+        }
+
+        .supplier-card:hover {
+            background: #f8fafc;
+        }
+
+        body.dark-mode .supplier-card:hover {
+            background: #0f172a;
+        }
+
+        body.dark-mode .card {
+            background: #1e293b;
+        }
+
+        body.dark-mode .card-header {
+            background: transparent !important;
+        }
+
+        body.dark-mode .table {
+            color: #e2e8f0 !important;
+        }
+
+            body.dark-mode .table td,
+            body.dark-mode .table th {
+                border-color: #334155 !important;
+            }
+
+        body.dark-mode .table-light {
+            background-color: #334155 !important;
+        }
+
+            body.dark-mode .table-light th {
+                color: #f1f5f9 !important;
+            }
+
+        body.dark-mode .table-hover > tbody > tr:hover > * {
+            background-color: rgba(51, 65, 85, 0.6) !important;
+        }
+
+        body.dark-mode .form-control,
+        body.dark-mode .form-select,
+        body.dark-mode .input-group-text {
+            background: #1e293b;
+            border-color: #475569;
+            color: #e2e8f0;
+        }
+
+            body.dark-mode .form-control:focus,
+            body.dark-mode .form-select:focus {
+                background: #1e293b;
+                border-color: #6366f1;
+                color: #ffffff;
+            }
+
+        body.dark-mode .btn-outline-secondary {
+            border-color: #475569;
+            color: #cbd5e1;
+        }
+
+            body.dark-mode .btn-outline-secondary:hover {
+                background-color: #334155;
+            }
+
+        body.dark-mode .btn-outline-info {
+            border-color: #0369a1;
+            color: #7dd3fc;
+        }
+
+        body.dark-mode .btn-outline-primary {
+            border-color: #6366f1;
+            color: #a5b4fc;
+        }
+
+        body.dark-mode .btn-outline-danger {
+            border-color: #7f1a1a;
+            color: #fca5a5;
+        }
+
+        .border-bottom {
+            border-color: #e2e8f0 !important;
+        }
+
+        body.dark-mode .border-bottom {
+            border-color: #334155 !important;
+        }
+
+        .border-top {
+            border-color: #e2e8f0 !important;
+        }
+
+        body.dark-mode .border-top {
+            border-color: #334155 !important;
+        }
+
+        .badge.bg-info {
+            background-color: #0dcaf0;
+        }
+
+        body.dark-mode .badge.bg-info {
+            background-color: #0369a1;
+        }
+
+        .badge.bg-success {
+            background-color: #198754;
+        }
+
+        body.dark-mode .badge.bg-success {
+            background-color: #166534;
+        }
+
+        .badge.bg-danger {
+            background-color: #dc3545;
+        }
+
+        body.dark-mode .badge.bg-danger {
+            background-color: #7f1a1a;
+        }
+
+        .pagination .page-link {
+            background-color: #ffffff;
+            border-color: #e2e8f0;
+            color: #1e293b;
+        }
+
+        body.dark-mode .pagination .page-link {
+            background-color: #1e293b;
+            border-color: #334155;
+            color: #cbd5e1;
+        }
+
+        body.dark-mode .pagination .page-item.active .page-link {
+            background-color: #6366f1;
+            border-color: #6366f1;
+            color: #ffffff;
+        }
+
+        body.dark-mode .pagination .page-item.disabled .page-link {
+            background-color: #0f172a;
+            color: #64748b;
+        }
+
+        @@media (max-width: 768px) {
+            .rating-display i {
+                font-size: 0.7rem;
+            }
+        }
+    </style>
+
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
     <script>
         // Auto-submit on sort change
@@ -297,12 +589,30 @@
                 .then(data => {
                     if (!data.success) {
                         checkbox.checked = !checkbox.checked;
-                        Swal.fire('Error', 'Failed to update status', 'error');
+                        Swal.fire({
+                            title: 'Error',
+                            text: 'Failed to update status',
+                            icon: 'error',
+                            confirmButtonText: 'OK',
+                            background: document.body.classList.contains('dark-mode') ? '#1e293b' : '#ffffff',
+                            color: document.body.classList.contains('dark-mode') ? '#f1f5f9' : '#1e293b'
+                        });
+                    } else {
+                        if (window.showToast) {
+                            window.showToast('Status updated successfully', 'success');
+                        }
                     }
                 })
                 .catch(() => {
                     checkbox.checked = !checkbox.checked;
-                    Swal.fire('Error', 'An error occurred', 'error');
+                    Swal.fire({
+                        title: 'Error',
+                        text: 'An error occurred',
+                        icon: 'error',
+                        confirmButtonText: 'OK',
+                        background: document.body.classList.contains('dark-mode') ? '#1e293b' : '#ffffff',
+                        color: document.body.classList.contains('dark-mode') ? '#f1f5f9' : '#1e293b'
+                    });
                 });
             });
         });
@@ -312,9 +622,11 @@
             link.addEventListener('click', function(e) {
                 e.preventDefault();
                 const page = this.dataset.page;
-                const url = new URL(window.location.href);
-                url.searchParams.set('page', page);
-                window.location.href = url.toString();
+                if (page) {
+                    const url = new URL(window.location.href);
+                    url.searchParams.set('page', page);
+                    window.location.href = url.toString();
+                }
             });
         });
 
@@ -328,7 +640,9 @@
                 confirmButtonColor: '#d33',
                 cancelButtonColor: '#6c757d',
                 confirmButtonText: 'Yes, delete it!',
-                cancelButtonText: 'Cancel'
+                cancelButtonText: 'Cancel',
+                background: document.body.classList.contains('dark-mode') ? '#1e293b' : '#ffffff',
+                color: document.body.classList.contains('dark-mode') ? '#f1f5f9' : '#1e293b'
             }).then((result) => {
                 if (result.isConfirmed) {
                     document.getElementById('deleteSupplierId').value = supplierId;
@@ -344,60 +658,3 @@
         }
     </script>
 }
-
-<style>
-    .page-header {
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        margin-bottom: 1.5rem;
-        flex-wrap: wrap;
-        gap: 1rem;
-    }
-
-    .page-title {
-        margin: 0;
-        font-size: 1.75rem;
-        font-weight: 600;
-    }
-
-    .page-description {
-        margin: 0;
-        color: #6c757d;
-    }
-
-    .rating-display {
-        white-space: nowrap;
-    }
-
-        .rating-display i {
-            font-size: 12px;
-        }
-
-    .table td {
-        vertical-align: middle;
-    }
-
-    .pagination {
-        margin-bottom: 0;
-    }
-
-    @@media (max-width: 768px) {
-        .page-header {
-            flex-direction: column;
-            align-items: flex-start;
-        }
-
-        .table-responsive {
-            font-size: 12px;
-        }
-
-        .rating-display i {
-            font-size: 10px;
-        }
-
-        .btn-group {
-            flex-wrap: wrap;
-        }
-    }
-</style>

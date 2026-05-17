@@ -5,76 +5,240 @@
     var customerId = ViewBag.CustomerId;
 }
 
-<div class="page-header">
-    <div><h1 class="page-title">Customer Orders</h1><p class="page-description">Order history for @customerName</p></div>
-    <div><a asp-action="Details" asp-route-id="@customerId" class="btn btn-outline-secondary"><i class="bi bi-arrow-left"></i> Back to Customer</a></div>
-</div>
+<div class="customer-orders-page">
+    <!-- Header -->
+    <div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-3 mb-4 pb-2 border-bottom">
+        <div>
+            <h1 class="h3 fw-bold mb-1">
+                <i class="bi bi-cart text-primary me-2"></i>Customer Orders
+            </h1>
+            <p class="text-muted mb-0 small">Order history for <strong class="customer-name">@customerName</strong></p>
+        </div>
+        <div>
+            <a asp-action="Details" asp-route-id="@customerId" class="btn btn-outline-secondary btn-sm rounded-pill px-3">
+                <i class="bi bi-arrow-left me-1"></i>Back to Customer
+            </a>
+        </div>
+    </div>
 
-<div class="card">
-    <div class="card-body p-0">
-
+    <!-- Orders Cards - Mobile View -->
+    <div class="d-block d-md-none">
         @if (Model.Any())
         {
-            <div class="table-responsive">
-                <table class="table table-hover mb-0">
-                    <thead class="table-light">
-                        <tr>
-                            <th>Order #</th>
-                            <th>Date</th>
-                            <th>Items</th>
-                            <th>Total</th>
-                            <th>Status</th>
-                            <th>Actions</th>
-                        </tr>
-                    </thead>
-
-                    <tbody>
-                        @foreach (var order in Model)
-                        {
-                            <tr>
-                                <td>
-                                    <code>@order.OrderNumber</code>
-                                </td>
-
-                                <td>
-                                    @order.OrderDate.ToString("yyyy-MM-dd")
-                                </td>
-
-                                <td>
-                                    @order.ItemsCount
-                                </td>
-
-                                <td class="fw-bold">
-                                    @order.TotalAmount.ToString("C")
-                                </td>
-
-                                <td>
-                                    <span class="badge bg-secondary">
-                                        @order.Status
-                                    </span>
-                                </td>
-
-                                <td>
-                                    <a asp-action="OrderDetails"
-                                       asp-route-id="@order.Id"
-                                       class="btn btn-sm btn-outline-info">
-                                        View Details
-                                    </a>
-                                </td>
-                            </tr>
-                        }
-                    </tbody>
-
-                </table>
-            </div>
+            @foreach (var order in Model)
+            {
+                <div class="order-card p-3 mb-3 rounded-3 border">
+                    <div class="d-flex justify-content-between align-items-start mb-2">
+                        <div>
+                            <span class="fw-bold text-dark-mode">Order #</span>
+                            <code class="fw-bold">@order.OrderNumber</code>
+                        </div>
+                        <span class="badge bg-secondary">@order.Status</span>
+                    </div>
+                    <div class="row g-2 small">
+                        <div class="col-6">
+                            <div class="text-muted">Date</div>
+                            <div class="text-dark-mode">@order.OrderDate.ToString("yyyy-MM-dd")</div>
+                        </div>
+                        <div class="col-6">
+                            <div class="text-muted">Items</div>
+                            <div class="text-dark-mode">@order.ItemsCount items</div>
+                        </div>
+                        <div class="col-12">
+                            <div class="text-muted">Total Amount</div>
+                            <div class="fw-bold text-success fs-5">@order.TotalAmount.ToString("C")</div>
+                        </div>
+                        <div class="col-12 mt-2">
+                            <a asp-action="OrderDetails" asp-route-id="@order.Id" class="btn btn-outline-info btn-sm w-100 rounded-pill">
+                                <i class="bi bi-eye me-1"></i> View Details
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            }
         }
         else
         {
             <div class="text-center py-5">
-                <i class="bi bi-cart" style="font-size:48px;color:#dee2e6;"></i>
-                <h5>No orders yet</h5>
+                <i class="bi bi-cart fs-1 text-muted"></i>
+                <h5 class="mt-3 text-dark-mode">No orders yet</h5>
+                <p class="text-muted text-dark-mode-muted">This customer hasn't placed any orders yet</p>
             </div>
         }
+    </div>
 
+    <!-- Orders Table - Desktop View -->
+    <div class="d-none d-md-block card border-0 shadow-sm rounded-3">
+        <div class="card-header bg-transparent border-0 pt-3 pb-0">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <i class="bi bi-table text-primary me-1"></i>
+                    <span class="fw-semibold text-dark-mode">Order History</span>
+                    <span class="badge bg-secondary ms-2">@Model.Count() records</span>
+                </div>
+            </div>
+        </div>
+        <div class="card-body p-0">
+            @if (Model.Any())
+            {
+                <div class="table-responsive">
+                    <table class="table table-hover mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th class="text-dark-mode">Order #</th>
+                                <th class="text-dark-mode">Date</th>
+                                <th class="text-dark-mode text-center">Items</th>
+                                <th class="text-dark-mode">Total</th>
+                                <th class="text-dark-mode">Status</th>
+                                <th class="text-dark-mode text-center">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var order in Model)
+                            {
+                                <tr>
+                                    <td class="fw-semibold text-dark-mode"><code>@order.OrderNumber</code></td>
+                                    <td class="text-dark-mode">@order.OrderDate.ToString("yyyy-MM-dd")</td>
+                                    <td class="text-center text-dark-mode">@order.ItemsCount</td>
+                                    <td class="fw-bold text-success">@order.TotalAmount.ToString("C")</td>
+                                    <td><span class="badge bg-secondary">@order.Status</span></td>
+                                    <td class="text-center">
+                                        <a asp-action="OrderDetails" asp-route-id="@order.Id" class="btn btn-outline-info btn-sm rounded-pill px-2">
+                                            <i class="bi bi-eye"></i> View
+                                        </a>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+            else
+            {
+                <div class="text-center py-5">
+                    <i class="bi bi-cart fs-1 text-muted"></i>
+                    <h5 class="mt-3 text-dark-mode">No orders yet</h5>
+                    <p class="text-muted text-dark-mode-muted">This customer hasn't placed any orders yet</p>
+                </div>
+            }
+        </div>
     </div>
 </div>
+
+@section Scripts {
+    <style>
+        /* ========================================
+                   CUSTOMER ORDERS - DARK MODE SUPPORT
+                ======================================== */
+        .customer-orders-page {
+            max-width: 100%;
+            overflow-x: hidden;
+        }
+
+        body.dark-mode .text-dark-mode {
+            color: #f1f5f9 !important;
+        }
+
+        body.dark-mode .text-dark-mode-muted {
+            color: #94a3b8 !important;
+        }
+
+        .customer-name {
+            background: #f1f5f9;
+            padding: 2px 8px;
+            border-radius: 20px;
+            font-size: 0.85rem;
+        }
+
+        body.dark-mode .customer-name {
+            background: #0f172a;
+            color: #e2e8f0;
+        }
+
+        /* Order Card - Mobile */
+        .order-card {
+            background: #ffffff;
+            transition: all 0.2s ease;
+        }
+
+        body.dark-mode .order-card {
+            background: #1e293b;
+            border-color: #334155 !important;
+        }
+
+        .order-card:hover {
+            background: #f8fafc;
+        }
+
+        body.dark-mode .order-card:hover {
+            background: #0f172a;
+        }
+
+        /* Card dark mode */
+        body.dark-mode .card {
+            background: #1e293b;
+        }
+
+        body.dark-mode .card-header {
+            background: transparent !important;
+        }
+
+        /* Table dark mode */
+        body.dark-mode .table {
+            color: #e2e8f0 !important;
+        }
+
+            body.dark-mode .table td,
+            body.dark-mode .table th {
+                border-color: #334155 !important;
+            }
+
+        body.dark-mode .table-light {
+            background-color: #334155 !important;
+        }
+
+            body.dark-mode .table-light th {
+                color: #f1f5f9 !important;
+            }
+
+        /* Badges */
+        body.dark-mode .badge.bg-secondary {
+            background-color: #475569 !important;
+        }
+
+        /* Borders */
+        .border-bottom {
+            border-color: #e2e8f0 !important;
+        }
+
+        body.dark-mode .border-bottom {
+            border-color: #334155 !important;
+        }
+
+        /* Buttons */
+        body.dark-mode .btn-outline-secondary {
+            border-color: #475569;
+            color: #cbd5e1;
+        }
+
+            body.dark-mode .btn-outline-secondary:hover {
+                background-color: #334155;
+            }
+
+        body.dark-mode .btn-outline-info {
+            border-color: #0369a1;
+            color: #7dd3fc;
+        }
+
+        /* Responsive */
+        @@media (max-width: 768px) {
+            .order-card {
+                padding: 0.75rem !important;
+            }
+
+                .order-card .fs-5 {
+                    font-size: 1.1rem !important;
+                }
+        }
+    </style>
+}

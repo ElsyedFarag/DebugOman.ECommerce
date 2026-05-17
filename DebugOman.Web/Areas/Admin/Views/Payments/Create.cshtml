@@ -4,68 +4,30 @@
     ViewData["Title"] = "Create Payment";
 }
 
-<style>
-    .page-header {
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        margin-bottom: 1.5rem;
-        flex-wrap: wrap;
-    }
-
-    .page-title {
-        font-size: 1.75rem;
-        font-weight: 600;
-        margin-bottom: 0.25rem;
-    }
-
-    .page-description {
-        color: #6c757d;
-        margin-bottom: 0;
-    }
-
-    .summary-card {
-        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-        color: white;
-        border-radius: 0.5rem;
-        padding: 1rem;
-        margin-bottom: 1rem;
-    }
-
-    .info-card {
-        background: #f8f9fa;
-        border-radius: 0.5rem;
-        padding: 1rem;
-        margin-bottom: 1rem;
-    }
-
-    .required-field::after {
-        content: "*";
-        color: red;
-        margin-left: 4px;
-    }
-</style>
-
-<div class="container-fluid">
-    <div class="page-header">
+<div class="create-payment-page">
+    <!-- Header -->
+    <div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-3 mb-4 pb-2 border-bottom">
         <div>
-            <h1 class="page-title">
-                <i class="bi bi-plus-circle"></i> Create Payment
+            <h1 class="h3 fw-bold mb-1">
+                <i class="bi bi-plus-circle text-primary me-2"></i>Create Payment
             </h1>
-            <p class="page-description">Process a new customer payment</p>
+            <p class="text-muted mb-0 small">Process a new customer payment</p>
         </div>
         <div>
-            <a asp-action="Index" class="btn btn-outline-secondary">
-                <i class="bi bi-arrow-left"></i> Back to List
+            <a asp-action="Index" class="btn btn-outline-secondary btn-sm rounded-pill px-3">
+                <i class="bi bi-arrow-left me-1"></i>Back to List
             </a>
         </div>
     </div>
 
-    <div class="row">
-        <div class="col-md-8">
-            <div class="card shadow-sm">
-                <div class="card-header bg-white">
-                    <h5 class="mb-0"><i class="bi bi-info-circle"></i> Payment Information</h5>
+    <div class="row g-4">
+        <!-- Main Form Column -->
+        <div class="col-12 col-lg-8">
+            <div class="card border-0 shadow-sm rounded-3">
+                <div class="card-header bg-transparent border-0 pt-3 pb-0">
+                    <h5 class="mb-0 fw-bold fs-6 text-dark-mode">
+                        <i class="bi bi-info-circle text-primary me-2"></i>Payment Information
+                    </h5>
                 </div>
                 <div class="card-body">
                     <form asp-action="Create" method="post" id="paymentForm">
@@ -73,96 +35,129 @@
 
                         @if (!ViewData.ModelState.IsValid)
                         {
-                            <div class="alert alert-danger">
-                                <i class="bi bi-exclamation-triangle"></i> Please correct the errors below.
-                                <div asp-validation-summary="All" class="mt-2"></div>
+                            <div class="alert alert-danger alert-dismissible fade show small py-2">
+                                <i class="bi bi-exclamation-triangle me-2"></i> Please correct the errors below.
+                                <div asp-validation-summary="All" class="mt-2 small"></div>
+                                <button type="button" class="btn-close btn-sm" data-bs-dismiss="alert"></button>
                             </div>
                         }
 
                         <div class="mb-3">
-                            <label asp-for="InvoiceId" class="form-label fw-bold required-field"></label>
-                            <select asp-for="InvoiceId" class="form-select" asp-items="Model.Invoices">
+                            <label asp-for="InvoiceId" class="form-label fw-bold small text-dark-mode required-field">
+                                <i class="bi bi-receipt me-1"></i> Invoice
+                            </label>
+                            <select asp-for="InvoiceId" class="form-select form-select-sm" id="InvoiceSelect">
                                 <option value="">-- Select Invoice --</option>
+                                @foreach (var invoice in Model.Invoices)
+                                {
+                                    <option value="@invoice.Value" data-remaining="@(invoice.GetType().GetProperty("RemainingAmount")?.GetValue(invoice) ?? 0)">
+                                        @invoice.Text
+                                    </option>
+                                }
                             </select>
-                            <span asp-validation-for="InvoiceId" class="text-danger"></span>
+                            <span asp-validation-for="InvoiceId" class="text-danger small"></span>
                         </div>
 
                         <div class="mb-3">
-                            <label class="form-label fw-bold">Remaining Amount</label>
-                            <div class="form-control bg-light" id="remainingAmountDisplay">-- Select invoice --</div>
+                            <label class="form-label fw-bold small text-dark-mode">
+                                <i class="bi bi-calculator me-1"></i> Remaining Amount
+                            </label>
+                            <div class="remaining-box p-2 rounded-3" id="remainingAmountDisplay">
+                                -- Select invoice --
+                            </div>
                         </div>
 
                         <div class="mb-3">
-                            <label asp-for="PaymentMethodId" class="form-label fw-bold required-field"></label>
-                            <select asp-for="PaymentMethodId" class="form-select" asp-items="Model.PaymentMethods">
+                            <label asp-for="PaymentMethodId" class="form-label fw-bold small text-dark-mode required-field">
+                                <i class="bi bi-credit-card me-1"></i> Payment Method
+                            </label>
+                            <select asp-for="PaymentMethodId" class="form-select form-select-sm" asp-items="Model.PaymentMethods">
                                 <option value="">-- Select Payment Method --</option>
                             </select>
-                            <span asp-validation-for="PaymentMethodId" class="text-danger"></span>
+                            <span asp-validation-for="PaymentMethodId" class="text-danger small"></span>
                         </div>
 
                         <div class="mb-3">
-                            <label asp-for="Amount" class="form-label fw-bold required-field"></label>
-                            <div class="input-group">
-                                <input asp-for="Amount" class="form-control" step="0.001" placeholder="0.000" />
+                            <label asp-for="Amount" class="form-label fw-bold small text-dark-mode required-field">
+                                <i class="bi bi-cash-stack me-1"></i> Amount
+                            </label>
+                            <div class="input-group input-group-sm">
+                                <input asp-for="Amount" class="form-control text-end" step="0.001" placeholder="0.000" id="AmountInput" />
                                 <span class="input-group-text">OMR</span>
                             </div>
-                            <span asp-validation-for="Amount" class="text-danger"></span>
-                            <div class="form-text">Enter the payment amount (minimum 0.001 OMR)</div>
+                            <span asp-validation-for="Amount" class="text-danger small"></span>
+                            <div class="form-text small text-dark-mode-muted">Enter the payment amount (minimum 0.001 OMR)</div>
                         </div>
 
                         <div class="mb-3">
-                            <label asp-for="ReferenceNumber" class="form-label fw-bold"></label>
-                            <input asp-for="ReferenceNumber" class="form-control" placeholder="Check number / Transaction reference" />
-                            <span asp-validation-for="ReferenceNumber" class="text-danger"></span>
-                            <div class="form-text">Optional reference number for tracking</div>
+                            <label asp-for="ReferenceNumber" class="form-label fw-bold small text-dark-mode">
+                                <i class="bi bi-hash me-1"></i> Reference Number
+                            </label>
+                            <input asp-for="ReferenceNumber" class="form-control form-control-sm" placeholder="Check number / Transaction reference" />
+                            <span asp-validation-for="ReferenceNumber" class="text-danger small"></span>
+                            <div class="form-text small text-dark-mode-muted">Optional reference number for tracking</div>
                         </div>
 
                         <div class="mb-3">
-                            <label asp-for="TransactionId" class="form-label fw-bold"></label>
-                            <input asp-for="TransactionId" class="form-control" placeholder="Gateway transaction ID" />
-                            <span asp-validation-for="TransactionId" class="text-danger"></span>
-                            <div class="form-text">Optional transaction ID from payment gateway</div>
+                            <label asp-for="TransactionId" class="form-label fw-bold small text-dark-mode">
+                                <i class="bi bi-upc-scan me-1"></i> Transaction ID
+                            </label>
+                            <input asp-for="TransactionId" class="form-control form-control-sm" placeholder="Gateway transaction ID" />
+                            <span asp-validation-for="TransactionId" class="text-danger small"></span>
+                            <div class="form-text small text-dark-mode-muted">Optional transaction ID from payment gateway</div>
                         </div>
 
                         <div class="mb-3">
-                            <label asp-for="Notes" class="form-label fw-bold"></label>
-                            <textarea asp-for="Notes" class="form-control" rows="3" placeholder="Additional notes about this payment..."></textarea>
-                            <span asp-validation-for="Notes" class="text-danger"></span>
+                            <label asp-for="Notes" class="form-label fw-bold small text-dark-mode">
+                                <i class="bi bi-chat-text me-1"></i> Notes
+                            </label>
+                            <textarea asp-for="Notes" class="form-control form-control-sm" rows="3" placeholder="Additional notes about this payment..."></textarea>
+                            <span asp-validation-for="Notes" class="text-danger small"></span>
                         </div>
 
-                        <hr />
-                        <button type="submit" class="btn btn-primary" id="submitBtn">
-                            <i class="bi bi-check-circle"></i> Process Payment
-                        </button>
-                        <a asp-action="Index" class="btn btn-secondary">Cancel</a>
+                        <hr class="my-3" />
+
+                        <div class="d-flex flex-wrap gap-2">
+                            <button type="submit" class="btn btn-primary btn-sm rounded-pill px-4" id="submitBtn">
+                                <i class="bi bi-check-circle me-1"></i> Process Payment
+                            </button>
+                            <a asp-action="Index" class="btn btn-secondary btn-sm rounded-pill px-4">
+                                <i class="bi bi-x-circle me-1"></i> Cancel
+                            </a>
+                        </div>
                     </form>
                 </div>
             </div>
         </div>
 
-        <div class="col-md-4">
-            <div class="card shadow-sm">
-                <div class="card-header bg-white">
-                    <h5 class="mb-0"><i class="bi bi-info-circle"></i> Information</h5>
+        <!-- Info Sidebar Column -->
+        <div class="col-12 col-lg-4">
+            <div class="card border-0 shadow-sm rounded-3">
+                <div class="card-header bg-transparent border-0 pt-3 pb-0">
+                    <h5 class="mb-0 fw-bold fs-6 text-dark-mode">
+                        <i class="bi bi-info-circle text-info me-2"></i>Information
+                    </h5>
                 </div>
                 <div class="card-body">
-                    <div class="alert alert-info">
-                        <i class="bi bi-info-circle"></i>
+                    <div class="alert alert-info small p-3 rounded-3">
+                        <i class="bi bi-info-circle me-2"></i>
                         <strong>Important Notes:</strong>
-                        <ul class="mb-0 mt-2">
-                            <li>Payment amount cannot exceed the remaining invoice amount</li>
-                            <li>Reference number is optional but recommended for tracking</li>
-                            <li>All payments are recorded in the audit log</li>
+                        <ul class="mb-0 mt-2 ps-3">
+                            <li class="mb-1">Payment amount cannot exceed the remaining invoice amount</li>
+                            <li class="mb-1">Reference number is optional but recommended for tracking</li>
+                            <li class="mb-1">All payments are recorded in the audit log</li>
                             <li>Payment status will be automatically set to "Paid"</li>
                         </ul>
                     </div>
 
-                    <div class="info-card">
-                        <h6><i class="bi bi-graph-up"></i> Quick Tips</h6>
-                        <ul class="mb-0">
-                            <li>Cash payments: use "CASH-YYYYMMDD" as reference</li>
-                            <li>Bank transfers: include transaction reference</li>
-                            <li>Card payments: include last 4 digits of card</li>
+                    <div class="tips-box p-3 rounded-3">
+                        <h6 class="fw-bold mb-2 small text-dark-mode">
+                            <i class="bi bi-lightbulb text-warning me-1"></i> Quick Tips
+                        </h6>
+                        <ul class="mb-0 ps-3 small">
+                            <li class="mb-1 text-dark-mode-muted">Cash payments: use "CASH-YYYYMMDD" as reference</li>
+                            <li class="mb-1 text-dark-mode-muted">Bank transfers: include transaction reference</li>
+                            <li class="text-dark-mode-muted">Card payments: include last 4 digits of card</li>
                         </ul>
                     </div>
                 </div>
@@ -173,6 +168,152 @@
 
 @section Scripts {
     <partial name="_ValidationScriptsPartial" />
+
+    <style>
+        /* ========================================
+                   CREATE PAYMENT - DARK MODE SUPPORT
+                ======================================== */
+        .create-payment-page {
+            max-width: 100%;
+            overflow-x: hidden;
+        }
+
+        body.dark-mode .text-dark-mode {
+            color: #f1f5f9 !important;
+        }
+
+        body.dark-mode .text-dark-mode-muted {
+            color: #94a3b8 !important;
+        }
+
+        /* Required field asterisk */
+        .required-field::after {
+            content: "*";
+            color: #ef4444;
+            margin-left: 4px;
+        }
+
+        /* Remaining amount box */
+        .remaining-box {
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            font-weight: bold;
+            font-size: 1rem;
+        }
+
+        body.dark-mode .remaining-box {
+            background: #0f172a;
+            border-color: #334155;
+            color: #e2e8f0;
+        }
+
+        /* Tips box */
+        .tips-box {
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+        }
+
+        body.dark-mode .tips-box {
+            background: #0f172a;
+            border-color: #334155;
+        }
+
+        /* Card dark mode */
+        body.dark-mode .card {
+            background: #1e293b;
+        }
+
+        body.dark-mode .card-header {
+            background: transparent !important;
+        }
+
+        /* Form controls */
+        body.dark-mode .form-control,
+        body.dark-mode .form-select,
+        body.dark-mode .input-group-text {
+            background: #1e293b;
+            border-color: #475569;
+            color: #e2e8f0;
+        }
+
+            body.dark-mode .form-control:focus,
+            body.dark-mode .form-select:focus {
+                background: #1e293b;
+                border-color: #6366f1;
+                color: #ffffff;
+            }
+
+        body.dark-mode .input-group-text {
+            background: #334155;
+            color: #cbd5e1;
+        }
+
+        body.dark-mode .form-control::placeholder {
+            color: #64748b;
+        }
+
+        /* Alert dark mode */
+        body.dark-mode .alert-danger {
+            background-color: #3b0a0a;
+            border-color: #7f1a1a;
+            color: #fca5a5;
+        }
+
+        body.dark-mode .alert-info {
+            background-color: #082f49;
+            border-color: #0369a1;
+            color: #7dd3fc;
+        }
+
+            body.dark-mode .alert-info ul {
+                color: #7dd3fc;
+            }
+
+        /* Borders */
+        .border-bottom {
+            border-color: #e2e8f0 !important;
+        }
+
+        body.dark-mode .border-bottom {
+            border-color: #334155 !important;
+        }
+
+        hr {
+            border-color: #e2e8f0;
+        }
+
+        body.dark-mode hr {
+            border-color: #334155;
+        }
+
+        /* Buttons */
+        body.dark-mode .btn-outline-secondary {
+            border-color: #475569;
+            color: #cbd5e1;
+        }
+
+            body.dark-mode .btn-outline-secondary:hover {
+                background-color: #334155;
+            }
+
+        /* Responsive */
+        @@media (max-width: 768px) {
+            .card-body {
+                padding: 1rem !important;
+            }
+
+            .remaining-box {
+                font-size: 0.9rem;
+            }
+        }
+
+        @@media (max-width: 576px) {
+            .alert-info ul {
+                padding-left: 1rem;
+            }
+        }
+    </style>
+
     <script>
         let remainingAmount = 0;
 
@@ -187,9 +328,9 @@
                         if (response.success) {
                             remainingAmount = response.remainingAmount;
                             $('#remainingAmountDisplay').text(remainingAmount.toFixed(3) + ' OMR');
-                            $('#remainingAmountDisplay').removeClass('text-danger').addClass('text-success');
-                            $('#Amount').attr('max', remainingAmount);
-                            $('#Amount').attr('placeholder', 'Enter amount (max ' + remainingAmount.toFixed(3) + ')');
+                            $('#remainingAmountDisplay').removeClass('text-danger');
+                            $('#AmountInput').attr('max', remainingAmount);
+                            $('#AmountInput').attr('placeholder', 'Enter amount (max ' + remainingAmount.toFixed(3) + ')');
                         } else {
                             $('#remainingAmountDisplay').text('Error loading amount');
                             $('#remainingAmountDisplay').addClass('text-danger');
@@ -203,37 +344,88 @@
             } else {
                 $('#remainingAmountDisplay').text('-- Select invoice --');
                 $('#remainingAmountDisplay').removeClass('text-success text-danger');
-                $('#Amount').removeAttr('max');
-                $('#Amount').attr('placeholder', '0.000');
+                $('#AmountInput').removeAttr('max');
+                $('#AmountInput').attr('placeholder', '0.000');
             }
         });
 
         $('#paymentForm').on('submit', function(e) {
-            var amount = parseFloat($('#Amount').val());
+            var amount = parseFloat($('#AmountInput').val());
             var invoiceId = $('#InvoiceId').val();
+            var paymentMethodId = $('#PaymentMethodId').val();
 
             if (!invoiceId) {
                 e.preventDefault();
-                alert('Please select an invoice');
+                Swal.fire({
+                    title: 'Missing Information',
+                    text: 'Please select an invoice',
+                    icon: 'warning',
+                    confirmButtonText: 'OK',
+                    background: document.body.classList.contains('dark-mode') ? '#1e293b' : '#ffffff',
+                    color: document.body.classList.contains('dark-mode') ? '#f1f5f9' : '#1e293b'
+                });
+                return false;
+            }
+
+            if (!paymentMethodId) {
+                e.preventDefault();
+                Swal.fire({
+                    title: 'Missing Information',
+                    text: 'Please select a payment method',
+                    icon: 'warning',
+                    confirmButtonText: 'OK',
+                    background: document.body.classList.contains('dark-mode') ? '#1e293b' : '#ffffff',
+                    color: document.body.classList.contains('dark-mode') ? '#f1f5f9' : '#1e293b'
+                });
                 return false;
             }
 
             if (isNaN(amount) || amount <= 0) {
                 e.preventDefault();
-                alert('Please enter a valid payment amount greater than 0');
+                Swal.fire({
+                    title: 'Invalid Amount',
+                    text: 'Please enter a valid payment amount greater than 0',
+                    icon: 'error',
+                    confirmButtonText: 'OK',
+                    background: document.body.classList.contains('dark-mode') ? '#1e293b' : '#ffffff',
+                    color: document.body.classList.contains('dark-mode') ? '#f1f5f9' : '#1e293b'
+                });
                 return false;
             }
 
             if (amount > remainingAmount + 0.001) {
                 e.preventDefault();
-                alert('Payment amount cannot exceed the remaining amount of ' + remainingAmount.toFixed(3) + ' OMR');
+                Swal.fire({
+                    title: 'Amount Exceeds Limit',
+                    text: 'Payment amount cannot exceed the remaining amount of ' + remainingAmount.toFixed(3) + ' OMR',
+                    icon: 'error',
+                    confirmButtonText: 'OK',
+                    background: document.body.classList.contains('dark-mode') ? '#1e293b' : '#ffffff',
+                    color: document.body.classList.contains('dark-mode') ? '#f1f5f9' : '#1e293b'
+                });
                 return false;
             }
 
-            return confirm('Process payment of ' + amount.toFixed(3) + ' OMR?');
+            Swal.fire({
+                title: 'Process Payment?',
+                html: `Process payment of <strong>${amount.toFixed(3)} OMR</strong>?`,
+                icon: 'question',
+                showCancelButton: true,
+                confirmButtonColor: '#3085d6',
+                confirmButtonText: 'Yes, process it!',
+                cancelButtonText: 'Cancel',
+                background: document.body.classList.contains('dark-mode') ? '#1e293b' : '#ffffff',
+                color: document.body.classList.contains('dark-mode') ? '#f1f5f9' : '#1e293b'
+            }).then((result) => {
+                if (!result.isConfirmed) {
+                    e.preventDefault();
+                    return false;
+                }
+                return true;
+            });
         });
 
-        $('#Amount').on('blur', function() {
+        $('#AmountInput').on('blur', function() {
             var value = parseFloat($(this).val());
             if (!isNaN(value)) {
                 $(this).val(value.toFixed(3));

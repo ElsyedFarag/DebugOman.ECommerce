@@ -11,298 +11,286 @@
     };
 }
 
-<div class="container-fluid px-4">
+<div class="create-brand-page">
     <!-- Header -->
-    <div class="d-flex flex-wrap justify-content-between align-items-center mb-4">
+    <div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-3 mb-4">
         <div>
-            <h1 class="h2 fw-bold mb-1">
+            <h1 class="h3 fw-bold mb-1 text-dark-mode">
                 <i class="bi bi-plus-circle-fill text-success me-2"></i>Add New Brand
             </h1>
-            <p class="text-muted mb-0">Create a new brand or manufacturer</p>
+            <p class="text-muted mb-0 text-dark-mode-muted small">Create a new brand or manufacturer</p>
         </div>
-        <div class="mt-2 mt-sm-0">
-            <a asp-action="Index" class="btn btn-outline-secondary rounded-pill px-4">
+        <div>
+            <a asp-action="Index" class="btn btn-outline-secondary rounded-pill px-4 py-2">
                 <i class="bi bi-arrow-left me-2"></i>Back to List
             </a>
         </div>
     </div>
 
-    <form asp-action="Create" enctype="multipart/form-data" id="brandForm">
-        <div class="row g-4">
-            <!-- Main Information -->
-            <div class="col-lg-8">
-                <div class="card border-0 shadow-sm">
-                    <div class="card-header bg-white border-0 py-3">
-                        <ul class="nav nav-tabs card-header-tabs" id="brandTabs" role="tablist">
-                            <li class="nav-item" role="presentation">
-                                <button class="nav-link active" id="basic-tab" data-bs-toggle="tab" data-bs-target="#basic" type="button" role="tab">
-                                    <i class="bi bi-info-circle me-1"></i>Basic Info
-                                </button>
-                            </li>
-                            <li class="nav-item" role="presentation">
-                                <button class="nav-link" id="seo-tab" data-bs-toggle="tab" data-bs-target="#seo" type="button" role="tab">
-                                    <i class="bi bi-search me-1"></i>SEO
-                                </button>
-                            </li>
-                            <li class="nav-item" role="presentation">
-                                <button class="nav-link" id="contact-tab" data-bs-toggle="tab" data-bs-target="#contact" type="button" role="tab">
-                                    <i class="bi bi-envelope me-1"></i>Contact
-                                </button>
-                            </li>
-                            <li class="nav-item" role="presentation">
-                                <button class="nav-link" id="media-tab" data-bs-toggle="tab" data-bs-target="#media" type="button" role="tab">
-                                    <i class="bi bi-image me-1"></i>Media
-                                </button>
-                            </li>
-                        </ul>
-                    </div>
-                    <div class="card-body">
-                        <div class="tab-content">
-                            <!-- Basic Info Tab -->
-                            <div class="tab-pane fade show active" id="basic" role="tabpanel">
-                                <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
-
-                                <div class="mb-3">
-                                    <label asp-for="Name" class="form-label fw-semibold">
-                                        Brand Name <span class="text-danger">*</span>
-                                    </label>
-                                    <div class="input-group">
-                                        <span class="input-group-text bg-white border-end-0">
-                                            <i class="bi bi-building text-primary"></i>
-                                        </span>
-                                        <input asp-for="Name" class="form-control border-start-0 ps-0"
-                                               placeholder="e.g., Nike, Samsung, Apple" />
-                                    </div>
-                                    <span asp-validation-for="Name" class="text-danger small"></span>
-                                </div>
-
-                                <div class="mb-3">
-                                    <label asp-for="Slug" class="form-label fw-semibold">
-                                        Slug <span class="text-danger">*</span>
-                                    </label>
-                                    <div class="input-group">
-                                        <span class="input-group-text bg-white border-end-0">
-                                            <i class="bi bi-link text-primary"></i>
-                                        </span>
-                                        <input asp-for="Slug" class="form-control border-start-0 ps-0"
-                                               placeholder="e.g., nike, samsung-electronics" />
-                                    </div>
-                                    <span asp-validation-for="Slug" class="text-danger small"></span>
-                                    <div class="form-text">Used in URLs: /brand/your-slug</div>
-                                </div>
-
-                                <div class="mb-3">
-                                    <label asp-for="ShortDescription" class="form-label fw-semibold">Short Description</label>
-                                    <textarea asp-for="ShortDescription" class="form-control" rows="2"
-                                              placeholder="Brief description (max 300 chars)"></textarea>
-                                    <span asp-validation-for="ShortDescription" class="text-danger small"></span>
-                                    <div class="form-text"><span id="shortDescCounter">0</span>/300 characters</div>
-                                </div>
-
-                                <div class="mb-3">
-                                    <label asp-for="Description" class="form-label fw-semibold">Full Description</label>
-                                    <textarea asp-for="Description" class="form-control" rows="4"
-                                              placeholder="Detailed description about this brand..."></textarea>
-                                    <span asp-validation-for="Description" class="text-danger small"></span>
-                                </div>
-
-                                <div class="row">
-                                    <div class="col-md-6">
-                                        <div class="mb-3">
-                                            <label asp-for="DisplayOrder" class="form-label fw-semibold">Display Order</label>
-                                            <input asp-for="DisplayOrder" class="form-control" type="number" min="0" />
-                                            <span asp-validation-for="DisplayOrder" class="text-danger small"></span>
-                                            <div class="form-text">Lower numbers appear first</div>
-                                        </div>
-                                    </div>
-                                    <div class="col-md-6">
-                                        <div class="mb-3">
-                                            <label class="form-label fw-semibold">Status</label>
-                                            <div class="form-check form-switch">
-                                                <input asp-for="IsActive" class="form-check-input" type="checkbox" checked>
-                                                <label class="form-check-label" asp-for="IsActive">Active</label>
-                                            </div>
-                                            <div class="form-check form-switch mt-2">
-                                                <input asp-for="IsFeatured" class="form-check-input" type="checkbox">
-                                                <label class="form-check-label" asp-for="IsFeatured">Featured Brand</label>
-                                            </div>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-
-                            <!-- SEO Tab -->
-                            <div class="tab-pane fade" id="seo" role="tabpanel">
-                                <div class="mb-3">
-                                    <label asp-for="MetaTitle" class="form-label fw-semibold">Meta Title</label>
-                                    <input asp-for="MetaTitle" class="form-control" placeholder="SEO Title (max 160 chars)" />
-                                    <span asp-validation-for="MetaTitle" class="text-danger small"></span>
-                                    <div class="form-text"><span id="metaTitleCounter">0</span>/160 characters</div>
-                                </div>
-
-                                <div class="mb-3">
-                                    <label asp-for="MetaDescription" class="form-label fw-semibold">Meta Description</label>
-                                    <textarea asp-for="MetaDescription" class="form-control" rows="3"
-                                              placeholder="SEO Description (max 320 chars)"></textarea>
-                                    <span asp-validation-for="MetaDescription" class="text-danger small"></span>
-                                    <div class="form-text"><span id="metaDescCounter">0</span>/320 characters</div>
-                                </div>
-
-                                <div class="mb-3">
-                                    <label asp-for="MetaKeywords" class="form-label fw-semibold">Meta Keywords</label>
-                                    <input asp-for="MetaKeywords" class="form-control" placeholder="keyword1, keyword2, keyword3" />
-                                    <span asp-validation-for="MetaKeywords" class="text-danger small"></span>
-                                </div>
-
-                                <div class="mb-3">
-                                    <label asp-for="CanonicalUrl" class="form-label fw-semibold">Canonical URL</label>
-                                    <input asp-for="CanonicalUrl" class="form-control" placeholder="https://example.com/brand" />
-                                    <span asp-validation-for="CanonicalUrl" class="text-danger small"></span>
-                                </div>
-                            </div>
-
-                            <!-- Contact Tab -->
-                            <div class="tab-pane fade" id="contact" role="tabpanel">
-                                <div class="mb-3">
-                                    <label asp-for="Website" class="form-label fw-semibold">Website URL</label>
-                                    <div class="input-group">
-                                        <span class="input-group-text"><i class="bi bi-globe"></i></span>
-                                        <input asp-for="Website" class="form-control" placeholder="https://www.example.com" />
-                                    </div>
-                                    <span asp-validation-for="Website" class="text-danger small"></span>
-                                </div>
-
-                                <div class="mb-3">
-                                    <label asp-for="Email" class="form-label fw-semibold">Email Address</label>
-                                    <div class="input-group">
-                                        <span class="input-group-text"><i class="bi bi-envelope"></i></span>
-                                        <input asp-for="Email" class="form-control" placeholder="contact@brand.com" />
-                                    </div>
-                                    <span asp-validation-for="Email" class="text-danger small"></span>
-                                </div>
-
-                                <div class="mb-3">
-                                    <label asp-for="Phone" class="form-label fw-semibold">Phone Number</label>
-                                    <div class="input-group">
-                                        <span class="input-group-text"><i class="bi bi-telephone"></i></span>
-                                        <input asp-for="Phone" class="form-control" placeholder="+1 234 567 8900" />
-                                    </div>
-                                    <span asp-validation-for="Phone" class="text-danger small"></span>
-                                </div>
-
-                                <div class="mb-3">
-                                    <label asp-for="Address" class="form-label fw-semibold">Address</label>
-                                    <textarea asp-for="Address" class="form-control" rows="2"
-                                              placeholder="Full address of the brand"></textarea>
-                                    <span asp-validation-for="Address" class="text-danger small"></span>
-                                </div>
-                            </div>
-
-                            <!-- Media Tab -->
-                            <div class="tab-pane fade" id="media" role="tabpanel">
-                                <div class="mb-4">
-                                    <label asp-for="LogoFile" class="form-label fw-semibold">Brand Logo</label>
-                                    <div class="card bg-light">
-                                        <div class="card-body text-center">
-                                            <div id="logoPreview" class="mb-3" style="display: none;">
-                                                <img id="previewImage" src="" alt="Preview" style="max-height: 100px; max-width: 200px;" />
-                                            </div>
-                                            <input asp-for="LogoFile" type="file" class="d-none" accept="image/*" />
-                                            <button type="button" class="btn btn-outline-primary rounded-pill" onclick="document.getElementById('LogoFile').click()">
-                                                <i class="bi bi-cloud-upload me-2"></i>Upload Logo
-                                            </button>
-                                            <div class="form-text mt-2">Recommended: Square image, max 2MB (JPG, PNG, WebP)</div>
-                                        </div>
-                                    </div>
-                                </div>
-
-                                <div class="mb-3">
-                                    <label asp-for="BannerFile" class="form-label fw-semibold">Banner Image</label>
-                                    <div class="card bg-light">
-                                        <div class="card-body text-center">
-                                            <div id="bannerPreview" class="mb-3" style="display: none;">
-                                                <img id="bannerPreviewImage" src="" alt="Banner Preview" style="max-height: 150px; max-width: 100%;" />
-                                            </div>
-                                            <input asp-for="BannerFile" type="file" class="d-none" accept="image/*" />
-                                            <button type="button" class="btn btn-outline-primary rounded-pill" onclick="document.getElementById('BannerFile').click()">
-                                                <i class="bi bi-cloud-upload me-2"></i>Upload Banner
-                                            </button>
-                                            <div class="form-text mt-2">Recommended: 1200x400px, max 2MB</div>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                    <div class="card-footer bg-white border-0 py-3">
-                        <div class="d-flex gap-2">
-                            <button type="submit" class="btn btn-primary rounded-pill px-4">
-                                <i class="bi bi-check-lg me-2"></i>Create Brand
-                            </button>
-                            <button type="reset" class="btn btn-outline-secondary rounded-pill px-4">
-                                <i class="bi bi-arrow-repeat me-2"></i>Reset
-                            </button>
-                        </div>
+    <div class="row g-4">
+        <div class="col-12 col-lg-8">
+            <div class="card border-0 shadow-sm rounded-3">
+                <div class="card-header bg-transparent border-0 pt-3">
+                    <!-- Responsive Tabs - No horizontal scroll -->
+                    <div class="d-flex flex-wrap gap-2">
+                        <button type="button" class="tab-btn active" data-tab="basic">
+                            <i class="bi bi-info-circle me-1"></i>Basic Info
+                        </button>
+                        <button type="button" class="tab-btn" data-tab="seo">
+                            <i class="bi bi-search me-1"></i>SEO
+                        </button>
+                        <button type="button" class="tab-btn" data-tab="contact">
+                            <i class="bi bi-envelope me-1"></i>Contact
+                        </button>
+                        <button type="button" class="tab-btn" data-tab="media">
+                            <i class="bi bi-image me-1"></i>Media
+                        </button>
                     </div>
                 </div>
-            </div>
+                <div class="card-body">
+                    <form asp-action="Create" enctype="multipart/form-data" id="brandForm">
+                        @Html.AntiForgeryToken()
 
-            <!-- Tips Sidebar -->
-            <div class="col-lg-4">
-                <div class="card border-0 shadow-sm bg-primary bg-opacity-10 sticky-top" style="top: 20px;">
-                    <div class="card-body">
-                        <h6 class="fw-semibold mb-3">
-                            <i class="bi bi-lightbulb text-warning me-2"></i>Pro Tips
-                        </h6>
-                        <ul class="list-unstyled small">
-                            <li class="mb-2">
-                                <i class="bi bi-check-circle-fill text-success me-2"></i>
-                                Use clear, recognizable brand names
-                            </li>
-                            <li class="mb-2">
-                                <i class="bi bi-check-circle-fill text-success me-2"></i>
-                                Slugs should be SEO-friendly and short
-                            </li>
-                            <li class="mb-2">
-                                <i class="bi bi-check-circle-fill text-success me-2"></i>
-                                Upload high-quality logo images (PNG with transparency)
-                            </li>
-                            <li class="mb-2">
-                                <i class="bi bi-check-circle-fill text-success me-2"></i>
-                                Fill meta tags for better SEO ranking
-                            </li>
-                            <li class="mb-2">
-                                <i class="bi bi-check-circle-fill text-success me-2"></i>
-                                Featured brands appear on homepage
-                            </li>
-                            <li class="mb-2">
-                                <i class="bi bi-check-circle-fill text-success me-2"></i>
-                                Lower display order = higher priority
-                            </li>
-                        </ul>
-                    </div>
+                        <!-- Basic Info Tab -->
+                        <div id="tab-basic" class="tab-content active">
+                            <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+
+                            <div class="mb-3">
+                                <label asp-for="Name" class="form-label fw-semibold small text-dark-mode">Brand Name <span class="text-danger">*</span></label>
+                                <input asp-for="Name" class="form-control" id="Name" placeholder="e.g., Nike, Samsung" />
+                                <span asp-validation-for="Name" class="text-danger small"></span>
+                            </div>
+
+                            <div class="mb-3">
+                                <label asp-for="Slug" class="form-label fw-semibold small text-dark-mode">Slug <span class="text-danger">*</span></label>
+                                <input asp-for="Slug" class="form-control" id="Slug" placeholder="e.g., nike" />
+                                <span asp-validation-for="Slug" class="text-danger small"></span>
+                                <div class="form-text text-dark-mode-muted small">Used in URLs: /brand/your-slug</div>
+                            </div>
+
+                            <div class="mb-3">
+                                <label asp-for="ShortDescription" class="form-label fw-semibold small text-dark-mode">Short Description</label>
+                                <textarea asp-for="ShortDescription" class="form-control" rows="2" id="ShortDescription"></textarea>
+                                <div class="form-text text-dark-mode-muted small"><span id="shortDescCounter">0</span>/300 characters</div>
+                            </div>
+
+                            <div class="mb-3">
+                                <label asp-for="Description" class="form-label fw-semibold small text-dark-mode">Full Description</label>
+                                <textarea asp-for="Description" class="form-control" rows="3"></textarea>
+                            </div>
+
+                            <div class="row g-2">
+                                <div class="col-6">
+                                    <label asp-for="DisplayOrder" class="form-label fw-semibold small text-dark-mode">Display Order</label>
+                                    <input asp-for="DisplayOrder" class="form-control" type="number" min="0" />
+                                </div>
+                                <div class="col-6">
+                                    <label class="form-label fw-semibold small text-dark-mode">Status</label>
+                                    <div class="form-check form-switch">
+                                        <input asp-for="IsActive" class="form-check-input" type="checkbox" checked>
+                                        <label class="form-check-label small text-dark-mode">Active</label>
+                                    </div>
+                                    <div class="form-check form-switch mt-1">
+                                        <input asp-for="IsFeatured" class="form-check-input" type="checkbox">
+                                        <label class="form-check-label small text-dark-mode">Featured</label>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- SEO Tab -->
+                        <div id="tab-seo" class="tab-content">
+                            <div class="mb-3">
+                                <label asp-for="MetaTitle" class="form-label fw-semibold small text-dark-mode">Meta Title</label>
+                                <input asp-for="MetaTitle" class="form-control" id="MetaTitle" />
+                                <div class="form-text text-dark-mode-muted small"><span id="metaTitleCounter">0</span>/160 characters</div>
+                            </div>
+
+                            <div class="mb-3">
+                                <label asp-for="MetaDescription" class="form-label fw-semibold small text-dark-mode">Meta Description</label>
+                                <textarea asp-for="MetaDescription" class="form-control" rows="3" id="MetaDescription"></textarea>
+                                <div class="form-text text-dark-mode-muted small"><span id="metaDescCounter">0</span>/320 characters</div>
+                            </div>
+
+                            <div class="mb-3">
+                                <label asp-for="MetaKeywords" class="form-label fw-semibold small text-dark-mode">Meta Keywords</label>
+                                <input asp-for="MetaKeywords" class="form-control" placeholder="keyword1, keyword2" />
+                            </div>
+
+                            <div class="mb-3">
+                                <label asp-for="CanonicalUrl" class="form-label fw-semibold small text-dark-mode">Canonical URL</label>
+                                <input asp-for="CanonicalUrl" class="form-control" placeholder="https://example.com/brand" />
+                            </div>
+                        </div>
+
+                        <!-- Contact Tab -->
+                        <div id="tab-contact" class="tab-content">
+                            <div class="mb-3">
+                                <label asp-for="Website" class="form-label fw-semibold small text-dark-mode">Website</label>
+                                <input asp-for="Website" class="form-control" placeholder="https://www.example.com" />
+                            </div>
+
+                            <div class="mb-3">
+                                <label asp-for="Email" class="form-label fw-semibold small text-dark-mode">Email</label>
+                                <input asp-for="Email" class="form-control" placeholder="contact@brand.com" />
+                            </div>
+
+                            <div class="mb-3">
+                                <label asp-for="Phone" class="form-label fw-semibold small text-dark-mode">Phone</label>
+                                <input asp-for="Phone" class="form-control" placeholder="+1 234 567 8900" />
+                            </div>
+
+                            <div class="mb-3">
+                                <label asp-for="Address" class="form-label fw-semibold small text-dark-mode">Address</label>
+                                <textarea asp-for="Address" class="form-control" rows="2"></textarea>
+                            </div>
+                        </div>
+
+                        <!-- Media Tab -->
+                        <div id="tab-media" class="tab-content">
+                            <div class="mb-3">
+                                <label asp-for="LogoFile" class="form-label fw-semibold small text-dark-mode">Brand Logo</label>
+                                <div class="upload-card p-3 text-center rounded-3">
+                                    <div id="logoPreview" class="mb-2" style="display: none;">
+                                        <img id="previewImage" src="" alt="Preview" style="max-height: 80px;" class="mb-2" />
+                                    </div>
+                                    <input asp-for="LogoFile" type="file" class="d-none" accept="image/*" id="LogoFileInput" />
+                                    <button type="button" class="btn btn-outline-primary btn-sm" onclick="document.getElementById('LogoFileInput').click()">
+                                        <i class="bi bi-cloud-upload me-1"></i>Upload Logo
+                                    </button>
+                                    <div class="form-text text-dark-mode-muted small mt-1">Max 2MB, square image</div>
+                                </div>
+                            </div>
+
+                            <div class="mb-3">
+                                <label asp-for="BannerFile" class="form-label fw-semibold small text-dark-mode">Banner Image</label>
+                                <div class="upload-card p-3 text-center rounded-3">
+                                    <div id="bannerPreview" class="mb-2" style="display: none;">
+                                        <img id="bannerPreviewImage" src="" alt="Banner" style="max-height: 100px;" class="mb-2" />
+                                    </div>
+                                    <input asp-for="BannerFile" type="file" class="d-none" accept="image/*" id="BannerFileInput" />
+                                    <button type="button" class="btn btn-outline-primary btn-sm" onclick="document.getElementById('BannerFileInput').click()">
+                                        <i class="bi bi-cloud-upload me-1"></i>Upload Banner
+                                    </button>
+                                    <div class="form-text text-dark-mode-muted small mt-1">Recommended: 1200x400px</div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="d-flex flex-wrap gap-2 mt-4 pt-3 border-top">
+                            <button type="submit" class="btn btn-primary rounded-pill px-4">
+                                <i class="bi bi-check-lg me-1"></i>Create Brand
+                            </button>
+                            <button type="reset" class="btn btn-outline-secondary rounded-pill px-4">
+                                <i class="bi bi-arrow-repeat me-1"></i>Reset
+                            </button>
+                        </div>
+                    </form>
                 </div>
             </div>
         </div>
-    </form>
+
+        <div class="col-12 col-lg-4">
+            <div class="card border-0 shadow-sm rounded-3">
+                <div class="card-body p-3">
+                    <h6 class="fw-semibold mb-2 text-dark-mode">
+                        <i class="bi bi-lightbulb text-warning me-1"></i>Pro Tips
+                    </h6>
+                    <ul class="list-unstyled small mb-0">
+                        <li class="mb-1 text-dark-mode-muted">✓ Use clear brand names</li>
+                        <li class="mb-1 text-dark-mode-muted">✓ Slugs should be SEO-friendly</li>
+                        <li class="mb-1 text-dark-mode-muted">✓ Upload high-quality logos</li>
+                        <li class="mb-1 text-dark-mode-muted">✓ Fill meta tags for better SEO</li>
+                        <li class="text-dark-mode-muted">✓ Lower display order = higher priority</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
 </div>
 
 @section Scripts {
-    @{
-        await Html.RenderPartialAsync("_ValidationScriptsPartial");
-    }
+    <partial name="_ValidationScriptsPartial" />
+    <style>
+        .create-brand-page {
+            max-width: 100%;
+            overflow-x: hidden;
+        }
+
+        body.dark-mode .text-dark-mode {
+            color: #f1f5f9 !important;
+        }
+
+        body.dark-mode .text-dark-mode-muted {
+            color: #94a3b8 !important;
+        }
+
+        body.dark-mode .card {
+            background: #1e293b;
+        }
+
+        body.dark-mode .form-control {
+            background: #1e293b;
+            border-color: #475569;
+            color: #e2e8f0;
+        }
+
+        .tab-btn {
+            background: transparent;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 30px;
+            color: #64748b;
+            font-size: 0.8rem;
+            transition: all 0.2s;
+        }
+
+        body.dark-mode .tab-btn {
+            color: #94a3b8;
+        }
+
+        .tab-btn.active {
+            background: #6366f1;
+            color: white;
+        }
+
+        .tab-content {
+            display: none;
+        }
+
+            .tab-content.active {
+                display: block;
+            }
+
+        .upload-card {
+            background: #f8fafc;
+            border: 1px dashed #e2e8f0;
+        }
+
+        body.dark-mode .upload-card {
+            background: #0f172a;
+            border-color: #334155;
+        }
+    </style>
 
     <script>
+        // Tab switching
+        document.querySelectorAll('.tab-btn').forEach(btn => {
+            btn.addEventListener('click', function() {
+                document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+                document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+                this.classList.add('active');
+                document.getElementById(`tab-${this.dataset.tab}`).classList.add('active');
+            });
+        });
+
         // Auto-generate slug
         const nameInput = document.getElementById('Name');
         const slugInput = document.getElementById('Slug');
-
         if (nameInput && slugInput) {
             nameInput.addEventListener('blur', function() {
                 if (!slugInput.value && this.value) {
-                    slugInput.value = this.value.toLowerCase()
-                        .replace(/[^\w\s-]/g, '')
-                        .replace(/\s+/g, '-');
+                    slugInput.value = this.value.toLowerCase().replace(/[^\w\s-]/g, '').replace(/\s+/g, '-');
                 }
             });
         }
@@ -311,51 +299,36 @@
         function updateCounter(input, counterId, max) {
             const length = input.value.length;
             document.getElementById(counterId).textContent = length;
-            if (length > max) {
-                input.classList.add('is-invalid');
-            } else {
-                input.classList.remove('is-invalid');
-            }
         }
-
         const shortDesc = document.getElementById('ShortDescription');
         const metaTitle = document.getElementById('MetaTitle');
         const metaDesc = document.getElementById('MetaDescription');
-
         if (shortDesc) shortDesc.addEventListener('input', () => updateCounter(shortDesc, 'shortDescCounter', 300));
         if (metaTitle) metaTitle.addEventListener('input', () => updateCounter(metaTitle, 'metaTitleCounter', 160));
         if (metaDesc) metaDesc.addEventListener('input', () => updateCounter(metaDesc, 'metaDescCounter', 320));
 
-        // Logo preview
-        const logoFileInput = document.getElementById('LogoFile');
-        if (logoFileInput) {
-            logoFileInput.addEventListener('change', function(e) {
-                const file = e.target.files[0];
-                if (file) {
-                    const reader = new FileReader();
-                    reader.onload = function(e) {
-                        document.getElementById('previewImage').src = e.target.result;
-                        document.getElementById('logoPreview').style.display = 'block';
-                    }
-                    reader.readAsDataURL(file);
-                }
-            });
-        }
-
-        // Banner preview
-        const bannerFileInput = document.getElementById('BannerFile');
-        if (bannerFileInput) {
-            bannerFileInput.addEventListener('change', function(e) {
-                const file = e.target.files[0];
-                if (file) {
-                    const reader = new FileReader();
-                    reader.onload = function(e) {
-                        document.getElementById('bannerPreviewImage').src = e.target.result;
-                        document.getElementById('bannerPreview').style.display = 'block';
-                    }
-                    reader.readAsDataURL(file);
-                }
-            });
-        }
+        // Image preview
+        document.getElementById('LogoFileInput')?.addEventListener('change', function(e) {
+            const file = e.target.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = e => {
+                    document.getElementById('previewImage').src = e.target.result;
+                    document.getElementById('logoPreview').style.display = 'block';
+                };
+                reader.readAsDataURL(file);
+            }
+        });
+        document.getElementById('BannerFileInput')?.addEventListener('change', function(e) {
+            const file = e.target.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = e => {
+                    document.getElementById('bannerPreviewImage').src = e.target.result;
+                    document.getElementById('bannerPreview').style.display = 'block';
+                };
+                reader.readAsDataURL(file);
+            }
+        });
     </script>
 }

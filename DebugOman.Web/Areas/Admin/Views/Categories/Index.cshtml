@@ -10,62 +10,31 @@
     };
 }
 
-<style>
-    .category-stats {
-        font-size: 0.875rem;
-    }
-
-    .category-icon {
-        transition: transform 0.2s;
-    }
-
-    .category-item:hover .category-icon {
-        transform: scale(1.1);
-    }
-
-    .table > :not(caption) > * > * {
-        padding: 1rem 0.75rem;
-    }
-
-    .hover-shadow {
-        transition: all 0.2s ease;
-    }
-
-        .hover-shadow:hover {
-            transform: translateY(-3px);
-            box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.08) !important;
-        }
-
-    .transition {
-        transition: all 0.2s ease;
-    }
-</style>
-
-<div class="container-fluid px-4">
-    <!-- Header Section -->
-    <div class="d-flex flex-wrap justify-content-between align-items-center mb-4">
+<div class="categories-management-page">
+    <!-- Header Section - Responsive -->
+    <div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-3 mb-4">
         <div>
-            <h1 class="h2 fw-bold mb-1">
+            <h1 class="h2 fw-bold mb-1 text-dark-mode">
                 <i class="bi bi-tags-fill text-primary me-2"></i>Categories
             </h1>
-            <p class="text-muted mb-0">Manage your product categories and subcategories</p>
+            <p class="text-muted mb-0 text-dark-mode-muted">Manage your product categories and subcategories</p>
         </div>
-        <div class="mt-2 mt-sm-0">
-            <a asp-action="Create" class="btn btn-primary rounded-pill px-4">
+        <div>
+            <a asp-action="Create" class="btn btn-primary rounded-pill px-4 py-2">
                 <i class="bi bi-plus-circle me-2"></i>Create New Category
             </a>
         </div>
     </div>
 
-    <!-- Stats Cards -->
+    <!-- Stats Cards - Responsive Grid -->
     <div class="row g-3 mb-4">
-        <div class="col-md-4">
-            <div class="card border-0 shadow-sm hover-shadow transition">
+        <div class="col-12 col-sm-6 col-md-4">
+            <div class="stat-card card border-0 shadow-sm hover-shadow transition">
                 <div class="card-body">
                     <div class="d-flex justify-content-between align-items-center">
                         <div>
-                            <span class="text-muted small text-uppercase">Total Categories</span>
-                            <h2 class="mb-0 fw-bold">@Model.Statistics.TotalCategories</h2>
+                            <span class="text-muted small text-uppercase text-dark-mode-muted">Total Categories</span>
+                            <h2 class="mb-0 fw-bold text-dark-mode">@Model.Statistics.TotalCategories</h2>
                         </div>
                         <div class="bg-primary bg-opacity-10 rounded-circle p-3">
                             <i class="bi bi-folder2-open fs-1 text-primary"></i>
@@ -74,13 +43,13 @@
                 </div>
             </div>
         </div>
-        <div class="col-md-4">
-            <div class="card border-0 shadow-sm hover-shadow transition">
+        <div class="col-12 col-sm-6 col-md-4">
+            <div class="stat-card card border-0 shadow-sm hover-shadow transition">
                 <div class="card-body">
                     <div class="d-flex justify-content-between align-items-center">
                         <div>
-                            <span class="text-muted small text-uppercase">Parent Categories</span>
-                            <h2 class="mb-0 fw-bold">@Model.Statistics.ParentCategoriesCount</h2>
+                            <span class="text-muted small text-uppercase text-dark-mode-muted">Parent Categories</span>
+                            <h2 class="mb-0 fw-bold text-dark-mode">@Model.Statistics.ParentCategoriesCount</h2>
                         </div>
                         <div class="bg-success bg-opacity-10 rounded-circle p-3">
                             <i class="bi bi-diagram-3 fs-1 text-success"></i>
@@ -89,13 +58,13 @@
                 </div>
             </div>
         </div>
-        <div class="col-md-4">
-            <div class="card border-0 shadow-sm hover-shadow transition">
+        <div class="col-12 col-sm-6 col-md-4">
+            <div class="stat-card card border-0 shadow-sm hover-shadow transition">
                 <div class="card-body">
                     <div class="d-flex justify-content-between align-items-center">
                         <div>
-                            <span class="text-muted small text-uppercase">Subcategories</span>
-                            <h2 class="mb-0 fw-bold">@Model.Statistics.SubCategoriesCount</h2>
+                            <span class="text-muted small text-uppercase text-dark-mode-muted">Subcategories</span>
+                            <h2 class="mb-0 fw-bold text-dark-mode">@Model.Statistics.SubCategoriesCount</h2>
                         </div>
                         <div class="bg-info bg-opacity-10 rounded-circle p-3">
                             <i class="bi bi-tree fs-1 text-info"></i>
@@ -106,15 +75,15 @@
         </div>
     </div>
 
-    <!-- Categories Table -->
-    <div class="card border-0 shadow-sm">
-        <div class="card-header bg-white border-0 py-3">
-            <div class="d-flex justify-content-between align-items-center">
-                <h5 class="mb-0 fw-semibold">
+    <!-- Categories Section -->
+    <div class="card border-0 shadow-sm rounded-3">
+        <div class="card-header bg-transparent border-0 py-3">
+            <div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-3">
+                <h5 class="mb-0 fw-semibold text-dark-mode">
                     <i class="bi bi-table me-2"></i>Categories List
                 </h5>
                 <div class="input-group w-auto">
-                    <span class="input-group-text bg-white border-end-0">
+                    <span class="input-group-text bg-transparent border-end-0">
                         <i class="bi bi-search"></i>
                     </span>
                     <input type="text" id="searchInput" class="form-control border-start-0" placeholder="Search categories...">
@@ -122,98 +91,373 @@
             </div>
         </div>
         <div class="card-body p-0">
-            <div class="table-responsive">
-                <table class="table table-hover mb-0" id="categoriesTable">
-                    <thead class="bg-light">
-                        <tr>
-                            <th class="border-0">Name</th>
-                            <th class="border-0">Slug</th>
-                            <th class="border-0">Parent</th>
-                            <th class="border-0 text-center">Subcategories</th>
-                            <th class="border-0 text-center">Products</th>
-                            <th class="border-0 text-end">Actions</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        @foreach (var item in Model.Categories)
-                        {
-                            <tr class="category-item">
-                                <td class="align-middle">
-                                    <i class="bi @(!string.IsNullOrEmpty(item.Icon) ? item.Icon : "bi-folder-fill") text-warning me-2 category-icon"></i>
-                                    <span class="fw-medium">@item.Name</span>
-                                </td>
-                                <td class="align-middle">
-                                    <code class="small">@item.Slug</code>
-                                </td>
-                                <td class="align-middle">
-                                    @if (item.HasParent)
-                                    {
-                                        <span class="badge bg-secondary bg-opacity-10 text-secondary rounded-pill px-3 py-1">
-                                            <i class="bi bi-arrow-return-right me-1"></i>@item.ParentCategoryName
-                                        </span>
-                                    }
-                                    else
-                                    {
-                                        <span class="text-muted small">
-                                            <i class="bi bi-dash-circle me-1"></i>Root Category
-                                        </span>
-                                    }
-                                </td>
-                                <td class="align-middle text-center">
-                                    <span class="badge bg-info bg-opacity-10 text-info rounded-pill px-3 py-1">
-                                        @item.SubCategoriesCount
-                                    </span>
-                                </td>
-                                <td class="align-middle text-center">
-                                    <span class="badge bg-primary bg-opacity-10 text-primary rounded-pill px-3 py-1">
-                                        @item.ProductsCount
-                                    </span>
-                                </td>
-                                <td class="align-middle text-end">
-                                    <div class="btn-group btn-group-sm" role="group">
-                                        <a asp-action="Details" asp-route-id="@item.Id"
-                                           class="btn btn-outline-secondary rounded-start"
-                                           title="View Details">
-                                            <i class="bi bi-eye"></i>
-                                        </a>
-                                        <a asp-action="Edit" asp-route-id="@item.Id"
-                                           class="btn btn-outline-warning"
-                                           title="Edit Category">
-                                            <i class="bi bi-pencil-square"></i>
-                                        </a>
-                                        <a asp-action="Delete" asp-route-id="@item.Id"
-                                           class="btn btn-outline-danger rounded-end"
-                                           title="Delete Category">
-                                            <i class="bi bi-trash"></i>
-                                        </a>
+            @if (!Model.HasCategories)
+            {
+                <div class="text-center py-5">
+                    <i class="bi bi-folder-x fs-1 text-muted"></i>
+                    <h5 class="mt-3 text-dark-mode">No categories found</h5>
+                    <p class="text-muted text-dark-mode-muted mb-0">Click "Create New Category" to add your first category.</p>
+                </div>
+            }
+            else
+            {
+                <!-- Desktop Table View -->
+                <div class="d-none d-lg-block">
+                    <div class="table-responsive">
+                        <table class="table table-hover mb-0" id="categoriesTable">
+                            <thead class="table-light">
+                                <tr>
+                                    <th class="border-0 text-dark-mode">Name</th>
+                                    <th class="border-0 text-dark-mode">Slug</th>
+                                    <th class="border-0 text-dark-mode">Parent</th>
+                                    <th class="border-0 text-center text-dark-mode">Subcategories</th>
+                                    <th class="border-0 text-center text-dark-mode">Products</th>
+                                    <th class="border-0 text-end text-dark-mode">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var item in Model.Categories)
+                                {
+                                    <tr class="category-item">
+                                        <td class="align-middle">
+                                            <i class="bi @(!string.IsNullOrEmpty(item.Icon) ? item.Icon : "bi-folder-fill") text-warning me-2 category-icon"></i>
+                                            <span class="fw-medium text-dark-mode">@item.Name</span>
+                                        </td>
+                                        <td class="align-middle">
+                                            <code class="small category-slug">@item.Slug</code>
+                                        </td>
+                                        <td class="align-middle">
+                                            @if (item.HasParent)
+                                            {
+                                                <span class="badge bg-secondary bg-opacity-10 text-secondary rounded-pill px-3 py-1">
+                                                    <i class="bi bi-arrow-return-right me-1"></i>@item.ParentCategoryName
+                                                </span>
+                                            }
+                                            else
+                                            {
+                                                <span class="text-muted small text-dark-mode-muted">
+                                                    <i class="bi bi-dash-circle me-1"></i>Root Category
+                                                </span>
+                                            }
+                                        </td>
+                                        <td class="align-middle text-center">
+                                            <span class="badge bg-info bg-opacity-10 text-info rounded-pill px-3 py-1">
+                                                @item.SubCategoriesCount
+                                            </span>
+                                        </td>
+                                        <td class="align-middle text-center">
+                                            <span class="badge bg-primary bg-opacity-10 text-primary rounded-pill px-3 py-1">
+                                                @item.ProductsCount
+                                            </span>
+                                        </td>
+                                        <td class="align-middle text-end">
+                                            <div class="btn-group btn-group-sm" role="group">
+                                                <a asp-action="Details" asp-route-id="@item.Id"
+                                                   class="btn btn-outline-secondary rounded-start"
+                                                   title="View Details">
+                                                    <i class="bi bi-eye"></i>
+                                                </a>
+                                                <a asp-action="Edit" asp-route-id="@item.Id"
+                                                   class="btn btn-outline-warning"
+                                                   title="Edit Category">
+                                                    <i class="bi bi-pencil-square"></i>
+                                                </a>
+                                                <a asp-action="Delete" asp-route-id="@item.Id"
+                                                   class="btn btn-outline-danger rounded-end"
+                                                   title="Delete Category">
+                                                    <i class="bi bi-trash"></i>
+                                                </a>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Mobile Cards View -->
+                <div class="d-block d-lg-none">
+                    @foreach (var item in Model.Categories)
+                    {
+                        <div class="category-card p-3 border-bottom" data-category-name="@item.Name.ToLower()">
+                            <div class="d-flex gap-3">
+                                <div class="flex-shrink-0">
+                                    <i class="bi @(!string.IsNullOrEmpty(item.Icon) ? item.Icon : "bi-folder-fill") text-warning category-icon-mobile fs-2"></i>
+                                </div>
+                                <div class="flex-grow-1">
+                                    <div class="d-flex justify-content-between align-items-start flex-wrap gap-2">
+                                        <div>
+                                            <h6 class="fw-bold mb-1 text-dark-mode">@item.Name</h6>
+                                            <code class="small text-dark-mode-muted">@item.Slug</code>
+                                        </div>
+                                        <div class="btn-group btn-group-sm">
+                                            <a asp-action="Details" asp-route-id="@item.Id"
+                                               class="btn btn-outline-secondary"
+                                               title="View Details">
+                                                <i class="bi bi-eye"></i>
+                                            </a>
+                                            <a asp-action="Edit" asp-route-id="@item.Id"
+                                               class="btn btn-outline-warning"
+                                               title="Edit Category">
+                                                <i class="bi bi-pencil-square"></i>
+                                            </a>
+                                            <a asp-action="Delete" asp-route-id="@item.Id"
+                                               class="btn btn-outline-danger"
+                                               title="Delete Category">
+                                                <i class="bi bi-trash"></i>
+                                            </a>
+                                        </div>
                                     </div>
-                                </td>
-                            </tr>
-                        }
-                    </tbody>
-                </table>
-            </div>
+                                    <div class="mt-2">
+                                        @if (item.HasParent)
+                                        {
+                                            <span class="badge bg-secondary bg-opacity-10 text-secondary rounded-pill px-2 py-1 me-2">
+                                                <i class="bi bi-arrow-return-right me-1"></i>@item.ParentCategoryName
+                                            </span>
+                                        }
+                                        else
+                                        {
+                                            <span class="badge bg-light text-muted rounded-pill px-2 py-1 me-2">
+                                                <i class="bi bi-dash-circle me-1"></i>Root
+                                            </span>
+                                        }
+                                        <span class="badge bg-info bg-opacity-10 text-info rounded-pill px-2 py-1 me-2">
+                                            <i class="bi bi-tree"></i> @item.SubCategoriesCount
+                                        </span>
+                                        <span class="badge bg-primary bg-opacity-10 text-primary rounded-pill px-2 py-1">
+                                            <i class="bi bi-box"></i> @item.ProductsCount
+                                        </span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    }
+                </div>
+            }
         </div>
-        @if (!Model.HasCategories)
-        {
-            <div class="card-body text-center py-5">
-                <i class="bi bi-folder-x fs-1 text-muted"></i>
-                <h5 class="mt-3 text-muted">No categories found</h5>
-                <p class="text-muted mb-0">Click "Create New Category" to add your first category.</p>
-            </div>
-        }
     </div>
 </div>
 
-<script>
-    // Live search functionality
-    document.getElementById('searchInput')?.addEventListener('keyup', function() {
-        const searchValue = this.value.toLowerCase();
-        const tableRows = document.querySelectorAll('#categoriesTable tbody tr');
+@section Scripts {
+    <style>
+        .categories-management-page {
+            max-width: 100%;
+            overflow-x: hidden;
+        }
 
-        tableRows.forEach(row => {
-            const text = row.textContent.toLowerCase();
-            row.style.display = text.includes(searchValue) ? '' : 'none';
+        /* Dark mode text helpers */
+        body.dark-mode .text-dark-mode {
+            color: #f1f5f9 !important;
+        }
+
+        body.dark-mode .text-dark-mode-muted {
+            color: #94a3b8 !important;
+        }
+
+        /* Stat Cards */
+        .stat-card {
+            background: #ffffff;
+            transition: all 0.2s ease;
+        }
+
+        body.dark-mode .stat-card {
+            background: #1e293b;
+        }
+
+        .hover-shadow:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.08) !important;
+        }
+
+        body.dark-mode .hover-shadow:hover {
+            box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.3) !important;
+        }
+
+        /* Category icon */
+        .category-icon {
+            transition: transform 0.2s;
+        }
+
+        .category-item:hover .category-icon {
+            transform: scale(1.1);
+        }
+
+        .category-icon-mobile {
+            transition: transform 0.2s;
+        }
+
+        .category-card:hover .category-icon-mobile {
+            transform: scale(1.05);
+        }
+
+        /* Table styles */
+        body.dark-mode .table {
+            color: #e2e8f0 !important;
+        }
+
+            body.dark-mode .table td,
+            body.dark-mode .table th {
+                border-color: #334155 !important;
+            }
+
+        body.dark-mode .table-light {
+            background-color: #334155 !important;
+        }
+
+            body.dark-mode .table-light th {
+                color: #f1f5f9 !important;
+                background-color: #334155 !important;
+            }
+
+        body.dark-mode .table-hover > tbody > tr:hover > * {
+            background-color: rgba(51, 65, 85, 0.8);
+        }
+
+        /* Card dark mode */
+        body.dark-mode .card {
+            background: #1e293b;
+        }
+
+        body.dark-mode .card-header {
+            background: transparent !important;
+        }
+
+        /* Category card for mobile */
+        .category-card {
+            background: #ffffff;
+            transition: all 0.2s ease;
+        }
+
+        body.dark-mode .category-card {
+            background: #1e293b;
+            border-color: #334155 !important;
+        }
+
+        .category-card:hover {
+            background: #f8fafc;
+        }
+
+        body.dark-mode .category-card:hover {
+            background: #0f172a;
+        }
+
+        /* Form controls dark mode */
+        body.dark-mode .form-control,
+        body.dark-mode .input-group-text {
+            background: #1e293b;
+            border-color: #475569;
+            color: #e2e8f0;
+        }
+
+            body.dark-mode .form-control:focus {
+                background: #1e293b;
+                border-color: #6366f1;
+                color: #ffffff;
+            }
+
+            body.dark-mode .form-control::placeholder {
+                color: #64748b;
+            }
+
+        body.dark-mode .input-group-text {
+            background: #1e293b;
+        }
+
+        /* Code and badges */
+        body.dark-mode code {
+            color: #fde047;
+            background: #422800;
+            padding: 2px 6px;
+            border-radius: 6px;
+        }
+
+        body.dark-mode .bg-secondary.bg-opacity-10 {
+            background-color: rgba(100, 116, 139, 0.2) !important;
+        }
+
+        body.dark-mode .bg-info.bg-opacity-10 {
+            background-color: rgba(2, 132, 199, 0.2) !important;
+        }
+
+        body.dark-mode .bg-primary.bg-opacity-10 {
+            background-color: rgba(99, 102, 241, 0.2) !important;
+        }
+
+        body.dark-mode .badge.bg-light {
+            background-color: #334155 !important;
+            color: #e2e8f0 !important;
+        }
+
+        /* Buttons dark mode */
+        body.dark-mode .btn-outline-secondary {
+            border-color: #475569;
+            color: #cbd5e1;
+        }
+
+            body.dark-mode .btn-outline-secondary:hover {
+                background-color: #334155;
+                border-color: #64748b;
+                color: #ffffff;
+            }
+
+        body.dark-mode .btn-outline-warning {
+            border-color: #713f12;
+            color: #fde047;
+        }
+
+            body.dark-mode .btn-outline-warning:hover {
+                background-color: #713f12;
+                color: #ffffff;
+            }
+
+        body.dark-mode .btn-outline-danger {
+            border-color: #7f1a1a;
+            color: #fca5a5;
+        }
+
+            body.dark-mode .btn-outline-danger:hover {
+                background-color: #7f1a1a;
+                color: #ffffff;
+            }
+
+        /* Transition */
+        .transition {
+            transition: all 0.2s ease;
+        }
+
+        /* Responsive */
+        @@media (max-width: 768px) {
+            .stat-card .fs-1 {
+                font-size: 1.5rem !important;
+            }
+
+            .category-card {
+                padding: 1rem !important;
+            }
+        }
+    </style>
+
+    <script>
+        // Live search functionality
+        document.getElementById('searchInput')?.addEventListener('keyup', function() {
+            const searchValue = this.value.toLowerCase();
+
+            // For desktop table view
+            const tableRows = document.querySelectorAll('#categoriesTable tbody tr');
+            tableRows.forEach(row => {
+                const text = row.textContent.toLowerCase();
+                row.style.display = text.includes(searchValue) ? '' : 'none';
+            });
+
+            // For mobile cards view
+            const categoryCards = document.querySelectorAll('.category-card');
+            categoryCards.forEach(card => {
+                const categoryName = card.getAttribute('data-category-name') || '';
+                const cardText = card.textContent.toLowerCase();
+                const shouldShow = cardText.includes(searchValue) || categoryName.includes(searchValue);
+                card.style.display = shouldShow ? '' : 'none';
+            });
         });
-    });
-</script>
+    </script>
+}

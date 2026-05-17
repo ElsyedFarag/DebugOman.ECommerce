@@ -5,55 +5,287 @@
     var customerId = ViewBag.CustomerId;
 }
 
-<div class="page-header">
-    <div><h1 class="page-title">Customer Addresses</h1><p class="page-description">Manage addresses for @customerName</p></div>
-    <div><a asp-action="AddAddress" asp-route-customerId="@customerId" class="btn btn-primary"><i class="bi bi-plus-lg"></i> Add Address</a><a asp-action="Details" asp-route-id="@customerId" class="btn btn-outline-secondary ms-2"><i class="bi bi-arrow-left"></i> Back to Customer</a></div>
-</div>
+<div class="customer-addresses-page">
+    <!-- Header -->
+    <div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-3 mb-4 pb-2 border-bottom">
+        <div>
+            <h1 class="h3 fw-bold mb-1">
+                <i class="bi bi-geo-alt text-primary me-2"></i>Customer Addresses
+            </h1>
+            <p class="text-muted mb-0 small">Manage addresses for <strong class="customer-name">@customerName</strong></p>
+        </div>
+        <div class="d-flex flex-wrap gap-2">
+            <a asp-action="AddAddress" asp-route-customerId="@customerId" class="btn btn-primary btn-sm rounded-pill px-3">
+                <i class="bi bi-plus-lg me-1"></i> Add Address
+            </a>
+            <a asp-action="Details" asp-route-id="@customerId" class="btn btn-outline-secondary btn-sm rounded-pill px-3">
+                <i class="bi bi-arrow-left me-1"></i> Back
+            </a>
+        </div>
+    </div>
 
-<div class="row">
-    @foreach (var address in Model)
-    {
-        <div class="col-md-6 mb-3">
-            <div class="card @(address.IsDefault ? "border-primary" : "")">
-                <div class="card-header d-flex justify-content-between">
-                    <span><i class="bi bi-geo-alt"></i> @address.Type Address</span>
-                    @if (address.IsDefault)
-                    {
-                        <span class="badge bg-primary">Default</span>
-                    }
+    <!-- Addresses Grid -->
+    <div class="row g-4">
+        @if (Model != null && Model.Any())
+        {
+            @foreach (var address in Model)
+            {
+                <div class="col-12 col-md-6 col-lg-6">
+                    <div class="address-card card border-0 shadow-sm rounded-3 @(address.IsDefault ? "default-card" : "")">
+                        <div class="card-header bg-transparent border-0 pt-3 d-flex flex-wrap justify-content-between align-items-center gap-2">
+                            <div>
+                                <i class="bi bi-geo-alt text-primary me-1"></i>
+                                <span class="fw-semibold text-dark-mode">@address.Type Address</span>
+                            </div>
+                            @if (address.IsDefault)
+                            {
+                                <span class="badge bg-primary">
+                                    <i class="bi bi-star-fill me-1"></i>Default
+                                </span>
+                            }
+                        </div>
+                        <div class="card-body">
+                            <div class="address-details">
+                                <div class="text-dark-mode">@address.AddressLine1</div>
+                                @if (!string.IsNullOrEmpty(address.AddressLine2))
+                                {
+                                    <div class="text-dark-mode-muted small">@address.AddressLine2</div>
+                                }
+                                <div class="text-dark-mode-muted small">@address.City, @address.State @address.ZipCode</div>
+                                <div class="text-dark-mode-muted small">@address.Country</div>
+                                <div class="mt-3 pt-2 border-top">
+                                    <small class="text-dark-mode-muted">
+                                        <i class="bi bi-calendar me-1"></i>Added: @address.CreatedAt.ToString("yyyy-MM-dd")
+                                    </small>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="card-footer bg-transparent border-0 pb-3">
+                            <div class="d-flex flex-wrap gap-2">
+                                <a asp-action="EditAddress" asp-route-id="@address.Id" asp-route-customerId="@address.CustomerId" class="btn btn-outline-primary btn-sm rounded-pill px-3">
+                                    <i class="bi bi-pencil me-1"></i> Edit
+                                </a>
+                                <button type="button" class="btn btn-outline-danger btn-sm rounded-pill px-3" onclick="deleteAddress(@address.Id)">
+                                    <i class="bi bi-trash me-1"></i> Delete
+                                </button>
+                                @if (!address.IsDefault)
+                                {
+                                    <button type="button" class="btn btn-outline-success btn-sm rounded-pill px-3 ms-auto" onclick="setDefault(@customerId, @address.Id, '@address.Type')">
+                                        <i class="bi bi-star me-1"></i> Set as Default
+                                    </button>
+                                }
+                            </div>
+                        </div>
+                    </div>
                 </div>
-                <div class="card-body">
-                    <div>@address.AddressLine1</div>
-                    @if (!string.IsNullOrEmpty(address.AddressLine2))
-                    {
-                        <div>@address.AddressLine2</div>
-                    }
-                    <div>@address.City, @address.State @address.ZipCode</div>
-                    <div>@address.Country</div>
-                    <div class="mt-2"><small class="text-muted">Added: @address.CreatedAt.ToString("yyyy-MM-dd")</small></div>
-                </div>
-                <div class="card-footer">
-                    <a asp-action="EditAddress" asp-route-id="@address.Id" asp-route-customerId="@address.CustomerId" class="btn btn-sm btn-outline-primary">Edit</a>
-                    <button type="button" class="btn btn-sm btn-outline-danger" onclick="deleteAddress(@address.Id)">Delete</button>
-                    @if (!address.IsDefault)
-                    {
-                        <button type="button" class="btn btn-sm btn-outline-success float-end" onclick="setDefault(@customerId, @address.Id, '@address.Type')">Set as Default</button>
-                    }
+            }
+        }
+        else
+        {
+            <div class="col-12">
+                <div class="card border-0 shadow-sm rounded-3">
+                    <div class="card-body text-center py-5">
+                        <i class="bi bi-geo-alt fs-1 text-muted"></i>
+                        <h5 class="mt-3 text-dark-mode">No addresses found</h5>
+                        <p class="text-muted text-dark-mode-muted mb-0">This customer has no saved addresses</p>
+                        <a asp-action="AddAddress" asp-route-customerId="@customerId" class="btn btn-primary btn-sm mt-3 rounded-pill">
+                            <i class="bi bi-plus-lg me-1"></i> Add First Address
+                        </a>
+                    </div>
                 </div>
             </div>
-        </div>
-    }
+        }
+    </div>
 </div>
 
 @section Scripts {
+    <style>
+        /* ========================================
+                   CUSTOMER ADDRESSES - DARK MODE SUPPORT
+                ======================================== */
+        .customer-addresses-page {
+            max-width: 100%;
+            overflow-x: hidden;
+        }
+
+        body.dark-mode .text-dark-mode {
+            color: #f1f5f9 !important;
+        }
+
+        body.dark-mode .text-dark-mode-muted {
+            color: #94a3b8 !important;
+        }
+
+        .customer-name {
+            background: #f1f5f9;
+            padding: 2px 8px;
+            border-radius: 20px;
+            font-size: 0.85rem;
+        }
+
+        body.dark-mode .customer-name {
+            background: #0f172a;
+            color: #e2e8f0;
+        }
+
+        /* Address Card */
+        .address-card {
+            transition: transform 0.2s, box-shadow 0.2s;
+            background: #ffffff;
+        }
+
+        body.dark-mode .address-card {
+            background: #1e293b;
+        }
+
+        .address-card:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.1) !important;
+        }
+
+        body.dark-mode .address-card:hover {
+            box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.3) !important;
+        }
+
+        .default-card {
+            border-left: 4px solid #6366f1 !important;
+        }
+
+        body.dark-mode .default-card {
+            border-left-color: #818cf8 !important;
+        }
+
+        /* Address Details */
+        .address-details {
+            line-height: 1.5;
+        }
+
+        /* Borders */
+        .border-top {
+            border-color: #e2e8f0 !important;
+        }
+
+        body.dark-mode .border-top {
+            border-color: #334155 !important;
+        }
+
+        .border-bottom {
+            border-color: #e2e8f0 !important;
+        }
+
+        body.dark-mode .border-bottom {
+            border-color: #334155 !important;
+        }
+
+        /* Badges */
+        body.dark-mode .badge.bg-primary {
+            background-color: #4f46e5 !important;
+        }
+
+        /* Buttons */
+        body.dark-mode .btn-outline-secondary {
+            border-color: #475569;
+            color: #cbd5e1;
+        }
+
+            body.dark-mode .btn-outline-secondary:hover {
+                background-color: #334155;
+            }
+
+        body.dark-mode .btn-outline-primary {
+            border-color: #6366f1;
+            color: #a5b4fc;
+        }
+
+        body.dark-mode .btn-outline-danger {
+            border-color: #7f1a1a;
+            color: #fca5a5;
+        }
+
+        body.dark-mode .btn-outline-success {
+            border-color: #166534;
+            color: #86efac;
+        }
+
+        /* Card dark mode */
+        body.dark-mode .card {
+            background: #1e293b;
+        }
+
+        body.dark-mode .card-header {
+            background: transparent !important;
+        }
+
+        /* Responsive */
+        @@media (max-width: 768px) {
+            .address-card {
+                margin-bottom: 0.5rem;
+            }
+
+            .card-body {
+                padding: 1rem !important;
+            }
+
+            .btn-group {
+                flex-wrap: wrap;
+            }
+        }
+    </style>
+
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
     <script>
-        function deleteAddress(id){
-            Swal.fire({ title: 'Delete Address', text: 'Are you sure?', icon: 'warning', showCancelButton: true, confirmButtonColor: '#d33', confirmButtonText: 'Yes, delete it!' })
-                .then((result) => { if(result.isConfirmed){ $.post('@Url.Action("DeleteAddress", "Customers")', { id: id }, function(){ location.reload(); }); } });
+        function deleteAddress(id) {
+            Swal.fire({
+                title: 'Delete Address',
+                text: 'Are you sure you want to delete this address?',
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonColor: '#d33',
+                confirmButtonText: 'Yes, delete it!',
+                cancelButtonText: 'Cancel',
+                background: document.body.classList.contains('dark-mode') ? '#1e293b' : '#ffffff',
+                color: document.body.classList.contains('dark-mode') ? '#f1f5f9' : '#1e293b'
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    $.post('@Url.Action("DeleteAddress", "Customers")', { id: id }, function() {
+                        if (window.showToast) {
+                            window.showToast('Address deleted successfully', 'success');
+                        }
+                        location.reload();
+                    }).fail(function() {
+                        if (window.showToast) {
+                            window.showToast('Failed to delete address', 'error');
+                        }
+                    });
+                }
+            });
         }
-        function setDefault(customerId, addressId, type){
-            $.post('@Url.Action("SetDefaultAddress", "Customers")', { customerId: customerId, addressId: addressId, type: type }, function(){ location.reload(); });
+
+        function setDefault(customerId, addressId, type) {
+            Swal.fire({
+                title: 'Set Default Address',
+                text: `Set ${type} address as default?`,
+                icon: 'question',
+                showCancelButton: true,
+                confirmButtonColor: '#3085d6',
+                confirmButtonText: 'Yes, set as default!',
+                cancelButtonText: 'Cancel',
+                background: document.body.classList.contains('dark-mode') ? '#1e293b' : '#ffffff',
+                color: document.body.classList.contains('dark-mode') ? '#f1f5f9' : '#1e293b'
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    $.post('@Url.Action("SetDefaultAddress", "Customers")', { customerId: customerId, addressId: addressId, type: type }, function() {
+                        if (window.showToast) {
+                            window.showToast('Default address updated', 'success');
+                        }
+                        location.reload();
+                    }).fail(function() {
+                        if (window.showToast) {
+                            window.showToast('Failed to set default address', 'error');
+                        }
+                    });
+                }
+            });
         }
     </script>
 }

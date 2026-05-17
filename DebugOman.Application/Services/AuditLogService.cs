@@ -1,5 +1,6 @@
 ﻿using System.Text;
 using System.Text.Json;
+using DebugOman.Application.Helpers.Builders;
 using DebugOman.Application.Interfaces;
 using DebugOman.Application.ViewModels.AuditLogs;
 using DebugOman.Domain.Entities;
@@ -31,6 +32,80 @@ namespace DebugOman.Application.Services
             return _httpContextAccessor.HttpContext?.Request.Headers["User-Agent"].ToString() ?? "Unknown";
         }
 
+
+        public async Task<AuditLogPagedResult> GetPagedAsync(
+            DateTime? fromDate = null,
+            DateTime? toDate = null,
+            string? actionType = null,
+            string? entity = null,
+            string? userId = null,
+            int pageIndex = 1,
+            int pageSize = 20)
+        {
+            var repository = _unitOfWork.Repository<AuditLog>();
+
+            // بناء الشرط الديناميكي (Dynamic Predicate)
+            var predicate = PredicateBuilder.True<AuditLog>();
+
+            if (fromDate.HasValue)
+                predicate = predicate.And(x => x.CreatedAt.Date >= fromDate.Value.Date);
+
+            if (toDate.HasValue)
+                predicate = predicate.And(x => x.CreatedAt.Date <= toDate.Value.Date);
+
+            if (!string.IsNullOrEmpty(actionType))
+                predicate = predicate.And(x => x.Action == actionType);
+
+            if (!string.IsNullOrEmpty(entity))
+                predicate = predicate.And(x => x.Entity == entity);
+
+            if (!string.IsNullOrEmpty(userId))
+                predicate = predicate.And(x => x.UserId == userId);
+
+            var totalCount = await repository.CountAsync(predicate);
+
+            var items = await repository.GetAllAsync(
+                predicate: predicate,
+                orderBy: q => q.OrderByDescending(x => x.CreatedAt),
+                skip: (pageIndex - 1) * pageSize,
+                take: pageSize,
+                asNoTracking: true
+            );
+
+            var allFiltered = await repository.GetAllAsync(predicate: predicate, asNoTracking: true);
+            var successCount = allFiltered.Count(x => x.IsSuccess);
+            var failedCount = allFiltered.Count(x => !x.IsSuccess);
+
+            return new AuditLogPagedResult
+            {
+                Items = items,
+                TotalCount = totalCount,
+                PageIndex = pageIndex,
+                PageSize = pageSize,
+                SuccessCount = successCount,
+                FailedCount = failedCount
+            };
+        }
+
+        public async Task<IEnumerable<string>> GetDistinctActionsAsync()
+        {
+            var repository = _unitOfWork.Repository<AuditLog>();
+            var logs = await repository.GetAllAsync(asNoTracking: true);
+            return logs.Select(x => x.Action).Distinct().OrderBy(x => x).ToList();
+        }
+
+        public async Task<IEnumerable<string>> GetDistinctEntitiesAsync()
+        {
+            var repository = _unitOfWork.Repository<AuditLog>();
+            var logs = await repository.GetAllAsync(asNoTracking: true);
+            return logs.Select(x => x.Entity).Distinct().OrderBy(x => x).ToList();
+        }
+
+        public async Task<int> GetFilteredCountAsync(DateTime? fromDate, DateTime? toDate, string? actionType, string? entity, string? userId)
+        {
+            var result = await GetPagedAsync(fromDate, toDate, actionType, entity, userId, 1, int.MaxValue);
+            return result.TotalCount;
+        }
         public async Task LogAsync(
      string userId,
      string userName,

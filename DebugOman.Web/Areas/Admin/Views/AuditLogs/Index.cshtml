@@ -10,107 +10,107 @@
     var failedCount = ViewBag.FailedCount;
     var debugInfo = ViewBag.DebugInfo;
 
+    // Pagination variables
+    var pageIndex = ViewBag.PageIndex as int? ?? 1;
+    var totalPages = ViewBag.TotalPages as int? ?? 1;
+    var pageSize = ViewBag.PageSize as int? ?? 20;
+
     ViewData["Breadcrumb"] = new List<(string Title, string Url)>
     {
-        ("Home", Url.Action("Index", "Dashboard", new { area = "Admin" })),
-        ("System", null),
+        ("Dashboard", Url.Action("Index", "Dashboard", new { area = "Admin" })),
         ("Audit Logs", null)
     };
 }
-<div class="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-4">
-    <div>
-        <h1 class="page-title mb-0">Audit Logs</h1>
-        <p class="page-description mb-0">System activity monitoring and tracking</p>
-    </div>
-    <div class="d-flex gap-2 flex-wrap">
-        <button onclick="exportLogs()" class="btn btn-success">
-            <i class="bi bi-download"></i> Export CSV
-        </button>
-        <a asp-action="Statistics" class="btn btn-info">
-            <i class="bi bi-graph-up"></i> Statistics
-        </a>
-        <button onclick="showCleanupDialog()" class="btn btn-danger">
-            <i class="bi bi-trash"></i> Cleanup Old Logs
-        </button>
-        <a asp-action="TestLogging" class="btn btn-outline-info" onclick="return confirm('Create test log entry?')">
-            <i class="bi bi-bug"></i> Test Logging
-        </a>
-        <button onclick="refreshLogs()" class="btn btn-secondary">
-            <i class="bi bi-arrow-repeat"></i> Refresh
-        </button>
-    </div>
-</div>
-<!-- Debug Info -->
-@if (!string.IsNullOrEmpty(debugInfo))
-{
-    <div class="alert alert-info alert-dismissible fade show" role="alert">
-        <i class="bi bi-info-circle"></i>
-        <strong>Debug Info:</strong> @debugInfo
-        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
-    </div>
-}
 
-<!-- Stats Cards -->
-<div class="row mb-4">
-    <div class="col-md-4">
-        <div class="card bg-primary text-white">
-            <div class="card-body">
-                <div class="d-flex justify-content-between align-items-center">
-                    <div>
-                        <h6 class="mb-0">Total Activities</h6>
-                        <h2 class="mb-0">@totalCount.ToString("N0")</h2>
-                    </div>
-                    <i class="bi bi-list-check fs-1"></i>
-                </div>
-            </div>
+<div class="audit-logs-page">
+    <!-- Header -->
+    <div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-3 mb-4 pb-2 border-bottom">
+        <div>
+            <h1 class="h3 fw-bold mb-1">
+                <i class="bi bi-clock-history text-primary me-2"></i>Audit Logs
+            </h1>
+            <p class="text-muted mb-0 small">System activity monitoring and tracking</p>
+        </div>
+        <div class="d-flex flex-wrap gap-2">
+            <button onclick="exportLogs()" class="btn btn-success btn-sm rounded-pill px-3">
+                <i class="bi bi-download me-1"></i> Export CSV
+            </button>
+            <a asp-action="Statistics" class="btn btn-info btn-sm rounded-pill px-3">
+                <i class="bi bi-graph-up me-1"></i> Statistics
+            </a>
+            <button onclick="showCleanupDialog()" class="btn btn-danger btn-sm rounded-pill px-3">
+                <i class="bi bi-trash me-1"></i> Cleanup
+            </button>
+            <a asp-action="TestLogging" class="btn btn-outline-info btn-sm rounded-pill px-3" onclick="return confirmTest()">
+                <i class="bi bi-bug me-1"></i> Test
+            </a>
+            <button onclick="refreshLogs()" class="btn btn-secondary btn-sm rounded-pill px-3">
+                <i class="bi bi-arrow-repeat me-1"></i> Refresh
+            </button>
         </div>
     </div>
-    <div class="col-md-4">
-        <div class="card bg-success text-white">
-            <div class="card-body">
-                <div class="d-flex justify-content-between align-items-center">
-                    <div>
-                        <h6 class="mb-0">Successful</h6>
-                        <h2 class="mb-0">@successCount.ToString("N0")</h2>
-                    </div>
-                    <i class="bi bi-check-circle fs-1"></i>
-                </div>
-            </div>
-        </div>
-    </div>
-    <div class="col-md-4">
-        <div class="card bg-danger text-white">
-            <div class="card-body">
-                <div class="d-flex justify-content-between align-items-center">
-                    <div>
-                        <h6 class="mb-0">Failed</h6>
-                        <h2 class="mb-0">@failedCount.ToString("N0")</h2>
-                    </div>
-                    <i class="bi bi-exclamation-circle fs-1"></i>
-                </div>
-            </div>
-        </div>
-    </div>
-</div>
 
-<!-- Filter Form - Changed 'action' to 'actionType' -->
-<div class="card mb-4">
-    <div class="card-header">
-        <i class="bi bi-funnel"></i> Filter Logs
+    <!-- Debug Info -->
+    @if (!string.IsNullOrEmpty(debugInfo))
+    {
+        <div class="alert alert-info alert-dismissible fade show small py-2" role="alert">
+            <i class="bi bi-info-circle me-2"></i>
+            <strong>Debug Info:</strong> @debugInfo
+            <button type="button" class="btn-close btn-sm" data-bs-dismiss="alert"></button>
+        </div>
+    }
+
+    <!-- Stats Cards -->
+    <div class="row g-3 mb-4">
+        <div class="col-12 col-sm-6 col-md-4">
+            <div class="stats-card bg-primary text-white rounded-3 p-3">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="mb-1 opacity-75 small">Total Activities</h6>
+                        <h2 class="mb-0 fs-3 fw-bold">@totalCount.ToString("N0")</h2>
+                    </div>
+                    <i class="bi bi-list-check fs-1 opacity-50"></i>
+                </div>
+            </div>
+        </div>
+        <div class="col-12 col-sm-6 col-md-4">
+            <div class="stats-card bg-success text-white rounded-3 p-3">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="mb-1 opacity-75 small">Successful</h6>
+                        <h2 class="mb-0 fs-3 fw-bold">@successCount.ToString("N0")</h2>
+                    </div>
+                    <i class="bi bi-check-circle fs-1 opacity-50"></i>
+                </div>
+            </div>
+        </div>
+        <div class="col-12 col-sm-6 col-md-4">
+            <div class="stats-card bg-danger text-white rounded-3 p-3">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="mb-1 opacity-75 small">Failed</h6>
+                        <h2 class="mb-0 fs-3 fw-bold">@failedCount.ToString("N0")</h2>
+                    </div>
+                    <i class="bi bi-exclamation-circle fs-1 opacity-50"></i>
+                </div>
+            </div>
+        </div>
     </div>
-    <div class="card-body">
-        <form method="get" class="row g-3" id="filterForm">
-            <div class="col-md-3">
-                <label class="form-label">From Date</label>
-                <input type="date" name="fromDate" class="form-control" value="@fromDate" />
+
+    <!-- Filter Form -->
+    <div class="filter-section p-3 rounded-3 mb-4">
+        <form method="get" class="row g-2" id="filterForm">
+            <div class="col-12 col-sm-6 col-md-3 col-lg-3">
+                <label class="form-label small fw-bold text-dark-mode-muted">From Date</label>
+                <input type="date" name="fromDate" class="form-control form-control-sm" value="@fromDate" />
             </div>
-            <div class="col-md-3">
-                <label class="form-label">To Date</label>
-                <input type="date" name="toDate" class="form-control" value="@toDate" />
+            <div class="col-12 col-sm-6 col-md-3 col-lg-3">
+                <label class="form-label small fw-bold text-dark-mode-muted">To Date</label>
+                <input type="date" name="toDate" class="form-control form-control-sm" value="@toDate" />
             </div>
-            <div class="col-md-2">
-                <label class="form-label">Action</label>
-                <select name="actionType" class="form-select">  <!-- Changed from 'action' to 'actionType' -->
+            <div class="col-6 col-md-3 col-lg-2">
+                <label class="form-label small fw-bold text-dark-mode-muted">Action</label>
+                <select name="actionType" class="form-select form-select-sm">
                     <option value="">All</option>
                     @if (ViewBag.Actions != null)
                     {
@@ -121,9 +121,9 @@
                     }
                 </select>
             </div>
-            <div class="col-md-2">
-                <label class="form-label">Entity</label>
-                <select name="entity" class="form-select">
+            <div class="col-6 col-md-3 col-lg-2">
+                <label class="form-label small fw-bold text-dark-mode-muted">Entity</label>
+                <select name="entity" class="form-select form-select-sm">
                     <option value="">All</option>
                     @if (ViewBag.Entities != null)
                     {
@@ -134,123 +134,250 @@
                     }
                 </select>
             </div>
-            <div class="col-md-2 d-flex align-items-end">
-                <button type="submit" class="btn btn-primary w-100">
-                    <i class="bi bi-search"></i> Apply Filter
-                </button>
-                <a asp-action="Index" class="btn btn-outline-secondary w-100 ms-2">
-                    <i class="bi bi-x-circle"></i> Clear
-                </a>
+            <div class="col-12 col-md-12 col-lg-2">
+                <div class="d-flex gap-2">
+                    <button type="submit" class="btn btn-primary btn-sm flex-grow-1 rounded-pill">
+                        <i class="bi bi-search me-1"></i> Apply
+                    </button>
+                    <a asp-action="Index" class="btn btn-outline-secondary btn-sm flex-grow-1 rounded-pill">
+                        <i class="bi bi-x-circle me-1"></i> Clear
+                    </a>
+                </div>
             </div>
+            <input type="hidden" name="page" value="1" id="pageInput" />
+            <input type="hidden" name="pageSize" value="@pageSize" id="pageSizeInput" />
         </form>
     </div>
-</div>
 
-<!-- Logs Table -->
-<div class="card">
-    <div class="card-header">
-        <i class="bi bi-table"></i> System Activities
-        <span class="badge bg-secondary ms-2">@totalCount records</span>
+    <!-- Logs Cards - Mobile View -->
+    <div class="d-block d-md-none">
+        @if (Model != null && Model.Any())
+        {
+            @foreach (var log in Model)
+            {
+                var statusClass = log.IsSuccess ? "success" : "danger";
+                var actionClass = log.Action switch
+                {
+                    "Create" => "success",
+                    "Update" => "info",
+                    "Delete" => "danger",
+                    "View" => "secondary",
+                    "Login" => "primary",
+                    "Logout" => "warning",
+                    "Export" => "dark",
+                    _ => "secondary"
+                };
+                <div class="log-card p-3 mb-3 rounded-3 border">
+                    <div class="d-flex justify-content-between align-items-start mb-2">
+                        <div>
+                            <div class="fw-bold text-dark-mode">@log.Action</div>
+                            <div class="small text-muted">@log.CreatedAt.ToString("yyyy-MM-dd HH:mm:ss")</div>
+                        </div>
+                        <div>
+                            <span class="badge bg-@actionClass">@log.Action</span>
+                            <span class="badge bg-@statusClass ms-1">@(log.IsSuccess ? "Success" : "Failed")</span>
+                        </div>
+                    </div>
+                    <div class="row g-2 small">
+                        <div class="col-6">
+                            <div class="text-muted">User</div>
+                            <div class="text-dark-mode">@(string.IsNullOrEmpty(log.UserName) ? "System" : log.UserName)</div>
+                        </div>
+                        <div class="col-6">
+                            <div class="text-muted">IP Address</div>
+                            <div class="text-dark-mode">@log.IpAddress</div>
+                        </div>
+                        <div class="col-6">
+                            <div class="text-muted">Entity</div>
+                            <div class="text-dark-mode">@log.Entity</div>
+                        </div>
+                        <div class="col-6">
+                            <div class="text-muted">Entity ID</div>
+                            <div class="text-dark-mode">@(string.IsNullOrEmpty(log.EntityId) ? "—" : log.EntityId)</div>
+                        </div>
+                        <div class="col-12">
+                            <div class="text-muted">Description</div>
+                            <div class="text-dark-mode-muted small">@(string.IsNullOrEmpty(log.Description) ? "—" : log.Description)</div>
+                        </div>
+                        <div class="col-12 mt-2">
+                            <a asp-action="Details" asp-route-id="@log.Id" class="btn btn-outline-primary btn-sm w-100 rounded-pill">
+                                <i class="bi bi-eye me-1"></i> View Details
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            }
+        }
+        else
+        {
+            <div class="text-center py-5">
+                <i class="bi bi-inbox fs-1 text-muted"></i>
+                <p class="text-muted mt-2 mb-0">No audit logs found</p>
+                <small class="text-muted">Try changing your filters or click "Test" to create a test log</small>
+            </div>
+        }
     </div>
 
-    <div class="card-body p-0">
-        <div class="table-responsive">
-            <table class="table table-hover table-striped mb-0">
-                <thead class="table-light">
-                    <tr>
-                        <th>Date & Time</th>
-                        <th>User</th>
-                        <th>Action</th>
-                        <th>Entity</th>
-                        <th>Entity ID</th>
-                        <th>Description</th>
-                        <th>IP Address</th>
-                        <th>Status</th>
-                        <th style="width: 60px;">Details</th>
-                    </tr>
-                </thead>
-
-                <tbody>
-                    @if (Model != null && Model.Any())
-                    {
-                        foreach (var log in Model)
-                        {
-                            <tr class="@(!log.IsSuccess ? "table-danger" : "")">
-
-                                <td>@log.CreatedAt.ToString("yyyy-MM-dd HH:mm:ss")</td>
-
-                                <td>
-                                    @(string.IsNullOrEmpty(log.UserName) ? "System" : log.UserName)
-                                </td>
-
-                                <td>
-                                    <span class="badge @(log.Action switch {
-                                        "Create" => "bg-success",
-                                        "Update" => "bg-info",
-                                        "Delete" => "bg-danger",
-                                        "View" => "bg-secondary",
-                                        "Login" => "bg-primary",
-                                        "Logout" => "bg-warning",
-                                        "Export" => "bg-dark",
-                                        "Test" => "bg-secondary",
-                                        _ => "bg-secondary"
-                                    })">
-                                        @log.Action
-                                    </span>
-                                </td>
-
-                                <td>@log.Entity</td>
-
-                                <td>
-                                    @(string.IsNullOrEmpty(log.EntityId) ? "—" : log.EntityId)
-                                </td>
-
-                                <td>
-                                    @(string.IsNullOrEmpty(log.Description) ? "—" : log.Description)
-                                </td>
-
-                                <td>@log.IpAddress</td>
-
-                                <td>
-                                    @if (log.IsSuccess)
-                                    {
-                                        <span class="badge bg-success">Success</span>
-                                    }
-                                    else
-                                    {
-                                        <span class="badge bg-danger">Failed</span>
-                                    }
-                                </td>
-
-                                <td>
-                                    <a asp-action="Details"
-                                       asp-route-id="@log.Id"
-                                       class="btn btn-sm btn-outline-primary">
-                                        <i class="bi bi-eye"></i>
-                                    </a>
-                                </td>
-
+    <!-- Logs Table - Desktop View -->
+    <div class="d-none d-md-block card border-0 shadow-sm rounded-3">
+        <div class="card-header bg-transparent border-0 pt-3 pb-0">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <i class="bi bi-table text-primary me-1"></i>
+                    <span class="fw-semibold text-dark-mode">System Activities</span>
+                    <span class="badge bg-secondary ms-2">@totalCount records</span>
+                </div>
+            </div>
+        </div>
+        <div class="card-body p-0">
+            @if (Model != null && Model.Any())
+            {
+                <div class="table-responsive">
+                    <table class="table table-hover mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th class="text-dark-mode">Date & Time</th>
+                                <th class="text-dark-mode">User</th>
+                                <th class="text-dark-mode">Action</th>
+                                <th class="text-dark-mode">Entity</th>
+                                <th class="text-dark-mode d-none d-lg-table-cell">Entity ID</th>
+                                <th class="text-dark-mode d-none d-xl-table-cell">Description</th>
+                                <th class="text-dark-mode d-none d-lg-table-cell">IP Address</th>
+                                <th class="text-dark-mode">Status</th>
+                                <th class="text-dark-mode text-center">Actions</th>
                             </tr>
-                        }
-                    }
-                    else
-                    {
-                        <tr>
-                            <td colspan="9" class="text-center py-5">
-                                <i class="bi bi-inbox fs-1 text-muted"></i>
-                                <p class="mt-2 mb-0">No audit logs found</p>
-                                <small class="text-muted">
-                                    Try changing your filters or click "Test Logging" to create a test log
-                                </small>
-                            </td>
-                        </tr>
-                    }
-                </tbody>
-
-            </table>
+                        </thead>
+                        <tbody>
+                            @foreach (var log in Model)
+                            {
+                                var actionClass = log.Action switch
+                                {
+                                    "Create" => "success",
+                                    "Update" => "info",
+                                    "Delete" => "danger",
+                                    "View" => "secondary",
+                                    "Login" => "primary",
+                                    "Logout" => "warning",
+                                    "Export" => "dark",
+                                    _ => "secondary"
+                                };
+                                <tr>
+                                    <td class="small text-dark-mode">@log.CreatedAt.ToString("yyyy-MM-dd HH:mm:ss")</td>
+                                    <td class="text-dark-mode">@(string.IsNullOrEmpty(log.UserName) ? "System" : log.UserName)</td>
+                                    <td><span class="badge bg-@actionClass">@log.Action</span></td>
+                                    <td class="text-dark-mode">@log.Entity</td>
+                                    <td class="d-none d-lg-table-cell text-dark-mode">@(string.IsNullOrEmpty(log.EntityId) ? "—" : log.EntityId)</td>
+                                    <td class="d-none d-xl-table-cell text-dark-mode-muted small">@(string.IsNullOrEmpty(log.Description) ? "—" : log.Description)</td>
+                                    <td class="d-none d-lg-table-cell text-dark-mode">@log.IpAddress</td>
+                                    <td>
+                                        @if (log.IsSuccess)
+                                        {
+                                            <span class="badge bg-success">Success</span>
+                                        }
+                                        else
+                                        {
+                                            <span class="badge bg-danger">Failed</span>
+                                        }
+                                    </td>
+                                    <td class="text-center">
+                                        <a asp-action="Details" asp-route-id="@log.Id" class="btn btn-outline-primary btn-sm rounded-pill" title="Details">
+                                            <i class="bi bi-eye"></i>
+                                        </a>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+            else
+            {
+                <div class="text-center py-5">
+                    <i class="bi bi-inbox fs-1 text-muted"></i>
+                    <p class="text-muted mt-2 mb-0">No audit logs found</p>
+                    <small class="text-muted">Try changing your filters or click "Test" to create a test log</small>
+                </div>
+            }
         </div>
     </div>
+
+    <!-- Pagination Controls -->
+    @if (totalPages > 1)
+    {
+        <div class="d-flex flex-column flex-sm-row justify-content-between align-items-center gap-3 mt-4 pt-3 border-top">
+            <div class="text-muted small order-2 order-sm-1">
+                Showing page <strong>@pageIndex</strong> of <strong>@totalPages</strong>
+                (<strong>@totalCount</strong> total records)
+            </div>
+
+            <nav aria-label="Page navigation" class="order-1 order-sm-2">
+                <ul class="pagination pagination-sm mb-0 flex-wrap justify-content-center">
+                    <!-- First Page -->
+                    <li class="page-item @(pageIndex == 1 ? "disabled" : "")">
+                        <a class="page-link" href="#" data-page="1">
+                            <i class="bi bi-chevron-double-left"></i>
+                        </a>
+                    </li>
+
+                    <!-- Previous Page -->
+                    <li class="page-item @(pageIndex == 1 ? "disabled" : "")">
+                        <a class="page-link" href="#" data-page="@(pageIndex - 1)">
+                            <i class="bi bi-chevron-left"></i>
+                        </a>
+                    </li>
+
+                    <!-- Page Numbers -->
+                    @{
+                        int startPage = Math.Max(1, pageIndex - 2);
+                        int endPage = Math.Min(totalPages, pageIndex + 2);
+
+                        if (startPage > 1)
+                        {
+                            <li class="page-item disabled"><span class="page-link">...</span></li>
+                        }
+
+                        for (int i = startPage; i <= endPage; i++)
+                        {
+                            <li class="page-item @(i == pageIndex ? "active" : "")">
+                                <a class="page-link" href="#" data-page="@i">@i</a>
+                            </li>
+                        }
+
+                        if (endPage < totalPages)
+                        {
+                            <li class="page-item disabled"><span class="page-link">...</span></li>
+                        }
+                    }
+
+                    <!-- Next Page -->
+                    <li class="page-item @(pageIndex == totalPages ? "disabled" : "")">
+                        <a class="page-link" href="#" data-page="@(pageIndex + 1)">
+                            <i class="bi bi-chevron-right"></i>
+                        </a>
+                    </li>
+
+                    <!-- Last Page -->
+                    <li class="page-item @(pageIndex == totalPages ? "disabled" : "")">
+                        <a class="page-link" href="#" data-page="@totalPages">
+                            <i class="bi bi-chevron-double-right"></i>
+                        </a>
+                    </li>
+                </ul>
+            </nav>
+
+            <!-- Page Size Selector -->
+            <div class="order-3">
+                <select id="pageSizeSelect" class="form-select form-select-sm" style="width: auto;">
+                    <option value="10" selected="@(pageSize == 10)">10 per page</option>
+                    <option value="20" selected="@(pageSize == 20)">20 per page</option>
+                    <option value="50" selected="@(pageSize == 50)">50 per page</option>
+                    <option value="100" selected="@(pageSize == 100)">100 per page</option>
+                </select>
+            </div>
+        </div>
+    }
 </div>
+
 <!-- Forms -->
 <form id="exportForm" asp-action="Export" method="post" style="display: none;">
     @Html.AntiForgeryToken()
@@ -263,28 +390,269 @@
     <input type="hidden" name="daysToKeep" id="cleanupDays" />
 </form>
 
+<form id="paginationForm" method="get" style="display: none;">
+    <input type="hidden" name="fromDate" id="paginationFromDate" />
+    <input type="hidden" name="toDate" id="paginationToDate" />
+    <input type="hidden" name="actionType" id="paginationActionType" />
+    <input type="hidden" name="entity" id="paginationEntity" />
+    <input type="hidden" name="page" id="paginationPage" />
+    <input type="hidden" name="pageSize" id="paginationPageSize" />
+</form>
+
 @section Scripts {
+    <style>
+        /* ========================================
+                           AUDIT LOGS - DARK MODE SUPPORT
+                        ======================================== */
+        .audit-logs-page {
+            max-width: 100%;
+            overflow-x: hidden;
+        }
+
+        body.dark-mode .text-dark-mode {
+            color: #f1f5f9 !important;
+        }
+
+        body.dark-mode .text-dark-mode-muted {
+            color: #94a3b8 !important;
+        }
+
+        /* Stats Cards */
+        .stats-card {
+            transition: transform 0.2s;
+            cursor: pointer;
+        }
+
+            .stats-card:hover {
+                transform: translateY(-3px);
+            }
+
+        /* Filter Section */
+        .filter-section {
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+        }
+
+        body.dark-mode .filter-section {
+            background: #1e293b;
+            border-color: #334155;
+        }
+
+        /* Log Card - Mobile */
+        .log-card {
+            background: #ffffff;
+            transition: all 0.2s ease;
+        }
+
+        body.dark-mode .log-card {
+            background: #1e293b;
+            border-color: #334155 !important;
+        }
+
+        .log-card:hover {
+            background: #f8fafc;
+        }
+
+        body.dark-mode .log-card:hover {
+            background: #0f172a;
+        }
+
+        /* Card dark mode */
+        body.dark-mode .card {
+            background: #1e293b;
+        }
+
+        body.dark-mode .card-header {
+            background: transparent !important;
+        }
+
+        /* Table dark mode */
+        body.dark-mode .table {
+            color: #e2e8f0 !important;
+        }
+
+            body.dark-mode .table td,
+            body.dark-mode .table th {
+                border-color: #334155 !important;
+            }
+
+        body.dark-mode .table-light {
+            background-color: #334155 !important;
+        }
+
+            body.dark-mode .table-light th {
+                color: #f1f5f9 !important;
+            }
+
+        body.dark-mode .table-hover > tbody > tr:hover > * {
+            background-color: rgba(51, 65, 85, 0.6) !important;
+        }
+
+        /* Form controls */
+        body.dark-mode .form-control,
+        body.dark-mode .form-select {
+            background: #1e293b;
+            border-color: #475569;
+            color: #e2e8f0;
+        }
+
+            body.dark-mode .form-control:focus {
+                background: #1e293b;
+                border-color: #6366f1;
+                color: #ffffff;
+            }
+
+        /* Badges */
+        body.dark-mode .badge.bg-success {
+            background-color: #166534 !important;
+        }
+
+        body.dark-mode .badge.bg-danger {
+            background-color: #7f1a1a !important;
+        }
+
+        body.dark-mode .badge.bg-primary {
+            background-color: #4f46e5 !important;
+        }
+
+        body.dark-mode .badge.bg-info {
+            background-color: #0369a1 !important;
+        }
+
+        body.dark-mode .badge.bg-warning {
+            background-color: #713f12 !important;
+            color: #fde047 !important;
+        }
+
+        body.dark-mode .badge.bg-dark {
+            background-color: #0f172a !important;
+        }
+
+        /* Borders */
+        .border-bottom {
+            border-color: #e2e8f0 !important;
+        }
+
+        body.dark-mode .border-bottom {
+            border-color: #334155 !important;
+        }
+
+        /* Buttons */
+        body.dark-mode .btn-outline-secondary {
+            border-color: #475569;
+            color: #cbd5e1;
+        }
+
+            body.dark-mode .btn-outline-secondary:hover {
+                background-color: #334155;
+            }
+
+        /* Pagination dark mode */
+        body.dark-mode .pagination .page-link {
+            background-color: #1e293b;
+            border-color: #475569;
+            color: #e2e8f0;
+        }
+
+        body.dark-mode .pagination .page-item.active .page-link {
+            background-color: #4f46e5;
+            border-color: #4f46e5;
+            color: white;
+        }
+
+        body.dark-mode .pagination .page-item.disabled .page-link {
+            background-color: #0f172a;
+            border-color: #334155;
+            color: #64748b;
+        }
+
+        /* Responsive */
+        @@media (max-width: 768px) {
+            .stats-card h2 {
+                font-size: 1.2rem !important;
+            }
+
+            .stats-card .fs-1 {
+                font-size: 1.5rem !important;
+            }
+
+            .log-card {
+                padding: 0.75rem !important;
+            }
+
+            .pagination {
+                gap: 0.25rem;
+            }
+        }
+    </style>
+
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
     <script>
+        // Get current filter values
+        function getCurrentFilters() {
+            return {
+                fromDate: document.querySelector('input[name="fromDate"]')?.value || '',
+                toDate: document.querySelector('input[name="toDate"]')?.value || '',
+                actionType: document.querySelector('select[name="actionType"]')?.value || '',
+                entity: document.querySelector('select[name="entity"]')?.value || ''
+            };
+        }
+
+        // Pagination function
+        function goToPage(page) {
+            var filters = getCurrentFilters();
+            var pageSize = document.getElementById('pageSizeSelect')?.value || '@pageSize';
+
+            document.getElementById('paginationFromDate').value = filters.fromDate;
+            document.getElementById('paginationToDate').value = filters.toDate;
+            document.getElementById('paginationActionType').value = filters.actionType;
+            document.getElementById('paginationEntity').value = filters.entity;
+            document.getElementById('paginationPage').value = page;
+            document.getElementById('paginationPageSize').value = pageSize;
+
+            document.getElementById('paginationForm').submit();
+        }
+
+        // Export logs
         function exportLogs() {
-            var fromDate = document.querySelector('input[name="fromDate"]')?.value || '';
-            var toDate = document.querySelector('input[name="toDate"]')?.value || '';
-            
-            document.getElementById('exportFromDate').value = fromDate;
-            document.getElementById('exportToDate').value = toDate;
+            var filters = getCurrentFilters();
+            document.getElementById('exportFromDate').value = filters.fromDate;
+            document.getElementById('exportToDate').value = filters.toDate;
             document.getElementById('exportForm').submit();
         }
-        
+
+        // Refresh page
         function refreshLogs() {
             window.location.reload();
         }
-        
+
+        // Test confirmation
+        function confirmTest() {
+            Swal.fire({
+                title: 'Create Test Log',
+                text: 'Are you sure you want to create a test log entry?',
+                icon: 'question',
+                showCancelButton: true,
+                confirmButtonColor: '#3085d6',
+                confirmButtonText: 'Yes, create!',
+                cancelButtonText: 'Cancel',
+                background: document.body.classList.contains('dark-mode') ? '#1e293b' : '#ffffff',
+                color: document.body.classList.contains('dark-mode') ? '#f1f5f9' : '#1e293b'
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    window.location.href = '@Url.Action("TestLogging")';
+                }
+            });
+            return false;
+        }
+
+        // Cleanup dialog
         function showCleanupDialog() {
             Swal.fire({
                 title: 'Cleanup Old Logs',
                 html: `
-                    <p>Delete audit logs older than:</p>
-                    <select id="daysSelect" class="swal2-select">
+                    <p class="text-dark-mode">Delete audit logs older than:</p>
+                    <select id="daysSelect" class="swal2-select form-select">
                         <option value="30">30 days</option>
                         <option value="60">60 days</option>
                         <option value="90" selected>90 days</option>
@@ -296,6 +664,9 @@
                 showCancelButton: true,
                 confirmButtonText: 'Delete',
                 confirmButtonColor: '#d33',
+                cancelButtonText: 'Cancel',
+                background: document.body.classList.contains('dark-mode') ? '#1e293b' : '#ffffff',
+                color: document.body.classList.contains('dark-mode') ? '#f1f5f9' : '#1e293b',
                 preConfirm: () => {
                     return { days: document.getElementById('daysSelect').value };
                 }
@@ -306,5 +677,38 @@
                 }
             });
         }
+
+        // Page size change handler
+        document.getElementById('pageSizeSelect')?.addEventListener('change', function() {
+            var filters = getCurrentFilters();
+            var newPageSize = this.value;
+
+            document.getElementById('paginationFromDate').value = filters.fromDate;
+            document.getElementById('paginationToDate').value = filters.toDate;
+            document.getElementById('paginationActionType').value = filters.actionType;
+            document.getElementById('paginationEntity').value = filters.entity;
+            document.getElementById('paginationPage').value = 1; // Reset to first page
+            document.getElementById('paginationPageSize').value = newPageSize;
+
+            document.getElementById('paginationForm').submit();
+        });
+
+        // Attach click handlers to pagination links
+        document.querySelectorAll('.pagination .page-link[data-page]').forEach(function(link) {
+            link.addEventListener('click', function(e) {
+                e.preventDefault();
+                var page = parseInt(this.getAttribute('data-page'));
+                if (!isNaN(page)) {
+                    goToPage(page);
+                }
+            });
+        });
+
+        // Preserve page size when submitting filter form
+        document.getElementById('filterForm')?.addEventListener('submit', function() {
+            var pageSize = document.getElementById('pageSizeSelect')?.value || '@pageSize';
+            document.getElementById('pageSizeInput').value = pageSize;
+            document.getElementById('pageInput').value = 1;
+        });
     </script>
 }

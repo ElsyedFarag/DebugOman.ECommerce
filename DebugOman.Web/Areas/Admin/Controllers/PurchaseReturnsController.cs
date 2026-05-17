@@ -4,6 +4,7 @@ using DebugOman.Application.ViewModels.PurchaseOrders;
 using DebugOman.Domain.Entities;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
+using static DebugOman.Web.Areas.Admin.Controllers.PurchaseOrdersController;
 
 namespace DebugOman.Web.Areas.Admin.Controllers
 {
@@ -64,61 +65,49 @@ namespace DebugOman.Web.Areas.Admin.Controllers
 
             return View(purchaseReturn);
         }
-
         // ========================
-        // Create Return (from Purchase Order)
+        // Return Goods
         // ========================
         public async Task<IActionResult> Create(int purchaseOrderId)
         {
-            var purchaseOrder = await _purchaseOrderService.GetOrderWithDetailsAsync(purchaseOrderId);
-            if (purchaseOrder == null)
+            var order = await _purchaseOrderService.GetOrderWithDetailsAsync(purchaseOrderId);
+            if (order == null)
                 return NotFound();
 
-            // Get available items for return
-            var returnItems = new List<ReturnItemViewModel>();
-
-            foreach (var line in purchaseOrder.PurchaseOrderLines.Where(l => l.ReceivedQuantity > 0))
-            {
-                var availableQuantity = await _purchaseReturnService.GetAvailableReturnQuantityAsync(purchaseOrderId, line.ProductId);
-
-                if (availableQuantity > 0)
+            // Prepare return items (only items that have been received)
+            var returnItems = order.PurchaseOrderLines
+                .Where(l => l.ReceivedQuantity > 0)
+                .Select(l => new ReturnItemViewModel
                 {
-                    returnItems.Add(new ReturnItemViewModel
-                    {
-                        ProductId = line.ProductId,
-                        ProductName = line.Product?.Name,
-                        ReceivedQuantity = line.ReceivedQuantity,
-                        UnitCost = line.UnitCost,
-                        MaxReturnQuantity = (int)availableQuantity,
-                        QuantityToReturn = 0
-                    });
-                }
-            }
+                    ProductId = l.ProductId,
+                    ProductName = l.Product?.Name,
+                    ReceivedQuantity = l.ReceivedQuantity,
+                    UnitCost = l.UnitCost,
+                    MaxReturnQuantity = l.ReceivedQuantity,
+                    QuantityToReturn = 0
+                }).ToList();
 
-            if (!returnItems.Any())
-            {
-                TempData["Error"] = "No items available for return";
-                return RedirectToAction("Details", "PurchaseOrders", new { id = purchaseOrderId });
-            }
-
-            ViewBag.PurchaseOrder = purchaseOrder;
+            ViewBag.Order = order;
             return View(returnItems);
         }
 
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Create(int purchaseOrderId, List<ReturnItemViewModel> items, string reason)
+        public async Task<IActionResult> Create([FromBody] ReturnRequest request)
         {
-            if (string.IsNullOrWhiteSpace(reason))
+            if (request == null)
             {
-                ModelState.AddModelError("", "Please provide a return reason");
-                ViewBag.PurchaseOrder = await _purchaseOrderService.GetOrderWithDetailsAsync(purchaseOrderId);
-                return View(items);
+                return Json(new { success = false, message = "No data received" });
+            }
+
+            if (string.IsNullOrWhiteSpace(request.Reason))
+            {
+                return Json(new { success = false, message = "Please provide a return reason" });
             }
 
             var returnDto = new List<ReturnItemDto>();
 
-            foreach (var item in items)
+            foreach (var item in request.Items)
             {
                 if (item.QuantityToReturn > 0)
                 {
@@ -133,24 +122,20 @@ namespace DebugOman.Web.Areas.Admin.Controllers
 
             if (!returnDto.Any())
             {
-                TempData["Error"] = "Please specify at least one item to return";
-                ViewBag.PurchaseOrder = await _purchaseOrderService.GetOrderWithDetailsAsync(purchaseOrderId);
-                return View(items);
+                return Json(new { success = false, message = "Please specify at least one item to return" });
             }
 
             try
             {
-                var purchaseReturn = await _purchaseReturnService.CreateReturnAsync(purchaseOrderId, returnDto, reason);
-                TempData["Success"] = $"Return #{purchaseReturn.Id} created successfully!";
-                return RedirectToAction(nameof(Details), new { id = purchaseReturn.Id });
+                var purchaseReturn = await _purchaseOrderService.ReturnGoodsAsync(request.Id, returnDto, request.Reason);
+                return Json(new { success = true, message = $"Goods returned successfully! Return #{purchaseReturn.Id}", redirectUrl = Url.Action("Details", new { id = request.Id }) });
             }
             catch (Exception ex)
             {
-                TempData["Error"] = ex.Message;
-                ViewBag.PurchaseOrder = await _purchaseOrderService.GetOrderWithDetailsAsync(purchaseOrderId);
-                return View(items);
+                return Json(new { success = false, message = ex.Message });
             }
         }
+       
 
         // ========================
         // Delete Return

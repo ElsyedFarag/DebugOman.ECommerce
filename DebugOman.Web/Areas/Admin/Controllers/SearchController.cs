@@ -15,7 +15,6 @@ namespace DebugOman.Web.Areas.Admin.Controllers
         private readonly IRepository<Invoice> _invoiceRepo;
         private readonly IRepository<Customer> _customerRepo;
         private readonly IRepository<Employee> _employeeRepo;
-        private readonly IRepository<Quotation> _quotationRepo;
         private readonly IRepository<PurchaseOrder> _purchaseOrderRepo;
         private readonly IRepository<Supplier> _supplierRepo;
         private readonly IRepository<Brand> _brandRepo;
@@ -27,7 +26,6 @@ namespace DebugOman.Web.Areas.Admin.Controllers
             IRepository<Invoice> invoiceRepo,
             IRepository<Customer> customerRepo,
             IRepository<Employee> employeeRepo,
-            IRepository<Quotation> quotationRepo,
             IRepository<PurchaseOrder> purchaseOrderRepo,
             IRepository<Supplier> supplierRepo,
             IRepository<Brand> brandRepo,
@@ -38,7 +36,6 @@ namespace DebugOman.Web.Areas.Admin.Controllers
             _invoiceRepo = invoiceRepo;
             _customerRepo = customerRepo;
             _employeeRepo = employeeRepo;
-            _quotationRepo = quotationRepo;
             _purchaseOrderRepo = purchaseOrderRepo;
             _supplierRepo = supplierRepo;
             _brandRepo = brandRepo;
@@ -151,26 +148,6 @@ namespace DebugOman.Web.Areas.Admin.Controllers
                 Icon = "bi-person-badge",
                 Badge = e.Position ?? "موظف",
                 BadgeClass = "primary"
-            }).ToList();
-
-            // 6. البحث في عروض الأسعار (Quotations)
-            var quotations = await _quotationRepo.GetAllAsync(
-                predicate: q => q.QuotationNumber.ToLower().Contains(searchTerm) ||
-                               (q.CustomerId != null && q.Customer != null &&
-                                (q.Customer.FirstName + " " + q.Customer.LastName).ToLower().Contains(searchTerm)),
-                include: query => query.Include(q => q.Customer),
-                asNoTracking: true
-            );
-
-            result.Quotations = quotations.Take(5).Select(q => new SearchResultItem
-            {
-                Id = q.Id,
-                Title = $"عرض سعر #{q.QuotationNumber}",
-                Subtitle = $"العميل: {q.Customer?.FirstName} {q.Customer?.LastName} | المبلغ: {q.TotalAmount} ر.ع",
-                Url = Url.Action("Details", "Quotations", new { area = "Admin", id = q.Id }),
-                Icon = "bi-file-text",
-                Badge = q.Status.ToString(),
-                BadgeClass = "warning"
             }).ToList();
 
             // 7. البحث في أوامر الشراء (PurchaseOrders)

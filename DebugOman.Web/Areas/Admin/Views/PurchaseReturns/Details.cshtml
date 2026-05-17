@@ -3,181 +3,334 @@
     ViewData["Title"] = "Return Details - RET-" + Model.Id;
 }
 
-<div class="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-4">
-    <div>
-        <h1 class="page-title mb-0">Return Details</h1>
-        <p class="page-description mb-0">Return #RET-@Model.Id</p>
-    </div>
-    <div class="d-flex gap-2 flex-wrap">
-        <a asp-action="Index" class="btn btn-outline-secondary">
-            <i class="bi bi-arrow-left"></i> Back to List
-        </a>
-        <button class="btn btn-info" onclick="window.print()">
-            <i class="bi bi-printer"></i> Print
-        </button>
-    </div>
-</div>
-
-<div class="row">
-    <div class="col-md-8">
-        <div class="card">
-            <div class="card-header">
-                <i class="bi bi-list-ul"></i> Returned Items
-            </div>
-
-            <div class="card-body p-0">
-                <div class="table-responsive">
-                    <table class="table table-hover mb-0">
-                        <thead class="table-light">
-                            <tr>
-                                <th>Product</th>
-                                <th>SKU</th>
-                                <th>Quantity</th>
-                                <th>Unit Cost</th>
-                                <th>Total</th>
-                            </tr>
-                        </thead>
-
-                        <tbody>
-                            @foreach (var line in Model.PurchaseReturnLines)
-                            {
-                                <tr>
-                                    <td>
-                                        <a asp-controller="Products"
-                                           asp-action="Details"
-                                           asp-route-id="@line.ProductId">
-                                            @line.Product?.Name
-                                        </a>
-                                    </td>
-
-                                    <td>
-                                        <code>@line.Product?.Sku</code>
-                                    </td>
-
-                                    <td>
-                                        @line.Quantity
-                                    </td>
-
-                                    <td>
-                                        @line.UnitCost.ToString("C")
-                                    </td>
-
-                                    <td class="fw-bold">
-                                        @line.TotalCost.ToString("C")
-                                    </td>
-                                </tr>
-                            }
-                        </tbody>
-
-                        <tfoot class="table-light">
-                            <tr>
-                                <td colspan="4" class="text-end fw-bold fs-5">
-                                    Total Return Amount:
-                                </td>
-                                <td class="fw-bold fs-5 text-danger">
-                                    @Model.TotalAmount.ToString("C")
-                                </td>
-                            </tr>
-                        </tfoot>
-
-                    </table>
-                </div>
-            </div>
+<div class="return-details-page">
+    <!-- Header -->
+    <div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-3 mb-4 pb-2 border-bottom">
+        <div>
+            <h1 class="h3 fw-bold mb-1">
+                <i class="bi bi-arrow-return-left text-danger me-2"></i>Return Details
+            </h1>
+            <p class="text-muted mb-0 small">Return #<strong class="return-number">RET-@Model.Id</strong></p>
+        </div>
+        <div class="d-flex flex-wrap gap-2">
+            <a asp-action="Index" class="btn btn-outline-secondary btn-sm rounded-pill px-3">
+                <i class="bi bi-arrow-left me-1"></i>Back to List
+            </a>
+            <button class="btn btn-info btn-sm rounded-pill px-3" onclick="window.print()">
+                <i class="bi bi-printer me-1"></i>Print
+            </button>
         </div>
     </div>
-    <div class="col-md-4">
-        <div class="card">
-            <div class="card-header">
-                <i class="bi bi-info-circle"></i> Return Information
-            </div>
-            <div class="card-body">
-                <div class="info-group">
-                    <label>Return #</label>
-                    <div><code>RET-@Model.Id</code></div>
-                </div>
-                
-                <div class="info-group">
-                    <label>Purchase Order</label>
-                    <div>
-                        <a asp-controller="PurchaseOrders" asp-action="Details" asp-route-id="@Model.PurchaseOrderId">
-                            @Model.PurchaseOrder?.PONumber
-                        </a>
+
+    <div class="row g-4">
+        <!-- Left Column -->
+        <div class="col-12 col-lg-8">
+            <!-- Returned Items - Mobile Cards -->
+            <div class="d-block d-lg-none">
+                <div class="card border-0 shadow-sm rounded-3">
+                    <div class="card-header bg-transparent border-0 pt-3 pb-0">
+                        <h5 class="mb-0 fw-semibold fs-6 text-dark-mode">
+                            <i class="bi bi-list-ul text-primary me-2"></i>Returned Items
+                        </h5>
+                    </div>
+                    <div class="card-body">
+                        @foreach (var line in Model.PurchaseReturnLines)
+                        {
+                            <div class="item-card p-3 mb-2 rounded-3 border">
+                                <div class="d-flex justify-content-between align-items-start mb-2 flex-wrap gap-2">
+                                    <div>
+                                        <strong class="text-dark-mode">@line.Product?.Name</strong>
+                                        <div><small class="text-muted">SKU: @line.Product?.Sku</small></div>
+                                    </div>
+                                    <span class="badge bg-danger">x @line.Quantity</span>
+                                </div>
+                                <div class="row g-2 small">
+                                    <div class="col-6">
+                                        <div class="text-muted">Unit Cost</div>
+                                        <div class="fw-semibold text-dark-mode">@line.UnitCost.ToString("C")</div>
+                                    </div>
+                                    <div class="col-6">
+                                        <div class="text-muted">Total</div>
+                                        <div class="fw-bold text-danger">@line.TotalCost.ToString("C")</div>
+                                    </div>
+                                </div>
+                            </div>
+                        }
+                        <div class="summary-box p-3 mt-2 rounded-3">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <span class="fw-semibold text-dark-mode">Total Return Amount:</span>
+                                <span class="fw-bold text-danger fs-5">@Model.TotalAmount.ToString("C")</span>
+                            </div>
+                        </div>
                     </div>
                 </div>
-                
-                <div class="info-group">
-                    <label>Supplier</label>
-                    <div>@Model.PurchaseOrder?.Supplier?.Name</div>
+            </div>
+
+            <!-- Returned Items - Desktop Table -->
+            <div class="d-none d-lg-block card border-0 shadow-sm rounded-3">
+                <div class="card-header bg-transparent border-0 pt-3 pb-0">
+                    <h5 class="mb-0 fw-semibold fs-6 text-dark-mode">
+                        <i class="bi bi-list-ul text-primary me-2"></i>Returned Items
+                    </h5>
                 </div>
-                
-                <div class="info-group">
-                    <label>Return Date</label>
-                    <div>@Model.ReturnDate.ToString("yyyy-MM-dd HH:mm")</div>
-                </div>
-                
-                <div class="info-group">
-                    <label>Reason for Return</label>
-                    <div class="small">@Model.Reason</div>
+                <div class="card-body p-0">
+                    <div class="table-responsive">
+                        <table class="table table-hover mb-0">
+                            <thead class="table-light">
+                                <tr>
+                                    <th class="text-dark-mode">Product</th>
+                                    <th class="text-dark-mode">SKU</th>
+                                    <th class="text-dark-mode text-center">Quantity</th>
+                                    <th class="text-dark-mode text-center">Unit Cost</th>
+                                    <th class="text-dark-mode text-center">Total</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var line in Model.PurchaseReturnLines)
+                                {
+                                    <tr>
+                                        <td class="fw-semibold text-dark-mode">@line.Product?.Name</td>
+                                        <td class="text-dark-mode-muted"><code>@line.Product?.Sku</code></td>
+                                        <td class="text-center text-dark-mode">@line.Quantity</td>
+                                        <td class="text-center text-dark-mode">@line.UnitCost.ToString("C")</td>
+                                        <td class="text-center fw-bold text-danger">@line.TotalCost.ToString("C")</td>
+                                    </tr>
+                                }
+                            </tbody>
+                            <tfoot class="table-light">
+                                <tr>
+                                    <td colspan="4" class="text-end fw-bold fs-5 text-dark-mode">Total Return Amount:</td>
+                                    <td class="text-center fw-bold fs-5 text-danger">@Model.TotalAmount.ToString("C")</td>
+                                </tr>
+                            </tfoot>
+                        </table>
+                    </div>
                 </div>
             </div>
         </div>
-        
-        <div class="card mt-3">
-            <div class="card-header">
-                <i class="bi bi-box"></i> Impact Summary
+
+        <!-- Right Column -->
+        <div class="col-12 col-lg-4">
+            <!-- Return Information Card -->
+            <div class="card border-0 shadow-sm rounded-3 mb-4">
+                <div class="card-header bg-transparent border-0 pt-3 pb-0">
+                    <h5 class="mb-0 fw-semibold fs-6 text-dark-mode">
+                        <i class="bi bi-info-circle text-primary me-2"></i>Return Information
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="info-group">
+                        <label class="text-dark-mode-muted">Return #</label>
+                        <div class="fw-semibold text-dark-mode"><code>RET-@Model.Id</code></div>
+                    </div>
+
+                    <div class="info-group">
+                        <label class="text-dark-mode-muted">Purchase Order</label>
+                        <div>
+                            <a asp-controller="PurchaseOrders" asp-action="Details" asp-route-id="@Model.PurchaseOrderId" class="text-primary text-decoration-none">
+                                @Model.PurchaseOrder?.PONumber
+                            </a>
+                        </div>
+                    </div>
+
+                    <div class="info-group">
+                        <label class="text-dark-mode-muted">Supplier</label>
+                        <div class="text-dark-mode">@Model.PurchaseOrder?.Supplier?.Name</div>
+                    </div>
+
+                    <div class="info-group">
+                        <label class="text-dark-mode-muted">Return Date</label>
+                        <div class="text-dark-mode">@Model.ReturnDate.ToString("yyyy-MM-dd HH:mm")</div>
+                    </div>
+
+                    <div class="info-group">
+                        <label class="text-dark-mode-muted">Reason for Return</label>
+                        <div class="small text-dark-mode-muted">@Model.Reason</div>
+                    </div>
+                </div>
             </div>
-            <div class="card-body">
-                <div class="info-group">
-                    <label>Items Returned</label>
-                    <div>@Model.PurchaseReturnLines?.Count() products</div>
+
+            <!-- Impact Summary Card -->
+            <div class="card border-0 shadow-sm rounded-3">
+                <div class="card-header bg-transparent border-0 pt-3 pb-0">
+                    <h5 class="mb-0 fw-semibold fs-6 text-dark-mode">
+                        <i class="bi bi-box text-success me-2"></i>Impact Summary
+                    </h5>
                 </div>
-                <div class="info-group">
-                    <label>Total Units</label>
-                    <div>@Model.PurchaseReturnLines?.Sum(l => l.Quantity) units</div>
-                </div>
-                <div class="info-group">
-                    <label>Financial Impact</label>
-                    <div class="text-danger">-@Model.TotalAmount.ToString("C")</div>
+                <div class="card-body">
+                    <div class="info-group">
+                        <label class="text-dark-mode-muted">Items Returned</label>
+                        <div class="text-dark-mode">@Model.PurchaseReturnLines?.Count() products</div>
+                    </div>
+                    <div class="info-group">
+                        <label class="text-dark-mode-muted">Total Units</label>
+                        <div class="text-dark-mode">@Model.PurchaseReturnLines?.Sum(l => l.Quantity) units</div>
+                    </div>
+                    <div class="info-group">
+                        <label class="text-dark-mode-muted">Financial Impact</label>
+                        <div class="text-danger fw-bold fs-4">-@Model.TotalAmount.ToString("C")</div>
+                    </div>
                 </div>
             </div>
         </div>
     </div>
 </div>
 
-<style>
-    .info-group {
-        margin-bottom: 1rem;
-        padding-bottom: 0.5rem;
-        border-bottom: 1px solid #e9ecef;
-    }
-    .info-group label {
-        font-weight: 600;
-        color: #6c757d;
-        margin-bottom: 0.25rem;
-        display: block;
-        font-size: 0.75rem;
-        text-transform: uppercase;
-    }
-    .page-header {
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        margin-bottom: 1.5rem;
-        flex-wrap: wrap;
-        gap: 1rem;
-    }
-    .page-title {
-        margin: 0;
-        font-size: 1.75rem;
-        font-weight: 600;
-    }
-    .page-description {
-        margin: 0;
-        color: #6c757d;
-    }
-    @@media print {
-        .btn, .page-header .btn {
-            display: none !important;
+@section Scripts {
+    <style>
+        /* ========================================
+                   RETURN DETAILS - DARK MODE SUPPORT
+                ======================================== */
+        .return-details-page {
+            max-width: 100%;
+            overflow-x: hidden;
         }
-    }
-</style>
+
+        body.dark-mode .text-dark-mode {
+            color: #f1f5f9 !important;
+        }
+
+        body.dark-mode .text-dark-mode-muted {
+            color: #94a3b8 !important;
+        }
+
+        .return-number {
+            background: #f1f5f9;
+            padding: 2px 8px;
+            border-radius: 20px;
+            font-size: 0.85rem;
+        }
+
+        body.dark-mode .return-number {
+            background: #0f172a;
+            color: #e2e8f0;
+        }
+
+        body.dark-mode .card {
+            background: #1e293b;
+        }
+
+        body.dark-mode .card-header {
+            background: transparent !important;
+        }
+
+        /* Info Group */
+        .info-group {
+            margin-bottom: 1rem;
+            padding-bottom: 0.5rem;
+            border-bottom: 1px solid #e2e8f0;
+        }
+
+        body.dark-mode .info-group {
+            border-bottom-color: #334155;
+        }
+
+        .info-group label {
+            font-weight: 600;
+            margin-bottom: 0.25rem;
+            display: block;
+            font-size: 0.7rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        /* Item Card - Mobile */
+        .item-card {
+            background: #ffffff;
+            transition: all 0.2s ease;
+        }
+
+        body.dark-mode .item-card {
+            background: #0f172a;
+            border-color: #334155 !important;
+        }
+
+        .item-card:hover {
+            background: #f8fafc;
+        }
+
+        body.dark-mode .item-card:hover {
+            background: #1e293b;
+        }
+
+        .summary-box {
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+        }
+
+        body.dark-mode .summary-box {
+            background: #0f172a;
+            border-color: #334155;
+        }
+
+        /* Table dark mode */
+        body.dark-mode .table {
+            color: #e2e8f0 !important;
+        }
+
+            body.dark-mode .table td,
+            body.dark-mode .table th {
+                border-color: #334155 !important;
+            }
+
+        body.dark-mode .table-light {
+            background-color: #334155 !important;
+        }
+
+            body.dark-mode .table-light th {
+                color: #f1f5f9 !important;
+            }
+
+        /* Borders */
+        .border-bottom {
+            border-color: #e2e8f0 !important;
+        }
+
+        body.dark-mode .border-bottom {
+            border-color: #334155 !important;
+        }
+
+        /* Buttons */
+        body.dark-mode .btn-outline-secondary {
+            border-color: #475569;
+            color: #cbd5e1;
+        }
+
+            body.dark-mode .btn-outline-secondary:hover {
+                background-color: #334155;
+            }
+
+        /* Print */
+        @@media print {
+            .btn, .page-header .btn {
+                display: none !important;
+            }
+
+            .card {
+                border: 1px solid #ddd !important;
+                break-inside: avoid;
+            }
+
+            body.dark-mode .card {
+                background: white !important;
+                color: black !important;
+            }
+        }
+
+        /* Responsive */
+        @@media (max-width: 768px) {
+            .card-body {
+                padding: 1rem !important;
+            }
+
+            .info-group {
+                margin-bottom: 0.75rem;
+                padding-bottom: 0.35rem;
+            }
+
+            .summary-box {
+                padding: 0.75rem !important;
+            }
+        }
+    </style>
+}

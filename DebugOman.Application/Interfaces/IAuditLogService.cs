@@ -5,6 +5,19 @@ namespace DebugOman.Application.Interfaces
 {
     public interface IAuditLogService
     {
+
+        Task<AuditLogPagedResult> GetPagedAsync(
+            DateTime? fromDate = null,
+            DateTime? toDate = null,
+            string? actionType = null,
+            string? entity = null,
+            string? userId = null,
+            int pageIndex = 1,
+            int pageSize = 20);
+
+        Task<IEnumerable<string>> GetDistinctActionsAsync();
+        Task<IEnumerable<string>> GetDistinctEntitiesAsync();
+        Task<int> GetFilteredCountAsync(DateTime? fromDate, DateTime? toDate, string? actionType, string? entity, string? userId);
         Task LogAsync(
             string userId,
             string userName,

@@ -9,115 +9,179 @@
     ViewData["Breadcrumb"] = new List<(string Title, string Url)>
     {
         ("Dashboard", Url.Action("Index", "Dashboard", new { area = "Admin" })),
-        ("Products", Url.Action("Index", "Products", new { area = "Admin" })),
-        (productName, Url.Action("Details", "Products", new { area = "Admin", id = productId })),
+        ("Products", Url.Action("Index", "ProductsCRUD", new { area = "Admin" })),
+        (productName, Url.Action("Details", "ProductsCRUD", new { area = "Admin", id = productId })),
         ("Suppliers", null)
     };
 }
 
-<div class="container-fluid">
-    <div class="d-flex justify-content-between align-items-center mb-4">
-        <h2 class="page-title">
-            <i class="bi bi-truck"></i> Product Suppliers - @productName
+<div class="product-suppliers-page">
+    <!-- Page Header - Responsive -->
+    <div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-3 mb-4">
+        <h2 class="page-title fs-4 mb-0 text-dark-mode">
+            <i class="bi bi-truck text-primary"></i> Product Suppliers - @productName
         </h2>
-        <a asp-action="Details" asp-route-id="@productId" class="btn btn-outline-secondary">
+        <a asp-controller="ProductsCRUD" asp-action="Details" asp-route-id="@productId" class="btn btn-outline-secondary btn-sm">
             <i class="bi bi-arrow-left"></i> Back to Product
         </a>
     </div>
 
-    <div class="row">
-        <!-- Assigned Suppliers -->
-        <div class="col-md-7">
-            <div class="card shadow-sm mb-4">
-                <div class="card-header">
-                    <h5 class="card-title mb-0">
-                        <i class="bi bi-check-circle"></i> Assigned Suppliers
+    <div class="row g-3">
+        <!-- Assigned Suppliers Section -->
+        <div class="col-12 col-xl-7">
+            <div class="card shadow-sm border-0 rounded-3 h-100">
+                <div class="card-header bg-transparent border-bottom-0 pt-3">
+                    <h5 class="card-title mb-0 fs-6 fw-bold text-dark-mode">
+                        <i class="bi bi-check-circle text-success"></i> Assigned Suppliers
                     </h5>
                 </div>
-                <div class="card-body">
+                <div class="card-body p-0">
                     @if (!productSuppliers.Any())
                     {
                         <div class="text-center py-5">
                             <i class="bi bi-truck display-1 text-muted"></i>
-                            <p class="text-muted mt-3">No suppliers assigned to this product</p>
+                            <p class="text-muted mt-3 text-dark-mode-muted">No suppliers assigned to this product</p>
+                            <p class="text-muted small text-dark-mode-muted">Assign suppliers to manage procurement</p>
                         </div>
                     }
                     else
                     {
-                        <div class="table-responsive">
-                            <table class="table table-hover">
-                                <thead class="table-light">
-                                    <tr>
-                                        <th>Supplier Name</th>
-                                        <th>Purchase Price</th>
-                                        <th>Min Order</th>
-                                        <th>Lead Time</th>
-                                        <th>Primary</th>
-                                        <th>Actions</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    @foreach (var ps in productSuppliers)
-                                    {
+                        <!-- Desktop Table View -->
+                        <div class="d-none d-md-block">
+                            <div class="table-responsive">
+                                <table class="table table-hover mb-0">
+                                    <thead class="table-light">
                                         <tr>
-                                            <td>
+                                            <th class="text-dark-mode">Supplier Name</th>
+                                            <th class="text-dark-mode">Purchase Price</th>
+                                            <th class="text-dark-mode">Min Order</th>
+                                            <th class="text-dark-mode">Lead Time</th>
+                                            <th class="text-dark-mode">Primary</th>
+                                            <th class="text-dark-mode">Actions</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        @foreach (var ps in productSuppliers)
+                                        {
+                                            <tr>
+                                                <td>
+                                                    <div class="d-flex flex-column">
+                                                        <span class="fw-bold text-dark-mode">
+                                                            <i class="bi bi-building"></i> @ps.Supplier?.Name
+                                                        </span>
+                                                        <small class="text-muted text-dark-mode-muted">@ps.Supplier?.Email</small>
+                                                    </div>
+                                                </td>
+                                                <td class="fw-bold text-dark-mode">@ps.PurchasePrice.ToString("C")</td>
+                                                <td class="text-dark-mode">@ps.MinimumOrderQuantity</td>
+                                                <td class="text-dark-mode">@ps.LeadTimeDays days</td>
+                                                <td>
+                                                    @if (ps.IsPrimary)
+                                                    {
+                                                        <span class="badge bg-primary">
+                                                            <i class="bi bi-star-fill"></i> Primary
+                                                        </span>
+                                                    }
+                                                    else
+                                                    {
+                                                        <button type="button" class="btn btn-sm btn-outline-warning" onclick="setPrimary(@ps.SupplierId)">
+                                                            <i class="bi bi-star"></i> Set Primary
+                                                        </button>
+                                                    }
+                                                </td>
+                                                <td>
+                                                    <div class="btn-group btn-group-sm">
+                                                        <button type="button" class="btn btn-outline-primary" onclick="editSupplier(@ps.SupplierId, '@ps.Supplier?.Name', @ps.PurchasePrice, @ps.MinimumOrderQuantity, @ps.LeadTimeDays, @ps.IsPrimary.ToString().ToLower())">
+                                                            <i class="bi bi-pencil"></i>
+                                                        </button>
+                                                        <button type="button" class="btn btn-outline-danger" onclick="removeSupplier(@ps.SupplierId)">
+                                                            <i class="bi bi-trash"></i>
+                                                        </button>
+                                                    </div>
+                                                </td>
+                                            </tr>
+                                        }
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+
+                        <!-- Mobile Cards View -->
+                        <div class="d-block d-md-none">
+                            @foreach (var ps in productSuppliers)
+                            {
+                                <div class="supplier-card p-3 border-bottom">
+                                    <div class="d-flex justify-content-between align-items-start mb-2">
+                                        <div>
+                                            <h6 class="fw-bold mb-1 text-dark-mode">
                                                 <i class="bi bi-building"></i> @ps.Supplier?.Name
-                                                <br />
-                                                <small class="text-muted">@ps.Supplier?.Email</small>
-                                            </td>
-                                            <td class="fw-bold">@ps.PurchasePrice.ToString("C")</td>
-                                            <td>@ps.MinimumOrderQuantity</td>
-                                            <td>@ps.LeadTimeDays days</td>
-                                            <td>
-                                                @if (ps.IsPrimary)
-                                                {
-                                                    <span class="badge bg-primary">
-                                                        <i class="bi bi-star-fill"></i> Primary
-                                                    </span>
-                                                }
-                                                else
-                                                {
-                                                    <button type="button" class="btn btn-sm btn-outline-warning" onclick="setPrimary(@ps.SupplierId)">
-                                                        <i class="bi bi-star"></i> Set Primary
-                                                    </button>
-                                                }
-                                            </td>
-                                            <td>
-                                                <button type="button" class="btn btn-sm btn-outline-primary" onclick="editSupplier(@ps.SupplierId, '@ps.Supplier?.Name', @ps.PurchasePrice, @ps.MinimumOrderQuantity, @ps.LeadTimeDays, @ps.IsPrimary.ToString().ToLower())">
+                                            </h6>
+                                            <small class="text-muted text-dark-mode-muted">@ps.Supplier?.Email</small>
+                                        </div>
+                                        @if (ps.IsPrimary)
+                                        {
+                                            <span class="badge bg-primary">
+                                                <i class="bi bi-star-fill"></i> Primary
+                                            </span>
+                                        }
+                                    </div>
+                                    <div class="row g-2 mt-2">
+                                        <div class="col-6">
+                                            <div class="info-label">Purchase Price</div>
+                                            <div class="info-value fw-bold text-dark-mode">@ps.PurchasePrice.ToString("C")</div>
+                                        </div>
+                                        <div class="col-6">
+                                            <div class="info-label">Min Order Qty</div>
+                                            <div class="info-value text-dark-mode">@ps.MinimumOrderQuantity</div>
+                                        </div>
+                                        <div class="col-6">
+                                            <div class="info-label">Lead Time</div>
+                                            <div class="info-value text-dark-mode">@ps.LeadTimeDays days</div>
+                                        </div>
+                                        <div class="col-6">
+                                            <div class="info-label">Actions</div>
+                                            <div class="btn-group btn-group-sm mt-1">
+                                                <button type="button" class="btn btn-outline-primary" onclick="editSupplier(@ps.SupplierId, '@ps.Supplier?.Name', @ps.PurchasePrice, @ps.MinimumOrderQuantity, @ps.LeadTimeDays, @ps.IsPrimary.ToString().ToLower())">
                                                     <i class="bi bi-pencil"></i>
                                                 </button>
-                                                <button type="button" class="btn btn-sm btn-outline-danger" onclick="removeSupplier(@ps.SupplierId)">
+                                                <button type="button" class="btn btn-outline-danger" onclick="removeSupplier(@ps.SupplierId)">
                                                     <i class="bi bi-trash"></i>
                                                 </button>
-                                            </td>
-                                        </tr>
-                                    }
-                                </tbody>
-                            </table>
+                                                @if (!ps.IsPrimary)
+                                                {
+                                                    <button type="button" class="btn btn-outline-warning" onclick="setPrimary(@ps.SupplierId)">
+                                                        <i class="bi bi-star"></i>
+                                                    </button>
+                                                }
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            }
                         </div>
                     }
                 </div>
             </div>
         </div>
 
-        <!-- Add Supplier Form -->
-        <div class="col-md-5">
-            <div class="card shadow-sm mb-4">
-                <div class="card-header">
-                    <h5 class="card-title mb-0">
-                        <i class="bi bi-plus-circle"></i> Assign New Supplier
+        <!-- Add Supplier Form Section -->
+        <div class="col-12 col-xl-5">
+            <div class="card shadow-sm border-0 rounded-3 mb-3">
+                <div class="card-header bg-transparent border-bottom-0 pt-3">
+                    <h5 class="card-title mb-0 fs-6 fw-bold text-dark-mode">
+                        <i class="bi bi-plus-circle text-success"></i> Assign New Supplier
                     </h5>
                 </div>
                 <div class="card-body">
-                    <form asp-action="AssignSupplier" method="post">
+                    <form asp-action="AssignSupplier" method="post" id="assignSupplierForm">
                         @Html.AntiForgeryToken()
                         <input type="hidden" name="productId" value="@productId" />
 
                         <div class="mb-3">
-                            <label class="form-label fw-bold">
+                            <label class="form-label fw-bold small text-dark-mode">
                                 <i class="bi bi-building"></i> Select Supplier
                             </label>
-                            <select name="supplierId" class="form-select" required>
+                            <select name="supplierId" class="form-select form-select-sm" required>
                                 <option value="">-- Select Supplier --</option>
                                 @foreach (var supplier in availableSuppliers ?? new SelectList(new List<object>()))
                                 {
@@ -127,40 +191,40 @@
                         </div>
 
                         <div class="mb-3">
-                            <label class="form-label fw-bold">
+                            <label class="form-label fw-bold small text-dark-mode">
                                 <i class="bi bi-currency-dollar"></i> Purchase Price
                             </label>
-                            <div class="input-group">
+                            <div class="input-group input-group-sm">
                                 <span class="input-group-text">$</span>
                                 <input type="number" name="purchasePrice" class="form-control" step="0.01" required />
                             </div>
                         </div>
 
-                        <div class="row">
-                            <div class="col-md-6 mb-3">
-                                <label class="form-label fw-bold">
+                        <div class="row g-2">
+                            <div class="col-12 col-sm-6">
+                                <label class="form-label fw-bold small text-dark-mode">
                                     <i class="bi bi-cart"></i> Min Order Qty
                                 </label>
-                                <input type="number" name="minimumOrderQuantity" class="form-control" value="1" min="1" required />
+                                <input type="number" name="minimumOrderQuantity" class="form-control form-control-sm" value="1" min="1" required />
                             </div>
-                            <div class="col-md-6 mb-3">
-                                <label class="form-label fw-bold">
+                            <div class="col-12 col-sm-6">
+                                <label class="form-label fw-bold small text-dark-mode">
                                     <i class="bi bi-clock"></i> Lead Time (Days)
                                 </label>
-                                <input type="number" name="leadTimeDays" class="form-control" value="7" min="0" max="365" required />
+                                <input type="number" name="leadTimeDays" class="form-control form-control-sm" value="7" min="0" max="365" required />
                             </div>
                         </div>
 
-                        <div class="mb-3">
+                        <div class="mt-3">
                             <div class="form-check">
                                 <input type="checkbox" name="isPrimary" class="form-check-input" value="true" />
-                                <label class="form-check-label">
+                                <label class="form-check-label small text-dark-mode">
                                     <i class="bi bi-star-fill text-warning"></i> Set as Primary Supplier
                                 </label>
                             </div>
                         </div>
 
-                        <button type="submit" class="btn btn-primary w-100">
+                        <button type="submit" class="btn btn-primary btn-sm w-100 mt-3">
                             <i class="bi bi-plus-circle"></i> Assign Supplier
                         </button>
                     </form>
@@ -168,17 +232,19 @@
             </div>
 
             <!-- Info Card -->
-            <div class="card shadow-sm">
-                <div class="card-header">
-                    <h6 class="mb-0"><i class="bi bi-info-circle"></i> About Suppliers</h6>
+            <div class="card shadow-sm border-0 rounded-3">
+                <div class="card-header bg-transparent border-bottom-0 pt-3">
+                    <h6 class="mb-0 fs-6 fw-bold text-dark-mode">
+                        <i class="bi bi-info-circle text-info"></i> About Suppliers
+                    </h6>
                 </div>
                 <div class="card-body small">
-                    <ul class="mb-0">
-                        <li><strong>Primary Supplier:</strong> Used as default for purchase orders</li>
-                        <li><strong>Purchase Price:</strong> Cost price from this supplier</li>
-                        <li><strong>Min Order Qty:</strong> Minimum quantity required to order</li>
-                        <li><strong>Lead Time:</strong> Days from order to delivery</li>
-                        <li>You can assign multiple suppliers to compare prices</li>
+                    <ul class="mb-0 ps-3">
+                        <li class="mb-1 text-dark-mode-muted"><strong>Primary Supplier:</strong> Used as default for purchase orders</li>
+                        <li class="mb-1 text-dark-mode-muted"><strong>Purchase Price:</strong> Cost price from this supplier</li>
+                        <li class="mb-1 text-dark-mode-muted"><strong>Min Order Qty:</strong> Minimum quantity required to order</li>
+                        <li class="mb-1 text-dark-mode-muted"><strong>Lead Time:</strong> Days from order to delivery</li>
+                        <li class="text-dark-mode-muted">You can assign multiple suppliers to compare prices</li>
                     </ul>
                 </div>
             </div>
@@ -188,46 +254,50 @@
 
 <!-- Edit Supplier Modal -->
 <div class="modal fade" id="editSupplierModal" tabindex="-1">
-    <div class="modal-dialog">
+    <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content">
-            <div class="modal-header">
-                <h5 class="modal-title"><i class="bi bi-pencil"></i> Edit Supplier</h5>
+            <div class="modal-header border-0 pb-0">
+                <h5 class="modal-title fs-6 fw-bold text-dark-mode">
+                    <i class="bi bi-pencil text-primary"></i> Edit Supplier
+                </h5>
                 <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
             </div>
             <div class="modal-body">
                 <input type="hidden" id="editSupplierId" />
                 <input type="hidden" id="editProductId" value="@productId" />
                 <div class="mb-3">
-                    <label class="form-label fw-bold">Supplier Name</label>
-                    <input type="text" id="editSupplierName" class="form-control" disabled />
+                    <label class="form-label fw-bold small text-dark-mode">Supplier Name</label>
+                    <input type="text" id="editSupplierName" class="form-control form-control-sm" disabled />
                 </div>
                 <div class="mb-3">
-                    <label class="form-label fw-bold">Purchase Price</label>
-                    <div class="input-group">
+                    <label class="form-label fw-bold small text-dark-mode">Purchase Price</label>
+                    <div class="input-group input-group-sm">
                         <span class="input-group-text">$</span>
                         <input type="number" id="editPurchasePrice" class="form-control" step="0.01" />
                     </div>
                 </div>
-                <div class="row">
-                    <div class="col-md-6 mb-3">
-                        <label class="form-label fw-bold">Min Order Qty</label>
-                        <input type="number" id="editMinOrderQty" class="form-control" min="1" />
+                <div class="row g-2">
+                    <div class="col-6">
+                        <label class="form-label fw-bold small text-dark-mode">Min Order Qty</label>
+                        <input type="number" id="editMinOrderQty" class="form-control form-control-sm" min="1" />
                     </div>
-                    <div class="col-md-6 mb-3">
-                        <label class="form-label fw-bold">Lead Time (Days)</label>
-                        <input type="number" id="editLeadTime" class="form-control" min="0" max="365" />
+                    <div class="col-6">
+                        <label class="form-label fw-bold small text-dark-mode">Lead Time (Days)</label>
+                        <input type="number" id="editLeadTime" class="form-control form-control-sm" min="0" max="365" />
                     </div>
                 </div>
-                <div class="mb-3">
+                <div class="mt-3">
                     <div class="form-check">
                         <input type="checkbox" id="editIsPrimary" class="form-check-input" />
-                        <label class="form-check-label">Set as Primary Supplier</label>
+                        <label class="form-check-label small text-dark-mode">
+                            <i class="bi bi-star-fill text-warning"></i> Set as Primary Supplier
+                        </label>
                     </div>
                 </div>
             </div>
-            <div class="modal-footer">
-                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
-                <button type="button" class="btn btn-primary" onclick="saveSupplierEdit()">Save Changes</button>
+            <div class="modal-footer border-0 pt-0">
+                <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-primary btn-sm" onclick="saveSupplierEdit()">Save Changes</button>
             </div>
         </div>
     </div>
@@ -240,6 +310,137 @@
 </form>
 
 @section Scripts {
+    <style>
+        .product-suppliers-page {
+            max-width: 100%;
+            overflow-x: hidden;
+        }
+
+        /* Dark mode text helpers */
+        body.dark-mode .text-dark-mode {
+            color: #f1f5f9 !important;
+        }
+
+        body.dark-mode .text-dark-mode-muted {
+            color: #94a3b8 !important;
+        }
+
+        /* Card dark mode */
+        body.dark-mode .card {
+            background: #1e293b;
+        }
+
+        body.dark-mode .card-header {
+            background: transparent !important;
+        }
+
+        /* Table dark mode */
+        body.dark-mode .table {
+            color: #e2e8f0 !important;
+        }
+
+            body.dark-mode .table td,
+            body.dark-mode .table th {
+                border-color: #334155 !important;
+            }
+
+        body.dark-mode .table-light {
+            background-color: #334155 !important;
+        }
+
+            body.dark-mode .table-light th {
+                color: #f1f5f9 !important;
+                background-color: #334155 !important;
+            }
+
+        /* Supplier card for mobile */
+        .supplier-card {
+            background: #ffffff;
+            transition: all 0.2s ease;
+        }
+
+        body.dark-mode .supplier-card {
+            background: #1e293b;
+            border-color: #334155 !important;
+        }
+
+        .supplier-card:hover {
+            background: #f8fafc;
+        }
+
+        body.dark-mode .supplier-card:hover {
+            background: #0f172a;
+        }
+
+        .info-label {
+            font-size: 0.65rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            color: #64748b;
+            margin-bottom: 0.2rem;
+        }
+
+        body.dark-mode .info-label {
+            color: #94a3b8;
+        }
+
+        .info-value {
+            font-size: 0.9rem;
+        }
+
+        /* Form controls dark mode */
+        body.dark-mode .form-control,
+        body.dark-mode .form-select,
+        body.dark-mode .input-group-text {
+            background: #1e293b;
+            border-color: #475569;
+            color: #e2e8f0;
+        }
+
+            body.dark-mode .form-control:focus,
+            body.dark-mode .form-select:focus {
+                background: #1e293b;
+                border-color: #6366f1;
+                color: #ffffff;
+            }
+
+            body.dark-mode .form-control::placeholder {
+                color: #64748b;
+            }
+
+        /* Modal dark mode */
+        body.dark-mode .modal-content {
+            background: #1e293b;
+            border-color: #334155;
+        }
+
+        body.dark-mode .modal-header,
+        body.dark-mode .modal-footer {
+            border-color: #334155;
+        }
+
+        body.dark-mode .btn-close {
+            filter: invert(1) grayscale(100%) brightness(200%);
+        }
+
+        body.dark-mode .form-check-input {
+            background-color: #334155;
+            border-color: #475569;
+        }
+
+            body.dark-mode .form-check-input:checked {
+                background-color: #6366f1;
+                border-color: #6366f1;
+            }
+
+        /* Responsive */
+        @@media (max-width: 768px) {
+            .supplier-card {
+                padding: 1rem !important;
+            }
+        }
+    </style>
+
     <script>
         function editSupplier(id, name, price, minQty, leadTime, isPrimary) {
             $('#editSupplierId').val(id);
@@ -247,7 +448,7 @@
             $('#editPurchasePrice').val(price);
             $('#editMinOrderQty').val(minQty);
             $('#editLeadTime').val(leadTime);
-            $('#editIsPrimary').prop('checked', isPrimary);
+            $('#editIsPrimary').prop('checked', isPrimary === true || isPrimary === 'true');
             $('#editSupplierModal').modal('show');
         }
 
@@ -269,15 +470,27 @@
             })
             .done(function(response) {
                 if (response.success) {
-                    toastr.success('Supplier updated successfully');
+                    if (window.showToast) {
+                        window.showToast('Supplier updated successfully', 'success');
+                    } else {
+                        toastr.success('Supplier updated successfully');
+                    }
                     $('#editSupplierModal').modal('hide');
                     setTimeout(() => location.reload(), 500);
                 } else {
-                    toastr.error(response.error || 'Failed to update supplier');
+                    if (window.showToast) {
+                        window.showToast(response.error || 'Failed to update supplier', 'error');
+                    } else {
+                        toastr.error(response.error || 'Failed to update supplier');
+                    }
                 }
             })
             .fail(function() {
-                toastr.error('An error occurred');
+                if (window.showToast) {
+                    window.showToast('An error occurred', 'error');
+                } else {
+                    toastr.error('An error occurred');
+                }
             });
         }
 
@@ -288,7 +501,10 @@
                 icon: 'warning',
                 showCancelButton: true,
                 confirmButtonColor: '#d33',
-                confirmButtonText: 'Yes, remove it!'
+                confirmButtonText: 'Yes, remove it!',
+                cancelButtonText: 'Cancel',
+                background: document.body.classList.contains('dark-mode') ? '#1e293b' : '#ffffff',
+                color: document.body.classList.contains('dark-mode') ? '#f1f5f9' : '#1e293b'
             }).then((result) => {
                 if (result.isConfirmed) {
                     $('#removeSupplierId').val(id);
@@ -298,18 +514,58 @@
         }
 
         function setPrimary(id) {
-            $.post('@Url.Action("SetPrimarySupplier")', { productId: @productId, supplierId: id })
-                .done(function(response) {
-                    if (response.success) {
-                        toastr.success('Primary supplier updated');
-                        setTimeout(() => location.reload(), 500);
-                    } else {
-                        toastr.error(response.error || 'Failed to set primary supplier');
-                    }
-                })
-                .fail(function() {
-                    toastr.error('An error occurred');
-                });
+            Swal.fire({
+                title: 'Set as Primary Supplier?',
+                text: 'This supplier will become the primary supplier for this product.',
+                icon: 'question',
+                showCancelButton: true,
+                confirmButtonText: 'Yes, set as primary!',
+                cancelButtonText: 'Cancel',
+                background: document.body.classList.contains('dark-mode') ? '#1e293b' : '#ffffff',
+                color: document.body.classList.contains('dark-mode') ? '#f1f5f9' : '#1e293b'
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    $.post('@Url.Action("SetPrimarySupplier")', { productId: @productId, supplierId: id })
+                        .done(function(response) {
+                            if (response.success) {
+                                if (window.showToast) {
+                                    window.showToast('Primary supplier updated', 'success');
+                                } else {
+                                    toastr.success('Primary supplier updated');
+                                }
+                                setTimeout(() => location.reload(), 500);
+                            } else {
+                                if (window.showToast) {
+                                    window.showToast(response.error || 'Failed to set primary supplier', 'error');
+                                } else {
+                                    toastr.error(response.error || 'Failed to set primary supplier');
+                                }
+                            }
+                        })
+                        .fail(function() {
+                            if (window.showToast) {
+                                window.showToast('An error occurred', 'error');
+                            } else {
+                                toastr.error('An error occurred');
+                            }
+                        });
+                }
+            });
         }
+
+        // Form validation
+        $('#assignSupplierForm').on('submit', function(e) {
+            var supplierId = $('select[name="supplierId"]').val();
+            if (!supplierId) {
+                if (window.showToast) {
+                    window.showToast('Please select a supplier', 'warning');
+                } else {
+                    toastr.warning('Please select a supplier');
+                }
+                e.preventDefault();
+                return false;
+            }
+            return true;
+        });
     </script>
 }

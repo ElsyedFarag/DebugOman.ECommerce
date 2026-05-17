@@ -3,90 +3,112 @@
 
     ViewData["Breadcrumb"] = new List<(string Title, string Url)>
     {
-        ("Home", Url.Action("Index", "Dashboard", new { area = "Admin" })),
-        ("Identity", Url.Action("Index", "Roles", new { area = "Admin" })),
+        ("Dashboard", Url.Action("Index", "Dashboard", new { area = "Admin" })),
         ("Roles", Url.Action("Index", "Roles", new { area = "Admin" })),
-        ("Create Role", null)
+        ("Create", null)
     };
 }
 
-<div class="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-4">
-    <div>
-        <h1 class="page-title mb-0">Create Role</h1>
-        <p class="page-description mb-0">Add a new role to the system</p>
-    </div>
-    <div class="d-flex gap-2 flex-wrap">
-        <a asp-action="Index" class="btn btn-outline-secondary">
-            <i class="bi bi-arrow-left"></i> Back to List
-        </a>
-    </div>
-</div>
-
-<div class="row">
-    <div class="col-md-6">
-        <div class="card">
-            <div class="card-header">
-                <i class="bi bi-shield-lock"></i> Role Information
-            </div>
-            <div class="card-body">
-                <form asp-action="Create" method="post">
-                    @Html.AntiForgeryToken()
-
-                    <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
-
-                    <div class="mb-3">
-                        <label class="form-label fw-bold">Role Name</label>
-                        <input type="text" name="roleName" class="form-control" placeholder="e.g., Manager, Supervisor, Employee" required />
-                        <small class="text-muted">Role name must be unique and cannot contain spaces</small>
-                    </div>
-
-                    <div class="mb-3">
-                        <label class="form-label fw-bold">Description (Optional)</label>
-                        <textarea name="description" class="form-control" rows="3" placeholder="Enter a description for this role"></textarea>
-                    </div>
-
-                    <div class="alert alert-info">
-                        <i class="bi bi-info-circle"></i>
-                        <strong>Note:</strong> After creating the role, you can:
-                        <ul class="mb-0 mt-2">
-                            <li>Assign users to this role</li>
-                            <li>Configure permissions for this role</li>
-                            <li>Set role-specific access levels</li>
-                        </ul>
-                    </div>
-
-                    <div class="d-grid gap-2 d-md-flex justify-content-md-end">
-                        <button type="submit" class="btn btn-primary">
-                            <i class="bi bi-save"></i> Create Role
-                        </button>
-                        <a asp-action="Index" class="btn btn-secondary">
-                            Cancel
-                        </a>
-                    </div>
-                </form>
-            </div>
+<div class="create-role-page">
+    <!-- Header -->
+    <div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-3 mb-4 pb-2 border-bottom">
+        <div>
+            <h1 class="h3 fw-bold mb-1">
+                <i class="bi bi-plus-circle text-success me-2"></i>Create Role
+            </h1>
+            <p class="text-muted mb-0 small">Add a new role to the system</p>
+        </div>
+        <div>
+            <a asp-action="Index" class="btn btn-outline-secondary btn-sm rounded-pill px-3">
+                <i class="bi bi-arrow-left me-1"></i>Back to List
+            </a>
         </div>
     </div>
 
-    <div class="col-md-6">
-        <div class="card">
-            <div class="card-header">
-                <i class="bi bi-tips"></i> Tips
+    <div class="row g-4">
+        <!-- Main Form Column -->
+        <div class="col-12 col-lg-7">
+            <div class="card border-0 shadow-sm rounded-3">
+                <div class="card-header bg-transparent border-0 pt-3 pb-0">
+                    <h5 class="mb-0 fw-semibold fs-6 text-dark-mode">
+                        <i class="bi bi-shield-lock text-primary me-2"></i>Role Information
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <form asp-action="Create" method="post">
+                        @Html.AntiForgeryToken()
+
+                        <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+
+                        <div class="mb-3">
+                            <label class="form-label fw-bold small text-dark-mode required-field">
+                                <i class="bi bi-tag me-1"></i> Role Name
+                            </label>
+                            <div class="input-group input-group-sm">
+                                <span class="input-group-text"><i class="bi bi-shield-lock"></i></span>
+                                <input type="text" name="roleName" class="form-control" placeholder="e.g., Manager, Supervisor, Employee" required />
+                            </div>
+                            <div class="form-text small text-dark-mode-muted">Role name must be unique and cannot contain spaces</div>
+                            <span class="text-danger small" id="roleNameError"></span>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label fw-bold small text-dark-mode">
+                                <i class="bi bi-file-text me-1"></i> Description (Optional)
+                            </label>
+                            <textarea name="description" class="form-control form-control-sm" rows="3" placeholder="Enter a description for this role"></textarea>
+                        </div>
+
+                        <div class="alert alert-info small p-3 rounded-3">
+                            <i class="bi bi-info-circle me-2"></i>
+                            <strong>Note:</strong> After creating the role, you can:
+                            <ul class="mb-0 mt-2 ps-3">
+                                <li class="mb-1">Assign users to this role</li>
+                                <li class="mb-1">Configure permissions for this role</li>
+                                <li>Set role-specific access levels</li>
+                            </ul>
+                        </div>
+
+                        <hr class="my-3" />
+
+                        <div class="d-flex flex-wrap gap-2">
+                            <button type="submit" class="btn btn-primary btn-sm rounded-pill px-4" id="submitBtn">
+                                <i class="bi bi-save me-1"></i> Create Role
+                            </button>
+                            <a asp-action="Index" class="btn btn-secondary btn-sm rounded-pill px-4">
+                                <i class="bi bi-x-circle me-1"></i> Cancel
+                            </a>
+                        </div>
+                    </form>
+                </div>
             </div>
-            <div class="card-body">
-                <h6><i class="bi bi-question-circle"></i> Common Role Examples:</h6>
-                <ul>
-                    <li><strong>Admin</strong> - Full system access</li>
-                    <li><strong>Manager</strong> - Can manage employees and view reports</li>
-                    <li><strong>Supervisor</strong> - Can manage team attendance and performance</li>
-                    <li><strong>Employee</strong> - Basic access to personal information</li>
-                    <li><strong>HR</strong> - Can manage employee records and payroll</li>
-                    <li><strong>Finance</strong> - Can manage salaries and commissions</li>
-                </ul>
-                <hr />
-                <div class="alert alert-warning">
-                    <i class="bi bi-exclamation-triangle"></i>
-                    <strong>Important:</strong> Role names cannot be changed after creation. Choose carefully!
+        </div>
+
+        <!-- Tips Sidebar Column -->
+        <div class="col-12 col-lg-5">
+            <div class="card border-0 shadow-sm rounded-3">
+                <div class="card-header bg-transparent border-0 pt-3 pb-0">
+                    <h5 class="mb-0 fw-semibold fs-6 text-dark-mode">
+                        <i class="bi bi-lightbulb text-warning me-2"></i>Tips
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <h6 class="fw-semibold small text-dark-mode">
+                        <i class="bi bi-question-circle me-1"></i> Common Role Examples:
+                    </h6>
+                    <ul class="small text-dark-mode-muted ps-3">
+                        <li class="mb-1"><strong>Admin</strong> - Full system access</li>
+                        <li class="mb-1"><strong>Manager</strong> - Can manage employees and view reports</li>
+                        <li class="mb-1"><strong>Supervisor</strong> - Can manage team attendance and performance</li>
+                        <li class="mb-1"><strong>Employee</strong> - Basic access to personal information</li>
+                        <li class="mb-1"><strong>HR</strong> - Can manage employee records and payroll</li>
+                        <li><strong>Finance</strong> - Can manage salaries and commissions</li>
+                    </ul>
+
+                    <div class="alert alert-warning small p-3 rounded-3 mt-3">
+                        <i class="bi bi-exclamation-triangle me-2"></i>
+                        <strong>Important:</strong> Role names cannot be changed after creation. Choose carefully!
+                    </div>
                 </div>
             </div>
         </div>
@@ -97,4 +119,105 @@
     @{
         await Html.RenderPartialAsync("_ValidationScriptsPartial");
     }
+
+    <style>
+        .create-role-page {
+            max-width: 100%;
+            overflow-x: hidden;
+        }
+
+        body.dark-mode .text-dark-mode {
+            color: #f1f5f9 !important;
+        }
+
+        body.dark-mode .text-dark-mode-muted {
+            color: #94a3b8 !important;
+        }
+
+        .required-field::after {
+            content: "*";
+            color: #ef4444;
+            margin-left: 4px;
+        }
+
+        body.dark-mode .card {
+            background: #1e293b;
+        }
+
+        body.dark-mode .card-header {
+            background: transparent !important;
+        }
+
+        body.dark-mode .form-control,
+        body.dark-mode .input-group-text {
+            background: #1e293b;
+            border-color: #475569;
+            color: #e2e8f0;
+        }
+
+            body.dark-mode .form-control:focus {
+                background: #1e293b;
+                border-color: #6366f1;
+                color: #ffffff;
+            }
+
+        body.dark-mode .input-group-text {
+            background: #334155;
+        }
+
+        body.dark-mode .alert-info {
+            background-color: #082f49;
+            border-color: #0369a1;
+            color: #7dd3fc;
+        }
+
+        body.dark-mode .alert-warning {
+            background-color: #422800;
+            border-color: #713f12;
+            color: #fde047;
+        }
+
+        .border-bottom {
+            border-color: #e2e8f0 !important;
+        }
+
+        body.dark-mode .border-bottom {
+            border-color: #334155 !important;
+        }
+
+        body.dark-mode .btn-outline-secondary {
+            border-color: #475569;
+            color: #cbd5e1;
+        }
+
+            body.dark-mode .btn-outline-secondary:hover {
+                background-color: #334155;
+            }
+
+        @@media (max-width: 768px) {
+            .card-body {
+                padding: 1rem !important;
+            }
+        }
+    </style>
+
+    <script>
+        // Role name validation
+        $('input[name="roleName"]').on('blur', function() {
+            const roleName = $(this).val();
+            if (roleName && roleName.includes(' ')) {
+                $('#roleNameError').text('Role name cannot contain spaces');
+                $(this).addClass('is-invalid');
+            } else {
+                $('#roleNameError').text('');
+                $(this).removeClass('is-invalid').addClass('is-valid');
+            }
+        });
+
+        $('#submitBtn').on('click', function() {
+            const btn = $(this);
+            btn.prop('disabled', true);
+            btn.html('<span class="spinner-border spinner-border-sm me-1"></span> Creating...');
+        });
+    </script>
 }

@@ -7,166 +7,204 @@
 
     ViewData["Breadcrumb"] = new List<(string Title, string Url)>
     {
-        ("Home", Url.Action("Index", "Dashboard", new { area = "Admin" })),
-        ("Identity", Url.Action("Index", "Roles", new { area = "Admin" })),
+        ("Dashboard", Url.Action("Index", "Dashboard", new { area = "Admin" })),
         ("Roles", Url.Action("Index", "Roles", new { area = "Admin" })),
         ("Permissions", null)
     };
 }
 
-<div class="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-4">
-    <div>
-        <h1 class="page-title mb-0">Role Permissions</h1>
-        <p class="page-description mb-0">Manage permissions for role: <strong>@Model?.Name</strong></p>
+<div class="role-permissions-page">
+    <!-- Header -->
+    <div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-3 mb-4 pb-2 border-bottom">
+        <div>
+            <h1 class="h3 fw-bold mb-1">
+                <i class="bi bi-key text-primary me-2"></i>Role Permissions
+            </h1>
+            <p class="text-muted mb-0 small">Manage permissions for role: <strong class="role-name">@Model?.Name</strong></p>
+        </div>
+        <div>
+            <a asp-action="Index" class="btn btn-outline-secondary btn-sm rounded-pill px-3">
+                <i class="bi bi-arrow-left me-1"></i>Back to Roles
+            </a>
+        </div>
     </div>
-    <div class="d-flex gap-2 flex-wrap">
-        <a asp-action="Index" class="btn btn-outline-secondary">
-            <i class="bi bi-arrow-left"></i> Back to Roles
-        </a>
-    </div>
-</div>
-<div class="row">
-    <div class="col-md-12">
-        <!-- Current Permissions -->
-        <div class="card mb-4">
-            <div class="card-header bg-success text-white">
-                <i class="bi bi-check-circle"></i> Current Permissions
-            </div>
-            <div class="card-body">
-                @if (permissions.Any())
-                {
-                    <div class="row">
-                        @foreach (var permission in permissions)
-                        {
-                            <div class="col-md-3 mb-2">
-                                <div class="alert alert-success mb-0 p-2">
-                                    <div class="d-flex justify-content-between align-items-center">
-                                        <span><i class="bi bi-check-lg"></i> @permission</span>
-                                        <form asp-action="RemovePermission" method="post" style="display: inline-block;">
-                                            @Html.AntiForgeryToken()
-                                            <input type="hidden" name="roleId" value="@Model?.Id" />
-                                            <input type="hidden" name="permission" value="@permission" />
-                                            <button type="submit" class="btn btn-sm btn-outline-danger" onclick="return confirm('Remove this permission?')">
-                                                <i class="bi bi-x"></i>
-                                            </button>
-                                        </form>
+
+    <!-- Current Permissions Section -->
+    <div class="card border-0 shadow-sm rounded-3 mb-4">
+        <div class="card-header bg-success text-white rounded-top-3">
+            <h5 class="mb-0 fs-6 fw-bold">
+                <i class="bi bi-check-circle me-2"></i>Current Permissions
+                <span class="badge bg-light text-dark ms-2">@permissions.Count</span>
+            </h5>
+        </div>
+        <div class="card-body">
+            @if (permissions.Any())
+            {
+                <div class="row g-2">
+                    @foreach (var permission in permissions)
+                    {
+                        <div class="col-12 col-sm-6 col-md-4 col-lg-3">
+                            <div class="permission-item p-2 rounded-3">
+                                <div class="d-flex justify-content-between align-items-center">
+                                    <div class="d-flex align-items-center gap-2">
+                                        <i class="bi bi-check-lg text-success"></i>
+                                        <span class="small text-dark-mode">@permission</span>
                                     </div>
+                                    <form asp-action="RemovePermission" method="post" class="d-inline">
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="roleId" value="@Model?.Id" />
+                                        <input type="hidden" name="permission" value="@permission" />
+                                        <button type="submit" class="btn btn-sm btn-link text-danger p-0 remove-permission" title="Remove permission">
+                                            <i class="bi bi-x-lg"></i>
+                                        </button>
+                                    </form>
                                 </div>
                             </div>
-                        }
-                    </div>
-                }
-                else
-                {
-                    <div class="alert alert-info text-center mb-0">
-                        <i class="bi bi-info-circle"></i>
-                        No permissions assigned to this role yet.
-                    </div>
-                }
-            </div>
+                        </div>
+                    }
+                </div>
+            }
+            else
+            {
+                <div class="text-center py-4">
+                    <i class="bi bi-info-circle fs-2 text-muted"></i>
+                    <p class="text-muted mt-2 mb-0">No permissions assigned to this role yet.</p>
+                </div>
+            }
         </div>
+    </div>
 
-        <!-- Add New Permission -->
-        <div class="card">
-            <div class="card-header bg-primary text-white">
-                <i class="bi bi-plus-circle"></i> Add Permission
-            </div>
-            <div class="card-body">
-                <form asp-action="AddPermission" method="post" class="row g-3">
-                    @Html.AntiForgeryToken()
-                    <input type="hidden" name="roleId" value="@Model?.Id" />
+    <!-- Add New Permission Section -->
+    <div class="card border-0 shadow-sm rounded-3 mb-4">
+        <div class="card-header bg-primary text-white rounded-top-3">
+            <h5 class="mb-0 fs-6 fw-bold">
+                <i class="bi bi-plus-circle me-2"></i>Add Permission
+            </h5>
+        </div>
+        <div class="card-body">
+            <form asp-action="AddPermission" method="post" class="row g-3">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="roleId" value="@Model?.Id" />
 
-                    <div class="col-md-8">
-                        <label class="form-label">Select Permission</label>
-                        <select name="permission" class="form-select" required>
-                            <option value="">-- Select a permission --</option>
-                            @foreach (var perm in allPermissions)
+                <div class="col-12 col-md-8">
+                    <label class="form-label fw-bold small text-dark-mode">Select Permission</label>
+                    <select name="permission" class="form-select form-select-sm" required>
+                        <option value="">-- Select a permission --</option>
+                        @foreach (var perm in allPermissions)
+                        {
+                            if (!permissions.Contains(perm))
                             {
-                                if (!permissions.Contains(perm))
-                                {
-                                    <option value="@perm">@perm</option>
-                                }
+                                <option value="@perm">@perm</option>
                             }
-                        </select>
-                    </div>
-                    <div class="col-md-4 d-flex align-items-end">
-                        <button type="submit" class="btn btn-primary w-100">
-                            <i class="bi bi-plus-lg"></i> Add Permission
-                        </button>
-                    </div>
-                </form>
-            </div>
+                        }
+                    </select>
+                </div>
+                <div class="col-12 col-md-4 d-flex align-items-end">
+                    <button type="submit" class="btn btn-primary btn-sm w-100 rounded-pill">
+                        <i class="bi bi-plus-lg me-1"></i> Add Permission
+                    </button>
+                </div>
+            </form>
         </div>
+    </div>
 
-        <!-- Permission Groups -->
-        <div class="card mt-4">
-            <div class="card-header">
-                <i class="bi bi-grid"></i> Permission Categories
-            </div>
-            <div class="card-body">
-                <div class="row">
-                    <div class="col-md-4">
-                        <h6><i class="bi bi-person-badge"></i> Employee Management</h6>
-                        <ul class="list-unstyled">
-                            <li><small>• View Employees</small></li>
-                            <li><small>• Create Employees</small></li>
-                            <li><small>• Edit Employees</small></li>
-                            <li><small>• Delete Employees</small></li>
+    <!-- Permission Categories Reference -->
+    <div class="card border-0 shadow-sm rounded-3">
+        <div class="card-header bg-transparent border-0 pt-3 pb-0">
+            <h5 class="mb-0 fw-semibold fs-6 text-dark-mode">
+                <i class="bi bi-grid text-info me-2"></i>Permission Categories
+            </h5>
+        </div>
+        <div class="card-body">
+            <div class="row g-3">
+                <div class="col-12 col-sm-6 col-md-4">
+                    <div class="category-box p-2 rounded-3">
+                        <h6 class="fw-bold small text-dark-mode mb-2">
+                            <i class="bi bi-person-badge text-primary me-1"></i> Employee Management
+                        </h6>
+                        <ul class="list-unstyled small text-dark-mode-muted">
+                            <li>• View Employees</li>
+                            <li>• Create Employees</li>
+                            <li>• Edit Employees</li>
+                            <li>• Delete Employees</li>
                         </ul>
                     </div>
-                    <div class="col-md-4">
-                        <h6><i class="bi bi-cash-stack"></i> Salary & Compensation</h6>
-                        <ul class="list-unstyled">
-                            <li><small>• View Salaries</small></li>
-                            <li><small>• Create Salaries</small></li>
-                            <li><small>• Edit Salaries</small></li>
-                            <li><small>• Delete Salaries</small></li>
-                            <li><small>• View Commissions</small></li>
-                            <li><small>• Create Commissions</small></li>
+                </div>
+                <div class="col-12 col-sm-6 col-md-4">
+                    <div class="category-box p-2 rounded-3">
+                        <h6 class="fw-bold small text-dark-mode mb-2">
+                            <i class="bi bi-cash-stack text-success me-1"></i> Salary & Compensation
+                        </h6>
+                        <ul class="list-unstyled small text-dark-mode-muted">
+                            <li>• View Salaries</li>
+                            <li>• Create Salaries</li>
+                            <li>• Edit Salaries</li>
+                            <li>• Delete Salaries</li>
+                            <li>• View Commissions</li>
+                            <li>• Create Commissions</li>
                         </ul>
                     </div>
-                    <div class="col-md-4">
-                        <h6><i class="bi bi-calendar-check"></i> Attendance & Time</h6>
-                        <ul class="list-unstyled">
-                            <li><small>• View Attendance</small></li>
-                            <li><small>• Create Attendance</small></li>
-                            <li><small>• Edit Attendance</small></li>
-                            <li><small>• Delete Attendance</small></li>
+                </div>
+                <div class="col-12 col-sm-6 col-md-4">
+                    <div class="category-box p-2 rounded-3">
+                        <h6 class="fw-bold small text-dark-mode mb-2">
+                            <i class="bi bi-calendar-check text-warning me-1"></i> Attendance & Time
+                        </h6>
+                        <ul class="list-unstyled small text-dark-mode-muted">
+                            <li>• View Attendance</li>
+                            <li>• Create Attendance</li>
+                            <li>• Edit Attendance</li>
+                            <li>• Delete Attendance</li>
                         </ul>
                     </div>
-                    <div class="col-md-4 mt-3">
-                        <h6><i class="bi bi-file-text"></i> Reports</h6>
-                        <ul class="list-unstyled">
-                            <li><small>• View Reports</small></li>
-                            <li><small>• Export Reports</small></li>
+                </div>
+                <div class="col-12 col-sm-6 col-md-4">
+                    <div class="category-box p-2 rounded-3">
+                        <h6 class="fw-bold small text-dark-mode mb-2">
+                            <i class="bi bi-file-text text-info me-1"></i> Reports
+                        </h6>
+                        <ul class="list-unstyled small text-dark-mode-muted">
+                            <li>• View Reports</li>
+                            <li>• Export Reports</li>
                         </ul>
                     </div>
-                    <div class="col-md-4 mt-3">
-                        <h6><i class="bi bi-shield-lock"></i> System Administration</h6>
-                        <ul class="list-unstyled">
-                            <li><small>• Manage Users</small></li>
-                            <li><small>• Manage Roles</small></li>
-                            <li><small>• View Audit Logs</small></li>
-                            <li><small>• System Settings</small></li>
+                </div>
+                <div class="col-12 col-sm-6 col-md-4">
+                    <div class="category-box p-2 rounded-3">
+                        <h6 class="fw-bold small text-dark-mode mb-2">
+                            <i class="bi bi-shield-lock text-danger me-1"></i> System Administration
+                        </h6>
+                        <ul class="list-unstyled small text-dark-mode-muted">
+                            <li>• Manage Users</li>
+                            <li>• Manage Roles</li>
+                            <li>• View Audit Logs</li>
+                            <li>• System Settings</li>
                         </ul>
                     </div>
-                    <div class="col-md-4 mt-3">
-                        <h6><i class="bi bi-gift"></i> Bonuses & Deductions</h6>
-                        <ul class="list-unstyled">
-                            <li><small>• View Bonuses</small></li>
-                            <li><small>• Create Bonuses</small></li>
-                            <li><small>• Edit Bonuses</small></li>
-                            <li><small>• Delete Bonuses</small></li>
-                            <li><small>• View Deductions</small></li>
-                            <li><small>• Create Deductions</small></li>
+                </div>
+                <div class="col-12 col-sm-6 col-md-4">
+                    <div class="category-box p-2 rounded-3">
+                        <h6 class="fw-bold small text-dark-mode mb-2">
+                            <i class="bi bi-gift text-warning me-1"></i> Bonuses & Deductions
+                        </h6>
+                        <ul class="list-unstyled small text-dark-mode-muted">
+                            <li>• View Bonuses</li>
+                            <li>• Create Bonuses</li>
+                            <li>• Edit Bonuses</li>
+                            <li>• Delete Bonuses</li>
+                            <li>• View Deductions</li>
+                            <li>• Create Deductions</li>
                         </ul>
                     </div>
                 </div>
             </div>
         </div>
+    </div>
 
-        <div class="alert alert-info mt-4">
-            <i class="bi bi-lightbulb"></i>
+    <!-- Tip Alert -->
+    <div class="alert alert-info small d-flex align-items-center gap-2 mt-4 p-3 rounded-3">
+        <i class="bi bi-lightbulb fs-5"></i>
+        <div>
             <strong>Tip:</strong> Permissions control what actions users in this role can perform.
             Add permissions to grant access, remove permissions to restrict access.
         </div>
@@ -174,14 +212,187 @@
 </div>
 
 @section Scripts {
+    <style>
+        /* ========================================
+                   ROLE PERMISSIONS - DARK MODE SUPPORT
+                ======================================== */
+        .role-permissions-page {
+            max-width: 100%;
+            overflow-x: hidden;
+        }
+
+        body.dark-mode .text-dark-mode {
+            color: #f1f5f9 !important;
+        }
+
+        body.dark-mode .text-dark-mode-muted {
+            color: #94a3b8 !important;
+        }
+
+        .role-name {
+            background: #f1f5f9;
+            padding: 2px 8px;
+            border-radius: 20px;
+            font-size: 0.85rem;
+        }
+
+        body.dark-mode .role-name {
+            background: #0f172a;
+            color: #e2e8f0;
+        }
+
+        body.dark-mode .card {
+            background: #1e293b;
+        }
+
+        body.dark-mode .card-header {
+            background: transparent !important;
+        }
+
+        /* Permission Item */
+        .permission-item {
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            transition: all 0.2s ease;
+        }
+
+        body.dark-mode .permission-item {
+            background: #0f172a;
+            border-color: #334155;
+        }
+
+        .permission-item:hover {
+            background: #ffffff;
+            transform: translateX(2px);
+        }
+
+        body.dark-mode .permission-item:hover {
+            background: #1e293b;
+        }
+
+        /* Category Box */
+        .category-box {
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            transition: all 0.2s ease;
+        }
+
+        body.dark-mode .category-box {
+            background: #0f172a;
+            border-color: #334155;
+        }
+
+        .category-box:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+        }
+
+        body.dark-mode .category-box:hover {
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+        }
+
+        /* Form controls */
+        body.dark-mode .form-control,
+        body.dark-mode .form-select {
+            background: #1e293b;
+            border-color: #475569;
+            color: #e2e8f0;
+        }
+
+            body.dark-mode .form-control:focus,
+            body.dark-mode .form-select:focus {
+                background: #1e293b;
+                border-color: #6366f1;
+                color: #ffffff;
+            }
+
+        /* Alerts */
+        body.dark-mode .alert-info {
+            background-color: #082f49;
+            border-color: #0369a1;
+            color: #7dd3fc;
+        }
+
+        /* Borders */
+        .border-bottom {
+            border-color: #e2e8f0 !important;
+        }
+
+        body.dark-mode .border-bottom {
+            border-color: #334155 !important;
+        }
+
+        /* Buttons */
+        body.dark-mode .btn-outline-secondary {
+            border-color: #475569;
+            color: #cbd5e1;
+        }
+
+            body.dark-mode .btn-outline-secondary:hover {
+                background-color: #334155;
+            }
+
+        .btn-link.text-danger {
+            text-decoration: none;
+        }
+
+            .btn-link.text-danger:hover {
+                opacity: 0.8;
+            }
+
+        /* Responsive */
+        @@media (max-width: 768px) {
+            .card-body {
+                padding: 1rem !important;
+            }
+
+            .permission-item {
+                padding: 0.5rem !important;
+            }
+
+            .category-box {
+                padding: 0.75rem !important;
+            }
+        }
+    </style>
+
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
     <script>
-        // Add confirmation for remove permission
-        document.querySelectorAll('form[asp-action="RemovePermission"]').forEach(form => {
-            form.addEventListener('submit', function(e) {
-                if (!confirm('Are you sure you want to remove this permission?')) {
-                    e.preventDefault();
-                }
+        // Confirm before removing permission
+        document.querySelectorAll('.remove-permission').forEach(btn => {
+            btn.addEventListener('click', function(e) {
+                e.preventDefault();
+                const form = this.closest('form');
+                const permission = this.closest('.permission-item')?.querySelector('span')?.textContent || 'this permission';
+
+                Swal.fire({
+                    title: 'Remove Permission',
+                    html: `Are you sure you want to remove <strong>${permission.trim()}</strong> from this role?`,
+                    icon: 'warning',
+                    showCancelButton: true,
+                    confirmButtonColor: '#d33',
+                    confirmButtonText: 'Yes, remove it!',
+                    cancelButtonText: 'Cancel',
+                    background: document.body.classList.contains('dark-mode') ? '#1e293b' : '#ffffff',
+                    color: document.body.classList.contains('dark-mode') ? '#f1f5f9' : '#1e293b'
+                }).then((result) => {
+                    if (result.isConfirmed) {
+                        form.submit();
+                    }
+                });
             });
+        });
+
+        // Add confirmation for add permission (optional)
+        $('form[asp-action="AddPermission"]').on('submit', function(e) {
+            const select = $(this).find('select[name="permission"]');
+            const permission = select.find('option:selected').text();
+
+            if (permission && permission !== '-- Select a permission --') {
+                // No confirmation needed for adding, but you can add if desired
+                return true;
+            }
+            return true;
         });
     </script>
 }

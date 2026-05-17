@@ -158,7 +158,6 @@ namespace DebugOman.Application.Services
                     if (oldQuantity > inventory.MinimumStockThreshold &&
                         inventory.AvailableQuantity <= inventory.MinimumStockThreshold)
                     {
-                        // إشعار نقص المخزون - يمكن تفعيله عند الحاجة
                         _logger.LogWarning("Low stock alert for product {ProductId}: {AvailableQuantity} units available",
                             productId, inventory.AvailableQuantity);
                     }

@@ -11,71 +11,72 @@
     };
 }
 
-<div class="container-fluid px-4">
-    <!-- Header -->
-    <div class="d-flex flex-wrap justify-content-between align-items-center mb-4">
+<div class="brand-details-page">
+    <!-- Header - Responsive -->
+    <div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-3 mb-4">
         <div>
-            <h1 class="h2 fw-bold mb-1">
+            <h1 class="h2 fw-bold mb-1 text-dark-mode">
                 <i class="bi bi-building text-info me-2"></i>@Model.Name
             </h1>
-            <p class="text-muted mb-0">Brand information and statistics</p>
+            <p class="text-muted mb-0 text-dark-mode-muted">Brand information and statistics</p>
         </div>
-        <div class="mt-2 mt-sm-0">
-            <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-warning rounded-pill px-4">
+        <div class="d-flex gap-2">
+            <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-warning rounded-pill px-4 py-2">
                 <i class="bi bi-pencil me-2"></i>Edit
             </a>
-            <a asp-action="Index" class="btn btn-outline-secondary rounded-pill px-4 ms-2">
+            <a asp-action="Index" class="btn btn-outline-secondary rounded-pill px-4 py-2">
                 <i class="bi bi-arrow-left me-2"></i>Back
             </a>
         </div>
     </div>
 
     <div class="row g-4">
-        <!-- Main Info -->
-        <div class="col-lg-7">
-            <div class="card border-0 shadow-sm">
-                <div class="card-header bg-white border-0 py-3">
-                    <h5 class="mb-0 fw-semibold">
+        <!-- Main Info Column -->
+        <div class="col-12 col-lg-7">
+            <!-- Basic Information Card -->
+            <div class="card border-0 shadow-sm rounded-3 mb-4">
+                <div class="card-header bg-transparent border-0 pt-3 pb-0">
+                    <h5 class="mb-0 fw-semibold text-dark-mode">
                         <i class="bi bi-info-circle me-2 text-primary"></i>Basic Information
                     </h5>
                 </div>
                 <div class="card-body">
                     <div class="row g-3">
-                        <div class="col-md-6">
-                            <label class="text-muted small text-uppercase fw-semibold">Brand Name</label>
-                            <div class="fs-5 fw-semibold mt-1">
+                        <div class="col-12 col-md-6">
+                            <label class="text-muted small text-uppercase fw-semibold text-dark-mode-muted">Brand Name</label>
+                            <div class="fs-5 fw-semibold mt-1 text-dark-mode">
                                 <i class="bi bi-building text-primary me-2"></i>@Model.Name
                             </div>
                         </div>
-                        <div class="col-md-6">
-                            <label class="text-muted small text-uppercase fw-semibold">Slug</label>
-                            <div class="mt-1"><code>@Model.Slug</code></div>
+                        <div class="col-12 col-md-6">
+                            <label class="text-muted small text-uppercase fw-semibold text-dark-mode-muted">Slug</label>
+                            <div class="mt-1"><code class="brand-slug">@Model.Slug</code></div>
                         </div>
 
                         @if (!string.IsNullOrEmpty(Model.ShortDescription))
                         {
                             <div class="col-12">
-                                <label class="text-muted small text-uppercase fw-semibold">Short Description</label>
-                                <div class="mt-1">@Model.ShortDescription</div>
+                                <label class="text-muted small text-uppercase fw-semibold text-dark-mode-muted">Short Description</label>
+                                <div class="mt-1 text-dark-mode">@Model.ShortDescription</div>
                             </div>
                         }
 
                         <div class="col-12">
-                            <label class="text-muted small text-uppercase fw-semibold">Description</label>
-                            <div class="p-3 bg-light rounded mt-1 card-body">
+                            <label class="text-muted small text-uppercase fw-semibold text-dark-mode-muted">Description</label>
+                            <div class="description-box p-3 rounded mt-1">
                                 @if (!string.IsNullOrEmpty(Model.Description))
                                 {
-                                    <p class="mb-0">@Model.Description</p>
+                                    <p class="mb-0 text-dark-mode">@Model.Description</p>
                                 }
                                 else
                                 {
-                                    <p class="text-muted mb-0 fst-italic">No description provided</p>
+                                    <p class="text-muted mb-0 fst-italic text-dark-mode-muted">No description provided</p>
                                 }
                             </div>
                         </div>
 
-                        <div class="col-md-4">
-                            <label class="text-muted small text-uppercase fw-semibold">Status</label>
+                        <div class="col-6 col-md-4">
+                            <label class="text-muted small text-uppercase fw-semibold text-dark-mode-muted">Status</label>
                             <div class="mt-1">
                                 @if (Model.IsActive)
                                 {
@@ -92,8 +93,8 @@
                             </div>
                         </div>
 
-                        <div class="col-md-4">
-                            <label class="text-muted small text-uppercase fw-semibold">Featured</label>
+                        <div class="col-6 col-md-4">
+                            <label class="text-muted small text-uppercase fw-semibold text-dark-mode-muted">Featured</label>
                             <div class="mt-1">
                                 @if (Model.IsFeatured)
                                 {
@@ -103,40 +104,40 @@
                                 }
                                 else
                                 {
-                                    <span class="text-muted">No</span>
+                                    <span class="text-muted text-dark-mode-muted">No</span>
                                 }
                             </div>
                         </div>
 
-                        <div class="col-md-4">
-                            <label class="text-muted small text-uppercase fw-semibold">Display Order</label>
-                            <div class="mt-1 fw-semibold">@Model.DisplayOrder</div>
+                        <div class="col-6 col-md-4">
+                            <label class="text-muted small text-uppercase fw-semibold text-dark-mode-muted">Display Order</label>
+                            <div class="mt-1 fw-semibold text-dark-mode">@Model.DisplayOrder</div>
                         </div>
 
-                        <div class="col-md-6">
-                            <label class="text-muted small text-uppercase fw-semibold">Total Products</label>
+                        <div class="col-6 col-md-6">
+                            <label class="text-muted small text-uppercase fw-semibold text-dark-mode-muted">Total Products</label>
                             <div class="mt-1">
-                                <span class="fs-2 fw-bold text-info">@Model.ProductsCount</span>
+                                <span class="fs-2 fw-bold text-info text-dark-mode">@Model.ProductsCount</span>
                             </div>
                         </div>
 
-                        <div class="col-md-6">
-                            <label class="text-muted small text-uppercase fw-semibold">Total Views</label>
+                        <div class="col-6 col-md-6">
+                            <label class="text-muted small text-uppercase fw-semibold text-dark-mode-muted">Total Views</label>
                             <div class="mt-1">
-                                <span class="fs-2 fw-bold text-primary">@Model.ViewCount</span>
+                                <span class="fs-2 fw-bold text-primary text-dark-mode">@Model.ViewCount</span>
                             </div>
                         </div>
                     </div>
                 </div>
             </div>
 
-            <!-- Contact Information -->
+            <!-- Contact Information Card -->
             @if (!string.IsNullOrEmpty(Model.Website) || !string.IsNullOrEmpty(Model.Email) ||
             !string.IsNullOrEmpty(Model.Phone) || !string.IsNullOrEmpty(Model.Address))
             {
-                <div class="card border-0 shadow-sm mt-4">
-                    <div class="card-header bg-white border-0 py-3">
-                        <h5 class="mb-0 fw-semibold">
+                <div class="card border-0 shadow-sm rounded-3 mb-4">
+                    <div class="card-header bg-transparent border-0 pt-3 pb-0">
+                        <h5 class="mb-0 fw-semibold text-dark-mode">
                             <i class="bi bi-envelope me-2 text-success"></i>Contact Information
                         </h5>
                     </div>
@@ -144,8 +145,8 @@
                         <div class="row g-3">
                             @if (!string.IsNullOrEmpty(Model.Website))
                             {
-                                <div class="col-md-6">
-                                    <label class="text-muted small text-uppercase fw-semibold">Website</label>
+                                <div class="col-12 col-md-6">
+                                    <label class="text-muted small text-uppercase fw-semibold text-dark-mode-muted">Website</label>
                                     <div class="mt-1">
                                         <a href="@Model.Website" target="_blank" class="text-decoration-none">
                                             <i class="bi bi-globe me-1"></i>@Model.Website
@@ -155,8 +156,8 @@
                             }
                             @if (!string.IsNullOrEmpty(Model.Email))
                             {
-                                <div class="col-md-6">
-                                    <label class="text-muted small text-uppercase fw-semibold">Email</label>
+                                <div class="col-12 col-md-6">
+                                    <label class="text-muted small text-uppercase fw-semibold text-dark-mode-muted">Email</label>
                                     <div class="mt-1">
                                         <a href="mailto:@Model.Email" class="text-decoration-none">
                                             <i class="bi bi-envelope me-1"></i>@Model.Email
@@ -166,8 +167,8 @@
                             }
                             @if (!string.IsNullOrEmpty(Model.Phone))
                             {
-                                <div class="col-md-6">
-                                    <label class="text-muted small text-uppercase fw-semibold">Phone</label>
+                                <div class="col-12 col-md-6">
+                                    <label class="text-muted small text-uppercase fw-semibold text-dark-mode-muted">Phone</label>
                                     <div class="mt-1">
                                         <a href="tel:@Model.Phone" class="text-decoration-none">
                                             <i class="bi bi-telephone me-1"></i>@Model.Phone
@@ -178,8 +179,8 @@
                             @if (!string.IsNullOrEmpty(Model.Address))
                             {
                                 <div class="col-12">
-                                    <label class="text-muted small text-uppercase fw-semibold">Address</label>
-                                    <div class="mt-1">@Model.Address</div>
+                                    <label class="text-muted small text-uppercase fw-semibold text-dark-mode-muted">Address</label>
+                                    <div class="mt-1 text-dark-mode">@Model.Address</div>
                                 </div>
                             }
                         </div>
@@ -187,13 +188,13 @@
                 </div>
             }
 
-            <!-- SEO Information -->
+            <!-- SEO Information Card -->
             @if (!string.IsNullOrEmpty(Model.MetaTitle) || !string.IsNullOrEmpty(Model.MetaDescription) ||
             !string.IsNullOrEmpty(Model.MetaKeywords) || !string.IsNullOrEmpty(Model.CanonicalUrl))
             {
-                <div class="card border-0 shadow-sm mt-4">
-                    <div class="card-header bg-white border-0 py-3">
-                        <h5 class="mb-0 fw-semibold">
+                <div class="card border-0 shadow-sm rounded-3 mb-4">
+                    <div class="card-header bg-transparent border-0 pt-3 pb-0">
+                        <h5 class="mb-0 fw-semibold text-dark-mode">
                             <i class="bi bi-search me-2 text-info"></i>SEO Information
                         </h5>
                     </div>
@@ -201,25 +202,25 @@
                         @if (!string.IsNullOrEmpty(Model.MetaTitle))
                         {
                             <div class="mb-3">
-                                <label class="text-muted small text-uppercase fw-semibold">Meta Title</label>
-                                <div class="mt-1 fw-semibold">@Model.MetaTitle</div>
+                                <label class="text-muted small text-uppercase fw-semibold text-dark-mode-muted">Meta Title</label>
+                                <div class="mt-1 fw-semibold text-dark-mode">@Model.MetaTitle</div>
                             </div>
                         }
                         @if (!string.IsNullOrEmpty(Model.MetaDescription))
                         {
                             <div class="mb-3">
-                                <label class="text-muted small text-uppercase fw-semibold">Meta Description</label>
-                                <div class="mt-1 text-muted">@Model.MetaDescription</div>
+                                <label class="text-muted small text-uppercase fw-semibold text-dark-mode-muted">Meta Description</label>
+                                <div class="mt-1 text-muted text-dark-mode-muted">@Model.MetaDescription</div>
                             </div>
                         }
                         @if (!string.IsNullOrEmpty(Model.MetaKeywords))
                         {
                             <div class="mb-3">
-                                <label class="text-muted small text-uppercase fw-semibold">Meta Keywords</label>
-                                <div class="mt-1">
+                                <label class="text-muted small text-uppercase fw-semibold text-dark-mode-muted">Meta Keywords</label>
+                                <div class="mt-1 d-flex flex-wrap gap-1">
                                     @foreach (var keyword in Model.MetaKeywords.Split(','))
                                     {
-                                        <span class="badge bg-secondary me-1">@keyword.Trim()</span>
+                                        <span class="badge bg-secondary">@keyword.Trim()</span>
                                     }
                                 </div>
                             </div>
@@ -227,46 +228,46 @@
                         @if (!string.IsNullOrEmpty(Model.CanonicalUrl))
                         {
                             <div>
-                                <label class="text-muted small text-uppercase fw-semibold">Canonical URL</label>
-                                <div class="mt-1"><code>@Model.CanonicalUrl</code></div>
+                                <label class="text-muted small text-uppercase fw-semibold text-dark-mode-muted">Canonical URL</label>
+                                <div class="mt-1"><code class="canonical-url">@Model.CanonicalUrl</code></div>
                             </div>
                         }
                     </div>
                 </div>
             }
 
-            <!-- Metadata -->
-            <div class="card border-0 shadow-sm mt-4">
-                <div class="card-header bg-white border-0 py-3">
-                    <h5 class="mb-0 fw-semibold">
+            <!-- System Information Card -->
+            <div class="card border-0 shadow-sm rounded-3">
+                <div class="card-header bg-transparent border-0 pt-3 pb-0">
+                    <h5 class="mb-0 fw-semibold text-dark-mode">
                         <i class="bi bi-calendar me-2 text-secondary"></i>System Information
                     </h5>
                 </div>
                 <div class="card-body">
                     <div class="row g-3">
-                        <div class="col-md-6">
-                            <label class="text-muted small text-uppercase fw-semibold">Created At</label>
-                            <div class="mt-1">@Model.CreatedAt.ToString("yyyy-MM-dd HH:mm:ss")</div>
+                        <div class="col-12 col-sm-6">
+                            <label class="text-muted small text-uppercase fw-semibold text-dark-mode-muted">Created At</label>
+                            <div class="mt-1 text-dark-mode">@Model.CreatedAt.ToString("yyyy-MM-dd HH:mm:ss")</div>
                         </div>
                         @if (Model.UpdatedAt.HasValue)
                         {
-                            <div class="col-md-6">
-                                <label class="text-muted small text-uppercase fw-semibold">Last Updated</label>
-                                <div class="mt-1">@Model.UpdatedAt.Value.ToString("yyyy-MM-dd HH:mm:ss")</div>
+                            <div class="col-12 col-sm-6">
+                                <label class="text-muted small text-uppercase fw-semibold text-dark-mode-muted">Last Updated</label>
+                                <div class="mt-1 text-dark-mode">@Model.UpdatedAt.Value.ToString("yyyy-MM-dd HH:mm:ss")</div>
                             </div>
                         }
                         @if (!string.IsNullOrEmpty(Model.CreatedBy))
                         {
-                            <div class="col-md-6">
-                                <label class="text-muted small text-uppercase fw-semibold">Created By</label>
-                                <div class="mt-1">@Model.CreatedBy</div>
+                            <div class="col-12 col-sm-6">
+                                <label class="text-muted small text-uppercase fw-semibold text-dark-mode-muted">Created By</label>
+                                <div class="mt-1 text-dark-mode">@Model.CreatedBy</div>
                             </div>
                         }
                         @if (!string.IsNullOrEmpty(Model.UpdatedBy))
                         {
-                            <div class="col-md-6">
-                                <label class="text-muted small text-uppercase fw-semibold">Updated By</label>
-                                <div class="mt-1">@Model.UpdatedBy</div>
+                            <div class="col-12 col-sm-6">
+                                <label class="text-muted small text-uppercase fw-semibold text-dark-mode-muted">Updated By</label>
+                                <div class="mt-1 text-dark-mode">@Model.UpdatedBy</div>
                             </div>
                         }
                     </div>
@@ -274,26 +275,26 @@
             </div>
         </div>
 
-        <!-- Images Section -->
-        <div class="col-lg-5">
+        <!-- Images & Actions Column -->
+        <div class="col-12 col-lg-5">
             <!-- Logo Card -->
-            <div class="card border-0 shadow-sm">
-                <div class="card-header bg-white border-0 py-3">
-                    <h5 class="mb-0 fw-semibold">
+            <div class="card border-0 shadow-sm rounded-3 mb-4">
+                <div class="card-header bg-transparent border-0 pt-3 pb-0">
+                    <h5 class="mb-0 fw-semibold text-dark-mode">
                         <i class="bi bi-image me-2 text-primary"></i>Brand Logo
                     </h5>
                 </div>
                 <div class="card-body text-center py-4">
                     @if (!string.IsNullOrEmpty(Model.Logo))
                     {
-                        <img src="@Model.Logo" alt="@Model.Name" class="img-fluid rounded"
-                             style="max-height: 150px; max-width: 100%; object-fit: contain;" />
+                        <img src="@Model.Logo" alt="@Model.Name" class="brand-logo-detail img-fluid rounded"
+                             style="max-height: 150px; max-width: 100%; object-fit: contain;" loading="lazy" />
                     }
                     else
                     {
-                        <div class="bg-light rounded py-5">
+                        <div class="logo-placeholder py-5 rounded">
                             <i class="bi bi-building fs-1 text-muted"></i>
-                            <p class="text-muted mt-2 mb-0">No logo uploaded</p>
+                            <p class="text-muted mt-2 mb-0 text-dark-mode-muted">No logo uploaded</p>
                         </div>
                     }
                 </div>
@@ -302,23 +303,23 @@
             <!-- Banner Card -->
             @if (!string.IsNullOrEmpty(Model.BannerImage))
             {
-                <div class="card border-0 shadow-sm mt-4">
-                    <div class="card-header bg-white border-0 py-3">
-                        <h5 class="mb-0 fw-semibold">
+                <div class="card border-0 shadow-sm rounded-3 mb-4">
+                    <div class="card-header bg-transparent border-0 pt-3 pb-0">
+                        <h5 class="mb-0 fw-semibold text-dark-mode">
                             <i class="bi bi-image-alt me-2 text-success"></i>Banner Image
                         </h5>
                     </div>
                     <div class="card-body text-center py-4">
                         <img src="@Model.BannerImage" alt="@Model.Name Banner" class="img-fluid rounded w-100"
-                             style="max-height: 200px; object-fit: cover;" />
+                             style="max-height: 200px; object-fit: cover;" loading="lazy" />
                     </div>
                 </div>
             }
 
             <!-- Quick Actions Card -->
-            <div class="card border-0 shadow-sm mt-4">
-                <div class="card-header bg-white border-0 py-3">
-                    <h5 class="mb-0 fw-semibold">
+            <div class="card border-0 shadow-sm rounded-3">
+                <div class="card-header bg-transparent border-0 pt-3 pb-0">
+                    <h5 class="mb-0 fw-semibold text-dark-mode">
                         <i class="bi bi-lightning-charge me-2 text-warning"></i>Quick Actions
                     </h5>
                 </div>
@@ -327,7 +328,7 @@
                         <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-outline-warning rounded-pill">
                             <i class="bi bi-pencil me-2"></i>Edit Brand
                         </a>
-                        <button type="button" class="btn btn-outline-danger rounded-pill" data-bs-toggle="modal" data-bs-target="#deleteModal">
+                        <button type="button" class="btn btn-outline-danger rounded-pill" onclick="confirmDelete()">
                             <i class="bi bi-trash me-2"></i>Delete Brand
                         </button>
                     </div>
@@ -339,53 +340,222 @@
 
 <!-- Delete Confirmation Modal -->
 <div class="modal fade" id="deleteModal" tabindex="-1">
-    <div class="modal-dialog">
+    <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content">
-            <div class="modal-header">
-                <h5 class="modal-title">Confirm Delete</h5>
+            <div class="modal-header border-0 pb-0">
+                <h5 class="modal-title fs-6 fw-bold text-dark-mode">
+                    <i class="bi bi-exclamation-triangle text-danger me-2"></i>Confirm Delete
+                </h5>
                 <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
             </div>
             <div class="modal-body">
-                <p>Are you sure you want to delete brand <strong>@Model.Name</strong>?</p>
+                <p class="text-dark-mode">Are you sure you want to delete brand <strong>@Model.Name</strong>?</p>
                 @if (Model.ProductsCount > 0)
                 {
-                    <div class="alert alert-warning">
+                    <div class="alert alert-warning mt-2">
                         <i class="bi bi-exclamation-triangle me-2"></i>
                         This brand has <strong>@Model.ProductsCount</strong> products. Deleting will affect these products.
                     </div>
                 }
+                <p class="text-danger small mb-0">This action cannot be undone.</p>
             </div>
-            <div class="modal-footer">
+            <div class="modal-footer border-0 pt-0">
+                <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Cancel</button>
                 <form asp-action="Delete" asp-route-id="@Model.Id" method="post">
-                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
-                    <button type="submit" class="btn btn-danger">Delete</button>
+                    @Html.AntiForgeryToken()
+                    <button type="submit" class="btn btn-danger btn-sm">Delete Brand</button>
                 </form>
             </div>
         </div>
     </div>
 </div>
 
-<style>
-    body.dark-mode .bg-white,
-    body.dark-mode .card-header {
-        background-color: #1e1e1e !important;
-        border-color: #333 !important;
-    }
+@section Scripts {
+    <style>
+        .brand-details-page {
+            max-width: 100%;
+            overflow-x: hidden;
+        }
 
-    body.dark-mode .bg-light {
-        background-color: #2d2d2d !important;
-    }
+        /* Dark mode text helpers */
+        body.dark-mode .text-dark-mode {
+            color: #f1f5f9 !important;
+        }
 
-    body.dark-mode .text-muted {
-        color: #aaa !important;
-    }
+        body.dark-mode .text-dark-mode-muted {
+            color: #94a3b8 !important;
+        }
 
-    body.dark-mode code {
-        background-color: #2d2d2d;
-        color: #ff9999;
-    }
+        /* Card dark mode */
+        body.dark-mode .card {
+            background: #1e293b;
+        }
 
-    body.dark-mode .card {
-        background-color: #1e1e1e;
-    }
-</style>
+        body.dark-mode .card-header {
+            background: transparent !important;
+        }
+
+        /* Description box */
+        .description-box {
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+        }
+
+        body.dark-mode .description-box {
+            background: #0f172a;
+            border-color: #334155;
+        }
+
+        /* Logo placeholder */
+        .logo-placeholder {
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+        }
+
+        body.dark-mode .logo-placeholder {
+            background: #0f172a;
+            border-color: #334155;
+        }
+
+        /* Code styles */
+        .brand-slug, .canonical-url {
+            background: #f1f5f9;
+            padding: 4px 8px;
+            border-radius: 6px;
+            font-size: 0.8rem;
+        }
+
+        body.dark-mode .brand-slug,
+        body.dark-mode .canonical-url {
+            background: #0f172a;
+            color: #e2e8f0;
+        }
+
+        /* Badge dark mode */
+        body.dark-mode .bg-opacity-10 {
+            background-color: rgba(100, 116, 139, 0.2) !important;
+        }
+
+        body.dark-mode .badge.bg-warning.text-warning {
+            background-color: rgba(245, 158, 11, 0.2) !important;
+            color: #fde047 !important;
+        }
+
+        body.dark-mode .badge.bg-success.text-success {
+            background-color: rgba(34, 197, 94, 0.2) !important;
+            color: #86efac !important;
+        }
+
+        body.dark-mode .badge.bg-danger.text-danger {
+            background-color: rgba(239, 68, 68, 0.2) !important;
+            color: #fca5a5 !important;
+        }
+
+        body.dark-mode .badge.bg-secondary {
+            background-color: #334155 !important;
+            color: #e2e8f0 !important;
+        }
+
+        /* Modal dark mode */
+        body.dark-mode .modal-content {
+            background: #1e293b;
+            border-color: #334155;
+        }
+
+        body.dark-mode .modal-header,
+        body.dark-mode .modal-footer {
+            border-color: #334155;
+        }
+
+        body.dark-mode .btn-close {
+            filter: invert(1) grayscale(100%) brightness(200%);
+        }
+
+        body.dark-mode .alert-warning {
+            background: #422800;
+            border-color: #713f12;
+            color: #fde047;
+        }
+
+        /* Links dark mode */
+        body.dark-mode a:not(.btn) {
+            color: #818cf8;
+        }
+
+            body.dark-mode a:not(.btn):hover {
+                color: #a5b4fc;
+            }
+
+        /* Buttons dark mode */
+        body.dark-mode .btn-outline-secondary {
+            border-color: #475569;
+            color: #cbd5e1;
+        }
+
+            body.dark-mode .btn-outline-secondary:hover {
+                background-color: #334155;
+                border-color: #64748b;
+                color: #ffffff;
+            }
+
+        body.dark-mode .btn-outline-warning {
+            border-color: #713f12;
+            color: #fde047;
+        }
+
+            body.dark-mode .btn-outline-warning:hover {
+                background-color: #713f12;
+                color: #ffffff;
+            }
+
+        body.dark-mode .btn-outline-danger {
+            border-color: #7f1a1a;
+            color: #fca5a5;
+        }
+
+            body.dark-mode .btn-outline-danger:hover {
+                background-color: #7f1a1a;
+                color: #ffffff;
+            }
+
+        /* Brand logo */
+        .brand-logo-detail {
+            transition: transform 0.3s ease;
+        }
+
+            .brand-logo-detail:hover {
+                transform: scale(1.05);
+            }
+
+        /* Responsive */
+        @@media (max-width: 768px) {
+            .fs-2 {
+                font-size: 1.5rem !important;
+            }
+
+            .card-body {
+                padding: 1rem !important;
+            }
+        }
+    </style>
+
+    <script>
+        function confirmDelete() {
+            Swal.fire({
+                title: 'Delete Brand?',
+                html: `Are you sure you want to delete <strong>@Html.Raw(Model.Name)</strong>?<br><small class="text-danger">This will affect @Model.ProductsCount products.</small>`,
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonColor: '#d33',
+                confirmButtonText: 'Yes, delete it!',
+                cancelButtonText: 'Cancel',
+                background: document.body.classList.contains('dark-mode') ? '#1e293b' : '#ffffff',
+                color: document.body.classList.contains('dark-mode') ? '#f1f5f9' : '#1e293b'
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    $('#deleteModal').modal('show');
+                }
+            });
+        }
+    </script>
+}

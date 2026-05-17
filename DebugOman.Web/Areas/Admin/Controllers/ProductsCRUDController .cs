@@ -58,7 +58,6 @@ namespace DebugOman.Web.Areas.Admin.Controllers.Products
                 ViewBag.SortBy = sortBy;
                 ViewBag.SortDescending = desc;
 
-                // تسجيل عملية عرض قائمة المنتجات
                 await _auditLogService.LogViewAsync(
                     GetCurrentUserId(),
                     GetCurrentUserName(),

@@ -11,76 +11,87 @@
     };
 }
 
-<div class="container-fluid">
-    <div class="row justify-content-center">
-        <div class="col-md-8">
-            <div class="card">
-                <div class="card-header bg-primary text-white">
-                    <h5 class="mb-0">
-                        <i class="bi bi-plus-circle"></i>
-                        Create New Inventory
+<div class="create-inventory-page">
+    <!-- Header -->
+    <div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-3 mb-4 pb-2 border-bottom">
+        <div>
+            <h1 class="h3 fw-bold mb-1">
+                <i class="bi bi-plus-circle text-primary me-2"></i>Create New Inventory
+            </h1>
+            <p class="text-muted mb-0 small">Add stock for a product</p>
+        </div>
+        <div>
+            <a asp-action="Index" class="btn btn-outline-secondary btn-sm rounded-pill px-3">
+                <i class="bi bi-arrow-left me-1"></i>Back to List
+            </a>
+        </div>
+    </div>
+
+    <div class="row justify-content-center g-4">
+        <div class="col-12 col-lg-8">
+            <div class="card border-0 shadow-sm rounded-3">
+                <div class="card-header bg-primary text-white rounded-top-3">
+                    <h5 class="mb-0 fs-6 fw-bold">
+                        <i class="bi bi-plus-circle me-2"></i>Create New Inventory
                     </h5>
                 </div>
                 <div class="card-body">
                     <form asp-action="Create" method="post">
+                        @Html.AntiForgeryToken()
+
                         <div class="mb-3">
-                            <label asp-for="ProductId" class="form-label fw-bold">
-                                <i class="bi bi-tag"></i> Product
+                            <label asp-for="ProductId" class="form-label fw-bold small text-dark-mode required-field">
+                                <i class="bi bi-tag me-1"></i> Product
                             </label>
-                            <select asp-for="ProductId" class="form-select select2" asp-items="ViewBag.Products" required>
+                            <select asp-for="ProductId" class="form-select form-select-sm select2" asp-items="ViewBag.Products" required>
                                 <option value="">-- Select Product --</option>
                             </select>
-                            <span asp-validation-for="ProductId" class="text-danger"></span>
+                            <span asp-validation-for="ProductId" class="text-danger small"></span>
+                            <div class="form-text small text-dark-mode-muted">Select the product to add inventory for</div>
                         </div>
 
                         <div class="mb-3">
-                            <label asp-for="Quantity" class="form-label fw-bold">
-                                <i class="bi bi-box-seam"></i> Quantity
+                            <label asp-for="Quantity" class="form-label fw-bold small text-dark-mode">
+                                <i class="bi bi-box-seam me-1"></i> Quantity
                             </label>
-                            <div class="input-group">
-                                <span class="input-group-text">
-                                    <i class="bi bi-calculator"></i>
-                                </span>
-                                <input asp-for="Quantity" type="number" class="form-control"
-                                       placeholder="Enter stock quantity" min="0" />
+                            <div class="input-group input-group-sm">
+                                <span class="input-group-text"><i class="bi bi-calculator"></i></span>
+                                <input asp-for="Quantity" type="number" class="form-control" placeholder="Enter stock quantity" min="0" />
                             </div>
-                            <span asp-validation-for="Quantity" class="text-danger"></span>
-                            <small class="text-muted">Total physical stock quantity</small>
+                            <span asp-validation-for="Quantity" class="text-danger small"></span>
+                            <div class="form-text small text-dark-mode-muted">Total physical stock quantity</div>
                         </div>
 
                         <div class="mb-3">
-                            <label asp-for="MinimumStockThreshold" class="form-label fw-bold">
-                                <i class="bi bi-exclamation-triangle"></i> Minimum Stock Threshold
+                            <label asp-for="MinimumStockThreshold" class="form-label fw-bold small text-dark-mode">
+                                <i class="bi bi-exclamation-triangle me-1"></i> Minimum Stock Threshold
                             </label>
-                            <div class="input-group">
-                                <span class="input-group-text">
-                                    <i class="bi bi-sliders2"></i>
-                                </span>
-                                <input asp-for="MinimumStockThreshold" type="number" class="form-control"
-                                       placeholder="Enter minimum stock threshold" min="0" />
+                            <div class="input-group input-group-sm">
+                                <span class="input-group-text"><i class="bi bi-sliders2"></i></span>
+                                <input asp-for="MinimumStockThreshold" type="number" class="form-control" placeholder="Enter minimum stock threshold" min="0" />
                             </div>
-                            <span asp-validation-for="MinimumStockThreshold" class="text-danger"></span>
-                            <small class="text-muted">
+                            <span asp-validation-for="MinimumStockThreshold" class="text-danger small"></span>
+                            <div class="form-text small text-dark-mode-muted">
                                 Alert when stock falls below this level. Recommended: 5-20 based on sales velocity
-                            </small>
+                            </div>
                         </div>
 
-                        <div class="alert alert-info mt-3">
-                            <i class="bi bi-info-circle"></i>
+                        <div class="alert alert-info small p-3 rounded-3 mt-3">
+                            <i class="bi bi-info-circle me-2"></i>
                             <strong>Note:</strong>
-                            <ul class="mb-0 mt-2">
-                                <li>Reserved and Sold quantities will be set to 0 for new inventory items</li>
-                                <li>You can adjust stock levels later through the stock adjustment feature</li>
+                            <ul class="mb-0 mt-2 ps-3">
+                                <li class="mb-1">Reserved and Sold quantities will be set to 0 for new inventory items</li>
+                                <li class="mb-1">You can adjust stock levels later through the stock adjustment feature</li>
                                 <li>Minimum stock threshold helps you avoid running out of stock</li>
                             </ul>
                         </div>
 
-                        <div class="mt-4">
-                            <button type="submit" class="btn btn-success">
-                                <i class="bi bi-check-lg"></i> Create Inventory
+                        <div class="d-flex flex-wrap gap-2 mt-4 pt-2">
+                            <button type="submit" class="btn btn-success btn-sm rounded-pill px-3">
+                                <i class="bi bi-check-lg me-1"></i> Create Inventory
                             </button>
-                            <a asp-action="Index" class="btn btn-secondary">
-                                <i class="bi bi-x-lg"></i> Cancel
+                            <a asp-action="Index" class="btn btn-secondary btn-sm rounded-pill px-3">
+                                <i class="bi bi-x-lg me-1"></i> Cancel
                             </a>
                         </div>
                     </form>
@@ -92,14 +103,118 @@
 
 @section Scripts {
     <partial name="_ValidationScriptsPartial" />
+
+    <style>
+        .create-inventory-page {
+            max-width: 100%;
+            overflow-x: hidden;
+        }
+
+        body.dark-mode .text-dark-mode {
+            color: #f1f5f9 !important;
+        }
+
+        body.dark-mode .text-dark-mode-muted {
+            color: #94a3b8 !important;
+        }
+
+        .required-field::after {
+            content: "*";
+            color: #ef4444;
+            margin-left: 4px;
+        }
+
+        body.dark-mode .card {
+            background: #1e293b;
+        }
+
+        body.dark-mode .card-header {
+            background: transparent !important;
+        }
+
+        body.dark-mode .form-control,
+        body.dark-mode .form-select {
+            background: #1e293b;
+            border-color: #475569;
+            color: #e2e8f0;
+        }
+
+            body.dark-mode .form-control:focus,
+            body.dark-mode .form-select:focus {
+                background: #1e293b;
+                border-color: #6366f1;
+                color: #ffffff;
+            }
+
+        body.dark-mode .input-group-text {
+            background: #334155;
+            border-color: #475569;
+            color: #cbd5e1;
+        }
+
+        body.dark-mode .alert-info {
+            background-color: #082f49;
+            border-color: #0369a1;
+            color: #7dd3fc;
+        }
+
+        .border-bottom {
+            border-color: #e2e8f0 !important;
+        }
+
+        body.dark-mode .border-bottom {
+            border-color: #334155 !important;
+        }
+
+        body.dark-mode .btn-outline-secondary {
+            border-color: #475569;
+            color: #cbd5e1;
+        }
+
+            body.dark-mode .btn-outline-secondary:hover {
+                background-color: #334155;
+            }
+
+        /* Select2 Dark Mode */
+        body.dark-mode .select2-container--bootstrap-5 .select2-selection {
+            background-color: #1e293b;
+            border-color: #475569;
+        }
+
+        body.dark-mode .select2-container--bootstrap-5 .select2-selection__rendered {
+            color: #e2e8f0;
+        }
+
+        body.dark-mode .select2-dropdown {
+            background-color: #1e293b;
+            border-color: #475569;
+        }
+
+        body.dark-mode .select2-results__option {
+            color: #e2e8f0;
+        }
+
+        body.dark-mode .select2-results__option--highlighted {
+            background-color: #334155;
+        }
+
+        @@media (max-width: 768px) {
+            .card-body {
+                padding: 1rem !important;
+            }
+        }
+    </style>
+
     <script>
         $(document).ready(function() {
-            // Initialize Select2
-            $('.select2').select2({
-                theme: 'bootstrap-5',
-                placeholder: 'Search for a product...',
-                allowClear: true
-            });
+            if ($.fn.select2) {
+                $('.select2').select2({
+                    theme: 'bootstrap-5',
+                    placeholder: 'Search for a product...',
+                    allowClear: true,
+                    width: '100%'
+                });
+            }
         });
     </script>
 }

@@ -4,374 +4,500 @@
     var isEdit = Model?.Id > 0;
 }
 
-<form asp-action="@(isEdit ? "Edit" : "Create")" method="post" enctype="multipart/form-data">
-    @Html.AntiForgeryToken()
+<div class="slide-form-page">
+    <form asp-action="@(isEdit ? "Edit" : "Create")" method="post" enctype="multipart/form-data" id="slideForm">
+        @Html.AntiForgeryToken()
 
-    @if (isEdit)
-    {
-        <input type="hidden" asp-for="Id" />
-    }
+        @if (isEdit)
+        {
+            <input type="hidden" asp-for="Id" />
+        }
 
-    <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert">
-        <i class="bi bi-exclamation-triangle-fill me-2"></i>
-    </div>
-
-    <div class="row g-4">
-        <!-- Left Column -->
-        <div class="col-lg-7">
-            <!-- Basic Information -->
-            <div class="card border-0 shadow-sm mb-4">
-                <div class="card-header bg-transparent border-0 pt-4 px-4">
-                    <h5 class="mb-0 fw-semibold">
-                        <i class="bi bi-info-circle text-primary me-2"></i>Basic Information
-                    </h5>
-                </div>
-                <div class="card-body p-4">
-                    <div class="mb-3">
-                        <label asp-for="Title" class="form-label fw-semibold">
-                            Title <span class="text-danger">*</span>
-                        </label>
-                        <div class="input-group">
-                            <span class="input-group-text bg-light border-end-0">
-                                <i class="bi bi-heading text-muted"></i>
-                            </span>
-                            <input asp-for="Title" class="form-control border-start-0" placeholder="Enter slide title" />
-                        </div>
-                        <span asp-validation-for="Title" class="text-danger small"></span>
-                    </div>
-
-                    <div class="mb-3">
-                        <label asp-for="Subtitle" class="form-label fw-semibold">Subtitle</label>
-                        <div class="input-group">
-                            <span class="input-group-text bg-light border-end-0">
-                                <i class="bi bi-card-text text-muted"></i>
-                            </span>
-                            <input asp-for="Subtitle" class="form-control border-start-0" placeholder="Enter subtitle" />
-                        </div>
-                        <span asp-validation-for="Subtitle" class="text-danger small"></span>
-                    </div>
-
-                    <div class="mb-3">
-                        <label asp-for="Description" class="form-label fw-semibold">Description</label>
-                        <textarea asp-for="Description" class="form-control" rows="4" placeholder="Enter description"></textarea>
-                        <span asp-validation-for="Description" class="text-danger small"></span>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Call to Action -->
-            <div class="card border-0 shadow-sm mb-4">
-                <div class="card-header bg-transparent border-0 pt-4 px-4">
-                    <h5 class="mb-0 fw-semibold">
-                        <i class="bi bi-link-45deg text-primary me-2"></i>Call to Action
-                    </h5>
-                </div>
-                <div class="card-body p-4">
-                    <div class="mb-3">
-                        <label asp-for="CtaText" class="form-label fw-semibold">Button Text</label>
-                        <div class="input-group">
-                            <span class="input-group-text bg-light border-end-0">
-                                <i class="bi bi-chat-text text-muted"></i>
-                            </span>
-                            <input asp-for="CtaText" class="form-control border-start-0" placeholder="e.g., Shop Now, Learn More" />
-                        </div>
-                        <span asp-validation-for="CtaText" class="text-danger small"></span>
-                        <small class="form-text text-muted">Leave empty to hide the button</small>
-                    </div>
-
-                    <div class="mb-3">
-                        <label asp-for="CtaLink" class="form-label fw-semibold">Button Link</label>
-                        <div class="input-group">
-                            <span class="input-group-text bg-light border-end-0">
-                                <i class="bi bi-link text-muted"></i>
-                            </span>
-                            <input asp-for="CtaLink" class="form-control border-start-0" placeholder="/shop or https://example.com" />
-                        </div>
-                        <span asp-validation-for="CtaLink" class="text-danger small"></span>
-                        <small class="form-text text-muted">Internal or external URL</small>
-                    </div>
-                </div>
-            </div>
+        <div asp-validation-summary="ModelOnly" class="alert alert-danger alert-dismissible fade show small py-2">
+            <i class="bi bi-exclamation-triangle-fill me-2"></i> Please correct the errors below.
+            <button type="button" class="btn-close btn-sm" data-bs-dismiss="alert"></button>
         </div>
 
-        <!-- Right Column -->
-        <div class="col-lg-5">
-            <!-- Image Upload -->
-            <div class="card border-0 shadow-sm mb-4">
-                <div class="card-header bg-transparent border-0 pt-4 px-4">
-                    <h5 class="mb-0 fw-semibold">
-                        <i class="bi bi-image text-primary me-2"></i>Image
-                    </h5>
-                </div>
-                <div class="card-body p-4">
-                    <!-- Current Image Preview (for edit mode) -->
-                    @if (isEdit && !string.IsNullOrEmpty(Model?.ImageUrl))
-                    {
+        <div class="row g-4">
+            <!-- Left Column -->
+            <div class="col-12 col-lg-7">
+                <!-- Basic Information -->
+                <div class="card border-0 shadow-sm rounded-3 mb-4">
+                    <div class="card-header bg-transparent border-0 pt-3 pb-0">
+                        <h5 class="mb-0 fw-semibold fs-6 text-dark-mode">
+                            <i class="bi bi-info-circle text-primary me-2"></i>Basic Information
+                        </h5>
+                    </div>
+                    <div class="card-body">
                         <div class="mb-3">
-                            <label class="form-label fw-semibold">Current Image</label>
-                            <div class="current-image-container text-center p-3 bg-light rounded">
-                                <img src="@Model.ImageUrl" alt="Current" class="img-fluid rounded" style="max-height: 150px;" />
-                                <div class="mt-2">
-                                    <small class="text-muted">
-                                        <i class="bi bi-link-45deg"></i>
-                                        <a href="@Model.ImageUrl" target="_blank">@(Model.ImageUrl.Length > 50 ? Model.ImageUrl.Substring(0, 50) + "..." : Model.ImageUrl)</a>
-                                    </small>
+                            <label asp-for="Title" class="form-label fw-bold small text-dark-mode required-field">
+                                <i class="bi bi-heading me-1"></i> Title
+                            </label>
+                            <div class="input-group input-group-sm">
+                                <span class="input-group-text bg-transparent border-end-0">
+                                    <i class="bi bi-heading text-muted"></i>
+                                </span>
+                                <input asp-for="Title" class="form-control border-start-0" placeholder="Enter slide title" />
+                            </div>
+                            <span asp-validation-for="Title" class="text-danger small"></span>
+                        </div>
+
+                        <div class="mb-3">
+                            <label asp-for="Subtitle" class="form-label fw-bold small text-dark-mode">
+                                <i class="bi bi-card-text me-1"></i> Subtitle
+                            </label>
+                            <div class="input-group input-group-sm">
+                                <span class="input-group-text bg-transparent border-end-0">
+                                    <i class="bi bi-card-text text-muted"></i>
+                                </span>
+                                <input asp-for="Subtitle" class="form-control border-start-0" placeholder="Enter subtitle" />
+                            </div>
+                            <span asp-validation-for="Subtitle" class="text-danger small"></span>
+                        </div>
+
+                        <div class="mb-3">
+                            <label asp-for="Description" class="form-label fw-bold small text-dark-mode">
+                                <i class="bi bi-file-text me-1"></i> Description
+                            </label>
+                            <textarea asp-for="Description" class="form-control form-control-sm" rows="4" placeholder="Enter description"></textarea>
+                            <span asp-validation-for="Description" class="text-danger small"></span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Call to Action -->
+                <div class="card border-0 shadow-sm rounded-3 mb-4">
+                    <div class="card-header bg-transparent border-0 pt-3 pb-0">
+                        <h5 class="mb-0 fw-semibold fs-6 text-dark-mode">
+                            <i class="bi bi-link-45deg text-primary me-2"></i>Call to Action
+                        </h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="mb-3">
+                            <label asp-for="CtaText" class="form-label fw-bold small text-dark-mode">
+                                <i class="bi bi-chat-text me-1"></i> Button Text
+                            </label>
+                            <div class="input-group input-group-sm">
+                                <span class="input-group-text bg-transparent border-end-0">
+                                    <i class="bi bi-chat-text text-muted"></i>
+                                </span>
+                                <input asp-for="CtaText" class="form-control border-start-0" placeholder="e.g., Shop Now, Learn More" />
+                            </div>
+                            <span asp-validation-for="CtaText" class="text-danger small"></span>
+                            <small class="form-text text-dark-mode-muted">Leave empty to hide the button</small>
+                        </div>
+
+                        <div class="mb-3">
+                            <label asp-for="CtaLink" class="form-label fw-bold small text-dark-mode">
+                                <i class="bi bi-link me-1"></i> Button Link
+                            </label>
+                            <div class="input-group input-group-sm">
+                                <span class="input-group-text bg-transparent border-end-0">
+                                    <i class="bi bi-link text-muted"></i>
+                                </span>
+                                <input asp-for="CtaLink" class="form-control border-start-0" placeholder="/shop or https://example.com" />
+                            </div>
+                            <span asp-validation-for="CtaLink" class="text-danger small"></span>
+                            <small class="form-text text-dark-mode-muted">Internal or external URL</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right Column -->
+            <div class="col-12 col-lg-5">
+                <!-- Image Upload -->
+                <div class="card border-0 shadow-sm rounded-3 mb-4">
+                    <div class="card-header bg-transparent border-0 pt-3 pb-0">
+                        <h5 class="mb-0 fw-semibold fs-6 text-dark-mode">
+                            <i class="bi bi-image text-primary me-2"></i>Image
+                        </h5>
+                    </div>
+                    <div class="card-body">
+                        <!-- Current Image Preview (for edit mode) -->
+                        @if (isEdit && !string.IsNullOrEmpty(Model?.ImageUrl))
+                        {
+                            <div class="mb-3">
+                                <label class="form-label fw-bold small text-dark-mode">Current Image</label>
+                                <div class="current-image-box p-3 rounded-3 text-center">
+                                    <img src="@Model.ImageUrl" alt="Current" class="current-img" />
+                                    <div class="mt-2">
+                                        <small class="text-dark-mode-muted">
+                                            <i class="bi bi-link-45deg me-1"></i>
+                                            <a href="@Model.ImageUrl" target="_blank" class="text-primary text-break">View Image</a>
+                                        </small>
+                                    </div>
                                 </div>
                             </div>
-                        </div>
-                        <hr />
-                    }
+                            <hr class="my-3" />
+                        }
 
-                    <!-- Upload New Image -->
-                    <div class="mb-3">
-                        <label asp-for="ImageFile" class="form-label fw-semibold">
-                            <i class="bi bi-upload"></i> @(isEdit ? "Change Image" : "Upload Image")
-                        </label>
-                        <input asp-for="ImageFile" class="form-control" accept="image/jpeg,image/png,image/gif,image/webp,image/bmp" id="imageUpload" />
-                        <div class="form-text">
-                            <i class="bi bi-info-circle"></i> Allowed formats: JPG, PNG, GIF, WEBP, BMP (Max 5 MB)
-                        </div>
-                        @if (!isEdit)
-                        {
-                            <div class="form-text text-warning">
-                                <i class="bi bi-exclamation-triangle"></i> You must either upload an image or provide an image URL.
+                        <!-- Upload New Image -->
+                        <div class="mb-3">
+                            <label asp-for="ImageFile" class="form-label fw-bold small text-dark-mode">
+                                <i class="bi bi-upload me-1"></i> @(isEdit ? "Change Image" : "Upload Image")
+                            </label>
+                            <input asp-for="ImageFile" class="form-control form-control-sm" accept="image/jpeg,image/png,image/gif,image/webp,image/bmp" id="imageUpload" />
+                            <div class="form-text small text-dark-mode-muted">
+                                <i class="bi bi-info-circle me-1"></i> Allowed formats: JPG, PNG, GIF, WEBP, BMP (Max 5 MB)
                             </div>
-                        }
-                        <span asp-validation-for="ImageFile" class="text-danger small"></span>
-                    </div>
-
-                    <!-- New Image Preview -->
-                    <div id="newImagePreview" class="text-center mt-3 p-3 bg-light rounded" style="display: none;">
-                        <img id="newPreviewImg" src="" alt="New Image Preview" class="img-fluid rounded" style="max-height: 150px;" />
-                        <div class="mt-2">
-                            <button type="button" class="btn btn-sm btn-outline-danger" id="clearNewImage">
-                                <i class="bi bi-x-circle"></i> Remove
-                            </button>
+                            @if (!isEdit)
+                            {
+                                <div class="form-text text-warning small">
+                                    <i class="bi bi-exclamation-triangle me-1"></i> You must either upload an image or provide an image URL.
+                                </div>
+                            }
+                            <span asp-validation-for="ImageFile" class="text-danger small"></span>
                         </div>
-                    </div>
 
-                    <!-- Image Preview (for URL) -->
-                    <div id="imagePreview" class="text-center mt-3 p-3 bg-light rounded" style="display: @(!string.IsNullOrEmpty(Model?.ImageUrl) && !isEdit ? "block" : "none")">
-                        @if (!string.IsNullOrEmpty(Model?.ImageUrl))
-                        {
-                            <img src="@Model.ImageUrl" alt="Preview" class="img-fluid rounded" style="max-height: 150px;" />
-                        }
-                        else
-                        {
-                            <i class="bi bi-image fs-1 text-muted"></i>
-                            <p class="text-muted small mb-0">No image selected</p>
-                        }
-                    </div>
-
-                    <!-- Image URL (optional) -->
-                    <div class="mt-3">
-                        <label asp-for="ImageUrl" class="form-label fw-semibold">Or Image URL</label>
-                        <div class="input-group">
-                            <span class="input-group-text bg-light border-end-0">
-                                <i class="bi bi-link-45deg text-muted"></i>
-                            </span>
-                            <input asp-for="ImageUrl" class="form-control border-start-0" placeholder="https://example.com/image.jpg" id="ImageUrl" />
+                        <!-- New Image Preview -->
+                        <div id="newImagePreview" class="text-center mt-3 p-3 rounded-3" style="display: none;">
+                            <img id="newPreviewImg" src="" alt="New Image Preview" class="preview-img" />
+                            <div class="mt-2">
+                                <button type="button" class="btn btn-sm btn-outline-danger rounded-pill" id="clearNewImage">
+                                    <i class="bi bi-x-circle me-1"></i> Remove
+                                </button>
+                            </div>
                         </div>
-                        <span asp-validation-for="ImageUrl" class="text-danger small"></span>
-                        <div class="form-text">Enter external image URL or upload from your computer</div>
+
+                        <!-- Image Preview (for URL) -->
+                        <div id="imagePreview" class="text-center mt-3 p-3 rounded-3" style="display: @(!string.IsNullOrEmpty(Model?.ImageUrl) && !isEdit ? "block" : "none")">
+                            @if (!string.IsNullOrEmpty(Model?.ImageUrl))
+                            {
+                                <img src="@Model.ImageUrl" alt="Preview" class="preview-img" />
+                            }
+                            else
+                            {
+                                <i class="bi bi-image fs-1 text-muted"></i>
+                                <p class="text-muted small mb-0">No image selected</p>
+                            }
+                        </div>
+
+                        <!-- Image URL (optional) -->
+                        <div class="mt-3">
+                            <label asp-for="ImageUrl" class="form-label fw-bold small text-dark-mode">
+                                <i class="bi bi-link-45deg me-1"></i> Or Image URL
+                            </label>
+                            <div class="input-group input-group-sm">
+                                <span class="input-group-text bg-transparent border-end-0">
+                                    <i class="bi bi-link-45deg text-muted"></i>
+                                </span>
+                                <input asp-for="ImageUrl" class="form-control border-start-0" placeholder="https://example.com/image.jpg" id="ImageUrl" />
+                            </div>
+                            <span asp-validation-for="ImageUrl" class="text-danger small"></span>
+                            <small class="form-text text-dark-mode-muted">Enter external image URL or upload from your computer</small>
+                        </div>
                     </div>
                 </div>
-            </div>
 
-            <!-- Settings -->
-            <div class="card border-0 shadow-sm mb-4">
-                <div class="card-header bg-transparent border-0 pt-4 px-4">
-                    <h5 class="mb-0 fw-semibold">
-                        <i class="bi bi-sliders2 text-primary me-2"></i>Settings
-                    </h5>
-                </div>
-                <div class="card-body p-4">
-                    <div class="mb-3">
-                        <label asp-for="Order" class="form-label fw-semibold">
-                            <i class="bi bi-sort-numeric-down"></i> Display Order
-                        </label>
-                        <input asp-for="Order" class="form-control" type="number" min="0" />
-                        <span asp-validation-for="Order" class="text-danger small"></span>
-                        <small class="form-text text-muted">Lower numbers appear first</small>
+                <!-- Settings -->
+                <div class="card border-0 shadow-sm rounded-3 mb-4">
+                    <div class="card-header bg-transparent border-0 pt-3 pb-0">
+                        <h5 class="mb-0 fw-semibold fs-6 text-dark-mode">
+                            <i class="bi bi-sliders2 text-primary me-2"></i>Settings
+                        </h5>
                     </div>
-
-                    <div class="mb-3">
-                        <label asp-for="Gradient" class="form-label fw-semibold">
-                            <i class="bi bi-palette"></i> Background Gradient
-                        </label>
-                        <div class="input-group">
-                            <input asp-for="Gradient" class="form-control" placeholder="linear-gradient(135deg, #667eea 0%, #764ba2 100%)" id="Gradient" />
-                            <button type="button" class="btn btn-outline-secondary" id="gradientPicker" title="Cycle through presets">
-                                <i class="bi bi-eyedropper"></i>
-                            </button>
+                    <div class="card-body">
+                        <div class="mb-3">
+                            <label asp-for="Order" class="form-label fw-bold small text-dark-mode">
+                                <i class="bi bi-sort-numeric-down me-1"></i> Display Order
+                            </label>
+                            <input asp-for="Order" class="form-control form-control-sm" type="number" min="0" />
+                            <span asp-validation-for="Order" class="text-danger small"></span>
+                            <small class="form-text text-dark-mode-muted">Lower numbers appear first</small>
                         </div>
-                        <span asp-validation-for="Gradient" class="text-danger small"></span>
-                        <small class="form-text text-muted">CSS gradient or leave empty for default</small>
-                        <div id="gradientPreview" class="mt-2 rounded" style="height: 40px; @(!string.IsNullOrEmpty(Model?.Gradient) ? $"background: {Model.Gradient};" : "display: none;")"></div>
-                    </div>
 
-                    <div class="form-check form-switch">
-                        <input class="form-check-input" type="checkbox" asp-for="IsActive" />
-                        <label class="form-check-label fw-semibold" asp-for="IsActive">
-                            <i class="bi bi-check-circle"></i> Active
-                        </label>
-                        <small class="form-text d-block text-muted">Inactive slides won't appear on the homepage</small>
+                        <div class="mb-3">
+                            <label asp-for="Gradient" class="form-label fw-bold small text-dark-mode">
+                                <i class="bi bi-palette me-1"></i> Background Gradient
+                            </label>
+                            <div class="input-group input-group-sm">
+                                <input asp-for="Gradient" class="form-control" placeholder="linear-gradient(135deg, #667eea 0%, #764ba2 100%)" id="Gradient" />
+                                <button type="button" class="btn btn-outline-secondary" id="gradientPicker" title="Cycle through presets">
+                                    <i class="bi bi-eyedropper"></i>
+                                </button>
+                            </div>
+                            <span asp-validation-for="Gradient" class="text-danger small"></span>
+                            <small class="form-text text-dark-mode-muted">CSS gradient or leave empty for default</small>
+                            <div id="gradientPreview" class="mt-2 rounded-3" style="height: 40px; @(!string.IsNullOrEmpty(Model?.Gradient) ? $"background: {Model.Gradient};" : "display: none;")"></div>
+                        </div>
+
+                        <div class="form-check form-switch">
+                            <input class="form-check-input" type="checkbox" asp-for="IsActive" />
+                            <label class="form-check-label fw-semibold small text-dark-mode" asp-for="IsActive">
+                                <i class="bi bi-check-circle me-1"></i> Active
+                            </label>
+                            <small class="form-text text-dark-mode-muted d-block">Inactive slides won't appear on the homepage</small>
+                        </div>
                     </div>
                 </div>
             </div>
         </div>
-    </div>
 
-    <!-- Form Actions -->
-    <div class="card border-0 shadow-sm mt-3">
-        <div class="card-body p-4 text-center">
-            <button type="submit" class="btn btn-success btn-lg rounded-pill px-5">
-                <i class="bi bi-save me-2"></i> @(isEdit ? "Update Slide" : "Create Slide")
-            </button>
-            <a asp-action="Index" class="btn btn-secondary btn-lg rounded-pill px-5 ms-2">
-                <i class="bi bi-x-circle me-2"></i> Cancel
-            </a>
+        <!-- Form Actions -->
+        <div class="card border-0 shadow-sm rounded-3 mt-3">
+            <div class="card-body text-center">
+                <button type="submit" class="btn btn-success btn-sm rounded-pill px-4" id="submitBtn">
+                    <i class="bi bi-save me-1"></i> @(isEdit ? "Update Slide" : "Create Slide")
+                </button>
+                <a asp-action="Index" class="btn btn-secondary btn-sm rounded-pill px-4 ms-2">
+                    <i class="bi bi-x-circle me-1"></i> Cancel
+                </a>
+            </div>
         </div>
-    </div>
-</form>
+    </form>
+</div>
 
-@section Scripts {
-    <script>
-        let hasUploadedFile = false;
+<style>
+    .hero-slide-page {
+        max-width: 100%;
+        overflow-x: hidden;
+    }
 
-        // Preview new image when uploaded
-        $('#imageUpload').on('change', function() {
-            var file = this.files[0];
-            if (file) {
-                hasUploadedFile = true;
-                
-                // Validate file type
-                var allowedTypes = ['image/jpeg', 'image/png', 'image/gif', 'image/webp', 'image/bmp'];
-                if (!allowedTypes.includes(file.type)) {
-                    alert('Invalid file type. Please select JPG, PNG, GIF, WEBP, or BMP image.');
-                    $(this).val('');
-                    hasUploadedFile = false;
-                    $('#newImagePreview').hide();
-                    $('#imagePreview').show();
-                    return;
-                }
-                
-                // Validate file size (5 MB)
-                if (file.size > 5 * 1024 * 1024) {
-                    alert('File size cannot exceed 5 MB.');
-                    $(this).val('');
-                    hasUploadedFile = false;
-                    $('#newImagePreview').hide();
-                    $('#imagePreview').show();
-                    return;
-                }
-                
-                var reader = new FileReader();
-                reader.onload = function(e) {
-                    $('#newPreviewImg').attr('src', e.target.result);
-                    $('#newImagePreview').show();
-                    $('#imagePreview').hide();
-                    $('#ImageUrl').val('');
-                    // Remove validation error from ImageUrl if exists
-                    $('#ImageUrl').removeClass('input-validation-error');
-                    $('.field-validation-error[data-valmsg-for="ImageUrl"]').text('');
-                };
-                reader.readAsDataURL(file);
+    body.dark-mode .text-dark-mode {
+        color: #f1f5f9 !important;
+    }
+
+    body.dark-mode .text-dark-mode-muted {
+        color: #94a3b8 !important;
+    }
+
+    .required-field::after {
+        content: "*";
+        color: #ef4444;
+        margin-left: 4px;
+    }
+
+    body.dark-mode .card {
+        background: #1e293b;
+    }
+
+    body.dark-mode .card-header {
+        background: transparent !important;
+    }
+
+    body.dark-mode .form-control,
+    body.dark-mode .input-group-text {
+        background: #1e293b;
+        border-color: #475569;
+        color: #e2e8f0;
+    }
+
+        body.dark-mode .form-control:focus {
+            background: #1e293b;
+            border-color: #6366f1;
+            color: #ffffff;
+        }
+
+    body.dark-mode .input-group-text {
+        background: #1e293b;
+    }
+
+    .current-image-box {
+        background: #f8fafc;
+        border: 1px solid #e2e8f0;
+    }
+
+    body.dark-mode .current-image-box {
+        background: #0f172a;
+        border-color: #334155;
+    }
+
+    .current-img {
+        max-height: 120px;
+        max-width: 100%;
+        border-radius: 8px;
+    }
+
+    .preview-img {
+        max-height: 120px;
+        max-width: 100%;
+        border-radius: 8px;
+    }
+
+    #newImagePreview, #imagePreview {
+        background: #f8fafc;
+        border: 1px solid #e2e8f0;
+    }
+
+    body.dark-mode #newImagePreview,
+    body.dark-mode #imagePreview {
+        background: #0f172a;
+        border-color: #334155;
+    }
+
+    .border-bottom {
+        border-color: #e2e8f0 !important;
+    }
+
+    body.dark-mode .border-bottom {
+        border-color: #334155 !important;
+    }
+
+    body.dark-mode .btn-outline-secondary {
+        border-color: #475569;
+        color: #cbd5e1;
+    }
+
+        body.dark-mode .btn-outline-secondary:hover {
+            background-color: #334155;
+        }
+
+    @@media (max-width: 768px) {
+        .card-body {
+            padding: 1rem !important;
+        }
+    }
+</style>
+
+<script>
+    let hasUploadedFile = false;
+
+    // Preview new image when uploaded
+    $('#imageUpload').on('change', function() {
+        var file = this.files[0];
+        if (file) {
+            hasUploadedFile = true;
+
+            var allowedTypes = ['image/jpeg', 'image/png', 'image/gif', 'image/webp', 'image/bmp'];
+            if (!allowedTypes.includes(file.type)) {
+                Swal.fire({
+                    title: 'Invalid File Type',
+                    text: 'Please select JPG, PNG, GIF, WEBP, or BMP image.',
+                    icon: 'error',
+                    confirmButtonText: 'OK',
+                    background: document.body.classList.contains('dark-mode') ? '#1e293b' : '#ffffff',
+                    color: document.body.classList.contains('dark-mode') ? '#f1f5f9' : '#1e293b'
+                });
+                $(this).val('');
+                hasUploadedFile = false;
+                $('#newImagePreview').hide();
+                $('#imagePreview').show();
+                return;
             }
-        });
 
-        // Clear new image
-        $('#clearNewImage').on('click', function() {
+            if (file.size > 5 * 1024 * 1024) {
+                Swal.fire({
+                    title: 'File Too Large',
+                    text: 'File size cannot exceed 5 MB.',
+                    icon: 'error',
+                    confirmButtonText: 'OK',
+                    background: document.body.classList.contains('dark-mode') ? '#1e293b' : '#ffffff',
+                    color: document.body.classList.contains('dark-mode') ? '#f1f5f9' : '#1e293b'
+                });
+                $(this).val('');
+                hasUploadedFile = false;
+                $('#newImagePreview').hide();
+                $('#imagePreview').show();
+                return;
+            }
+
+            var reader = new FileReader();
+            reader.onload = function(e) {
+                $('#newPreviewImg').attr('src', e.target.result);
+                $('#newImagePreview').show();
+                $('#imagePreview').hide();
+                $('#ImageUrl').val('');
+                $('#ImageUrl').removeClass('input-validation-error');
+                $('.field-validation-error[data-valmsg-for="ImageUrl"]').text('');
+            };
+            reader.readAsDataURL(file);
+        }
+    });
+
+    $('#clearNewImage').on('click', function() {
+        $('#imageUpload').val('');
+        hasUploadedFile = false;
+        $('#newImagePreview').hide();
+        if ($('#ImageUrl').val()) {
+            $('#imagePreview').show();
+        } else {
+            $('#imagePreview').show().html('<i class="bi bi-image fs-1 text-muted"></i><p class="text-muted small mb-0">No image selected</p>');
+        }
+    });
+
+    $('#ImageUrl').on('input', function() {
+        var url = $(this).val();
+        if (url) {
+            $('#imagePreview').html('<img src="' + url + '" alt="Preview" class="preview-img" />');
+            $('#imagePreview').show();
+            $('#newImagePreview').hide();
             $('#imageUpload').val('');
             hasUploadedFile = false;
-            $('#newImagePreview').hide();
-            if ($('#ImageUrl').val()) {
-                $('#imagePreview').show();
-            } else {
-                $('#imagePreview').show();
-                $('#imagePreview').html('<i class="bi bi-image fs-1 text-muted"></i><p class="text-muted small mb-0">No image selected</p>');
-            }
-        });
+            $(this).removeClass('input-validation-error');
+            $('.field-validation-error[data-valmsg-for="ImageUrl"]').text('');
+        } else if (!hasUploadedFile) {
+            $('#imagePreview').html('<i class="bi bi-image fs-1 text-muted"></i><p class="text-muted small mb-0">No image selected</p>');
+        }
+    });
 
-        // Preview image when URL changes
-        $('#ImageUrl').on('input', function() {
-            var url = $(this).val();
-            if (url) {
-                $('#imagePreview').html('<img src="' + url + '" alt="Preview" class="img-fluid rounded" style="max-height: 150px;" />');
-                $('#imagePreview').show();
-                $('#newImagePreview').hide();
-                $('#imageUpload').val('');
-                hasUploadedFile = false;
-                // Remove validation error
-                $(this).removeClass('input-validation-error');
-                $('.field-validation-error[data-valmsg-for="ImageUrl"]').text('');
-            } else if (!hasUploadedFile) {
-                $('#imagePreview').html('<i class="bi bi-image fs-1 text-muted"></i><p class="text-muted small mb-0">No image selected</p>');
-            }
-        });
+    $('form').on('submit', function(e) {
+        var imageUrl = $('#ImageUrl').val();
+        var imageFile = $('#imageUpload')[0].files[0];
 
-        // Form validation - ensure at least one image source is provided
-        $('form').on('submit', function(e) {
-            var imageUrl = $('#ImageUrl').val();
-            var imageFile = $('#imageUpload')[0].files[0];
-            
-            // For create mode, require either imageUrl or imageFile
-            @if (!isEdit)
-            {
-                <text>
+    @if (!isEdit)
+    {
+        <text>
                 if (!imageUrl && !imageFile) {
                     e.preventDefault();
-                    alert('Please either upload an image or provide an image URL.');
+                    Swal.fire({
+                        title: 'Image Required',
+                        text: 'Please either upload an image or provide an image URL.',
+                        icon: 'warning',
+                        confirmButtonText: 'OK',
+                        background: document.body.classList.contains('dark-mode') ? '#1e293b' : '#ffffff',
+                        color: document.body.classList.contains('dark-mode') ? '#f1f5f9' : '#1e293b'
+                    });
                     return false;
                 }
-                </text>
-            }
-            
-            return true;
-        });
+        </text>
+    }
 
-        // Gradient presets
-        var gradientPresets = [
-            '',
-            'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
-            'linear-gradient(135deg, #f093fb 0%, #f5576c 100%)',
-            'linear-gradient(135deg, #4facfe 0%, #00f2fe 100%)',
-            'linear-gradient(135deg, #43e97b 0%, #38f9d7 100%)',
-            'linear-gradient(135deg, #fa709a 0%, #fee140 100%)',
-            'linear-gradient(135deg, #a8edea 0%, #fed6e3 100%)',
-            'linear-gradient(135deg, #ff9a9e 0%, #fecfef 100%)',
-            'linear-gradient(135deg, #a1c4fd 0%, #c2e9fb 100%)'
-        ];
+        var btn = $('#submitBtn');
+        btn.prop('disabled', true);
+        btn.html('<span class="spinner-border spinner-border-sm me-1"></span> Saving...');
+        return true;
+    });
 
-        var presetIndex = gradientPresets.indexOf($('#Gradient').val());
-        if (presetIndex === -1) presetIndex = 0;
+    var gradientPresets = [
+        '',
+        'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
+        'linear-gradient(135deg, #f093fb 0%, #f5576c 100%)',
+        'linear-gradient(135deg, #4facfe 0%, #00f2fe 100%)',
+        'linear-gradient(135deg, #43e97b 0%, #38f9d7 100%)',
+        'linear-gradient(135deg, #fa709a 0%, #fee140 100%)',
+        'linear-gradient(135deg, #a8edea 0%, #fed6e3 100%)',
+        'linear-gradient(135deg, #ff9a9e 0%, #fecfef 100%)',
+        'linear-gradient(135deg, #a1c4fd 0%, #c2e9fb 100%)'
+    ];
 
-        $('#gradientPicker').on('click', function() {
-            presetIndex = (presetIndex + 1) % gradientPresets.length;
-            var gradient = gradientPresets[presetIndex];
-            $('#Gradient').val(gradient);
+    var presetIndex = gradientPresets.indexOf($('#Gradient').val());
+    if (presetIndex === -1) presetIndex = 0;
 
-            if (gradient) {
-                $('#gradientPreview').show().css('background', gradient);
-            } else {
-                $('#gradientPreview').hide();
-            }
+    $('#gradientPicker').on('click', function() {
+        presetIndex = (presetIndex + 1) % gradientPresets.length;
+        var gradient = gradientPresets[presetIndex];
+        $('#Gradient').val(gradient);
 
-            var btn = $(this);
-            btn.html('<i class="bi bi-check2"></i>');
-            setTimeout(function() {
-                btn.html('<i class="bi bi-eyedropper"></i>');
-            }, 500);
-        });
+        if (gradient) {
+            $('#gradientPreview').show().css('background', gradient);
+        } else {
+            $('#gradientPreview').hide();
+        }
 
-        // Live gradient preview
-        $('#Gradient').on('input', function() {
-            var gradient = $(this).val();
-            if (gradient) {
-                $('#gradientPreview').show().css('background', gradient);
-            } else {
-                $('#gradientPreview').hide();
-            }
-        });
-    </script>
-}
+        var btn = $(this);
+        btn.html('<i class="bi bi-check2"></i>');
+        setTimeout(function() {
+            btn.html('<i class="bi bi-eyedropper"></i>');
+        }, 500);
+    });
+
+    $('#Gradient').on('input', function() {
+        var gradient = $(this).val();
+        if (gradient) {
+            $('#gradientPreview').show().css('background', gradient);
+        } else {
+            $('#gradientPreview').hide();
+        }
+    });
+</script>

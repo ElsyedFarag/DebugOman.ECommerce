@@ -5,232 +5,329 @@
 
     ViewData["Breadcrumb"] = new List<(string Title, string Url)>
     {
-        ("Home", Url.Action("Index", "Dashboard", new { area = "Admin" })),
-        ("System", null),
+        ("Dashboard", Url.Action("Index", "Dashboard", new { area = "Admin" })),
         ("Users", null)
     };
 }
-<div class="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-4">
-    <div>
-        <h1 class="page-title mb-0">Users</h1>
-        <p class="page-description mb-0">Manage system users and roles</p>
-    </div>
-    <div class="d-flex gap-2 flex-wrap">
-        <a asp-action="Create" class="btn btn-primary">
-            <i class="bi bi-plus-lg"></i> Add User
-        </a>
-        <a asp-controller="Roles" asp-action="Index" class="btn btn-outline-info">
-            <i class="bi bi-shield-lock"></i> Manage Roles
-        </a>
-    </div>
-</div>
 
-@if (TempData["Success"] != null)
-{
-    <div class="alert alert-success alert-dismissible fade show">
-        <i class="bi bi-check-circle-fill"></i> @TempData["Success"]
-        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-    </div>
-}
-
-<!-- Statistics Cards -->
-<div class="row mb-4">
-    <div class="col-md-3">
-        <div class="card bg-primary text-white">
-            <div class="card-body">
-                <h6>Total Users</h6>
-                <h2 class="mb-0">@ViewBag.TotalCount</h2>
-            </div>
+<div class="user-management-page">
+    <!-- Header -->
+    <div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-3 mb-4 pb-2 border-bottom">
+        <div>
+            <h1 class="h3 fw-bold mb-1">
+                <i class="bi bi-people text-primary me-2"></i>Users
+            </h1>
+            <p class="text-muted mb-0 small">Manage system users and roles</p>
+        </div>
+        <div class="d-flex flex-wrap gap-2">
+            <a asp-action="Create" class="btn btn-primary btn-sm rounded-pill px-3">
+                <i class="bi bi-plus-lg me-1"></i> Add User
+            </a>
+            <a asp-controller="Roles" asp-action="Index" class="btn btn-outline-info btn-sm rounded-pill px-3">
+                <i class="bi bi-shield-lock me-1"></i> Manage Roles
+            </a>
         </div>
     </div>
-    @if (statistics != null)
+
+    <!-- Alerts -->
+    @if (TempData["Success"] != null)
     {
-        @foreach (var stat in statistics.Take(3))
+        <div class="alert alert-success alert-dismissible fade show small py-2" role="alert">
+            <i class="bi bi-check-circle-fill me-2"></i> @TempData["Success"]
+            <button type="button" class="btn-close btn-sm" data-bs-dismiss="alert"></button>
+        </div>
+    }
+
+    @if (TempData["Error"] != null)
+    {
+        <div class="alert alert-danger alert-dismissible fade show small py-2" role="alert">
+            <i class="bi bi-exclamation-triangle-fill me-2"></i> @TempData["Error"]
+            <button type="button" class="btn-close btn-sm" data-bs-dismiss="alert"></button>
+        </div>
+    }
+
+    <!-- Statistics Cards -->
+    <div class="row g-3 mb-4">
+        <div class="col-6 col-sm-6 col-md-3">
+            <div class="stats-card bg-primary text-white rounded-3 p-3">
+                <div>
+                    <h6 class="mb-1 opacity-75 small">Total Users</h6>
+                    <h2 class="mb-0 fs-3 fw-bold">@ViewBag.TotalCount</h2>
+                </div>
+                <i class="bi bi-people-fill fs-1 opacity-50 mt-2"></i>
+            </div>
+        </div>
+        @if (statistics != null)
         {
-            <div class="col-md-3">
-                <div class="card bg-secondary text-white">
-                    <div class="card-body">
-                        <h6>@stat.Key</h6>
-                        <h2 class="mb-0">@stat.Value</h2>
+            @foreach (var stat in statistics.Take(3))
+            {
+                <div class="col-6 col-sm-6 col-md-3">
+                    <div class="stats-card bg-secondary text-white rounded-3 p-3">
+                        <div>
+                            <h6 class="mb-1 opacity-75 small">@stat.Key</h6>
+                            <h2 class="mb-0 fs-3 fw-bold">@stat.Value</h2>
+                        </div>
+                        <i class="bi bi-person-badge fs-1 opacity-50 mt-2"></i>
                     </div>
                 </div>
-            </div>
+            }
         }
-    }
-</div>
+    </div>
 
-<!-- Search and Filter -->
-<div class="card mb-4">
-    <div class="card-body">
-        <form method="get" asp-action="Index" class="row g-3">
-            <div class="col-md-4">
-                <input type="text" name="search" class="form-control" placeholder="Search by email or username..." 
+    <!-- Search and Filter -->
+    <div class="filter-section p-3 rounded-3 mb-4">
+        <form method="get" asp-action="Index" class="row g-2">
+            <div class="col-12 col-sm-6 col-md-5 col-lg-4">
+                <input type="text" name="search" class="form-control form-control-sm" placeholder="Search by email or username..."
                        value="@ViewBag.SearchTerm" />
             </div>
-            <div class="col-md-3">
-                <select name="role" class="form-select" asp-items="ViewBag.Roles">
+            <div class="col-6 col-sm-6 col-md-3 col-lg-2">
+                <select name="role" class="form-select form-select-sm" asp-items="ViewBag.Roles">
                     <option value="">All Roles</option>
                 </select>
             </div>
-            <div class="col-md-2">
-                <button type="submit" class="btn btn-primary w-100"><i class="bi bi-search"></i> Search</button>
+            <div class="col-6 col-sm-6 col-md-3 col-lg-2">
+                <button type="submit" class="btn btn-primary btn-sm w-100 rounded-pill">
+                    <i class="bi bi-search me-1"></i> Search
+                </button>
             </div>
-            <div class="col-md-3">
-                <a asp-action="Index" class="btn btn-outline-secondary w-50">Reset</a>
-                <button type="button" class="btn btn-success ms-2" onclick="exportUsers()">Export</button>
+            <div class="col-6 col-sm-6 col-md-3 col-lg-2">
+                <a asp-action="Index" class="btn btn-outline-secondary btn-sm w-100 rounded-pill">
+                    <i class="bi bi-arrow-clockwise me-1"></i> Reset
+                </a>
+            </div>
+            <div class="col-6 col-sm-6 col-md-3 col-lg-2">
+                <button type="button" class="btn btn-success btn-sm w-100 rounded-pill" onclick="exportUsers()">
+                    <i class="bi bi-download me-1"></i> Export
+                </button>
             </div>
         </form>
     </div>
-</div>
 
-<!-- Bulk Actions -->
-<div class="card mb-4" id="bulkActions" style="display: none;">
-    <div class="card-body">
-        <div class="d-flex justify-content-between">
-            <span><i class="bi bi-check2-square"></i> <span id="selectedCount">0</span> users selected</span>
+    <!-- Bulk Actions Bar -->
+    <div class="bulk-actions-bar p-3 rounded-3 mb-4" id="bulkActions" style="display: none;">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
             <div>
-                <button type="button" class="btn btn-sm btn-warning" onclick="bulkLock()">Lock</button>
-                <button type="button" class="btn btn-sm btn-success" onclick="bulkUnlock()">Unlock</button>
-                <button type="button" class="btn btn-sm btn-danger" onclick="bulkDelete()">Delete</button>
-                <button type="button" class="btn btn-sm btn-secondary" onclick="clearSelection()">Clear</button>
+                <i class="bi bi-check2-square me-1"></i>
+                <span id="selectedCount">0</span> users selected
+            </div>
+            <div class="d-flex flex-wrap gap-2">
+                <button type="button" class="btn btn-warning btn-sm rounded-pill px-3" onclick="bulkLock()">
+                    <i class="bi bi-lock me-1"></i> Lock
+                </button>
+                <button type="button" class="btn btn-success btn-sm rounded-pill px-3" onclick="bulkUnlock()">
+                    <i class="bi bi-unlock me-1"></i> Unlock
+                </button>
+                <button type="button" class="btn btn-danger btn-sm rounded-pill px-3" onclick="bulkDelete()">
+                    <i class="bi bi-trash me-1"></i> Delete
+                </button>
+                <button type="button" class="btn btn-secondary btn-sm rounded-pill px-3" onclick="clearSelection()">
+                    <i class="bi bi-x me-1"></i> Clear
+                </button>
             </div>
         </div>
     </div>
-</div>
 
-<!-- Users Table -->
-<div class="card">
-    <div class="card-header">All Users</div>
-    <div class="card-body p-0">
+    <!-- Users Cards - Mobile View -->
+    <div class="d-block d-md-none">
         @if (Model.Any())
         {
-            <div class="table-responsive">
-                <table class="table table-hover mb-0">
-                    <thead class="table-light">
-                        <tr>
-                            <th>
-                                <input type="checkbox" id="selectAll" onclick="toggleSelectAll()" />
-                            </th>
-                            <th>Email</th>
-                            <th>Username</th>
-                            <th>Phone</th>
-                            <th>Email Confirmed</th>
-                            <th>Status</th>
-                            <th>Actions</th>
-                        </tr>
-                    </thead>
-
-                    <tbody>
-                        @foreach (var user in Model)
-                        {
-                            <tr>
-                                <td>
-                                    <input type="checkbox" class="userCheckbox" data-user-id="@user.Id" />
-                                </td>
-
-                                <td>
-                                    @user.Email
-                                </td>
-
-                                <td>
-                                    @user.UserName
-                                </td>
-
-                                <td>
-                                    @(!string.IsNullOrEmpty(user.PhoneNumber) ? user.PhoneNumber : "—")
-                                </td>
-
-                                <td>
-                                    @if (user.EmailConfirmed)
-                                    {
-                                        <span class="badge bg-success">Confirmed</span>
-                                    }
-                                    else
-                                    {
-                                        <span class="badge bg-warning">Pending</span>
-                                    }
-                                </td>
-
-                                <td>
-                                    @if (user.LockoutEnd > DateTime.UtcNow)
-                                    {
-                                        <span class="badge bg-danger">Locked</span>
-                                    }
-                                    else
-                                    {
-                                        <span class="badge bg-success">Active</span>
-                                    }
-                                </td>
-
-                                <td>
-                                    <div class="btn-group btn-group-sm">
-                                        <a asp-action="Details"
-                                           asp-route-id="@user.Id"
-                                           class="btn btn-outline-info">
-                                            <i class="bi bi-eye"></i>
-                                        </a>
-
-                                        <a asp-action="Edit"
-                                           asp-route-id="@user.Id"
-                                           class="btn btn-outline-primary">
-                                            <i class="bi bi-pencil"></i>
-                                        </a>
-
-                                        @if (user.LockoutEnd > DateTime.UtcNow)
-                                        {
-                                            <button type="button"
-                                                    class="btn btn-outline-success"
-                                                    onclick="unlockUser('@user.Id')">
-                                                <i class="bi bi-unlock"></i>
-                                            </button>
-                                        }
-                                        else
-                                        {
-                                            <button type="button"
-                                                    class="btn btn-outline-warning"
-                                                    onclick="lockUser('@user.Id')">
-                                                <i class="bi bi-lock"></i>
-                                            </button>
-                                        }
-
-                                        <button type="button"
-                                                class="btn btn-outline-danger"
-                                                onclick="confirmDelete('@user.Id', '@user.Email')">
-                                            <i class="bi bi-trash"></i>
-                                        </button>
-                                    </div>
-                                </td>
-                            </tr>
-                        }
-                    </tbody>
-                </table>
-            </div>
+            @foreach (var user in Model)
+            {
+                var isLocked = user.LockoutEnd > DateTime.UtcNow;
+                <div class="user-card p-3 mb-3 rounded-3 border">
+                    <div class="d-flex justify-content-between align-items-start mb-2">
+                        <div class="form-check">
+                            <input type="checkbox" class="form-check-input userCheckbox" data-user-id="@user.Id" />
+                        </div>
+                        <div class="text-end">
+                            @if (isLocked)
+                            {
+                                <span class="badge bg-danger">Locked</span>
+                            }
+                            else
+                            {
+                                <span class="badge bg-success">Active</span>
+                            }
+                        </div>
+                    </div>
+                    <div class="row g-2 small">
+                        <div class="col-12">
+                            <div class="text-muted">Email</div>
+                            <div class="fw-semibold text-dark-mode">@user.Email</div>
+                        </div>
+                        <div class="col-6">
+                            <div class="text-muted">Username</div>
+                            <div class="text-dark-mode">@user.UserName</div>
+                        </div>
+                        <div class="col-6">
+                            <div class="text-muted">Phone</div>
+                            <div class="text-dark-mode">@(!string.IsNullOrEmpty(user.PhoneNumber) ? user.PhoneNumber : "—")</div>
+                        </div>
+                        <div class="col-12">
+                            <div class="text-muted">Email Confirmed</div>
+                            @if (user.EmailConfirmed)
+                            {
+                                <span class="badge bg-success">Confirmed</span>
+                            }
+                            else
+                            {
+                                <span class="badge bg-warning text-dark">Pending</span>
+                            }
+                        </div>
+                        <div class="col-12 mt-2">
+                            <div class="btn-group w-100" role="group">
+                                <a asp-action="Details" asp-route-id="@user.Id" class="btn btn-outline-info btn-sm" title="Details">
+                                    <i class="bi bi-eye"></i>
+                                </a>
+                                <a asp-action="Edit" asp-route-id="@user.Id" class="btn btn-outline-primary btn-sm" title="Edit">
+                                    <i class="bi bi-pencil"></i>
+                                </a>
+                                @if (isLocked)
+                                {
+                                    <button type="button" class="btn btn-outline-success btn-sm" onclick="unlockUser('@user.Id')">
+                                        <i class="bi bi-unlock"></i>
+                                    </button>
+                                }
+                                else
+                                {
+                                    <button type="button" class="btn btn-outline-warning btn-sm" onclick="lockUser('@user.Id')">
+                                        <i class="bi bi-lock"></i>
+                                    </button>
+                                }
+                                <button type="button" class="btn btn-outline-danger btn-sm" onclick="confirmDelete('@user.Id', '@user.Email')">
+                                    <i class="bi bi-trash"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            }
         }
         else
         {
             <div class="text-center py-5">
-                <i class="bi bi-people" style="font-size: 48px; color: #dee2e6;"></i>
-                <h5>No users found</h5>
+                <i class="bi bi-people fs-1 text-muted"></i>
+                <h5 class="mt-3 text-dark-mode">No users found</h5>
             </div>
         }
     </div>
-</div>
 
-<!-- Pagination -->
-@if (ViewBag.TotalPages > 1)
-{
-    <nav class="mt-3">
-        <ul class="pagination justify-content-center">
-            @for (int i = 1; i <= ViewBag.TotalPages; i++)
+    <!-- Users Table - Desktop View -->
+    <div class="d-none d-md-block card border-0 shadow-sm rounded-3">
+        <div class="card-header bg-transparent border-0 pt-3 pb-0">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <i class="bi bi-table text-primary me-1"></i>
+                    <span class="fw-semibold text-dark-mode">All Users</span>
+                    <span class="badge bg-secondary ms-2">@ViewBag.TotalCount records</span>
+                </div>
+            </div>
+        </div>
+        <div class="card-body p-0">
+            @if (Model.Any())
             {
-                <li class="page-item @(i == ViewBag.CurrentPage ? "active" : "")">
-                    <a class="page-link" asp-action="Index" asp-route-page="@i" 
-                       asp-route-search="@ViewBag.SearchTerm" asp-route-role="@ViewBag.RoleFilter">@i</a>
-                </li>
+                <div class="table-responsive">
+                    <table class="table table-hover mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th style="width: 40px;"><input type="checkbox" class="form-check-input" id="selectAll" /></th>
+                                <th class="text-dark-mode">Email</th>
+                                <th class="text-dark-mode">Username</th>
+                                <th class="text-dark-mode d-none d-lg-table-cell">Phone</th>
+                                <th class="text-dark-mode">Confirmed</th>
+                                <th class="text-dark-mode">Status</th>
+                                <th class="text-dark-mode text-center">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var user in Model)
+                            {
+                                var isLocked = user.LockoutEnd > DateTime.UtcNow;
+                                <tr>
+                                    <td><input type="checkbox" class="form-check-input userCheckbox" data-user-id="@user.Id" /></td>
+                                    <td class="text-dark-mode">@user.Email</td>
+                                    <td class="fw-semibold text-dark-mode">@user.UserName</td>
+                                    <td class="d-none d-lg-table-cell text-dark-mode">@(!string.IsNullOrEmpty(user.PhoneNumber) ? user.PhoneNumber : "—")</td>
+                                    <td>
+                                        @if (user.EmailConfirmed)
+                                        {
+                                            <span class="badge bg-success">Confirmed</span>
+                                        }
+                                        else
+                                        {
+                                            <span class="badge bg-warning text-dark">Pending</span>
+                                        }
+                                    </td>
+                                    <td>
+                                        @if (isLocked)
+                                        {
+                                            <span class="badge bg-danger">Locked</span>
+                                        }
+                                        else
+                                        {
+                                            <span class="badge bg-success">Active</span>
+                                        }
+                                    </td>
+                                    <td class="text-center">
+                                        <div class="btn-group btn-group-sm">
+                                            <a asp-action="Details" asp-route-id="@user.Id" class="btn btn-outline-info" title="Details">
+                                                <i class="bi bi-eye"></i>
+                                            </a>
+                                            <a asp-action="Edit" asp-route-id="@user.Id" class="btn btn-outline-primary" title="Edit">
+                                                <i class="bi bi-pencil"></i>
+                                            </a>
+                                            @if (isLocked)
+                                            {
+                                                <button type="button" class="btn btn-outline-success" title="Unlock" onclick="unlockUser('@user.Id')">
+                                                    <i class="bi bi-unlock"></i>
+                                                </button>
+                                            }
+                                            else
+                                            {
+                                                <button type="button" class="btn btn-outline-warning" title="Lock" onclick="lockUser('@user.Id')">
+                                                    <i class="bi bi-lock"></i>
+                                                </button>
+                                            }
+                                            <button type="button" class="btn btn-outline-danger" title="Delete" onclick="confirmDelete('@user.Id', '@user.Email')">
+                                                <i class="bi bi-trash"></i>
+                                            </button>
+                                        </div>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
             }
-        </ul>
-    </nav>
-}
+            else
+            {
+                <div class="text-center py-5">
+                    <i class="bi bi-people fs-1 text-muted"></i>
+                    <h5 class="mt-3 text-dark-mode">No users found</h5>
+                </div>
+            }
+        </div>
+    </div>
+
+    <!-- Pagination -->
+    @if (ViewBag.TotalPages > 1)
+    {
+        <div class="d-flex justify-content-center mt-4">
+            <nav aria-label="Page navigation">
+                <ul class="pagination pagination-sm">
+                    @for (int i = 1; i <= ViewBag.TotalPages; i++)
+                    {
+                        <li class="page-item @(i == ViewBag.CurrentPage ? "active" : "")">
+                            <a class="page-link" asp-action="Index" asp-route-page="@i"
+                               asp-route-search="@ViewBag.SearchTerm" asp-route-role="@ViewBag.RoleFilter">@i</a>
+                        </li>
+                    }
+                </ul>
+            </nav>
+        </div>
+    }
+</div>
 
 <!-- Forms -->
 <form id="bulkDeleteForm" asp-action="BulkDelete" method="post" style="display: none;">
@@ -240,7 +337,7 @@
 <form id="bulkLockForm" asp-action="BulkLock" method="post" style="display: none;">
     @Html.AntiForgeryToken()
     <input type="hidden" name="userIds" id="bulkLockIds" />
-    <input type="hidden" name="days" id="bulkLockDays" />
+    <input type="hidden" name="days" id="bulkLockDays" value="30" />
 </form>
 <form id="bulkUnlockForm" asp-action="BulkUnlock" method="post" style="display: none;">
     @Html.AntiForgeryToken()
@@ -249,7 +346,7 @@
 <form id="lockForm" asp-action="LockUser" method="post" style="display: none;">
     @Html.AntiForgeryToken()
     <input type="hidden" name="id" id="lockUserId" />
-    <input type="hidden" name="days" id="lockDays" />
+    <input type="hidden" name="days" id="lockDays" value="30" />
 </form>
 <form id="unlockForm" asp-action="UnlockUser" method="post" style="display: none;">
     @Html.AntiForgeryToken()
@@ -261,74 +358,386 @@
 </form>
 
 @section Scripts {
+    <style>
+        .user-management-page {
+            max-width: 100%;
+            overflow-x: hidden;
+        }
+
+        body.dark-mode .text-dark-mode {
+            color: #f1f5f9 !important;
+        }
+
+        body.dark-mode .text-dark-mode-muted {
+            color: #94a3b8 !important;
+        }
+
+        /* Stats Cards */
+        .stats-card {
+            transition: transform 0.2s;
+            cursor: pointer;
+        }
+
+            .stats-card:hover {
+                transform: translateY(-3px);
+            }
+
+        /* Filter Section */
+        .filter-section {
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+        }
+
+        body.dark-mode .filter-section {
+            background: #1e293b;
+            border-color: #334155;
+        }
+
+        /* Bulk Actions Bar */
+        .bulk-actions-bar {
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+        }
+
+        body.dark-mode .bulk-actions-bar {
+            background: #1e293b;
+            border-color: #334155;
+        }
+
+        /* User Card - Mobile */
+        .user-card {
+            background: #ffffff;
+            transition: all 0.2s ease;
+        }
+
+        body.dark-mode .user-card {
+            background: #1e293b;
+            border-color: #334155 !important;
+        }
+
+        .user-card:hover {
+            background: #f8fafc;
+        }
+
+        body.dark-mode .user-card:hover {
+            background: #0f172a;
+        }
+
+        /* Card dark mode */
+        body.dark-mode .card {
+            background: #1e293b;
+        }
+
+        body.dark-mode .card-header {
+            background: transparent !important;
+        }
+
+        /* Table dark mode */
+        body.dark-mode .table {
+            color: #e2e8f0 !important;
+        }
+
+            body.dark-mode .table td,
+            body.dark-mode .table th {
+                border-color: #334155 !important;
+            }
+
+        body.dark-mode .table-light {
+            background-color: #334155 !important;
+        }
+
+            body.dark-mode .table-light th {
+                color: #f1f5f9 !important;
+            }
+
+        body.dark-mode .table-hover > tbody > tr:hover > * {
+            background-color: rgba(51, 65, 85, 0.6) !important;
+        }
+
+        /* Form controls */
+        body.dark-mode .form-control,
+        body.dark-mode .form-select {
+            background: #1e293b;
+            border-color: #475569;
+            color: #e2e8f0;
+        }
+
+            body.dark-mode .form-control:focus {
+                background: #1e293b;
+                border-color: #6366f1;
+                color: #ffffff;
+            }
+
+        body.dark-mode .form-check-input {
+            background-color: #334155;
+            border-color: #475569;
+        }
+
+        /* Badges */
+        body.dark-mode .badge.bg-success {
+            background-color: #166534 !important;
+        }
+
+        body.dark-mode .badge.bg-danger {
+            background-color: #7f1a1a !important;
+        }
+
+        body.dark-mode .badge.bg-warning {
+            background-color: #713f12 !important;
+            color: #fde047 !important;
+        }
+
+        body.dark-mode .badge.bg-info {
+            background-color: #0369a1 !important;
+        }
+
+        /* Borders */
+        .border-bottom {
+            border-color: #e2e8f0 !important;
+        }
+
+        body.dark-mode .border-bottom {
+            border-color: #334155 !important;
+        }
+
+        /* Buttons */
+        body.dark-mode .btn-outline-secondary {
+            border-color: #475569;
+            color: #cbd5e1;
+        }
+
+            body.dark-mode .btn-outline-secondary:hover {
+                background-color: #334155;
+            }
+
+        body.dark-mode .btn-outline-info {
+            border-color: #0369a1;
+            color: #7dd3fc;
+        }
+
+        body.dark-mode .btn-outline-primary {
+            border-color: #6366f1;
+            color: #a5b4fc;
+        }
+
+        body.dark-mode .btn-outline-warning {
+            border-color: #713f12;
+            color: #fde047;
+        }
+
+        body.dark-mode .btn-outline-success {
+            border-color: #166534;
+            color: #86efac;
+        }
+
+        body.dark-mode .btn-outline-danger {
+            border-color: #7f1a1a;
+            color: #fca5a5;
+        }
+
+        /* Pagination */
+        body.dark-mode .page-link {
+            background-color: #1e293b;
+            border-color: #334155;
+            color: #cbd5e1;
+        }
+
+        body.dark-mode .page-item.active .page-link {
+            background-color: #6366f1;
+            border-color: #6366f1;
+        }
+
+        /* Responsive */
+        @@media (max-width: 768px) {
+            .stats-card h2
+
+        {
+            font-size: 1.2rem !important;
+        }
+
+        .stats-card .fs-1 {
+            font-size: 1.5rem !important;
+        }
+
+        .user-card {
+            padding: 0.75rem !important;
+        }
+
+        }
+    </style>
+
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
     <script>
         function toggleSelectAll() {
-            var selectAll = document.getElementById('selectAll');
+            const selectAll = document.getElementById('selectAll');
             document.querySelectorAll('.userCheckbox').forEach(cb => cb.checked = selectAll.checked);
             updateBulkActions();
         }
-        
+
         function updateBulkActions() {
-            var checked = document.querySelectorAll('.userCheckbox:checked').length;
-            document.getElementById('bulkActions').style.display = checked > 0 ? 'block' : 'none';
-            document.getElementById('selectedCount').textContent = checked;
+            const checked = document.querySelectorAll('.userCheckbox:checked').length;
+            const bulkActions = document.getElementById('bulkActions');
+            const selectedCount = document.getElementById('selectedCount');
+
+            if (checked > 0) {
+                bulkActions.style.display = 'block';
+                selectedCount.textContent = checked;
+            } else {
+                bulkActions.style.display = 'none';
+            }
         }
-        
+
         function getSelectedIds() {
             return Array.from(document.querySelectorAll('.userCheckbox:checked')).map(cb => cb.dataset.userId);
         }
-        
+
         function clearSelection() {
             document.querySelectorAll('.userCheckbox').forEach(cb => cb.checked = false);
-            document.getElementById('selectAll').checked = false;
+            const selectAll = document.getElementById('selectAll');
+            if (selectAll) selectAll.checked = false;
             updateBulkActions();
         }
-        
+
         function bulkDelete() {
-            var ids = getSelectedIds();
-            if (ids.length === 0) { Swal.fire('No Selection', 'Please select users to delete', 'warning'); return; }
-            Swal.fire({ title: 'Bulk Delete', text: `Delete ${ids.length} users?`, icon: 'warning', showCancelButton: true, confirmButtonColor: '#d33', confirmButtonText: 'Yes' })
-                .then(result => { if (result.isConfirmed) { document.getElementById('bulkDeleteIds').value = ids.join(','); document.getElementById('bulkDeleteForm').submit(); } });
+            const ids = getSelectedIds();
+            if (ids.length === 0) {
+                Swal.fire('No Selection', 'Please select users to delete', 'warning');
+                return;
+            }
+
+            Swal.fire({
+                title: 'Bulk Delete',
+                html: `Delete <strong>${ids.length}</strong> user(s)?<br><small class="text-danger">This action cannot be undone.</small>`,
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonColor: '#d33',
+                confirmButtonText: 'Yes, delete them!',
+                cancelButtonText: 'Cancel',
+                background: document.body.classList.contains('dark-mode') ? '#1e293b' : '#ffffff',
+                color: document.body.classList.contains('dark-mode') ? '#f1f5f9' : '#1e293b'
+            }).then(result => {
+                if (result.isConfirmed) {
+                    document.getElementById('bulkDeleteIds').value = ids.join(',');
+                    document.getElementById('bulkDeleteForm').submit();
+                }
+            });
         }
-        
+
         function bulkLock() {
-            var ids = getSelectedIds();
-            if (ids.length === 0) { Swal.fire('No Selection', 'Please select users to lock', 'warning'); return; }
-            Swal.fire({ title: 'Lock Users', text: `Lock ${ids.length} users for 30 days?`, icon: 'question', showCancelButton: true })
-                .then(result => { if (result.isConfirmed) { document.getElementById('bulkLockIds').value = ids.join(','); document.getElementById('bulkLockForm').submit(); } });
+            const ids = getSelectedIds();
+            if (ids.length === 0) {
+                Swal.fire('No Selection', 'Please select users to lock', 'warning');
+                return;
+            }
+
+            Swal.fire({
+                title: 'Lock Users',
+                text: `Lock ${ids.length} user(s) for 30 days?`,
+                icon: 'question',
+                showCancelButton: true,
+                confirmButtonText: 'Yes, lock them!',
+                cancelButtonText: 'Cancel',
+                background: document.body.classList.contains('dark-mode') ? '#1e293b' : '#ffffff',
+                color: document.body.classList.contains('dark-mode') ? '#f1f5f9' : '#1e293b'
+            }).then(result => {
+                if (result.isConfirmed) {
+                    document.getElementById('bulkLockIds').value = ids.join(',');
+                    document.getElementById('bulkLockForm').submit();
+                }
+            });
         }
-        
+
         function bulkUnlock() {
-            var ids = getSelectedIds();
-            if (ids.length === 0) { Swal.fire('No Selection', 'Please select users to unlock', 'warning'); return; }
-            Swal.fire({ title: 'Unlock Users', text: `Unlock ${ids.length} users?`, icon: 'question', showCancelButton: true })
-                .then(result => { if (result.isConfirmed) { document.getElementById('bulkUnlockIds').value = ids.join(','); document.getElementById('bulkUnlockForm').submit(); } });
+            const ids = getSelectedIds();
+            if (ids.length === 0) {
+                Swal.fire('No Selection', 'Please select users to unlock', 'warning');
+                return;
+            }
+
+            Swal.fire({
+                title: 'Unlock Users',
+                text: `Unlock ${ids.length} user(s)?`,
+                icon: 'question',
+                showCancelButton: true,
+                confirmButtonText: 'Yes, unlock them!',
+                cancelButtonText: 'Cancel',
+                background: document.body.classList.contains('dark-mode') ? '#1e293b' : '#ffffff',
+                color: document.body.classList.contains('dark-mode') ? '#f1f5f9' : '#1e293b'
+            }).then(result => {
+                if (result.isConfirmed) {
+                    document.getElementById('bulkUnlockIds').value = ids.join(',');
+                    document.getElementById('bulkUnlockForm').submit();
+                }
+            });
         }
-        
+
         function lockUser(id) {
-            Swal.fire({ title: 'Lock User', text: 'Lock this user for 30 days?', icon: 'question', showCancelButton: true })
-                .then(result => { if (result.isConfirmed) { document.getElementById('lockUserId').value = id; document.getElementById('lockForm').submit(); } });
+            Swal.fire({
+                title: 'Lock User',
+                text: 'Lock this user for 30 days?',
+                icon: 'question',
+                showCancelButton: true,
+                confirmButtonText: 'Yes, lock!',
+                cancelButtonText: 'Cancel',
+                background: document.body.classList.contains('dark-mode') ? '#1e293b' : '#ffffff',
+                color: document.body.classList.contains('dark-mode') ? '#f1f5f9' : '#1e293b'
+            }).then(result => {
+                if (result.isConfirmed) {
+                    document.getElementById('lockUserId').value = id;
+                    document.getElementById('lockForm').submit();
+                }
+            });
         }
-        
+
         function unlockUser(id) {
-            Swal.fire({ title: 'Unlock User', text: 'Unlock this user?', icon: 'question', showCancelButton: true })
-                .then(result => { if (result.isConfirmed) { document.getElementById('unlockUserId').value = id; document.getElementById('unlockForm').submit(); } });
+            Swal.fire({
+                title: 'Unlock User',
+                text: 'Unlock this user?',
+                icon: 'question',
+                showCancelButton: true,
+                confirmButtonText: 'Yes, unlock!',
+                cancelButtonText: 'Cancel',
+                background: document.body.classList.contains('dark-mode') ? '#1e293b' : '#ffffff',
+                color: document.body.classList.contains('dark-mode') ? '#f1f5f9' : '#1e293b'
+            }).then(result => {
+                if (result.isConfirmed) {
+                    document.getElementById('unlockUserId').value = id;
+                    document.getElementById('unlockForm').submit();
+                }
+            });
         }
-        
+
         function confirmDelete(id, email) {
-            Swal.fire({ title: 'Delete User', html: `Delete <strong>${email}</strong>?`, icon: 'warning', showCancelButton: true, confirmButtonColor: '#d33', confirmButtonText: 'Yes' })
-                .then(result => { if (result.isConfirmed) { document.getElementById('deleteUserId').value = id; document.getElementById('deleteForm').submit(); } });
+            Swal.fire({
+                title: 'Delete User',
+                html: `Delete <strong>${escapeHtml(email)}</strong>?<br><small class="text-danger">This action cannot be undone.</small>`,
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonColor: '#d33',
+                confirmButtonText: 'Yes, delete it!',
+                cancelButtonText: 'Cancel',
+                background: document.body.classList.contains('dark-mode') ? '#1e293b' : '#ffffff',
+                color: document.body.classList.contains('dark-mode') ? '#f1f5f9' : '#1e293b'
+            }).then(result => {
+                if (result.isConfirmed) {
+                    document.getElementById('deleteUserId').value = id;
+                    document.getElementById('deleteForm').submit();
+                }
+            });
         }
-        
-        function exportUsers() { window.location.href = '@Url.Action("Export", "Users")'; }
-        
+
+        function exportUsers() {
+            window.location.href = '@Url.Action("Export", "Users")';
+        }
+
+        function escapeHtml(text) {
+            if (!text) return '';
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
         document.querySelectorAll('.userCheckbox').forEach(cb => cb.addEventListener('change', updateBulkActions));
+        document.getElementById('selectAll')?.addEventListener('change', toggleSelectAll);
     </script>
 }
-
-<style>
-    .page-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem; flex-wrap: wrap; gap: 1rem; }
-    .page-title { margin: 0; font-size: 1.75rem; font-weight: 600; }
-    .page-description { margin: 0; color: #6c757d; }
-</style>

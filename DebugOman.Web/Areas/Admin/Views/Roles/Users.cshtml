@@ -10,31 +10,34 @@
 
     ViewData["Breadcrumb"] = new List<(string Title, string Url)>
     {
-        ("Home", Url.Action("Index", "Dashboard", new { area = "Admin" })),
-        ("Identity", Url.Action("Index", "Roles", new { area = "Admin" })),
+        ("Dashboard", Url.Action("Index", "Dashboard", new { area = "Admin" })),
         ("Roles", Url.Action("Index", "Roles", new { area = "Admin" })),
         ("Manage User Roles", null)
     };
 }
-<div class="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-4">
-    <div>
-        <h1 class="page-title mb-0">Manage User Roles</h1>
-        <p class="page-description mb-0">Assign or remove roles from users</p>
-    </div>
-    <div class="d-flex gap-2 flex-wrap">
-        <a asp-action="Index" class="btn btn-outline-secondary">
-            <i class="bi bi-arrow-left"></i> Back to Roles
-        </a>
-    </div>
-</div>
 
-<!-- Filter by Role -->
-<div class="card mb-4">
-    <div class="card-body">
-        <form method="get" class="row g-3">
-            <div class="col-md-4">
-                <label class="form-label">Filter by Role</label>
-                <select name="roleId" class="form-select" onchange="this.form.submit()">
+<div class="manage-user-roles-page">
+    <!-- Header -->
+    <div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-3 mb-4 pb-2 border-bottom">
+        <div>
+            <h1 class="h3 fw-bold mb-1">
+                <i class="bi bi-people text-primary me-2"></i>Manage User Roles
+            </h1>
+            <p class="text-muted mb-0 small">Assign or remove roles from users</p>
+        </div>
+        <div>
+            <a asp-action="Index" class="btn btn-outline-secondary btn-sm rounded-pill px-3">
+                <i class="bi bi-arrow-left me-1"></i>Back to Roles
+            </a>
+        </div>
+    </div>
+
+    <!-- Filter by Role -->
+    <div class="filter-section p-3 rounded-3 mb-4">
+        <form method="get" class="row g-2 align-items-end">
+            <div class="col-12 col-md-6 col-lg-4">
+                <label class="form-label small fw-bold text-dark-mode-muted">Filter by Role</label>
+                <select name="roleId" class="form-select form-select-sm" onchange="this.form.submit()">
                     <option value="">-- All Users --</option>
                     @if (roles != null)
                     {
@@ -49,111 +52,341 @@
             </div>
         </form>
     </div>
-</div>
-<!-- Users Table -->
-<div class="card">
-    <div class="card-header">
-        <i class="bi bi-people"></i> System Users
 
-        @if (!string.IsNullOrEmpty(selectedRoleId))
+    <!-- Users Cards - Mobile View -->
+    <div class="d-block d-md-none">
+        @if (Model.Any())
         {
-            var role = roles?.FirstOrDefault(r => r.Value == selectedRoleId);
-            <span class="badge bg-info ms-2">
-                Filtered by: @role?.Text
-            </span>
+            @foreach (var user in Model)
+            {
+                var isInRole = usersInRole?.Contains(user.Id) ?? false;
+                var userRoles = userRolesDictionary.GetValueOrDefault(user.Id, new List<string>());
+
+                <div class="user-card p-3 mb-3 rounded-3 border">
+                    <div class="d-flex justify-content-between align-items-start mb-2">
+                        <div>
+                            <div class="fw-bold text-dark-mode">@user.Email</div>
+                            <div class="small text-muted">@user.UserName</div>
+                        </div>
+                        @if (!string.IsNullOrEmpty(selectedRoleId))
+                        {
+                            if (isInRole)
+                            {
+                                <form asp-action="RemoveRole" method="post" class="d-inline">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="userId" value="@user.Id" />
+                                    <input type="hidden" name="roleId" value="@selectedRoleId" />
+                                    <button type="submit" class="btn btn-danger btn-sm rounded-pill px-2" onclick="return confirmRemove('remove')">
+                                        <i class="bi bi-dash-circle me-1"></i> Remove
+                                    </button>
+                                </form>
+                            }
+                            else
+                            {
+                                <form asp-action="AssignRole" method="post" class="d-inline">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="userId" value="@user.Id" />
+                                    <input type="hidden" name="roleId" value="@selectedRoleId" />
+                                    <button type="submit" class="btn btn-success btn-sm rounded-pill px-2" onclick="return confirmAssign()">
+                                        <i class="bi bi-plus-circle me-1"></i> Assign
+                                    </button>
+                                </form>
+                            }
+                        }
+                    </div>
+
+                    <div class="mt-2">
+                        <div class="text-muted small mb-1">Current Roles:</div>
+                        <div class="d-flex flex-wrap gap-1">
+                            @if (userRoles.Any())
+                            {
+                                foreach (var r in userRoles)
+                                {
+                                    <span class="badge bg-secondary">@r</span>
+                                }
+                            }
+                            else
+                            {
+                                <span class="text-muted small">No roles assigned</span>
+                            }
+                        </div>
+                    </div>
+                </div>
+            }
+        }
+        else
+        {
+            <div class="text-center py-5">
+                <i class="bi bi-people fs-1 text-muted"></i>
+                <h5 class="mt-3 text-dark-mode">No users found</h5>
+                <p class="text-muted text-dark-mode-muted mb-0">No users in the system</p>
+            </div>
         }
     </div>
 
-    <div class="card-body p-0">
-        <div class="table-responsive">
-            <table class="table table-hover table-striped mb-0">
-
-                <thead class="table-light">
-                    <tr>
-                        <th>Email</th>
-                        <th>Username</th>
-                        <th>Current Roles</th>
-                        <th>Actions</th>
-                    </tr>
-                </thead>
-
-                <tbody>
-                    @foreach (var user in Model)
+    <!-- Users Table - Desktop View -->
+    <div class="d-none d-md-block card border-0 shadow-sm rounded-3">
+        <div class="card-header bg-transparent border-0 pt-3 pb-0">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+                <div>
+                    <i class="bi bi-table text-primary me-1"></i>
+                    <span class="fw-semibold text-dark-mode">System Users</span>
+                    <span class="badge bg-secondary ms-2">@Model.Count() records</span>
+                    @if (!string.IsNullOrEmpty(selectedRoleId))
                     {
-                        var isInRole = usersInRole?.Contains(user.Id) ?? false;
-                        var userRoles = userRolesDictionary.GetValueOrDefault(user.Id, new List<string>());
-
-                        <tr>
-                            <td>@user.Email</td>
-
-                            <td>@user.UserName</td>
-
-                            <td>
-                                @if (userRoles.Any())
-                                {
-                                    foreach (var r in userRoles)
-                                    {
-                                        <span class="badge bg-secondary me-1">@r</span>
-                                    }
-                                }
-                                else
-                                {
-                                    <span class="text-muted">No roles</span>
-                                }
-                            </td>
-
-                            <td>
-                                @if (!string.IsNullOrEmpty(selectedRoleId))
-                                {
-                                    var selectedRole = roles?.FirstOrDefault(r => r.Value == selectedRoleId);
-
-                                    if (selectedRole != null)
-                                    {
-                                        if (isInRole)
+                        var role = roles?.FirstOrDefault(r => r.Value == selectedRoleId);
+                        <span class="badge bg-info ms-2">Filtered by: @role?.Text</span>
+                    }
+                </div>
+            </div>
+        </div>
+        <div class="card-body p-0">
+            @if (Model.Any())
+            {
+                <div class="table-responsive">
+                    <table class="table table-hover mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th class="text-dark-mode">Email</th>
+                                <th class="text-dark-mode">Username</th>
+                                <th class="text-dark-mode">Current Roles</th>
+                                <th class="text-dark-mode text-center">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var user in Model)
+                            {
+                                var isInRole = usersInRole?.Contains(user.Id) ?? false;
+                                var userRoles = userRolesDictionary.GetValueOrDefault(user.Id, new List<string>());
+                                <tr>
+                                    <td class="fw-semibold text-dark-mode">@user.Email</td>
+                                    <td class="text-dark-mode">@user.UserName</td>
+                                    <td>
+                                        @if (userRoles.Any())
                                         {
-                                            <form asp-action="RemoveRole" method="post" class="d-inline">
-                                                @Html.AntiForgeryToken()
-                                                <input type="hidden" name="userId" value="@user.Id" />
-                                                <input type="hidden" name="roleId" value="@selectedRoleId" />
-
-                                                <button type="submit"
-                                                        class="btn btn-sm btn-danger"
-                                                        onclick="return confirm('Remove this role from user?')">
-                                                    <i class="bi bi-dash-circle"></i> Remove Role
-                                                </button>
-                                            </form>
+                                            @foreach (var r in userRoles)
+                                            {
+                                                <span class="badge bg-secondary me-1">@r</span>
+                                            }
                                         }
                                         else
                                         {
-                                            <form asp-action="AssignRole" method="post" class="d-inline">
-                                                @Html.AntiForgeryToken()
-                                                <input type="hidden" name="userId" value="@user.Id" />
-                                                <input type="hidden" name="roleId" value="@selectedRoleId" />
-
-                                                <button type="submit" class="btn btn-sm btn-success">
-                                                    <i class="bi bi-plus-circle"></i> Assign Role
-                                                </button>
-                                            </form>
+                                            <span class="text-muted text-dark-mode-muted">No roles</span>
                                         }
-                                    }
-                                }
-                                else
-                                {
-                                    <span class="text-muted">Select a role to manage</span>
-                                }
-                            </td>
-                        </tr>
-                    }
-                </tbody>
-
-            </table>
+                                    </td>
+                                    <td class="text-center">
+                                        @if (!string.IsNullOrEmpty(selectedRoleId))
+                                        {
+                                            var selectedRole = roles?.FirstOrDefault(r => r.Value == selectedRoleId);
+                                            if (selectedRole != null)
+                                            {
+                                                if (isInRole)
+                                                {
+                                                    <form asp-action="RemoveRole" method="post" class="d-inline">
+                                                        @Html.AntiForgeryToken()
+                                                        <input type="hidden" name="userId" value="@user.Id" />
+                                                        <input type="hidden" name="roleId" value="@selectedRoleId" />
+                                                        <button type="submit" class="btn btn-danger btn-sm rounded-pill px-3" onclick="return confirmRemove('remove')">
+                                                            <i class="bi bi-dash-circle me-1"></i> Remove Role
+                                                        </button>
+                                                    </form>
+                                                }
+                                                else
+                                                {
+                                                    <form asp-action="AssignRole" method="post" class="d-inline">
+                                                        @Html.AntiForgeryToken()
+                                                        <input type="hidden" name="userId" value="@user.Id" />
+                                                        <input type="hidden" name="roleId" value="@selectedRoleId" />
+                                                        <button type="submit" class="btn btn-success btn-sm rounded-pill px-3" onclick="return confirmAssign()">
+                                                            <i class="bi bi-plus-circle me-1"></i> Assign Role
+                                                        </button>
+                                                    </form>
+                                                }
+                                            }
+                                        }
+                                        else
+                                        {
+                                            <span class="text-muted text-dark-mode-muted">Select a role to manage</span>
+                                        }
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+            else
+            {
+                <div class="text-center py-5">
+                    <i class="bi bi-people fs-1 text-muted"></i>
+                    <h5 class="mt-3 text-dark-mode">No users found</h5>
+                    <p class="text-muted text-dark-mode-muted mb-0">No users in the system</p>
+                </div>
+            }
         </div>
     </div>
 </div>
-@if (!Model.Any())
-{
-    <div class="alert alert-info text-center mt-3">
-        <i class="bi bi-info-circle"></i>
-        No users found in the system.
-    </div>
+
+@section Scripts {
+    <style>
+        /* ========================================
+                   MANAGE USER ROLES - DARK MODE SUPPORT
+                ======================================== */
+        .manage-user-roles-page {
+            max-width: 100%;
+            overflow-x: hidden;
+        }
+
+        body.dark-mode .text-dark-mode {
+            color: #f1f5f9 !important;
+        }
+
+        body.dark-mode .text-dark-mode-muted {
+            color: #94a3b8 !important;
+        }
+
+        /* Filter Section */
+        .filter-section {
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+        }
+
+        body.dark-mode .filter-section {
+            background: #1e293b;
+            border-color: #334155;
+        }
+
+        /* User Card - Mobile */
+        .user-card {
+            background: #ffffff;
+            transition: all 0.2s ease;
+        }
+
+        body.dark-mode .user-card {
+            background: #1e293b;
+            border-color: #334155 !important;
+        }
+
+        .user-card:hover {
+            background: #f8fafc;
+        }
+
+        body.dark-mode .user-card:hover {
+            background: #0f172a;
+        }
+
+        /* Card dark mode */
+        body.dark-mode .card {
+            background: #1e293b;
+        }
+
+        body.dark-mode .card-header {
+            background: transparent !important;
+        }
+
+        /* Table dark mode */
+        body.dark-mode .table {
+            color: #e2e8f0 !important;
+        }
+
+            body.dark-mode .table td,
+            body.dark-mode .table th {
+                border-color: #334155 !important;
+            }
+
+        body.dark-mode .table-light {
+            background-color: #334155 !important;
+        }
+
+            body.dark-mode .table-light th {
+                color: #f1f5f9 !important;
+            }
+
+        body.dark-mode .table-hover > tbody > tr:hover > * {
+            background-color: rgba(51, 65, 85, 0.6) !important;
+        }
+
+        /* Badges */
+        body.dark-mode .badge.bg-secondary {
+            background-color: #475569 !important;
+        }
+
+        body.dark-mode .badge.bg-info {
+            background-color: #0369a1 !important;
+        }
+
+        /* Borders */
+        .border-bottom {
+            border-color: #e2e8f0 !important;
+        }
+
+        body.dark-mode .border-bottom {
+            border-color: #334155 !important;
+        }
+
+        /* Buttons */
+        body.dark-mode .btn-outline-secondary {
+            border-color: #475569;
+            color: #cbd5e1;
+        }
+
+            body.dark-mode .btn-outline-secondary:hover {
+                background-color: #334155;
+            }
+
+        /* Responsive */
+        @@media (max-width: 768px) {
+            .user-card {
+                padding: 0.75rem !important;
+            }
+
+            .btn-sm {
+                font-size: 0.7rem;
+                padding: 0.25rem 0.5rem;
+            }
+        }
+    </style>
+
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script>
+        function confirmAssign() {
+            Swal.fire({
+                title: 'Assign Role',
+                text: 'Are you sure you want to assign this role to the user?',
+                icon: 'question',
+                showCancelButton: true,
+                confirmButtonColor: '#28a745',
+                confirmButtonText: 'Yes, assign!',
+                cancelButtonText: 'Cancel',
+                background: document.body.classList.contains('dark-mode') ? '#1e293b' : '#ffffff',
+                color: document.body.classList.contains('dark-mode') ? '#f1f5f9' : '#1e293b'
+            }).then((result) => {
+                if (!result.isConfirmed) {
+                    return false;
+                }
+                return true;
+            });
+            return false;
+        }
+
+        function confirmRemove(action) {
+            Swal.fire({
+                title: 'Remove Role',
+                text: 'Are you sure you want to remove this role from the user?',
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonColor: '#d33',
+                confirmButtonText: 'Yes, remove!',
+                cancelButtonText: 'Cancel',
+                background: document.body.classList.contains('dark-mode') ? '#1e293b' : '#ffffff',
+                color: document.body.classList.contains('dark-mode') ? '#f1f5f9' : '#1e293b'
+            }).then((result) => {
+                if (!result.isConfirmed) {
+                    return false;
+                }
+                return true;
+            });
+            return false;
+        }
+    </script>
 }

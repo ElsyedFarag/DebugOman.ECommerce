@@ -8,145 +8,318 @@
 
     ViewData["Breadcrumb"] = new List<(string Title, string Url)>
     {
-        ("Home", Url.Action("Index", "Dashboard", new { area = "Admin" })),
-        ("System", Url.Action("Index", "Users", new { area = "Admin" })),
-        ("Security", Url.Action("Index", "Roles", new { area = "Admin" })),
+        ("Dashboard", Url.Action("Index", "Dashboard", new { area = "Admin" })),
+        ("Users", Url.Action("Index", "Users", new { area = "Admin" })),
         ("Roles", null)
     };
 }
 
-<div class="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-4">
-    <div>
-        <h1 class="page-title mb-0">Roles Management</h1>
-        <p class="page-description mb-0">Manage user roles and permissions</p>
+<div class="roles-management-page">
+    <!-- Header -->
+    <div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-3 mb-4 pb-2 border-bottom">
+        <div>
+            <h1 class="h3 fw-bold mb-1">
+                <i class="bi bi-shield-lock text-primary me-2"></i>Roles Management
+            </h1>
+            <p class="text-muted mb-0 small">Manage user roles and permissions</p>
+        </div>
+        <div class="d-flex flex-wrap gap-2">
+            <a asp-action="Create" class="btn btn-primary btn-sm rounded-pill px-3">
+                <i class="bi bi-plus-lg me-1"></i> Create Role
+            </a>
+            <a asp-action="Users" class="btn btn-info btn-sm rounded-pill px-3">
+                <i class="bi bi-people me-1"></i> Manage Users
+            </a>
+        </div>
     </div>
-    <div class="d-flex gap-2 flex-wrap">
-        <a asp-action="Create" class="btn btn-primary">
-            <i class="bi bi-plus-lg"></i> Create Role
-        </a>
-        <a asp-action="Users" class="btn btn-info">
-            <i class="bi bi-people"></i> Manage User Roles
-        </a>
-    </div>
-</div>
-<!-- Stats Cards -->
-<div class="row mb-4">
-    <div class="col-md-4">
-        <div class="card bg-primary text-white">
-            <div class="card-body">
+
+    <!-- Stats Cards -->
+    <div class="row g-3 mb-4">
+        <div class="col-12 col-sm-6 col-md-4">
+            <div class="stats-card bg-primary text-white rounded-3 p-3">
                 <div class="d-flex justify-content-between align-items-center">
                     <div>
-                        <h6 class="mb-0">Total Roles</h6>
-                        <h2 class="mb-0">@totalRoles</h2>
+                        <h6 class="mb-1 opacity-75 small">Total Roles</h6>
+                        <h2 class="mb-0 fs-3 fw-bold">@totalRoles</h2>
                     </div>
-                    <i class="bi bi-shield-lock fs-1"></i>
+                    <i class="bi bi-shield-lock fs-1 opacity-50"></i>
+                </div>
+            </div>
+        </div>
+        <div class="col-12 col-sm-6 col-md-4">
+            <div class="stats-card bg-success text-white rounded-3 p-3">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="mb-1 opacity-75 small">Total Users</h6>
+                        <h2 class="mb-0 fs-3 fw-bold">@totalUsers</h2>
+                    </div>
+                    <i class="bi bi-people fs-1 opacity-50"></i>
+                </div>
+            </div>
+        </div>
+        <div class="col-12 col-sm-6 col-md-4">
+            <div class="stats-card bg-info text-white rounded-3 p-3">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="mb-1 opacity-75 small">Avg Users/Role</h6>
+                        <h2 class="mb-0 fs-3 fw-bold">@(totalRoles > 0 ? (totalUsers / totalRoles).ToString("F1") : "0")</h2>
+                    </div>
+                    <i class="bi bi-graph-up fs-1 opacity-50"></i>
                 </div>
             </div>
         </div>
     </div>
-    <div class="col-md-4">
-        <div class="card bg-success text-white">
-            <div class="card-body">
-                <div class="d-flex justify-content-between align-items-center">
-                    <div>
-                        <h6 class="mb-0">Total Users</h6>
-                        <h2 class="mb-0">@totalUsers</h2>
+
+    <!-- Roles Cards - Mobile View -->
+    <div class="d-block d-md-none">
+        @if (Model.Any())
+        {
+            @foreach (var role in Model)
+            {
+                var userCount = usersPerRole?.GetValueOrDefault(role.Name ?? "") ?? 0;
+                <div class="role-card p-3 mb-3 rounded-3 border">
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <div>
+                            <span class="fw-bold text-dark-mode">@role.Name</span>
+                        </div>
+                        <span class="badge bg-primary">@userCount users</span>
                     </div>
-                    <i class="bi bi-people fs-1"></i>
+                    <div class="d-flex gap-2 mt-2">
+                        <a asp-action="Permissions" asp-route-id="@role.Id" class="btn btn-outline-info btn-sm flex-grow-1" title="Permissions">
+                            <i class="bi bi-key"></i> Permissions
+                        </a>
+                        <a asp-action="Edit" asp-route-id="@role.Id" class="btn btn-outline-primary btn-sm flex-grow-1" title="Edit">
+                            <i class="bi bi-pencil"></i> Edit
+                        </a>
+                        @if (role.Name != "Admin" && role.Name != "SuperAdmin")
+                        {
+                            <a asp-action="Delete" asp-route-id="@role.Id" class="btn btn-outline-danger btn-sm flex-grow-1" title="Delete">
+                                <i class="bi bi-trash"></i> Delete
+                            </a>
+                        }
+                    </div>
+                </div>
+            }
+        }
+        else
+        {
+            <div class="text-center py-5">
+                <i class="bi bi-shield-lock fs-1 text-muted"></i>
+                <h5 class="mt-3 text-dark-mode">No roles found</h5>
+                <p class="text-muted text-dark-mode-muted mb-0">Click "Create Role" to add your first role.</p>
+            </div>
+        }
+    </div>
+
+    <!-- Roles Table - Desktop View -->
+    <div class="d-none d-md-block card border-0 shadow-sm rounded-3">
+        <div class="card-header bg-transparent border-0 pt-3 pb-0">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <i class="bi bi-table text-primary me-1"></i>
+                    <span class="fw-semibold text-dark-mode">System Roles</span>
+                    <span class="badge bg-secondary ms-2">@Model.Count() records</span>
                 </div>
             </div>
         </div>
-    </div>
-    <div class="col-md-4">
-        <div class="card bg-info text-white">
-            <div class="card-body">
-                <div class="d-flex justify-content-between align-items-center">
-                    <div>
-                        <h6 class="mb-0">Avg Users/Role</h6>
-                        <h2 class="mb-0">@(totalRoles > 0 ? (totalUsers / totalRoles).ToString("F1") : "0")</h2>
-                    </div>
-                    <i class="bi bi-graph-up fs-1"></i>
+        <div class="card-body p-0">
+            @if (Model.Any())
+            {
+                <div class="table-responsive">
+                    <table class="table table-hover mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th class="text-dark-mode">Role Name</th>
+                                <th class="text-dark-mode">Users Count</th>
+                                <th class="text-dark-mode text-center">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var role in Model)
+                            {
+                                var userCount = usersPerRole?.GetValueOrDefault(role.Name ?? "") ?? 0;
+                                <tr>
+                                    <td class="fw-bold text-dark-mode">@role.Name</td>
+                                    <td>
+                                        <span class="badge bg-primary">@userCount</span>
+                                        <small class="text-dark-mode-muted"> user(s)</small>
+                                    </td>
+                                    <td class="text-center">
+                                        <div class="btn-group btn-group-sm">
+                                            <a asp-action="Permissions" asp-route-id="@role.Id" class="btn btn-outline-info" title="Permissions">
+                                                <i class="bi bi-key"></i>
+                                            </a>
+                                            <a asp-action="Edit" asp-route-id="@role.Id" class="btn btn-outline-primary" title="Edit">
+                                                <i class="bi bi-pencil"></i>
+                                            </a>
+                                            @if (role.Name != "Admin" && role.Name != "SuperAdmin")
+                                            {
+                                                <a asp-action="Delete" asp-route-id="@role.Id" class="btn btn-outline-danger" title="Delete">
+                                                    <i class="bi bi-trash"></i>
+                                                </a>
+                                            }
+                                        </div>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
                 </div>
-            </div>
+            }
+            else
+            {
+                <div class="text-center py-5">
+                    <i class="bi bi-shield-lock fs-1 text-muted"></i>
+                    <h5 class="mt-3 text-dark-mode">No roles found</h5>
+                    <p class="text-muted text-dark-mode-muted mb-0">Click "Create Role" to add your first role.</p>
+                </div>
+            }
         </div>
     </div>
 </div>
 
-<!-- Roles Table -->
-<div class="card">
-    <div class="card-header">
-        <i class="bi bi-table"></i> System Roles
-    </div>
+@section Scripts {
+    <style>
+        /* ========================================
+                   ROLES MANAGEMENT - DARK MODE SUPPORT
+                ======================================== */
+        .roles-management-page {
+            max-width: 100%;
+            overflow-x: hidden;
+        }
 
-    <div class="card-body p-0">
-        <div class="table-responsive">
-            <table class="table table-hover table-striped mb-0">
+        body.dark-mode .text-dark-mode {
+            color: #f1f5f9 !important;
+        }
 
-                <thead class="table-light">
-                    <tr>
-                        <th>Role Name</th>
-                        <th>Users Count</th>
-                        <th>Actions</th>
-                    </tr>
-                </thead>
+        body.dark-mode .text-dark-mode-muted {
+            color: #94a3b8 !important;
+        }
 
-                <tbody>
-                    @foreach (var role in Model)
-                    {
-                        var userCount = usersPerRole?.GetValueOrDefault(role.Name ?? "") ?? 0;
+        /* Stats Cards */
+        .stats-card {
+            transition: transform 0.2s;
+            cursor: pointer;
+        }
 
-                        <tr>
-                            <td class="fw-bold">
-                                @role.Name
-                            </td>
+            .stats-card:hover {
+                transform: translateY(-3px);
+            }
 
-                            <td>
-                                <span class="badge bg-primary">@userCount</span>
-                                <small class="text-muted"> user(s)</small>
-                            </td>
+        /* Role Card - Mobile */
+        .role-card {
+            background: #ffffff;
+            transition: all 0.2s ease;
+        }
 
-                            <td>
-                                <div class="btn-group btn-group-sm">
+        body.dark-mode .role-card {
+            background: #1e293b;
+            border-color: #334155 !important;
+        }
 
-                                    <a asp-action="Permissions"
-                                       asp-route-id="@role.Id"
-                                       class="btn btn-outline-info"
-                                       title="Permissions">
-                                        <i class="bi bi-key"></i> Permissions
-                                    </a>
+        .role-card:hover {
+            background: #f8fafc;
+        }
 
-                                    <a asp-action="Edit"
-                                       asp-route-id="@role.Id"
-                                       class="btn btn-outline-primary"
-                                       title="Edit">
-                                        <i class="bi bi-pencil"></i>
-                                    </a>
+        body.dark-mode .role-card:hover {
+            background: #0f172a;
+        }
 
-                                    @if (role.Name != "Admin" && role.Name != "SuperAdmin")
-                                    {
-                                        <a asp-action="Delete"
-                                           asp-route-id="@role.Id"
-                                           class="btn btn-outline-danger"
-                                           title="Delete">
-                                            <i class="bi bi-trash"></i>
-                                        </a>
-                                    }
+        /* Card dark mode */
+        body.dark-mode .card {
+            background: #1e293b;
+        }
 
-                                </div>
-                            </td>
-                        </tr>
-                    }
-                </tbody>
+        body.dark-mode .card-header {
+            background: transparent !important;
+        }
 
-            </table>
-        </div>
-    </div>
-</div>
+        /* Table dark mode */
+        body.dark-mode .table {
+            color: #e2e8f0 !important;
+        }
 
-@if (!Model.Any())
-{
-    <div class="alert alert-info text-center mt-3">
-        <i class="bi bi-info-circle"></i>
-        No roles found. Click "Create Role" to add your first role.
-    </div>
+            body.dark-mode .table td,
+            body.dark-mode .table th {
+                border-color: #334155 !important;
+            }
+
+        body.dark-mode .table-light {
+            background-color: #334155 !important;
+        }
+
+            body.dark-mode .table-light th {
+                color: #f1f5f9 !important;
+            }
+
+        body.dark-mode .table-hover > tbody > tr:hover > * {
+            background-color: rgba(51, 65, 85, 0.6) !important;
+        }
+
+        /* Badges */
+        body.dark-mode .badge.bg-primary {
+            background-color: #4f46e5 !important;
+        }
+
+        body.dark-mode .badge.bg-success {
+            background-color: #166534 !important;
+        }
+
+        body.dark-mode .badge.bg-info {
+            background-color: #0369a1 !important;
+        }
+
+        /* Borders */
+        .border-bottom {
+            border-color: #e2e8f0 !important;
+        }
+
+        body.dark-mode .border-bottom {
+            border-color: #334155 !important;
+        }
+
+        /* Buttons */
+        body.dark-mode .btn-outline-secondary {
+            border-color: #475569;
+            color: #cbd5e1;
+        }
+
+            body.dark-mode .btn-outline-secondary:hover {
+                background-color: #334155;
+            }
+
+        body.dark-mode .btn-outline-info {
+            border-color: #0369a1;
+            color: #7dd3fc;
+        }
+
+        body.dark-mode .btn-outline-primary {
+            border-color: #6366f1;
+            color: #a5b4fc;
+        }
+
+        body.dark-mode .btn-outline-danger {
+            border-color: #7f1a1a;
+            color: #fca5a5;
+        }
+
+        /* Responsive */
+        @@media (max-width: 768px) {
+            .stats-card h2 {
+                font-size: 1.2rem !important;
+            }
+
+            .stats-card .fs-1 {
+                font-size: 1.5rem !important;
+            }
+
+            .role-card {
+                padding: 0.75rem !important;
+            }
+
+            .btn-group {
+                width: 100%;
+            }
+        }
+    </style>
 }

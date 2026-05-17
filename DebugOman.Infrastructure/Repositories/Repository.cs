@@ -26,30 +26,37 @@ namespace DebugOman.Infrastructure.Repositories
         }
 
         public async Task<IEnumerable<T>> GetAllAsync(
-    Expression<Func<T, bool>>? predicate = null,
-    Func<IQueryable<T>, IOrderedQueryable<T>>? orderBy = null,
-    Func<IQueryable<T>, IQueryable<T>>? include = null,
-    bool asNoTracking = true,
-    int? take = null)  // أضف هذه المعامل
+      Expression<Func<T, bool>>? predicate = null,
+      Func<IQueryable<T>, IOrderedQueryable<T>>? orderBy = null,
+      Func<IQueryable<T>, IQueryable<T>>? include = null,
+      bool asNoTracking = true,
+      int? skip = null,
+      int? take = null,
+      CancellationToken cancellationToken = default)
         {
             IQueryable<T> query = _dbSet;
 
-            if (asNoTracking)
-                query = query.AsNoTracking();
-
             if (include != null)
                 query = include(query);
+
+            if (asNoTracking)
+                query = query.AsNoTracking();
 
             if (predicate != null)
                 query = query.Where(predicate);
 
             if (orderBy != null)
                 query = orderBy(query);
+            else if (skip.HasValue || take.HasValue)
+                query = query.OrderBy(x => EF.Property<object>(x, "Id"));
+
+            if (skip.HasValue)
+                query = query.Skip(skip.Value);
 
             if (take.HasValue && take.Value > 0)
                 query = query.Take(take.Value);
 
-            return await query.ToListAsync();
+            return await query.ToListAsync(cancellationToken);
         }
 
         public async Task<T?> FirstOrDefaultAsync(

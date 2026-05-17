@@ -3,115 +3,130 @@
     ViewData["Title"] = "Add Supplier";
 }
 
-<div class="page-header">
-    <div>
-        <h1 class="page-title">Add Supplier</h1>
-        <p class="page-description">Create a new supplier</p>
-    </div>
-    <div>
-        <a asp-action="Index" class="btn btn-outline-secondary">
-            <i class="bi bi-arrow-left"></i> Back to List
-        </a>
-    </div>
-</div>
-
-<div class="row">
-    <div class="col-md-6">
-        <div class="card">
-            <div class="card-header">
-                <i class="bi bi-building"></i> Supplier Information
-            </div>
-            <div class="card-body">
-                <form asp-action="Create" method="post" id="createForm">
-                    @Html.AntiForgeryToken()
-
-                    <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
-
-                    <div class="mb-3">
-                        <label asp-for="Name" class="form-label fw-bold">
-                            <i class="bi bi-building"></i> Supplier Name <span class="text-danger">*</span>
-                        </label>
-                        <input asp-for="Name" class="form-control" placeholder="Enter supplier name" autofocus />
-                        <span asp-validation-for="Name" class="text-danger"></span>
-                        <div class="form-text">Full name of the company or individual supplier</div>
-                    </div>
-
-                    <div class="mb-3">
-                        <label asp-for="ContactEmail" class="form-label fw-bold">
-                            <i class="bi bi-envelope"></i> Email
-                        </label>
-                        <input asp-for="ContactEmail" class="form-control" type="email" placeholder="supplier@example.com" />
-                        <span asp-validation-for="ContactEmail" class="text-danger"></span>
-                        <div class="form-text">Primary contact email address</div>
-                    </div>
-
-                    <div class="mb-3">
-                        <label asp-for="ContactPhone" class="form-label fw-bold">
-                            <i class="bi bi-telephone"></i> Phone
-                        </label>
-                        <input asp-for="ContactPhone" class="form-control" placeholder="+1234567890" />
-                        <span asp-validation-for="ContactPhone" class="text-danger"></span>
-                        <div class="form-text">Contact phone number including country code</div>
-                    </div>
-
-                    <div class="mb-3">
-                        <label asp-for="Address" class="form-label fw-bold">
-                            <i class="bi bi-geo-alt"></i> Address
-                        </label>
-                        <textarea asp-for="Address" class="form-control" rows="3" placeholder="Enter supplier address"></textarea>
-                        <span asp-validation-for="Address" class="text-danger"></span>
-                        <div class="form-text">Physical address of the supplier</div>
-                    </div>
-
-                    <div class="mb-3">
-                        <div class="form-check">
-                            <input asp-for="IsActive" class="form-check-input" />
-                            <label asp-for="IsActive" class="form-check-label">
-                                <i class="bi bi-check-circle"></i> Active Supplier
-                            </label>
-                        </div>
-                        <div class="form-text">Inactive suppliers will not appear in product supplier selections</div>
-                    </div>
-
-                    <div class="mt-4">
-                        <button type="submit" class="btn btn-primary" id="submitBtn">
-                            <i class="bi bi-save"></i> Create Supplier
-                        </button>
-                        <a asp-action="Index" class="btn btn-secondary ms-2">
-                            <i class="bi bi-x-circle"></i> Cancel
-                        </a>
-                    </div>
-                </form>
-            </div>
+<div class="create-supplier-page">
+    <!-- Header -->
+    <div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-3 mb-4 pb-2 border-bottom">
+        <div>
+            <h1 class="h3 fw-bold mb-1">
+                <i class="bi bi-plus-circle text-primary me-2"></i>Add Supplier
+            </h1>
+            <p class="text-muted mb-0 small">Create a new supplier</p>
+        </div>
+        <div>
+            <a asp-action="Index" class="btn btn-outline-secondary btn-sm rounded-pill px-3">
+                <i class="bi bi-arrow-left me-1"></i>Back to List
+            </a>
         </div>
     </div>
 
-    <div class="col-md-6">
-        <div class="card">
-            <div class="card-header">
-                <i class="bi bi-info-circle"></i> Information
-            </div>
-            <div class="card-body">
-                <h6><i class="bi bi-question-circle"></i> About Suppliers</h6>
-                <p class="small text-muted">
-                    Suppliers are companies or individuals who provide products for your inventory.
-                    Each supplier can have multiple products, and you can set primary suppliers for each product.
-                </p>
+    <div class="row g-4">
+        <!-- Main Form Column -->
+        <div class="col-12 col-lg-7">
+            <div class="card border-0 shadow-sm rounded-3">
+                <div class="card-header bg-transparent border-0 pt-3 pb-0">
+                    <h5 class="mb-0 fw-semibold fs-6 text-dark-mode">
+                        <i class="bi bi-building text-primary me-2"></i>Supplier Information
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <form asp-action="Create" method="post" id="createForm">
+                        @Html.AntiForgeryToken()
 
-                <h6 class="mt-3"><i class="bi bi-star"></i> Supplier Rating</h6>
-                <p class="small text-muted">
-                    Ratings are automatically calculated based on:
-                    <ul class="small">
+                        <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+
+                        <div class="mb-3">
+                            <label asp-for="Name" class="form-label fw-bold small text-dark-mode required-field">
+                                <i class="bi bi-building me-1"></i> Supplier Name
+                            </label>
+                            <input asp-for="Name" class="form-control form-control-sm" placeholder="Enter supplier name" autofocus />
+                            <span asp-validation-for="Name" class="text-danger small"></span>
+                            <div class="form-text small text-dark-mode-muted">Full name of the company or individual supplier</div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label asp-for="ContactEmail" class="form-label fw-bold small text-dark-mode">
+                                <i class="bi bi-envelope me-1"></i> Email
+                            </label>
+                            <input asp-for="ContactEmail" class="form-control form-control-sm" type="email" placeholder="supplier@example.com" />
+                            <span asp-validation-for="ContactEmail" class="text-danger small"></span>
+                            <div class="form-text small text-dark-mode-muted">Primary contact email address</div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label asp-for="ContactPhone" class="form-label fw-bold small text-dark-mode">
+                                <i class="bi bi-telephone me-1"></i> Phone
+                            </label>
+                            <input asp-for="ContactPhone" class="form-control form-control-sm" placeholder="+1234567890" />
+                            <span asp-validation-for="ContactPhone" class="text-danger small"></span>
+                            <div class="form-text small text-dark-mode-muted">Contact phone number including country code</div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label asp-for="Address" class="form-label fw-bold small text-dark-mode">
+                                <i class="bi bi-geo-alt me-1"></i> Address
+                            </label>
+                            <textarea asp-for="Address" class="form-control form-control-sm" rows="3" placeholder="Enter supplier address"></textarea>
+                            <span asp-validation-for="Address" class="text-danger small"></span>
+                            <div class="form-text small text-dark-mode-muted">Physical address of the supplier</div>
+                        </div>
+
+                        <div class="mb-3">
+                            <div class="form-check">
+                                <input asp-for="IsActive" class="form-check-input" type="checkbox" checked />
+                                <label asp-for="IsActive" class="form-check-label small text-dark-mode">
+                                    <i class="bi bi-check-circle me-1"></i> Active Supplier
+                                </label>
+                            </div>
+                            <div class="form-text small text-dark-mode-muted">Inactive suppliers will not appear in product supplier selections</div>
+                        </div>
+
+                        <div class="d-flex flex-wrap gap-2 mt-4 pt-2">
+                            <button type="submit" class="btn btn-primary btn-sm rounded-pill px-3" id="submitBtn">
+                                <i class="bi bi-save me-1"></i> Create Supplier
+                            </button>
+                            <a asp-action="Index" class="btn btn-secondary btn-sm rounded-pill px-3">
+                                <i class="bi bi-x-circle me-1"></i> Cancel
+                            </a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <!-- Info Sidebar Column -->
+        <div class="col-12 col-lg-5">
+            <div class="card border-0 shadow-sm rounded-3">
+                <div class="card-header bg-transparent border-0 pt-3 pb-0">
+                    <h5 class="mb-0 fw-semibold fs-6 text-dark-mode">
+                        <i class="bi bi-info-circle text-info me-2"></i>Information
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <h6 class="fw-semibold small text-dark-mode">
+                        <i class="bi bi-question-circle me-1"></i> About Suppliers
+                    </h6>
+                    <p class="small text-dark-mode-muted">
+                        Suppliers are companies or individuals who provide products for your inventory.
+                        Each supplier can have multiple products, and you can set primary suppliers for each product.
+                    </p>
+
+                    <h6 class="fw-semibold small mt-3 text-dark-mode">
+                        <i class="bi bi-star me-1"></i> Supplier Rating
+                    </h6>
+                    <p class="small text-dark-mode-muted">
+                        Ratings are automatically calculated based on:
+                    </p>
+                    <ul class="small text-dark-mode-muted ps-3">
                         <li>Delivery timeliness</li>
                         <li>Product quality</li>
                         <li>Customer feedback</li>
                         <li>Delay count tracking</li>
                     </ul>
-                </p>
 
-                <div class="alert alert-info mt-3">
-                    <i class="bi bi-lightbulb"></i>
-                    <strong>Tip:</strong> Fill in complete contact information for easier communication with suppliers.
+                    <div class="alert alert-info small p-3 rounded-3 mt-3">
+                        <i class="bi bi-lightbulb me-2"></i>
+                        <strong>Tip:</strong> Fill in complete contact information for easier communication with suppliers.
+                    </div>
                 </div>
             </div>
         </div>
@@ -122,45 +137,98 @@
     @{
         await Html.RenderPartialAsync("_ValidationScriptsPartial");
     }
+
+    <style>
+        .create-supplier-page {
+            max-width: 100%;
+            overflow-x: hidden;
+        }
+
+        body.dark-mode .text-dark-mode {
+            color: #f1f5f9 !important;
+        }
+
+        body.dark-mode .text-dark-mode-muted {
+            color: #94a3b8 !important;
+        }
+
+        .required-field::after {
+            content: "*";
+            color: #ef4444;
+            margin-left: 4px;
+        }
+
+        body.dark-mode .card {
+            background: #1e293b;
+        }
+
+        body.dark-mode .card-header {
+            background: transparent !important;
+        }
+
+        body.dark-mode .form-control,
+        body.dark-mode .form-select,
+        body.dark-mode .input-group-text {
+            background: #1e293b;
+            border-color: #475569;
+            color: #e2e8f0;
+        }
+
+            body.dark-mode .form-control:focus {
+                background: #1e293b;
+                border-color: #6366f1;
+                color: #ffffff;
+            }
+
+            body.dark-mode .form-control::placeholder {
+                color: #64748b;
+            }
+
+        body.dark-mode .form-check-input {
+            background-color: #334155;
+            border-color: #475569;
+        }
+
+            body.dark-mode .form-check-input:checked {
+                background-color: #6366f1;
+                border-color: #6366f1;
+            }
+
+        body.dark-mode .alert-info {
+            background-color: #082f49;
+            border-color: #0369a1;
+            color: #7dd3fc;
+        }
+
+        .border-bottom {
+            border-color: #e2e8f0 !important;
+        }
+
+        body.dark-mode .border-bottom {
+            border-color: #334155 !important;
+        }
+
+        body.dark-mode .btn-outline-secondary {
+            border-color: #475569;
+            color: #cbd5e1;
+        }
+
+            body.dark-mode .btn-outline-secondary:hover {
+                background-color: #334155;
+            }
+
+        @@media (max-width: 768px) {
+            .card-body {
+                padding: 1rem !important;
+            }
+        }
+    </style>
+
     <script>
-        // Prevent double submission
         document.getElementById('createForm')?.addEventListener('submit', function() {
             const btn = document.getElementById('submitBtn');
             btn.disabled = true;
-            btn.innerHTML = '<i class="bi bi-hourglass-split"></i> Creating...';
+            btn.innerHTML = '<i class="bi bi-hourglass-split me-1"></i> Creating...';
         });
     </script>
 }
-
-<style>
-    .page-header {
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        margin-bottom: 1.5rem;
-        flex-wrap: wrap;
-        gap: 1rem;
-    }
-
-    .page-title {
-        margin: 0;
-        font-size: 1.75rem;
-        font-weight: 600;
-    }
-
-    .page-description {
-        margin: 0;
-        color: #6c757d;
-    }
-
-    textarea {
-        resize: vertical;
-    }
-
-    @@media (max-width: 768px) {
-        .page-header {
-            flex-direction: column;
-            align-items: flex-start;
-        }
-    }
-</style>

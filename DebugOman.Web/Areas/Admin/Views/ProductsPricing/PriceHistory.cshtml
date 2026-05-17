@@ -11,33 +11,34 @@
     ViewData["Breadcrumb"] = new List<(string Title, string Url)>
     {
         ("Dashboard", Url.Action("Index", "Dashboard", new { area = "Admin" })),
-        ("Products", Url.Action("Index", "Products", new { area = "Admin" })),
-        (productName, Url.Action("Details", "Products", new { area = "Admin", id = productId })),
+        ("Products", Url.Action("Index", "ProductsCRUD", new { area = "Admin" })),
+        (productName, Url.Action("Details", "ProductsCRUD", new { area = "Admin", id = productId })),
         ("Price History", null)
     };
 }
 
-<div class="container-fluid">
-    <div class="d-flex justify-content-between align-items-center mb-4">
-        <h2 class="page-title">
-            <i class="bi bi-graph-up"></i> Price History - @productName
+<div class="price-history-page">
+    <!-- Page Header - Responsive -->
+    <div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-3 mb-4">
+        <h2 class="page-title fs-4 mb-0 text-dark-mode">
+            <i class="bi bi-graph-up text-primary"></i> Price History - @productName
         </h2>
-        <div>
-            <a asp-action="ExportPriceHistory" asp-route-productId="@productId" class="btn btn-success">
+        <div class="d-flex gap-2 flex-wrap">
+            <a asp-action="ExportPriceHistory" asp-route-productId="@productId" class="btn btn-success btn-sm">
                 <i class="bi bi-download"></i> Export CSV
             </a>
-            <a asp-action="Details" asp-route-id="@productId" class="btn btn-outline-secondary">
+            <a asp-controller="ProductsCRUD" asp-action="Details" asp-route-id="@productId" class="btn btn-outline-secondary btn-sm">
                 <i class="bi bi-arrow-left"></i> Back to Product
             </a>
         </div>
     </div>
 
-    <div class="row">
+    <div class="row g-3">
         <!-- Current Price Card -->
-        <div class="col-md-4">
-            <div class="card shadow-sm mb-4">
-                <div class="card-header bg-primary text-white">
-                    <h5 class="card-title mb-0">
+        <div class="col-12 col-lg-4">
+            <div class="card shadow-sm border-0 rounded-3 mb-4">
+                <div class="card-header bg-primary text-white rounded-top-3">
+                    <h5 class="card-title mb-0 fs-6 fw-bold">
                         <i class="bi bi-currency-dollar"></i> Current Pricing
                     </h5>
                 </div>
@@ -49,61 +50,61 @@
                                 <i class="bi bi-tag"></i> Discount Active
                             </span>
                             <div>
-                                <span class="text-muted text-decoration-line-through fs-4">@currentPrice.ToString("C")</span>
-                                <span class="text-danger fw-bold fs-1 ms-2">@discountedPrice.ToString("C")</span>
+                                <span class="text-muted text-decoration-line-through fs-5">@currentPrice.ToString("C")</span>
+                                <span class="text-danger fw-bold fs-2 ms-2">@discountedPrice.ToString("C")</span>
                             </div>
                             <div class="mt-2">
-                                <small class="text-muted">
+                                <small class="text-muted text-dark-mode-muted">
                                     <i class="bi bi-calendar"></i> Valid until: @(ViewBag.DiscountEndDate?.ToString("yyyy-MM-dd") ?? "N/A")
                                 </small>
                             </div>
                         }
                         else
                         {
-                            <span class="fw-bold fs-1 text-primary">@currentPrice.ToString("C")</span>
+                            <span class="fw-bold fs-1 text-primary text-dark-mode">@currentPrice.ToString("C")</span>
                         }
                     </div>
 
-                    <hr />
+                    <hr class="my-3" />
 
                     <div class="mt-3">
-                        <label class="form-label fw-bold">
+                        <label class="form-label fw-bold small text-dark-mode">
                             <i class="bi bi-pencil"></i> Update Price
                         </label>
-                        <div class="input-group mb-2">
+                        <div class="input-group input-group-sm mb-2">
                             <span class="input-group-text">$</span>
                             <input type="number" id="newPrice" class="form-control" step="0.01" placeholder="New price" />
                         </div>
-                        <div class="input-group mb-2">
-                            <input type="text" id="priceReason" class="form-control" placeholder="Reason for change (optional)" />
+                        <div class="mb-2">
+                            <input type="text" id="priceReason" class="form-control form-control-sm" placeholder="Reason for change (optional)" />
                         </div>
-                        <button type="button" class="btn btn-primary w-100" onclick="updatePrice()">
+                        <button type="button" class="btn btn-primary btn-sm w-100" onclick="updatePrice()">
                             <i class="bi bi-save"></i> Update Price
                         </button>
                     </div>
 
-                    <hr />
+                    <hr class="my-3" />
 
                     <div class="mt-3">
-                        <label class="form-label fw-bold">
+                        <label class="form-label fw-bold small text-dark-mode">
                             <i class="bi bi-tag"></i> Apply Discount
                         </label>
-                        <div class="input-group mb-2">
+                        <div class="input-group input-group-sm mb-2">
                             <input type="number" id="discountPercent" class="form-control" step="0.01" placeholder="Discount %" />
                             <span class="input-group-text">%</span>
                         </div>
-                        <div class="row">
-                            <div class="col-md-6 mb-2">
-                                <input type="date" id="discountStart" class="form-control" placeholder="Start date" />
+                        <div class="row g-2">
+                            <div class="col-12 col-sm-6">
+                                <input type="date" id="discountStart" class="form-control form-control-sm" placeholder="Start date" />
                             </div>
-                            <div class="col-md-6 mb-2">
-                                <input type="date" id="discountEnd" class="form-control" placeholder="End date" />
+                            <div class="col-12 col-sm-6">
+                                <input type="date" id="discountEnd" class="form-control form-control-sm" placeholder="End date" />
                             </div>
                         </div>
-                        <button type="button" class="btn btn-warning w-100" onclick="applyDiscount()">
+                        <button type="button" class="btn btn-warning btn-sm w-100 mt-2" onclick="applyDiscount()">
                             <i class="bi bi-percent"></i> Apply Discount
                         </button>
-                        <button type="button" class="btn btn-outline-danger w-100 mt-2" onclick="removeDiscount()">
+                        <button type="button" class="btn btn-outline-danger btn-sm w-100 mt-2" onclick="removeDiscount()">
                             <i class="bi bi-x-circle"></i> Remove Discount
                         </button>
                     </div>
@@ -112,48 +113,48 @@
         </div>
 
         <!-- Price History Chart -->
-        <div class="col-md-8">
-            <div class="card shadow-sm mb-4">
-                <div class="card-header">
-                    <h5 class="card-title mb-0">
+        <div class="col-12 col-lg-8">
+            <div class="card shadow-sm border-0 rounded-3 mb-4">
+                <div class="card-header bg-transparent border-bottom-0 pt-3">
+                    <h5 class="card-title mb-0 fs-6 fw-bold text-dark-mode">
                         <i class="bi bi-bar-chart-steps"></i> Price Trend
                     </h5>
                 </div>
                 <div class="card-body">
-                    <canvas id="priceChart" style="height: 300px;"></canvas>
+                    <canvas id="priceChart" style="height: 300px; width: 100%;"></canvas>
                 </div>
             </div>
         </div>
     </div>
 
     <!-- Price History Table -->
-    <div class="card shadow-sm">
-        <div class="card-header">
-            <h5 class="card-title mb-0">
+    <div class="card shadow-sm border-0 rounded-3">
+        <div class="card-header bg-transparent border-bottom-0 pt-3">
+            <h5 class="card-title mb-0 fs-6 fw-bold text-dark-mode">
                 <i class="bi bi-clock-history"></i> Price Change History
             </h5>
         </div>
-        <div class="card-body">
+        <div class="card-body p-0">
             @if (!Model.Any())
             {
                 <div class="text-center py-5">
                     <i class="bi bi-clock-history display-1 text-muted"></i>
-                    <p class="text-muted mt-3">No price changes recorded yet</p>
+                    <p class="text-muted mt-3 text-dark-mode-muted">No price changes recorded yet</p>
                 </div>
             }
             else
             {
                 <div class="table-responsive">
-                    <table class="table table-hover table-striped">
+                    <table class="table table-hover table-striped mb-0">
                         <thead class="table-dark">
                             <tr>
-                                <th>Date</th>
-                                <th>Old Price</th>
-                                <th>New Price</th>
-                                <th>Change</th>
-                                <th>Change %</th>
-                                <th>Reason</th>
-                                <th>Changed By</th>
+                                <th class="text-dark-mode">Date</th>
+                                <th class="text-dark-mode">Old Price</th>
+                                <th class="text-dark-mode">New Price</th>
+                                <th class="text-dark-mode">Change</th>
+                                <th class="text-dark-mode">Change %</th>
+                                <th class="text-dark-mode">Reason</th>
+                                <th class="text-dark-mode">Changed By</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -165,17 +166,17 @@
                                 var changeIcon = change > 0 ? "bi-arrow-up" : change < 0 ? "bi-arrow-down" : "bi-dash";
 
                                 <tr>
-                                    <td>@history.ChangedAt.ToString("yyyy-MM-dd HH:mm")</td>
-                                    <td class="text-muted text-decoration-line-through">@history.OldPrice.ToString("C")</td>
-                                    <td class="fw-bold">@history.NewPrice.ToString("C")</td>
+                                    <td class="text-dark-mode">@history.ChangedAt.ToString("yyyy-MM-dd HH:mm")</td>
+                                    <td class="text-muted text-decoration-line-through text-dark-mode-muted">@history.OldPrice.ToString("C")</td>
+                                    <td class="fw-bold text-dark-mode">@history.NewPrice.ToString("C")</td>
                                     <td class="@changeClass">
                                         <i class="bi @changeIcon"></i> @(change > 0 ? $"+{change:C}" : change.ToString("C"))
                                     </td>
                                     <td class="@changeClass">
                                         @(changePercent > 0 ? $"+{changePercent:F2}%" : $"{changePercent:F2}%")
                                     </td>
-                                    <td>@(history.ChangeReason ?? "-")</td>
-                                    <td>@(history.ChangedBy ?? "-")</td>
+                                    <td class="text-dark-mode">@(history.ChangeReason ?? "-")</td>
+                                    <td class="text-dark-mode">@(history.ChangedBy ?? "-")</td>
                                 </tr>
                             }
                         </tbody>
@@ -188,10 +189,147 @@
 
 @section Scripts {
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        .price-history-page {
+            max-width: 100%;
+            overflow-x: hidden;
+        }
+
+        /* ========== DARK MODE TEXT COLORS ========== */
+        body.dark-mode .text-dark-mode {
+            color: #f1f5f9 !important;
+        }
+
+        body.dark-mode .text-dark-mode-muted {
+            color: #94a3b8 !important;
+        }
+
+        body.dark-mode .card-header .card-title,
+        body.dark-mode .card-header h4,
+        body.dark-mode .card-header h5,
+        body.dark-mode .card-header h6 {
+            color: #f1f5f9 !important;
+        }
+
+        body.dark-mode label.form-label {
+            color: #cbd5e1 !important;
+        }
+
+        body.dark-mode .table {
+            color: #e2e8f0 !important;
+        }
+
+            body.dark-mode .table td,
+            body.dark-mode .table th {
+                border-color: #334155 !important;
+            }
+
+        body.dark-mode .table-striped > tbody > tr:nth-of-type(odd) > * {
+            background-color: rgba(51, 65, 85, 0.5);
+        }
+
+        body.dark-mode .table-hover > tbody > tr:hover > * {
+            background-color: rgba(51, 65, 85, 0.8);
+        }
+
+        /* Card dark mode */
+        body.dark-mode .card {
+            background: #1e293b;
+        }
+
+        body.dark-mode .card-header {
+            background: transparent !important;
+        }
+
+        /* Form controls dark mode */
+        body.dark-mode .form-control,
+        body.dark-mode .input-group-text {
+            background: #1e293b;
+            border-color: #475569;
+            color: #e2e8f0;
+        }
+
+            body.dark-mode .form-control:focus {
+                background: #1e293b;
+                border-color: #6366f1;
+                color: #ffffff;
+            }
+
+            body.dark-mode .form-control::placeholder {
+                color: #64748b;
+            }
+
+        /* Progress bar dark mode - not used but for consistency */
+        body.dark-mode .progress {
+            background-color: #334155;
+        }
+
+        /* Borders */
+        body.dark-mode hr {
+            border-color: #334155;
+        }
+
+        body.dark-mode .border-top {
+            border-color: #334155 !important;
+        }
+
+        /* Alert dark mode */
+        body.dark-mode .alert-warning {
+            background: #422800;
+            border-color: #713f12;
+            color: #fde047;
+        }
+
+        body.dark-mode .alert-info {
+            background: #082f49;
+            border-color: #0369a1;
+            color: #7dd3fc;
+        }
+
+        body.dark-mode .alert-danger {
+            background: #3b0a0a;
+            border-color: #7f1a1a;
+            color: #fca5a5;
+        }
+
+        body.dark-mode .alert-success {
+            background: #0a3b1a;
+            border-color: #166534;
+            color: #86efac;
+        }
+
+        /* Chart.js dark mode */
+        body.dark-mode canvas {
+            filter: brightness(0.9);
+        }
+
+        /* Responsive */
+        @@media (max-width: 768px) {
+            .price-history-page .card-body {
+                padding: 1rem;
+            }
+        }
+
+        @@media (max-width: 576px) {
+            .price-history-page h2 {
+                font-size: 1.3rem !important;
+            }
+
+            .btn-sm {
+                padding: 0.25rem 0.5rem;
+                font-size: 0.7rem;
+            }
+        }
+    </style>
     <script>
-        // Price Chart
+        // Price Chart with dark mode support
         var ctx = document.getElementById('priceChart').getContext('2d');
         var priceHistory = @Html.Raw(JsonSerializer.Serialize(Model.OrderBy(h => h.ChangedAt)));
+
+        // Check if dark mode is active for chart colors
+        var isDarkMode = document.body.classList.contains('dark-mode');
+        var textColor = isDarkMode ? '#e2e8f0' : '#1e293b';
+        var gridColor = isDarkMode ? '#334155' : '#e2e8f0';
 
         var chart = new Chart(ctx, {
             type: 'line',
@@ -200,10 +338,14 @@
                 datasets: [{
                     label: 'Price',
                     data: priceHistory.map(h => h.newPrice),
-                    borderColor: 'rgb(75, 192, 192)',
-                    backgroundColor: 'rgba(75, 192, 192, 0.2)',
-                    tension: 0.1,
-                    fill: true
+                    borderColor: '#6366f1',
+                    backgroundColor: 'rgba(99, 102, 241, 0.1)',
+                    tension: 0.3,
+                    fill: true,
+                    pointBackgroundColor: '#6366f1',
+                    pointBorderColor: '#ffffff',
+                    pointRadius: 4,
+                    pointHoverRadius: 6
                 }]
             },
             options: {
@@ -212,13 +354,22 @@
                 plugins: {
                     legend: {
                         position: 'top',
+                        labels: {
+                            color: textColor,
+                            font: { size: 12 }
+                        }
                     },
                     tooltip: {
                         callbacks: {
                             label: function(context) {
                                 return 'Price: $' + context.raw.toFixed(2);
                             }
-                        }
+                        },
+                        backgroundColor: isDarkMode ? '#1e293b' : '#ffffff',
+                        titleColor: isDarkMode ? '#f1f5f9' : '#1e293b',
+                        bodyColor: isDarkMode ? '#cbd5e1' : '#475569',
+                        borderColor: '#6366f1',
+                        borderWidth: 1
                     }
                 },
                 scales: {
@@ -226,12 +377,58 @@
                         ticks: {
                             callback: function(value) {
                                 return '$' + value.toFixed(2);
-                            }
+                            },
+                            color: textColor
+                        },
+                        grid: {
+                            color: gridColor
+                        },
+                        title: {
+                            display: true,
+                            text: 'Price (USD)',
+                            color: textColor
+                        }
+                    },
+                    x: {
+                        ticks: {
+                            color: textColor,
+                            maxRotation: 45,
+                            minRotation: 45
+                        },
+                        grid: {
+                            color: gridColor
+                        },
+                        title: {
+                            display: true,
+                            text: 'Date',
+                            color: textColor
                         }
                     }
                 }
             }
         });
+
+        // Update chart colors when dark mode toggles
+        const observer = new MutationObserver(function(mutations) {
+            mutations.forEach(function(mutation) {
+                if (mutation.attributeName === 'class') {
+                    var isDark = document.body.classList.contains('dark-mode');
+                    var newTextColor = isDark ? '#e2e8f0' : '#1e293b';
+                    var newGridColor = isDark ? '#334155' : '#e2e8f0';
+
+                    chart.options.plugins.legend.labels.color = newTextColor;
+                    chart.options.scales.y.ticks.color = newTextColor;
+                    chart.options.scales.y.title.color = newTextColor;
+                    chart.options.scales.x.ticks.color = newTextColor;
+                    chart.options.scales.x.title.color = newTextColor;
+                    chart.options.scales.y.grid.color = newGridColor;
+                    chart.options.scales.x.grid.color = newGridColor;
+                    chart.update();
+                }
+            });
+        });
+
+        observer.observe(document.body, { attributes: true });
 
         // Update Price
         function updatePrice() {
@@ -240,21 +437,37 @@
             var productId = @productId;
 
             if (!newPrice || parseFloat(newPrice) < 0) {
-                toastr.error('Please enter a valid price');
+                if (window.showToast) {
+                    window.showToast('Please enter a valid price', 'error');
+                } else {
+                    toastr.error('Please enter a valid price');
+                }
                 return;
             }
 
             $.post('@Url.Action("UpdatePrice")', { productId: productId, newPrice: newPrice, reason: reason })
                 .done(function(response) {
                     if (response.success) {
-                        toastr.success('Price updated successfully');
+                        if (window.showToast) {
+                            window.showToast('Price updated successfully', 'success');
+                        } else {
+                            toastr.success('Price updated successfully');
+                        }
                         setTimeout(() => location.reload(), 500);
                     } else {
-                        toastr.error(response.error || 'Failed to update price');
+                        if (window.showToast) {
+                            window.showToast(response.error || 'Failed to update price', 'error');
+                        } else {
+                            toastr.error(response.error || 'Failed to update price');
+                        }
                     }
                 })
                 .fail(function() {
-                    toastr.error('An error occurred');
+                    if (window.showToast) {
+                        window.showToast('An error occurred', 'error');
+                    } else {
+                        toastr.error('An error occurred');
+                    }
                 });
         }
 
@@ -266,17 +479,29 @@
             var productId = @productId;
 
             if (!discount || discount < 0 || discount > 100) {
-                toastr.error('Please enter a valid discount percentage (0-100)');
+                if (window.showToast) {
+                    window.showToast('Please enter a valid discount percentage (0-100)', 'error');
+                } else {
+                    toastr.error('Please enter a valid discount percentage (0-100)');
+                }
                 return;
             }
 
             if (!startDate) {
-                toastr.warning('Please select a start date');
+                if (window.showToast) {
+                    window.showToast('Please select a start date', 'warning');
+                } else {
+                    toastr.warning('Please select a start date');
+                }
                 return;
             }
 
             if (!endDate) {
-                toastr.warning('Please select an end date');
+                if (window.showToast) {
+                    window.showToast('Please select an end date', 'warning');
+                } else {
+                    toastr.warning('Please select an end date');
+                }
                 return;
             }
 
@@ -288,7 +513,8 @@
                 icon: 'question',
                 showCancelButton: true,
                 confirmButtonColor: '#3085d6',
-                confirmButtonText: 'Yes, apply discount!'
+                confirmButtonText: 'Yes, apply discount!',
+                cancelButtonText: 'Cancel'
             }).then((result) => {
                 if (result.isConfirmed) {
                     $.post('@Url.Action("ApplyDiscount")', {
@@ -297,12 +523,28 @@
                         startDate: startDate,
                         endDate: endDate
                     })
-                    .done(function() {
-                        toastr.success('Discount applied successfully');
-                        setTimeout(() => location.reload(), 500);
+                    .done(function(response) {
+                        if (response.success) {
+                            if (window.showToast) {
+                                window.showToast('Discount applied successfully', 'success');
+                            } else {
+                                toastr.success('Discount applied successfully');
+                            }
+                            setTimeout(() => location.reload(), 500);
+                        } else {
+                            if (window.showToast) {
+                                window.showToast(response.error || 'Failed to apply discount', 'error');
+                            } else {
+                                toastr.error(response.error || 'Failed to apply discount');
+                            }
+                        }
                     })
                     .fail(function() {
-                        toastr.error('Failed to apply discount');
+                        if (window.showToast) {
+                            window.showToast('Failed to apply discount', 'error');
+                        } else {
+                            toastr.error('Failed to apply discount');
+                        }
                     });
                 }
             });
@@ -316,20 +558,33 @@
                 icon: 'warning',
                 showCancelButton: true,
                 confirmButtonColor: '#d33',
-                confirmButtonText: 'Yes, remove it!'
+                confirmButtonText: 'Yes, remove it!',
+                cancelButtonText: 'Cancel'
             }).then((result) => {
                 if (result.isConfirmed) {
                     $.post('@Url.Action("RemoveDiscount")', { productId: @productId })
                         .done(function(response) {
                             if (response.success) {
-                                toastr.success('Discount removed successfully');
+                                if (window.showToast) {
+                                    window.showToast('Discount removed successfully', 'success');
+                                } else {
+                                    toastr.success('Discount removed successfully');
+                                }
                                 setTimeout(() => location.reload(), 500);
                             } else {
-                                toastr.error(response.error || 'Failed to remove discount');
+                                if (window.showToast) {
+                                    window.showToast(response.error || 'Failed to remove discount', 'error');
+                                } else {
+                                    toastr.error(response.error || 'Failed to remove discount');
+                                }
                             }
                         })
                         .fail(function() {
-                            toastr.error('An error occurred');
+                            if (window.showToast) {
+                                window.showToast('An error occurred', 'error');
+                            } else {
+                                toastr.error('An error occurred');
+                            }
                         });
                 }
             });

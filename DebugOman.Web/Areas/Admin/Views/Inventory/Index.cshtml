@@ -8,137 +8,206 @@
     };
 }
 
-<div class="container-fluid">
-    <!-- Header Section -->
-    <div class="row mb-4">
-        <div class="col-md-8">
-            <h2>
-                <i class="bi bi-box-seam"></i> Inventory Management
-            </h2>
-            <p class="text-muted">Manage your product stock levels, reservations, and movements</p>
+<div class="inventory-page">
+    <!-- Header Section - Responsive -->
+    <div class="d-flex flex-column flex-lg-row justify-content-between align-items-lg-start gap-3 mb-4">
+        <div>
+            <h1 class="h3 fw-bold mb-1">
+                <i class="bi bi-box-seam text-primary me-2"></i>Inventory Management
+            </h1>
+            <p class="text-muted mb-0 small">Manage your product stock levels, reservations, and movements</p>
         </div>
-        <div class="col-md-4 text-end">
-            <a href="@Url.Action("Create")" class="btn btn-primary">
-                <i class="bi bi-plus-circle"></i> Add Inventory
+        <div class="d-flex flex-wrap gap-2">
+            <a href="@Url.Action("Create")" class="btn btn-primary btn-sm rounded-pill px-3">
+                <i class="bi bi-plus-circle me-1"></i> Add Inventory
             </a>
-            <a href="@Url.Action("BulkUpdate")" class="btn btn-secondary">
-                <i class="bi bi-pencil-square"></i> Bulk Update
+            <a href="@Url.Action("BulkUpdate")" class="btn btn-secondary btn-sm rounded-pill px-3">
+                <i class="bi bi-pencil-square me-1"></i> Bulk Update
             </a>
-            <a href="@Url.Action("Reports")" class="btn btn-info">
-                <i class="bi bi-graph-up"></i> Reports
+            <a href="@Url.Action("Reports")" class="btn btn-info btn-sm rounded-pill px-3">
+                <i class="bi bi-graph-up me-1"></i> Reports
             </a>
         </div>
     </div>
 
     <!-- Summary Cards -->
-    <div class="row mb-4">
-        <div class="col-md-3">
-            <div class="card bg-primary text-white">
-                <div class="card-body">
-                    <div class="d-flex justify-content-between align-items-center">
-                        <div>
-                            <h6 class="card-title">Total Products</h6>
-                            <h2 class="mb-0">@Model.Summary?.TotalProducts</h2>
-                        </div>
-                        <i class="bi bi-boxes fs-1"></i>
+    <div class="row g-3 mb-4">
+        <div class="col-6 col-sm-6 col-md-3">
+            <div class="stat-card bg-primary text-white rounded-3 p-3">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="mb-1 opacity-75 small">Total Products</h6>
+                        <h2 class="mb-0 fs-3 fw-bold">@Model.Summary?.TotalProducts</h2>
                     </div>
+                    <i class="bi bi-boxes fs-1 opacity-50"></i>
                 </div>
             </div>
         </div>
-        <div class="col-md-3">
-            <div class="card bg-success text-white">
-                <div class="card-body">
-                    <div class="d-flex justify-content-between align-items-center">
-                        <div>
-                            <h6 class="card-title">Available Stock</h6>
-                            <h2 class="mb-0">@Model.Summary?.TotalAvailableQuantity.ToString("N0")</h2>
-                        </div>
-                        <i class="bi bi-check-circle fs-1"></i>
+        <div class="col-6 col-sm-6 col-md-3">
+            <div class="stat-card bg-success text-white rounded-3 p-3">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="mb-1 opacity-75 small">Available Stock</h6>
+                        <h2 class="mb-0 fs-3 fw-bold">@Model.Summary?.TotalAvailableQuantity.ToString("N0")</h2>
                     </div>
+                    <i class="bi bi-check-circle fs-1 opacity-50"></i>
                 </div>
             </div>
         </div>
-        <div class="col-md-3">
-            <div class="card bg-warning text-white">
-                <div class="card-body">
-                    <div class="d-flex justify-content-between align-items-center">
-                        <div>
-                            <h6 class="card-title">Low Stock</h6>
-                            <h2 class="mb-0">@Model.Summary?.LowStockCount</h2>
-                        </div>
-                        <i class="bi bi-exclamation-triangle fs-1"></i>
+        <div class="col-6 col-sm-6 col-md-3">
+            <div class="stat-card bg-warning text-white rounded-3 p-3">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="mb-1 opacity-75 small">Low Stock</h6>
+                        <h2 class="mb-0 fs-3 fw-bold">@Model.Summary?.LowStockCount</h2>
                     </div>
+                    <i class="bi bi-exclamation-triangle fs-1 opacity-50"></i>
                 </div>
             </div>
         </div>
-        <div class="col-md-3">
-            <div class="card bg-danger text-white">
-                <div class="card-body">
-                    <div class="d-flex justify-content-between align-items-center">
-                        <div>
-                            <h6 class="card-title">Out of Stock</h6>
-                            <h2 class="mb-0">@Model.Summary?.OutOfStockCount</h2>
-                        </div>
-                        <i class="bi bi-x-circle fs-1"></i>
+        <div class="col-6 col-sm-6 col-md-3">
+            <div class="stat-card bg-danger text-white rounded-3 p-3">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="mb-1 opacity-75 small">Out of Stock</h6>
+                        <h2 class="mb-0 fs-3 fw-bold">@Model.Summary?.OutOfStockCount</h2>
                     </div>
+                    <i class="bi bi-x-circle fs-1 opacity-50"></i>
                 </div>
             </div>
         </div>
     </div>
 
     <!-- Filters -->
-    <div class="card mb-4">
-        <div class="card-body">
-            <form method="get" class="row g-3">
-                <div class="col-md-4">
-                    <label class="form-label">
-                        <i class="bi bi-search"></i> Search
-                    </label>
-                    <input type="text" name="searchTerm" class="form-control"
-                           placeholder="Search by product name or SKU..."
-                           value="@Model.SearchTerm" />
-                </div>
-                <div class="col-md-3">
-                    <label class="form-label">
-                        <i class="bi bi-tag"></i> Status
-                    </label>
-                    <select name="status" class="form-select" asp-items="Html.GetEnumSelectList<StockStatus>()">
-                        <option value="">All Status</option>
-                    </select>
-                </div>
-                <div class="col-md-3">
-                    <label class="form-label">
-                        <i class="bi bi-folder"></i> Category
-                    </label>
-                    <select name="categoryId" class="form-select" asp-items="ViewBag.Categories">
-                        <option value="">All Categories</option>
-                    </select>
-                </div>
-                <div class="col-md-2 d-flex align-items-end">
-                    <button type="submit" class="btn btn-primary w-100">
-                        <i class="bi bi-funnel"></i> Filter
-                    </button>
-                </div>
-            </form>
-        </div>
+    <div class="filter-section p-3 rounded-3 mb-4">
+        <form method="get" class="row g-2">
+            <div class="col-12 col-sm-6 col-md-5 col-lg-4">
+                <label class="form-label small fw-bold text-muted"><i class="bi bi-search me-1"></i> Search</label>
+                <input type="text" name="searchTerm" class="form-control form-control-sm"
+                       placeholder="Search by product name or SKU..."
+                       value="@Model.SearchTerm" />
+            </div>
+            <div class="col-12 col-sm-6 col-md-3 col-lg-2">
+                <label class="form-label small fw-bold text-muted"><i class="bi bi-tag me-1"></i> Status</label>
+                <select name="status" class="form-select form-select-sm" asp-items="Html.GetEnumSelectList<StockStatus>()">
+                    <option value="">All Status</option>
+                </select>
+            </div>
+            <div class="col-12 col-sm-6 col-md-4 col-lg-3">
+                <label class="form-label small fw-bold text-muted"><i class="bi bi-folder me-1"></i> Category</label>
+                <select name="categoryId" class="form-select form-select-sm" asp-items="ViewBag.Categories">
+                    <option value="">All Categories</option>
+                </select>
+            </div>
+            <div class="col-12 col-sm-6 col-md-12 col-lg-3 d-flex align-items-end">
+                <button type="submit" class="btn btn-primary btn-sm w-100">
+                    <i class="bi bi-funnel me-1"></i> Filter
+                </button>
+            </div>
+        </form>
     </div>
 
-    <!-- Inventory Table -->
-    <div class="card">
-        <div class="card-body">
+    <!-- Inventory Cards - Mobile View -->
+    <div class="d-block d-md-none">
+        @if (Model.Inventories.Any())
+        {
+            foreach (var item in Model.Inventories)
+            {
+                var statusClass = item.StockStatus == StockStatus.InStock ? "success" :
+                (item.StockStatus == StockStatus.LowStock ? "warning" : "danger");
+                <div class="inventory-card mb-3 p-3 rounded-3 border">
+                    <div class="d-flex justify-content-between align-items-start mb-2">
+                        <div>
+                            <span class="fw-bold text-dark-mode">@item.Product?.Name</span>
+                            <br />
+                            <small class="text-muted">SKU: @item.Product?.Sku</small>
+                        </div>
+                        <span class="badge bg-@statusClass">
+                            <i class="bi bi-@(item.StockStatus == StockStatus.InStock ? "check-circle" :
+                                (item.StockStatus == StockStatus.LowStock ? "exclamation-triangle" : "x-circle"))"></i>
+                            @item.StockStatus
+                        </span>
+                    </div>
+                    <div class="row g-2 small">
+                        <div class="col-6">
+                            <div class="text-muted">Category</div>
+                            <div class="text-dark-mode">@item.Product?.Category?.Name</div>
+                        </div>
+                        <div class="col-6">
+                            <div class="text-muted">Quantity</div>
+                            <div class="text-dark-mode">@item.Quantity.ToString("N0")</div>
+                        </div>
+                        <div class="col-6">
+                            <div class="text-muted">Reserved</div>
+                            <div class="text-dark-mode">@item.ReservedQuantity.ToString("N0")</div>
+                        </div>
+                        <div class="col-6">
+                            <div class="text-muted">Available</div>
+                            <div class="fw-bold text-@statusClass">@item.AvailableQuantity.ToString("N0")</div>
+                        </div>
+                        <div class="col-12">
+                            <div class="text-muted">Min Threshold</div>
+                            <div class="text-dark-mode">@item.MinimumStockThreshold</div>
+                        </div>
+                        <div class="col-12 mt-2">
+                            <div class="btn-group w-100" role="group">
+                                <a href="@Url.Action("Details", new { productId = item.ProductId })"
+                                   class="btn btn-outline-info btn-sm" title="Details">
+                                    <i class="bi bi-eye"></i>
+                                </a>
+                                <a href="@Url.Action("Edit", new { productId = item.ProductId })"
+                                   class="btn btn-outline-primary btn-sm" title="Edit">
+                                    <i class="bi bi-pencil"></i>
+                                </a>
+                                <a href="@Url.Action("AdjustStock", new { productId = item.ProductId })"
+                                   class="btn btn-outline-warning btn-sm" title="Adjust Stock">
+                                    <i class="bi bi-arrow-left-right"></i>
+                                </a>
+                                <button type="button" class="btn btn-outline-success btn-sm"
+                                        onclick="showReserveModal(@item.ProductId, '@item.Product?.Name')"
+                                        title="Reserve Stock">
+                                    <i class="bi bi-lock"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            }
+        }
+        else
+        {
+            <div class="text-center py-5">
+                <i class="bi bi-box-seam fs-1 text-muted"></i>
+                <p class="text-muted mt-2 mb-0">No inventory records found</p>
+            </div>
+        }
+    </div>
+
+    <!-- Inventory Table - Desktop View -->
+    <div class="d-none d-md-block card border-0 shadow-sm rounded-3">
+        <div class="card-header bg-transparent border-0 pt-3">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <i class="bi bi-table text-primary me-1"></i>
+                    <span class="fw-semibold text-dark-mode">Inventory List</span>
+                    <span class="badge bg-secondary ms-2">@Model.Inventories.Count() records</span>
+                </div>
+            </div>
+        </div>
+        <div class="card-body p-0">
             <div class="table-responsive">
-                <table class="table table-hover table-striped">
-                    <thead class="table-dark">
+                <table class="table table-hover mb-0">
+                    <thead class="table-light">
                         <tr>
-                            <th>SKU</th>
-                            <th>Product Name</th>
-                            <th>Category</th>
-                            <th>Quantity</th>
-                            <th>Reserved</th>
-                            <th>Available</th>
-                            <th>Min Threshold</th>
-                            <th>Status</th>
-                            <th>Actions</th>
+                            <th class="text-dark-mode">SKU</th>
+                            <th class="text-dark-mode">Product Name</th>
+                            <th class="text-dark-mode d-none d-lg-table-cell">Category</th>
+                            <th class="text-dark-mode">Quantity</th>
+                            <th class="text-dark-mode">Reserved</th>
+                            <th class="text-dark-mode">Available</th>
+                            <th class="text-dark-mode d-none d-xl-table-cell">Min Threshold</th>
+                            <th class="text-dark-mode">Status</th>
+                            <th class="text-dark-mode text-center">Actions</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -147,39 +216,35 @@
                             var statusClass = item.StockStatus == StockStatus.InStock ? "success" :
                             (item.StockStatus == StockStatus.LowStock ? "warning" : "danger");
                             <tr>
-                                <td>@item.Product?.Sku</td>
-                                <td>@item.Product?.Name</td>
-                                <td>@item.Product?.Category?.Name</td>
-                                <td>@item.Quantity.ToString("N0")</td>
-                                <td>@item.ReservedQuantity.ToString("N0")</td>
-                                <td>
-                                    <strong class="text-@statusClass">
-                                        @item.AvailableQuantity.ToString("N0")
-                                    </strong>
-                                </td>
-                                <td>@item.MinimumStockThreshold</td>
+                                <td class="text-dark-mode">@item.Product?.Sku</td>
+                                <td class="fw-bold text-dark-mode">@item.Product?.Name</td>
+                                <td class="d-none d-lg-table-cell text-dark-mode-muted">@item.Product?.Category?.Name</td>
+                                <td class="text-dark-mode">@item.Quantity.ToString("N0")</td>
+                                <td class="text-dark-mode">@item.ReservedQuantity.ToString("N0")</td>
+                                <td class="fw-bold text-@statusClass">@item.AvailableQuantity.ToString("N0")</td>
+                                <td class="d-none d-xl-table-cell text-dark-mode">@item.MinimumStockThreshold</td>
                                 <td>
                                     <span class="badge bg-@statusClass">
                                         <i class="bi bi-@(item.StockStatus == StockStatus.InStock ? "check-circle" :
-                                                     (item.StockStatus == StockStatus.LowStock ? "exclamation-triangle" : "x-circle"))"></i>
+                                            (item.StockStatus == StockStatus.LowStock ? "exclamation-triangle" : "x-circle"))"></i>
                                         @item.StockStatus
                                     </span>
                                 </td>
-                                <td>
+                                <td class="text-center">
                                     <div class="btn-group btn-group-sm">
                                         <a href="@Url.Action("Details", new { productId = item.ProductId })"
-                                           class="btn btn-info" title="Details">
+                                           class="btn btn-outline-info" title="Details">
                                             <i class="bi bi-eye"></i>
                                         </a>
                                         <a href="@Url.Action("Edit", new { productId = item.ProductId })"
-                                           class="btn btn-primary" title="Edit">
+                                           class="btn btn-outline-primary" title="Edit">
                                             <i class="bi bi-pencil"></i>
                                         </a>
                                         <a href="@Url.Action("AdjustStock", new { productId = item.ProductId })"
-                                           class="btn btn-warning" title="Adjust Stock">
+                                           class="btn btn-outline-warning" title="Adjust Stock">
                                             <i class="bi bi-arrow-left-right"></i>
                                         </a>
-                                        <button type="button" class="btn btn-success"
+                                        <button type="button" class="btn btn-outline-success"
                                                 onclick="showReserveModal(@item.ProductId, '@item.Product?.Name')"
                                                 title="Reserve Stock">
                                             <i class="bi bi-lock"></i>
@@ -195,18 +260,20 @@
             <!-- Pagination -->
             @if (Model.TotalPages > 1)
             {
-                <nav>
-                    <ul class="pagination justify-content-center">
-                        @for (int i = 1; i <= Model.TotalPages; i++)
-                        {
-                            <li class="page-item @(i == Model.CurrentPage ? "active" : "")">
-                                <a class="page-link" href="?page=@i&searchTerm=@Model.SearchTerm&status=@Model.SelectedStatus&categoryId=@Model.SelectedCategoryId">
-                                    @i
-                                </a>
-                            </li>
-                        }
-                    </ul>
-                </nav>
+                <div class="p-3 border-top">
+                    <nav>
+                        <ul class="pagination justify-content-center mb-0">
+                            @for (int i = 1; i <= Model.TotalPages; i++)
+                            {
+                                <li class="page-item @(i == Model.CurrentPage ? "active" : "")">
+                                    <a class="page-link" href="?page=@i&searchTerm=@Model.SearchTerm&status=@Model.SelectedStatus&categoryId=@Model.SelectedCategoryId">
+                                        @i
+                                    </a>
+                                </li>
+                            }
+                        </ul>
+                    </nav>
+                </div>
             }
         </div>
     </div>
@@ -214,35 +281,33 @@
 
 <!-- Reserve Stock Modal -->
 <div class="modal fade" id="reserveModal" tabindex="-1">
-    <div class="modal-dialog">
+    <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content">
-            <div class="modal-header bg-primary text-white">
-                <h5 class="modal-title">
-                    <i class="bi bi-lock"></i> Reserve Stock
-                </h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            <div class="modal-header bg-primary text-white border-0">
+                <h5 class="modal-title fs-6"><i class="bi bi-lock me-2"></i>Reserve Stock</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
             </div>
             <div class="modal-body">
                 <input type="hidden" id="reserveProductId" />
                 <div class="mb-3">
-                    <label>Product</label>
-                    <input type="text" id="reserveProductName" class="form-control" readonly />
+                    <label class="form-label fw-bold small text-dark-mode">Product</label>
+                    <input type="text" id="reserveProductName" class="form-control form-control-sm" readonly />
                 </div>
                 <div class="mb-3">
-                    <label>Quantity</label>
-                    <input type="number" id="reserveQuantity" class="form-control" min="1" />
+                    <label class="form-label fw-bold small text-dark-mode">Quantity</label>
+                    <input type="number" id="reserveQuantity" class="form-control form-control-sm" min="1" />
                 </div>
                 <div class="mb-3">
-                    <label>Reference</label>
-                    <input type="text" id="reserveReference" class="form-control" placeholder="Order # or Reference" />
+                    <label class="form-label fw-bold small text-dark-mode">Reference</label>
+                    <input type="text" id="reserveReference" class="form-control form-control-sm" placeholder="Order # or Reference" />
                 </div>
             </div>
-            <div class="modal-footer">
-                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
-                    <i class="bi bi-x-circle"></i> Cancel
+            <div class="modal-footer border-0">
+                <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">
+                    <i class="bi bi-x-circle me-1"></i> Cancel
                 </button>
-                <button type="button" class="btn btn-primary" onclick="reserveStock()">
-                    <i class="bi bi-check-circle"></i> Reserve
+                <button type="button" class="btn btn-primary btn-sm" onclick="reserveStock()">
+                    <i class="bi bi-check-circle me-1"></i> Reserve
                 </button>
             </div>
         </div>
@@ -250,13 +315,221 @@
 </div>
 
 @section Scripts {
+    <style>
+        /* ========================================
+                   INVENTORY PAGE - DARK MODE SUPPORT
+                ======================================== */
+        .inventory-page {
+            max-width: 100%;
+            overflow-x: hidden;
+        }
+
+        body.dark-mode .text-dark-mode {
+            color: #f1f5f9 !important;
+        }
+
+        body.dark-mode .text-dark-mode-muted {
+            color: #94a3b8 !important;
+        }
+
+        /* Stats Cards */
+        .stat-card {
+            transition: transform 0.2s;
+            cursor: pointer;
+        }
+
+            .stat-card:hover {
+                transform: translateY(-3px);
+            }
+
+        /* Filter Section */
+        .filter-section {
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+        }
+
+        body.dark-mode .filter-section {
+            background: #1e293b;
+            border-color: #334155;
+        }
+
+        /* Inventory Card - Mobile */
+        .inventory-card {
+            background: #ffffff;
+            transition: all 0.2s ease;
+        }
+
+        body.dark-mode .inventory-card {
+            background: #1e293b;
+            border-color: #334155 !important;
+        }
+
+        .inventory-card:hover {
+            background: #f8fafc;
+        }
+
+        body.dark-mode .inventory-card:hover {
+            background: #0f172a;
+        }
+
+        /* Card dark mode */
+        body.dark-mode .card {
+            background: #1e293b;
+        }
+
+        body.dark-mode .card-header {
+            background: transparent !important;
+        }
+
+        /* Table dark mode */
+        body.dark-mode .table {
+            color: #e2e8f0 !important;
+        }
+
+            body.dark-mode .table td,
+            body.dark-mode .table th {
+                border-color: #334155 !important;
+            }
+
+        body.dark-mode .table-light {
+            background-color: #334155 !important;
+        }
+
+            body.dark-mode .table-light th {
+                color: #f1f5f9 !important;
+            }
+
+        body.dark-mode .table-hover > tbody > tr:hover > * {
+            background-color: rgba(51, 65, 85, 0.6) !important;
+        }
+
+        /* Badges dark mode */
+        body.dark-mode .badge.bg-success {
+            background-color: #166534 !important;
+        }
+
+        body.dark-mode .badge.bg-warning {
+            background-color: #713f12 !important;
+            color: #fde047 !important;
+        }
+
+        body.dark-mode .badge.bg-danger {
+            background-color: #7f1a1a !important;
+        }
+
+        body.dark-mode .badge.bg-secondary {
+            background-color: #475569 !important;
+        }
+
+        /* Form controls */
+        body.dark-mode .form-control,
+        body.dark-mode .form-select {
+            background: #1e293b;
+            border-color: #475569;
+            color: #e2e8f0;
+        }
+
+            body.dark-mode .form-control:focus,
+            body.dark-mode .form-select:focus {
+                background: #1e293b;
+                border-color: #6366f1;
+                color: #ffffff;
+            }
+
+        /* Pagination dark mode */
+        body.dark-mode .page-link {
+            background-color: #1e293b;
+            border-color: #334155;
+            color: #cbd5e1;
+        }
+
+            body.dark-mode .page-link:hover {
+                background-color: #334155;
+            }
+
+        body.dark-mode .page-item.active .page-link {
+            background-color: #6366f1;
+            border-color: #6366f1;
+        }
+
+        /* Modal dark mode */
+        body.dark-mode .modal-content {
+            background: #1e293b;
+            border-color: #334155;
+        }
+
+        body.dark-mode .modal-header,
+        body.dark-mode .modal-footer {
+            border-color: #334155;
+        }
+
+        body.dark-mode .btn-close {
+            filter: invert(1) grayscale(100%) brightness(200%);
+        }
+
+        /* Borders */
+        .border-bottom, .border-top {
+            border-color: #e2e8f0 !important;
+        }
+
+        body.dark-mode .border-bottom,
+        body.dark-mode .border-top {
+            border-color: #334155 !important;
+        }
+
+        /* Buttons */
+        body.dark-mode .btn-outline-secondary {
+            border-color: #475569;
+            color: #cbd5e1;
+        }
+
+            body.dark-mode .btn-outline-secondary:hover {
+                background-color: #334155;
+            }
+
+        body.dark-mode .btn-outline-info {
+            border-color: #0369a1;
+            color: #7dd3fc;
+        }
+
+        body.dark-mode .btn-outline-primary {
+            border-color: #6366f1;
+            color: #a5b4fc;
+        }
+
+        body.dark-mode .btn-outline-warning {
+            border-color: #713f12;
+            color: #fde047;
+        }
+
+        body.dark-mode .btn-outline-success {
+            border-color: #166534;
+            color: #86efac;
+        }
+
+        /* Responsive */
+        @@media (max-width: 768px) {
+            .stat-card h2 {
+                font-size: 1.2rem !important;
+            }
+
+            .stat-card .fs-1 {
+                font-size: 1.5rem !important;
+            }
+
+            .filter-section {
+                padding: 1rem !important;
+            }
+        }
+    </style>
+
     <script>
         function showReserveModal(productId, productName) {
             $('#reserveProductId').val(productId);
             $('#reserveProductName').val(productName);
             $('#reserveQuantity').val(1);
             $('#reserveReference').val('');
-            $('#reserveModal').modal('show');
+            new bootstrap.Modal(document.getElementById('reserveModal')).show();
         }
 
         function reserveStock() {
@@ -265,7 +538,11 @@
             var reference = $('#reserveReference').val();
 
             if (!quantity || quantity < 1) {
-                toastr.error('Please enter a valid quantity');
+                if (window.showToast) {
+                    window.showToast('Please enter a valid quantity', 'error');
+                } else {
+                    toastr.error('Please enter a valid quantity');
+                }
                 return;
             }
 
@@ -275,15 +552,27 @@
                 data: { productId: productId, quantity: quantity, reference: reference },
                 success: function (response) {
                     if (response.success) {
-                        toastr.success(response.message);
+                        if (window.showToast) {
+                            window.showToast(response.message, 'success');
+                        } else {
+                            toastr.success(response.message);
+                        }
                         $('#reserveModal').modal('hide');
                         setTimeout(() => location.reload(), 1000);
                     } else {
-                        toastr.error(response.message);
+                        if (window.showToast) {
+                            window.showToast(response.message, 'error');
+                        } else {
+                            toastr.error(response.message);
+                        }
                     }
                 },
                 error: function () {
-                    toastr.error('An error occurred while reserving stock');
+                    if (window.showToast) {
+                        window.showToast('An error occurred while reserving stock', 'error');
+                    } else {
+                        toastr.error('An error occurred while reserving stock');
+                    }
                 }
             });
         }

@@ -9,140 +9,15 @@
     var requestToken = AntiForgery.GetAndStoreTokens(Context).RequestToken;
 }
 
-<style>
-    /* ===== Variables ===== */
-    :root {
-        --unread-bg: #f0f7ff;
-        --unread-border: #0d6efd;
-        --hover-bg: #f8f9fa;
-        --transition: all 0.2s ease;
-    }
-
-    /* ===== Layout ===== */
-    .notifications-container {
-        max-width: 1200px;
-        margin: 0 auto;
-    }
-
-    /* ===== Header ===== */
-    .notifications-header {
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        margin-bottom: 1.5rem;
-        flex-wrap: wrap;
-        gap: 1rem;
-    }
-
-    .header-title {
-        display: flex;
-        align-items: center;
-        gap: 0.75rem;
-    }
-
-        .header-title h1 {
-            margin: 0;
-            font-size: 1.75rem;
-        }
-
-    .header-actions {
-        display: flex;
-        gap: 0.75rem;
-    }
-
-    /* ===== Notification Item ===== */
-    .notification-item {
-        transition: var(--transition);
-        cursor: pointer;
-        border-left: 3px solid transparent;
-    }
-
-        .notification-item:hover {
-            background-color: var(--hover-bg);
-        }
-
-        .notification-item.unread {
-            background-color: var(--unread-bg);
-            border-left-color: var(--unread-border);
-        }
-
-            .notification-item.unread h6 {
-                font-weight: 600;
-                color: #0a58ca;
-            }
-
-    /* ===== Icons ===== */
-    .notification-icon {
-        width: 40px;
-        height: 40px;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        border-radius: 50%;
-        background: rgba(0,0,0,0.05);
-    }
-
-        .notification-icon i {
-            font-size: 1.25rem;
-        }
-
-    /* ===== Animations ===== */
-    @@keyframes slideIn {
-        from
-
-    {
-        opacity: 0;
-        transform: translateY(-10px);
-    }
-
-    to {
-        opacity: 1;
-        transform: translateY(0);
-    }
-
-    }
-
-    .alert {
-        animation: slideIn 0.3s ease;
-    }
-
-    /* ===== Empty State ===== */
-    .empty-state {
-        text-align: center;
-        padding: 4rem 2rem;
-    }
-
-        .empty-state i {
-            font-size: 4rem;
-            color: #dee2e6;
-            margin-bottom: 1rem;
-        }
-
-    /* ===== Utilities ===== */
-    .notification-time {
-        font-size: 0.75rem;
-        color: #6c757d;
-        white-space: nowrap;
-    }
-
-    .action-buttons {
-        display: flex;
-        gap: 0.5rem;
-        margin-top: 0.5rem;
-    }
-
-    .btn-icon {
-        padding: 0.25rem 0.5rem;
-        font-size: 0.875rem;
-    }
-</style>
-
-<div class="notifications-container container-fluid">
+<div class="notifications-page">
     <!-- Header -->
-    <div class="notifications-header">
-        <div class="header-title">
-            <i class="bi bi-bell fs-3"></i>
-            <h1>Notifications</h1>
+    <div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-3 mb-4 pb-2 border-bottom">
+        <div class="d-flex align-items-center gap-3">
+            <i class="bi bi-bell fs-2 text-primary"></i>
+            <div>
+                <h1 class="h3 fw-bold mb-0">Notifications</h1>
+                <p class="text-muted mb-0 small">Stay updated with system notifications</p>
+            </div>
             @if (unreadCount > 0)
             {
                 <span class="badge bg-danger rounded-pill">@unreadCount new</span>
@@ -151,12 +26,12 @@
 
         @if (Model.Any())
         {
-            <div class="header-actions">
-                <button type="button" class="btn btn-outline-primary btn-sm" id="markAllReadBtn">
-                    <i class="bi bi-check2-all"></i> Mark all read
+            <div class="d-flex gap-2">
+                <button type="button" class="btn btn-outline-primary btn-sm rounded-pill px-3" id="markAllReadBtn">
+                    <i class="bi bi-check2-all me-1"></i> Mark all read
                 </button>
-                <button type="button" class="btn btn-outline-danger btn-sm" id="deleteAllBtn">
-                    <i class="bi bi-trash3"></i> Delete all
+                <button type="button" class="btn btn-outline-danger btn-sm rounded-pill px-3" id="deleteAllBtn">
+                    <i class="bi bi-trash3 me-1"></i> Delete all
                 </button>
             </div>
         }
@@ -165,27 +40,30 @@
     <!-- Alerts -->
     @if (TempData["Success"] != null)
     {
-        <div class="alert alert-success alert-dismissible fade show" role="alert">
-            <i class="bi bi-check-circle"></i> @TempData["Success"]
-            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        <div class="alert alert-success alert-dismissible fade show small py-2" role="alert">
+            <i class="bi bi-check-circle me-2"></i> @TempData["Success"]
+            <button type="button" class="btn-close btn-sm" data-bs-dismiss="alert"></button>
         </div>
     }
 
     @if (TempData["Error"] != null)
     {
-        <div class="alert alert-danger alert-dismissible fade show" role="alert">
-            <i class="bi bi-exclamation-triangle"></i> @TempData["Error"]
-            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        <div class="alert alert-danger alert-dismissible fade show small py-2" role="alert">
+            <i class="bi bi-exclamation-triangle me-2"></i> @TempData["Error"]
+            <button type="button" class="btn-close btn-sm" data-bs-dismiss="alert"></button>
         </div>
     }
 
     <!-- Main Card -->
-    <div class="card shadow-sm">
-        <div class="card-header bg-white d-flex justify-content-between align-items-center">
-            <span>
-                <i class="bi bi-bell"></i> All notifications
-            </span>
-            <span class="badge bg-secondary">@totalCount total</span>
+    <div class="card border-0 shadow-sm rounded-3">
+        <div class="card-header bg-transparent border-0 pt-3">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <i class="bi bi-bell me-1 text-primary"></i>
+                    <span class="fw-semibold text-dark-mode">All notifications</span>
+                    <span class="badge bg-secondary ms-2">@totalCount total</span>
+                </div>
+            </div>
         </div>
 
         <div class="card-body p-0">
@@ -193,12 +71,11 @@
 
             @if (Model != null && Model.Any())
             {
-                <div class="list-group list-group-flush" id="notificationsList">
+                <div class="notifications-list" id="notificationsList">
                     @foreach (var notification in Model)
                     {
-                        <div class="list-group-item notification-item @(!notification.IsRead ? "unread" : "")"
-                             data-id="@notification.Id">
-                            <div class="d-flex gap-3">
+                        <div class="notification-item @(!notification.IsRead ? "unread" : "")" data-id="@notification.Id">
+                            <div class="d-flex gap-3 p-3 border-bottom">
                                 <!-- Icon -->
                                 <div class="notification-icon flex-shrink-0">
                                     <i class="bi @notification.Icon text-@GetNotificationColor(notification.Type)"></i>
@@ -206,33 +83,33 @@
 
                                 <!-- Content -->
                                 <div class="flex-grow-1">
-                                    <div class="d-flex justify-content-between align-items-start flex-wrap gap-2">
-                                        <div class="flex-grow-1">
-                                            <h6 class="mb-1 @(!notification.IsRead ? "fw-semibold" : "")">
+                                    <div class="d-flex flex-wrap justify-content-between align-items-start gap-2">
+                                        <div>
+                                            <h6 class="mb-1 notification-title @(!notification.IsRead ? "fw-semibold" : "")">
                                                 @notification.Title
                                             </h6>
-                                            <p class="mb-1 text-muted small">@notification.Message</p>
+                                            <p class="mb-1 text-dark-mode-muted small">@notification.Message</p>
                                             @if (!string.IsNullOrEmpty(notification.Link))
                                             {
-                                                <a href="@notification.Link" class="small text-decoration-none">
-                                                    View details <i class="bi bi-arrow-right"></i>
+                                                <a href="@notification.Link" class="small text-primary text-decoration-none">
+                                                    View details <i class="bi bi-arrow-right ms-1"></i>
                                                 </a>
                                             }
                                         </div>
-                                        <div class="text-end flex-shrink-0">
-                                            <div class="notification-time">
-                                                <i class="bi bi-clock"></i>
+                                        <div class="text-end">
+                                            <div class="notification-time small text-muted">
+                                                <i class="bi bi-clock me-1"></i>
                                                 @notification.CreatedAt.ToLocalTime().ToString("MMM dd, HH:mm")
                                             </div>
-                                            <div class="action-buttons">
+                                            <div class="d-flex gap-2 mt-1 justify-content-end">
                                                 @if (!notification.IsRead)
                                                 {
-                                                    <button class="btn btn-sm btn-link text-primary mark-read-btn p-0"
+                                                    <button class="btn btn-sm btn-link text-primary p-0 mark-read-btn"
                                                             data-id="@notification.Id" title="Mark as read">
                                                         <i class="bi bi-check2"></i>
                                                     </button>
                                                 }
-                                                <button class="btn btn-sm btn-link text-danger delete-btn p-0"
+                                                <button class="btn btn-sm btn-link text-danger p-0 delete-btn"
                                                         data-id="@notification.Id" title="Delete">
                                                     <i class="bi bi-trash3"></i>
                                                 </button>
@@ -247,10 +124,10 @@
             }
             else
             {
-                <div class="empty-state">
-                    <i class="bi bi-bell-slash"></i>
-                    <h5>No notifications</h5>
-                    <p class="text-muted">You're all caught up!</p>
+                <div class="text-center py-5">
+                    <i class="bi bi-bell-slash fs-1 text-muted"></i>
+                    <h5 class="mt-3 text-dark-mode">No notifications</h5>
+                    <p class="text-muted text-dark-mode-muted mb-0">You're all caught up!</p>
                 </div>
             }
         </div>
@@ -258,6 +135,195 @@
 </div>
 
 @section Scripts {
+    <style>
+        /* ========================================
+                   NOTIFICATIONS PAGE - DARK MODE SUPPORT
+                ======================================== */
+        .notifications-page {
+            max-width: 100%;
+            overflow-x: hidden;
+        }
+
+        body.dark-mode .text-dark-mode {
+            color: #f1f5f9 !important;
+        }
+
+        body.dark-mode .text-dark-mode-muted {
+            color: #94a3b8 !important;
+        }
+
+        body.dark-mode .card {
+            background: #1e293b;
+        }
+
+        body.dark-mode .card-header {
+            background: transparent !important;
+        }
+
+        /* Notification Item */
+        .notification-item {
+            transition: all 0.2s ease;
+            cursor: pointer;
+        }
+
+            .notification-item:hover {
+                background-color: #f8fafc;
+            }
+
+        body.dark-mode .notification-item:hover {
+            background-color: #0f172a;
+        }
+
+        .notification-item.unread {
+            background-color: #eef2ff;
+            border-left: 3px solid #6366f1;
+        }
+
+        body.dark-mode .notification-item.unread {
+            background-color: #1e1b4b;
+            border-left-color: #818cf8;
+        }
+
+        .notification-item.unread .notification-title {
+            font-weight: 600;
+            color: #4f46e5;
+        }
+
+        body.dark-mode .notification-item.unread .notification-title {
+            color: #818cf8;
+        }
+
+        /* Notification Icon */
+        .notification-icon {
+            width: 40px;
+            height: 40px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 50%;
+            background: rgba(0, 0, 0, 0.05);
+        }
+
+        body.dark-mode .notification-icon {
+            background: rgba(255, 255, 255, 0.1);
+        }
+
+        .notification-icon i {
+            font-size: 1.25rem;
+        }
+
+        /* Notification Time */
+        .notification-time {
+            font-size: 0.7rem;
+            color: #64748b;
+        }
+
+        body.dark-mode .notification-time {
+            color: #94a3b8;
+        }
+
+        /* Borders */
+        .border-bottom {
+            border-color: #e2e8f0 !important;
+        }
+
+        body.dark-mode .border-bottom {
+            border-color: #334155 !important;
+        }
+
+        .border-top {
+            border-color: #e2e8f0 !important;
+        }
+
+        body.dark-mode .border-top {
+            border-color: #334155 !important;
+        }
+
+        /* Buttons */
+        body.dark-mode .btn-outline-primary {
+            border-color: #6366f1;
+            color: #a5b4fc;
+        }
+
+            body.dark-mode .btn-outline-primary:hover {
+                background-color: #4f46e5;
+                color: #ffffff;
+            }
+
+        body.dark-mode .btn-outline-danger {
+            border-color: #7f1a1a;
+            color: #fca5a5;
+        }
+
+            body.dark-mode .btn-outline-danger:hover {
+                background-color: #7f1a1a;
+                color: #ffffff;
+            }
+
+        body.dark-mode .btn-link.text-primary {
+            color: #818cf8 !important;
+        }
+
+        body.dark-mode .btn-link.text-danger {
+            color: #f87171 !important;
+        }
+
+        /* Alerts */
+        body.dark-mode .alert-success {
+            background-color: #0a3b1a;
+            border-color: #166534;
+            color: #86efac;
+        }
+
+        body.dark-mode .alert-danger {
+            background-color: #3b0a0a;
+            border-color: #7f1a1a;
+            color: #fca5a5;
+        }
+
+        /* Animations */
+        @@keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(-10px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .alert {
+            animation: slideIn 0.3s ease;
+        }
+
+        /* Responsive */
+        @@media (max-width: 768px) {
+            .notification-item .d-flex {
+                flex-direction: column;
+            }
+
+            .notification-item .text-end {
+                text-align: left !important;
+                margin-top: 0.5rem;
+            }
+
+            .notification-item .d-flex.gap-3 {
+                gap: 0.75rem !important;
+            }
+
+            .notification-icon {
+                width: 32px;
+                height: 32px;
+            }
+
+                .notification-icon i {
+                    font-size: 1rem;
+                }
+        }
+    </style>
+
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
     <script>
         // ===== Configuration =====
@@ -274,12 +340,12 @@
                 if (unreadCount > 0) unreadBadge.textContent = `${unreadCount} new`;
             }
 
-            document.querySelector('.card-header .badge').textContent = `${totalCount} total`;
+            const totalBadge = document.querySelector('.card-header .badge');
+            if (totalBadge) totalBadge.textContent = `${totalCount} total`;
 
-            const actionButtons = document.querySelector('.header-actions');
-            if (actionButtons) {
-                actionButtons.style.display = totalCount === 0 ? 'none' : 'flex';
-                if (totalCount === 0) setTimeout(() => location.reload(), 1500);
+            const actionButtons = document.querySelector('.d-flex.gap-2');
+            if (actionButtons && totalCount === 0) {
+                setTimeout(() => location.reload(), 1500);
             }
         };
 
@@ -298,8 +364,14 @@
                 const response = await fetch(`/Admin/Notifications/${endpoint}`, options);
 
                 if (response.status === 401) {
-                    Swal.fire('Session Expired', 'Please login again', 'error')
-                        .then(() => window.location.href = '/Account/Login');
+                    Swal.fire({
+                        title: 'Session Expired',
+                        text: 'Please login again',
+                        icon: 'error',
+                        confirmButtonText: 'OK',
+                        background: document.body.classList.contains('dark-mode') ? '#1e293b' : '#ffffff',
+                        color: document.body.classList.contains('dark-mode') ? '#f1f5f9' : '#1e293b'
+                    }).then(() => window.location.href = '/Account/Login');
                     return null;
                 }
 
@@ -309,7 +381,14 @@
                 return text ? JSON.parse(text) : { success: true };
             } catch (error) {
                 console.error('API Error:', error);
-                Swal.fire('Error', error.message || 'Operation failed', 'error');
+                Swal.fire({
+                    title: 'Error',
+                    text: error.message || 'Operation failed',
+                    icon: 'error',
+                    confirmButtonText: 'OK',
+                    background: document.body.classList.contains('dark-mode') ? '#1e293b' : '#ffffff',
+                    color: document.body.classList.contains('dark-mode') ? '#f1f5f9' : '#1e293b'
+                });
                 return null;
             }
         };
@@ -318,19 +397,20 @@
         document.querySelectorAll('.mark-read-btn').forEach(btn => {
             btn.addEventListener('click', async (e) => {
                 e.preventDefault();
+                e.stopPropagation();
                 const id = parseInt(btn.dataset.id);
                 if (!id) return;
 
                 const item = btn.closest('.notification-item');
                 btn.disabled = true;
-                btn.innerHTML = '<span class="spinner-border spinner-border-sm"></span>';
+                btn.innerHTML = '<span class="spinner-border spinner-border-sm" style="width: 12px; height: 12px;"></span>';
 
                 const result = await callApi('MarkAsRead', id);
                 if (result?.success) {
                     item.classList.remove('unread');
                     btn.remove();
                     updateCounts();
-                    item.style.backgroundColor = '#d4edda';
+                    item.style.backgroundColor = document.body.classList.contains('dark-mode') ? '#0a3b1a' : '#d4edda';
                     setTimeout(() => item.style.backgroundColor = '', 500);
                 }
 
@@ -342,6 +422,7 @@
         document.querySelectorAll('.delete-btn').forEach(btn => {
             btn.addEventListener('click', async (e) => {
                 e.preventDefault();
+                e.stopPropagation();
                 const id = parseInt(btn.dataset.id);
 
                 const confirm = await Swal.fire({
@@ -351,14 +432,16 @@
                     showCancelButton: true,
                     confirmButtonColor: '#d33',
                     confirmButtonText: 'Delete',
-                    cancelButtonText: 'Cancel'
+                    cancelButtonText: 'Cancel',
+                    background: document.body.classList.contains('dark-mode') ? '#1e293b' : '#ffffff',
+                    color: document.body.classList.contains('dark-mode') ? '#f1f5f9' : '#1e293b'
                 });
 
                 if (!confirm.isConfirmed) return;
 
                 const item = btn.closest('.notification-item');
                 btn.disabled = true;
-                btn.innerHTML = '<span class="spinner-border spinner-border-sm"></span>';
+                btn.innerHTML = '<span class="spinner-border spinner-border-sm" style="width: 12px; height: 12px;"></span>';
 
                 const result = await callApi('Delete', id);
                 if (result?.success) {
@@ -366,7 +449,9 @@
                     setTimeout(() => {
                         item.remove();
                         updateCounts();
-                        Swal.fire('Deleted!', '', 'success');
+                        if (window.showToast) {
+                            window.showToast('Notification deleted', 'success');
+                        }
                     }, 300);
                 }
 
@@ -382,7 +467,9 @@
                 icon: 'question',
                 showCancelButton: true,
                 confirmButtonText: 'Yes',
-                cancelButtonText: 'Cancel'
+                cancelButtonText: 'Cancel',
+                background: document.body.classList.contains('dark-mode') ? '#1e293b' : '#ffffff',
+                color: document.body.classList.contains('dark-mode') ? '#f1f5f9' : '#1e293b'
             });
 
             if (!confirm.isConfirmed) return;
@@ -398,11 +485,22 @@
                     item.querySelector('.mark-read-btn')?.remove();
                 });
                 updateCounts();
-                Swal.fire('Success!', 'All notifications marked as read', 'success');
+                if (window.showToast) {
+                    window.showToast('All notifications marked as read', 'success');
+                } else {
+                    Swal.fire({
+                        title: 'Success!',
+                        text: 'All notifications marked as read',
+                        icon: 'success',
+                        confirmButtonText: 'OK',
+                        background: document.body.classList.contains('dark-mode') ? '#1e293b' : '#ffffff',
+                        color: document.body.classList.contains('dark-mode') ? '#f1f5f9' : '#1e293b'
+                    });
+                }
             }
 
             btn.disabled = false;
-            btn.innerHTML = '<i class="bi bi-check2-all"></i> Mark all read';
+            btn.innerHTML = '<i class="bi bi-check2-all me-1"></i> Mark all read';
         });
 
         // ===== Delete All =====
@@ -414,7 +512,9 @@
                 showCancelButton: true,
                 confirmButtonColor: '#d33',
                 confirmButtonText: 'Delete all',
-                cancelButtonText: 'Cancel'
+                cancelButtonText: 'Cancel',
+                background: document.body.classList.contains('dark-mode') ? '#1e293b' : '#ffffff',
+                color: document.body.classList.contains('dark-mode') ? '#f1f5f9' : '#1e293b'
             });
 
             if (!confirm.isConfirmed) return;
@@ -425,19 +525,19 @@
 
             const result = await callApi('DeleteAll');
             if (result?.success) {
-                await Swal.fire('Deleted!', 'All notifications removed', 'success');
-                location.reload();
+                Swal.fire({
+                    title: 'Deleted!',
+                    text: 'All notifications removed',
+                    icon: 'success',
+                    confirmButtonText: 'OK',
+                    background: document.body.classList.contains('dark-mode') ? '#1e293b' : '#ffffff',
+                    color: document.body.classList.contains('dark-mode') ? '#f1f5f9' : '#1e293b'
+                }).then(() => location.reload());
             }
 
             btn.disabled = false;
-            btn.innerHTML = '<i class="bi bi-trash3"></i> Delete all';
+            btn.innerHTML = '<i class="bi bi-trash3 me-1"></i> Delete all';
         });
-
-        // Test connection
-        fetch('/Admin/Notifications/GetUnreadCount', { method: 'GET' })
-            .then(res => res.json())
-            .then(data => console.log('API connected, unread:', data.count))
-            .catch(err => console.error('API connection failed:', err));
     </script>
 }
 

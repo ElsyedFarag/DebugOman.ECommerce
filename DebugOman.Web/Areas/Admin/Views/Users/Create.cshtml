@@ -5,72 +5,107 @@
 
     ViewData["Breadcrumb"] = new List<(string Title, string Url)>
     {
-        ("Home", Url.Action("Index", "Dashboard", new { area = "Admin" })),
-        ("System", Url.Action("Index", "Users", new { area = "Admin" })),
+        ("Dashboard", Url.Action("Index", "Dashboard", new { area = "Admin" })),
         ("Users", Url.Action("Index", "Users", new { area = "Admin" })),
         ("Create", null)
     };
 }
 
-<div class="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-4">
-    <div>
-        <h1 class="page-title mb-0">Add User</h1>
-        <p class="page-description mb-0">Create a new system user</p>
-    </div>
-    <div class="d-flex gap-2 flex-wrap">
-        <a asp-action="Index" class="btn btn-outline-secondary">
-            <i class="bi bi-arrow-left"></i> Back
-        </a>
-    </div>
-</div>
-
-<div class="row">
-    <div class="col-md-6">
-        <div class="card">
-            <div class="card-header">User Information</div>
-            <div class="card-body">
-                <form asp-action="Create" method="post">
-                    @Html.AntiForgeryToken()
-                    <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
-
-                    <div class="mb-3">
-                        <label asp-for="Email" class="form-label fw-bold">Email <span class="text-danger">*</span></label>
-                        <input asp-for="Email" class="form-control" type="email" />
-                        <span asp-validation-for="Email" class="text-danger"></span>
-                    </div>
-
-                    <div class="mb-3">
-                        <label class="form-label fw-bold">Password <span class="text-danger">*</span></label>
-                        <input type="password" name="password" class="form-control" />
-                    </div>
-
-                    <div class="mb-3">
-                        <label asp-for="PhoneNumber" class="form-label fw-bold">Phone Number</label>
-                        <input asp-for="PhoneNumber" class="form-control" />
-                    </div>
-
-                    <div class="mb-3">
-                        <label class="form-label fw-bold">Role</label>
-                        <select name="role" class="form-select" asp-items="roles">
-                            <option value="">-- Select Role --</option>
-                        </select>
-                    </div>
-
-                    <div class="mt-4">
-                        <button type="submit" class="btn btn-primary"><i class="bi bi-save"></i> Create</button>
-                        <a asp-action="Index" class="btn btn-secondary ms-2">Cancel</a>
-                    </div>
-                </form>
-            </div>
+<div class="create-user-page">
+    <!-- Header -->
+    <div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-3 mb-4 pb-2 border-bottom">
+        <div>
+            <h1 class="h3 fw-bold mb-1">
+                <i class="bi bi-plus-circle text-success me-2"></i>Add User
+            </h1>
+            <p class="text-muted mb-0 small">Create a new system user</p>
+        </div>
+        <div>
+            <a asp-action="Index" class="btn btn-outline-secondary btn-sm rounded-pill px-3">
+                <i class="bi bi-arrow-left me-1"></i>Back
+            </a>
         </div>
     </div>
-    <div class="col-md-6">
-        <div class="card">
-            <div class="card-header">Information</div>
-            <div class="card-body">
-                <div class="alert alert-info">
-                    <i class="bi bi-lightbulb"></i>
-                    <strong>Tip:</strong> Users will receive email confirmation after creation.
+
+    <div class="row g-4">
+        <!-- Main Form Column -->
+        <div class="col-12 col-lg-7">
+            <div class="card border-0 shadow-sm rounded-3">
+                <div class="card-header bg-transparent border-0 pt-3 pb-0">
+                    <h5 class="mb-0 fw-semibold fs-6 text-dark-mode">
+                        <i class="bi bi-person text-primary me-2"></i>User Information
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <form asp-action="Create" method="post">
+                        @Html.AntiForgeryToken()
+                        <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+
+                        <div class="mb-3">
+                            <label asp-for="Email" class="form-label fw-bold small text-dark-mode required-field">
+                                <i class="bi bi-envelope me-1"></i> Email
+                            </label>
+                            <input asp-for="Email" class="form-control form-control-sm" type="email" />
+                            <span asp-validation-for="Email" class="text-danger small"></span>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label fw-bold small text-dark-mode required-field">
+                                <i class="bi bi-key me-1"></i> Password
+                            </label>
+                            <input type="password" name="password" class="form-control form-control-sm" />
+                            <div class="form-text small text-dark-mode-muted">Password must be at least 6 characters</div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label asp-for="PhoneNumber" class="form-label fw-bold small text-dark-mode">
+                                <i class="bi bi-telephone me-1"></i> Phone Number
+                            </label>
+                            <input asp-for="PhoneNumber" class="form-control form-control-sm" />
+                            <span asp-validation-for="PhoneNumber" class="text-danger small"></span>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label fw-bold small text-dark-mode">
+                                <i class="bi bi-shield-lock me-1"></i> Role
+                            </label>
+                            <select name="role" class="form-select form-select-sm" asp-items="roles">
+                                <option value="">-- Select Role --</option>
+                            </select>
+                        </div>
+
+                        <hr class="my-3" />
+
+                        <div class="d-flex flex-wrap gap-2">
+                            <button type="submit" class="btn btn-primary btn-sm rounded-pill px-4">
+                                <i class="bi bi-save me-1"></i> Create User
+                            </button>
+                            <a asp-action="Index" class="btn btn-secondary btn-sm rounded-pill px-4">
+                                <i class="bi bi-x-circle me-1"></i> Cancel
+                            </a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <!-- Info Sidebar Column -->
+        <div class="col-12 col-lg-5">
+            <div class="card border-0 shadow-sm rounded-3">
+                <div class="card-header bg-transparent border-0 pt-3 pb-0">
+                    <h5 class="mb-0 fw-semibold fs-6 text-dark-mode">
+                        <i class="bi bi-info-circle text-info me-2"></i>Information
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="alert alert-info small p-3 rounded-3">
+                        <i class="bi bi-lightbulb me-2"></i>
+                        <strong>Tip:</strong> Users will receive email confirmation after creation.
+                    </div>
+                    <div class="alert alert-warning small p-3 rounded-3 mt-2">
+                        <i class="bi bi-shield-lock me-2"></i>
+                        <strong>Security:</strong> Choose a strong password for the user.
+                    </div>
                 </div>
             </div>
         </div>
@@ -81,4 +116,81 @@
     @{
         await Html.RenderPartialAsync("_ValidationScriptsPartial");
     }
+
+    <style>
+        .create-user-page {
+            max-width: 100%;
+            overflow-x: hidden;
+        }
+
+        body.dark-mode .text-dark-mode {
+            color: #f1f5f9 !important;
+        }
+
+        body.dark-mode .text-dark-mode-muted {
+            color: #94a3b8 !important;
+        }
+
+        .required-field::after {
+            content: "*";
+            color: #ef4444;
+            margin-left: 4px;
+        }
+
+        body.dark-mode .card {
+            background: #1e293b;
+        }
+
+        body.dark-mode .card-header {
+            background: transparent !important;
+        }
+
+        body.dark-mode .form-control,
+        body.dark-mode .form-select {
+            background: #1e293b;
+            border-color: #475569;
+            color: #e2e8f0;
+        }
+
+            body.dark-mode .form-control:focus {
+                background: #1e293b;
+                border-color: #6366f1;
+                color: #ffffff;
+            }
+
+        body.dark-mode .alert-info {
+            background-color: #082f49;
+            border-color: #0369a1;
+            color: #7dd3fc;
+        }
+
+        body.dark-mode .alert-warning {
+            background-color: #422800;
+            border-color: #713f12;
+            color: #fde047;
+        }
+
+        .border-bottom {
+            border-color: #e2e8f0 !important;
+        }
+
+        body.dark-mode .border-bottom {
+            border-color: #334155 !important;
+        }
+
+        body.dark-mode .btn-outline-secondary {
+            border-color: #475569;
+            color: #cbd5e1;
+        }
+
+            body.dark-mode .btn-outline-secondary:hover {
+                background-color: #334155;
+            }
+
+        @@media (max-width: 768px) {
+            .card-body {
+                padding: 1rem !important;
+            }
+        }
+    </style>
 }

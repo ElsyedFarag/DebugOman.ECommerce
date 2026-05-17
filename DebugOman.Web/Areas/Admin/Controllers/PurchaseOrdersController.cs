@@ -364,76 +364,7 @@ namespace DebugOman.Web.Areas.Admin.Controllers
 
             return View(receiveNote);
         }
-        // ========================
-        // Return Goods
-        // ========================
-        public async Task<IActionResult> Return(int id)
-        {
-            var order = await _purchaseOrderService.GetOrderWithDetailsAsync(id);
-            if (order == null)
-                return NotFound();
-
-            // Prepare return items (only items that have been received)
-            var returnItems = order.PurchaseOrderLines
-                .Where(l => l.ReceivedQuantity > 0)
-                .Select(l => new ReturnItemViewModel
-                {
-                    ProductId = l.ProductId,
-                    ProductName = l.Product?.Name,
-                    ReceivedQuantity = l.ReceivedQuantity,
-                    UnitCost = l.UnitCost,
-                    MaxReturnQuantity = l.ReceivedQuantity,
-                    QuantityToReturn = 0
-                }).ToList();
-
-            ViewBag.Order = order;
-            return View(returnItems);
-        }
-
-        [HttpPost]
-        [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Return(int id, List<ReturnItemViewModel> items, string reason)
-        {
-            if (string.IsNullOrWhiteSpace(reason))
-            {
-                TempData["Error"] = "Please provide a return reason";
-                return RedirectToAction(nameof(Return), new { id });
-            }
-
-            var returnDto = new List<ReturnItemDto>();
-
-            foreach (var item in items)
-            {
-                if (item.QuantityToReturn > 0)
-                {
-                    returnDto.Add(new ReturnItemDto
-                    {
-                        ProductId = item.ProductId,
-                        Quantity = item.QuantityToReturn,
-                        UnitCost = item.UnitCost
-                    });
-                }
-            }
-
-            if (!returnDto.Any())
-            {
-                TempData["Error"] = "Please specify at least one item to return";
-                return RedirectToAction(nameof(Return), new { id });
-            }
-
-            try
-            {
-                var purchaseReturn = await _purchaseOrderService.ReturnGoodsAsync(id, returnDto, reason);
-                TempData["Success"] = $"Goods returned successfully! Return #{purchaseReturn.Id}";
-            }
-            catch (Exception ex)
-            {
-                TempData["Error"] = ex.Message;
-            }
-
-            return RedirectToAction(nameof(Details), new { id });
-        }
-
+      
         // ========================
         // AJAX Actions
         // ========================
@@ -489,6 +420,13 @@ namespace DebugOman.Web.Areas.Admin.Controllers
 
             ViewBag.SupplierId = new SelectList(suppliers, "Id", "Name", selectedSupplierId);
             ViewBag.Products = new SelectList(products, "Id", "Name");
+        }
+
+        public class ReturnRequest
+        {
+            public int Id { get; set; }
+            public string Reason { get; set; }
+            public List<ReturnItemViewModel> Items { get; set; }
         }
     }
 

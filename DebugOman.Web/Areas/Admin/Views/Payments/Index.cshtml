@@ -4,142 +4,97 @@
     ViewData["Title"] = "Payments Management";
 }
 
-<style>
-    .page-header {
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        margin-bottom: 1.5rem;
-        flex-wrap: wrap;
-    }
-
-    .page-title {
-        font-size: 1.75rem;
-        font-weight: 600;
-        margin-bottom: 0.25rem;
-    }
-
-    .page-description {
-        color: #6c757d;
-        margin-bottom: 0;
-    }
-
-    .stats-card {
-        transition: transform 0.2s;
-        cursor: pointer;
-    }
-
-        .stats-card:hover {
-            transform: translateY(-5px);
-        }
-
-    .filter-section {
-        background: #f8f9fa;
-        border-radius: 0.5rem;
-        padding: 1rem;
-        margin-bottom: 1.5rem;
-    }
-</style>
-
-<div class="container-fluid">
+<div class="payments-page">
     <!-- Header -->
-    <div class="page-header">
+    <div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-3 mb-4 pb-2 border-bottom">
         <div>
-            <h1 class="page-title">
-                <i class="bi bi-credit-card"></i> Payments Management
+            <h1 class="h3 fw-bold mb-1">
+                <i class="bi bi-credit-card text-primary me-2"></i>Payments Management
             </h1>
-            <p class="page-description">Manage customer payments and transactions</p>
+            <p class="text-muted mb-0 small">Manage customer payments and transactions</p>
         </div>
-        <div class="btn-group">
-            <a asp-action="Create" class="btn btn-primary">
-                <i class="bi bi-plus-lg"></i> New Payment
+        <div class="d-flex flex-wrap gap-2">
+            <a asp-action="Create" class="btn btn-primary btn-sm rounded-pill px-3">
+                <i class="bi bi-plus-lg me-1"></i>New Payment
             </a>
-            <a asp-controller="PaymentMethods" asp-action="Index" class="btn btn-info">
-                <i class="bi bi-gear"></i> Payment Methods
+            <a asp-controller="PaymentMethods" asp-action="Index" class="btn btn-info btn-sm rounded-pill px-3">
+                <i class="bi bi-gear me-1"></i>Methods
             </a>
-            <a asp-action="Statistics" class="btn btn-success">
-                <i class="bi bi-graph-up"></i> Statistics
+            <a asp-action="Statistics" class="btn btn-success btn-sm rounded-pill px-3">
+                <i class="bi bi-graph-up me-1"></i>Statistics
             </a>
-            <button onclick="exportPayments()" class="btn btn-secondary">
-                <i class="bi bi-download"></i> Export
+            <button onclick="exportPayments()" class="btn btn-secondary btn-sm rounded-pill px-3">
+                <i class="bi bi-download me-1"></i>Export
             </button>
         </div>
     </div>
 
     <!-- Statistics Cards -->
-    <div class="row mb-4">
-        <div class="col-md-3">
-            <div class="card stats-card bg-primary text-white">
-                <div class="card-body">
-                    <div class="d-flex justify-content-between align-items-center">
-                        <div>
-                            <h6 class="mb-0">Total Payments</h6>
-                            <h2 class="mb-0">@Model.Summary.TotalAmount.ToString("F3") OMR</h2>
-                            <small>Total amount received</small>
-                        </div>
-                        <i class="bi bi-cash-stack fs-1 opacity-50"></i>
+    <div class="row g-3 mb-4">
+        <div class="col-6 col-sm-6 col-md-3">
+            <div class="stats-card bg-primary text-white rounded-3 p-2 p-sm-3">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="mb-1 opacity-75 small">Total Payments</h6>
+                        <h2 class="mb-0 fs-6 fs-sm-5 fs-md-4 fw-bold">@Model.Summary.TotalAmount.ToString("F3") OMR</h2>
+                        <small class="opacity-75 small">Total received</small>
                     </div>
+                    <i class="bi bi-cash-stack fs-2 fs-sm-1 opacity-50"></i>
                 </div>
             </div>
         </div>
-        <div class="col-md-3">
-            <div class="card stats-card bg-success text-white">
-                <div class="card-body">
-                    <div class="d-flex justify-content-between align-items-center">
-                        <div>
-                            <h6 class="mb-0">Paid</h6>
-                            <h2 class="mb-0">@Model.Summary.PaidCount</h2>
-                            <small>@Model.Summary.PaidRate.ToString("F1")% paid rate</small>
-                        </div>
-                        <i class="bi bi-check-circle fs-1 opacity-50"></i>
+        <div class="col-6 col-sm-6 col-md-3">
+            <div class="stats-card bg-success text-white rounded-3 p-2 p-sm-3">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="mb-1 opacity-75 small">Paid</h6>
+                        <h2 class="mb-0 fs-6 fs-sm-5 fs-md-4 fw-bold">@Model.Summary.PaidCount</h2>
+                        <small class="opacity-75 small">@Model.Summary.PaidRate.ToString("F1")% rate</small>
                     </div>
+                    <i class="bi bi-check-circle fs-2 fs-sm-1 opacity-50"></i>
                 </div>
             </div>
         </div>
-        <div class="col-md-3">
-            <div class="card stats-card bg-warning text-white">
-                <div class="card-body">
-                    <div class="d-flex justify-content-between align-items-center">
-                        <div>
-                            <h6 class="mb-0">Pending</h6>
-                            <h2 class="mb-0">@Model.Summary.PendingCount</h2>
-                            <small>Awaiting confirmation</small>
-                        </div>
-                        <i class="bi bi-clock fs-1 opacity-50"></i>
+        <div class="col-6 col-sm-6 col-md-3">
+            <div class="stats-card bg-warning text-white rounded-3 p-2 p-sm-3">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="mb-1 opacity-75 small">Pending</h6>
+                        <h2 class="mb-0 fs-6 fs-sm-5 fs-md-4 fw-bold">@Model.Summary.PendingCount</h2>
+                        <small class="opacity-75 small">Awaiting</small>
                     </div>
+                    <i class="bi bi-clock fs-2 fs-sm-1 opacity-50"></i>
                 </div>
             </div>
         </div>
-        <div class="col-md-3">
-            <div class="card stats-card bg-info text-white">
-                <div class="card-body">
-                    <div class="d-flex justify-content-between align-items-center">
-                        <div>
-                            <h6 class="mb-0">Transactions</h6>
-                            <h2 class="mb-0">@Model.Summary.TotalCount</h2>
-                            <small>Total transactions</small>
-                        </div>
-                        <i class="bi bi-receipt fs-1 opacity-50"></i>
+        <div class="col-6 col-sm-6 col-md-3">
+            <div class="stats-card bg-info text-white rounded-3 p-2 p-sm-3">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="mb-1 opacity-75 small">Transactions</h6>
+                        <h2 class="mb-0 fs-6 fs-sm-5 fs-md-4 fw-bold">@Model.Summary.TotalCount</h2>
+                        <small class="opacity-75 small">Total trans.</small>
                     </div>
+                    <i class="bi bi-receipt fs-2 fs-sm-1 opacity-50"></i>
                 </div>
             </div>
         </div>
     </div>
 
     <!-- Filter Section -->
-    <div class="filter-section">
-        <form method="get" class="row g-3 align-items-end">
-            <div class="col-md-2">
-                <label class="form-label fw-bold"><i class="bi bi-calendar"></i> From Date</label>
-                <input type="date" name="FromDate" class="form-control" value="@Model.Filter.FromDate?.ToString("yyyy-MM-dd")" />
+    <div class="filter-section p-3 rounded-3 mb-4">
+        <form method="get" class="row g-2">
+            <div class="col-12 col-sm-6 col-md-4 col-lg-3">
+                <label class="form-label small fw-bold text-muted"><i class="bi bi-calendar"></i> From Date</label>
+                <input type="date" name="FromDate" class="form-control form-control-sm" value="@Model.Filter.FromDate?.ToString("yyyy-MM-dd")" />
             </div>
-            <div class="col-md-2">
-                <label class="form-label fw-bold"><i class="bi bi-calendar"></i> To Date</label>
-                <input type="date" name="ToDate" class="form-control" value="@Model.Filter.ToDate?.ToString("yyyy-MM-dd")" />
+            <div class="col-12 col-sm-6 col-md-4 col-lg-3">
+                <label class="form-label small fw-bold text-muted"><i class="bi bi-calendar"></i> To Date</label>
+                <input type="date" name="ToDate" class="form-control form-control-sm" value="@Model.Filter.ToDate?.ToString("yyyy-MM-dd")" />
             </div>
-            <div class="col-md-2">
-                <label class="form-label fw-bold"><i class="bi bi-funnel"></i> Status</label>
-                <select name="Status" class="form-select">
+            <div class="col-12 col-sm-6 col-md-4 col-lg-2">
+                <label class="form-label small fw-bold text-muted"><i class="bi bi-funnel"></i> Status</label>
+                <select name="Status" class="form-select form-select-sm">
                     <option value="">All</option>
                     @foreach (PaymentStatus status in ViewBag.StatusList)
                     {
@@ -148,49 +103,123 @@
                     }
                 </select>
             </div>
-            <div class="col-md-2">
-                <label class="form-label fw-bold"><i class="bi bi-credit-card"></i> Payment Method</label>
-                <select name="PaymentMethodId" class="form-select" asp-items="ViewBag.PaymentMethods">
+            <div class="col-12 col-sm-6 col-md-4 col-lg-2">
+                <label class="form-label small fw-bold text-muted"><i class="bi bi-credit-card"></i> Method</label>
+                <select name="PaymentMethodId" class="form-select form-select-sm" asp-items="ViewBag.PaymentMethods">
                     <option value="">All</option>
                 </select>
             </div>
-            <div class="col-md-2">
-                <label class="form-label fw-bold"><i class="bi bi-receipt"></i> Invoice #</label>
-                <input type="text" name="InvoiceNumber" class="form-control" placeholder="Invoice number" value="@Model.Filter.InvoiceNumber" />
+            <div class="col-12 col-sm-6 col-md-4 col-lg-2">
+                <label class="form-label small fw-bold text-muted"><i class="bi bi-receipt"></i> Invoice #</label>
+                <input type="text" name="InvoiceNumber" class="form-control form-control-sm" placeholder="Invoice #" value="@Model.Filter.InvoiceNumber" />
             </div>
-            <div class="col-md-2">
-                <div class="d-grid gap-2 d-md-flex">
-                    <button type="submit" class="btn btn-primary"><i class="bi bi-search"></i> Apply</button>
-                    <a asp-action="Index" class="btn btn-outline-secondary"><i class="bi bi-x-circle"></i> Clear</a>
+            <div class="col-12 col-sm-12 col-md-8 col-lg-6">
+                <div class="d-flex gap-2 mt-md-4">
+                    <button type="submit" class="btn btn-primary btn-sm flex-grow-1"><i class="bi bi-search me-1"></i> Apply</button>
+                    <a asp-action="Index" class="btn btn-outline-secondary btn-sm flex-grow-1"><i class="bi bi-x-circle me-1"></i> Clear</a>
                 </div>
             </div>
         </form>
     </div>
 
-    <!-- Payments Table -->
-    <div class="card shadow-sm">
-        <div class="card-header bg-white">
+    <!-- Payments Cards - Mobile View -->
+    <div class="d-block d-md-none">
+        @if (Model.Payments.Any())
+        {
+            foreach (var payment in Model.Payments)
+            {
+                <div class="payment-card mb-3 p-3 rounded-3 border">
+                    <div class="d-flex justify-content-between align-items-start mb-2">
+                        <div>
+                            <span class="fw-bold text-dark-mode">#@payment.Id</span>
+                            <br />
+                            <small class="text-muted">@payment.PaymentDate.ToString("yyyy-MM-dd HH:mm")</small>
+                        </div>
+                        <span class="badge bg-@payment.StatusColor">@payment.PaymentStatus</span>
+                    </div>
+                    <div class="row g-2 small">
+                        <div class="col-6">
+                            <div class="text-muted">Invoice</div>
+                            <div>
+                                <a asp-controller="Invoices" asp-action="Details" asp-route-id="@payment.InvoiceId" class="text-primary">
+                                    @payment.InvoiceNumber
+                                </a>
+                            </div>
+                        </div>
+                        <div class="col-6">
+                            <div class="text-muted">Customer</div>
+                            <div class="text-dark-mode">@payment.CustomerName</div>
+                        </div>
+                        <div class="col-6">
+                            <div class="text-muted">Amount</div>
+                            <div class="fw-bold @(payment.Amount > 0 ? "text-success" : "text-danger")">
+                                @(payment.Amount > 0 ? "+" : "")@payment.Amount.ToString("F3") OMR
+                            </div>
+                        </div>
+                        <div class="col-6">
+                            <div class="text-muted">Method</div>
+                            <div class="text-dark-mode">@payment.PaymentMethodName</div>
+                        </div>
+                        @if (!string.IsNullOrEmpty(payment.ReferenceNumber))
+                        {
+                            <div class="col-12">
+                                <div class="text-muted">Reference</div>
+                                <div class="text-dark-mode small">@payment.ReferenceNumber</div>
+                            </div>
+                        }
+                        <div class="col-12 mt-2">
+                            <div class="d-flex gap-2">
+                                <a asp-action="Details" asp-route-id="@payment.Id" class="btn btn-outline-primary btn-sm flex-grow-1">
+                                    <i class="bi bi-eye me-1"></i> View
+                                </a>
+                                @if (payment.PaymentStatus == "Paid" && payment.Amount > 0)
+                                {
+                                    <a asp-action="Refund" asp-route-id="@payment.Id" class="btn btn-outline-warning btn-sm flex-grow-1">
+                                        <i class="bi bi-arrow-return-left me-1"></i> Refund
+                                    </a>
+                                }
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            }
+        }
+        else
+        {
+            <div class="text-center py-5">
+                <i class="bi bi-inbox fs-1 text-muted"></i>
+                <p class="text-muted mt-2 mb-0">No payments found</p>
+                <a asp-action="Create" class="btn btn-primary btn-sm mt-2 rounded-pill">
+                    <i class="bi bi-plus-lg me-1"></i>Create Payment
+                </a>
+            </div>
+        }
+    </div>
+
+    <!-- Payments Table - Desktop View -->
+    <div class="d-none d-md-block card border-0 shadow-sm rounded-3">
+        <div class="card-header bg-transparent border-0 pt-3">
             <div class="d-flex justify-content-between align-items-center">
                 <div>
-                    <i class="bi bi-table"></i> Payments List
+                    <i class="bi bi-table text-primary me-1"></i>
+                    <span class="fw-semibold text-dark-mode">Payments List</span>
                     <span class="badge bg-secondary ms-2">@Model.Payments.Count records</span>
                 </div>
             </div>
         </div>
         <div class="card-body p-0">
             <div class="table-responsive">
-                <table class="table table-hover table-striped mb-0" id="paymentsTable">
+                <table class="table table-hover mb-0">
                     <thead class="table-light">
                         <tr>
-                            <th>ID</th>
-                            <th>Date & Time</th>
-                            <th>Invoice #</th>
-                            <th>Customer</th>
-                            <th>Amount</th>
-                            <th>Payment Method</th>
-                            <th>Status</th>
-                            <th>Reference</th>
-                            <th class="text-center">Actions</th>
+                            <th class="text-dark-mode">ID</th>
+                            <th class="text-dark-mode">Date</th>
+                            <th class="text-dark-mode">Invoice</th>
+                            <th class="text-dark-mode">Customer</th>
+                            <th class="text-dark-mode">Amount</th>
+                            <th class="text-dark-mode">Method</th>
+                            <th class="text-dark-mode">Status</th>
+                            <th class="text-dark-mode">Actions</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -199,25 +228,23 @@
                             foreach (var payment in Model.Payments)
                             {
                                 <tr>
-                                    <td>@payment.Id</td>
-                                    <td>
+                                    <td class="text-dark-mode">@payment.Id</td>
+                                    <td class="text-dark-mode small">
                                         @payment.PaymentDate.ToString("yyyy-MM-dd")
-                                        <br />
-                                        <small class="text-muted">@payment.PaymentDate.ToString("HH:mm")</small>
+                                        <br /><span class="text-muted">@payment.PaymentDate.ToString("HH:mm")</span>
                                     </td>
                                     <td>
-                                        <a asp-controller="Invoices" asp-action="Details" asp-route-id="@payment.InvoiceId" class="text-decoration-none">
+                                        <a asp-controller="Invoices" asp-action="Details" asp-route-id="@payment.InvoiceId" class="text-primary">
                                             @payment.InvoiceNumber
                                         </a>
                                     </td>
-                                    <td>@payment.CustomerName</td>
+                                    <td class="text-dark-mode">@payment.CustomerName</td>
                                     <td class="fw-bold @(payment.Amount > 0 ? "text-success" : "text-danger")">
-                                        @(payment.Amount > 0 ? "+" : "")@payment.Amount.ToString("F3") OMR
+                                        @payment.Amount.ToString("F3") OMR
                                     </td>
-                                    <td>@payment.PaymentMethodName</td>
+                                    <td class="text-dark-mode">@payment.PaymentMethodName</td>
                                     <td><span class="badge bg-@payment.StatusColor">@payment.PaymentStatus</span></td>
-                                    <td><small>@payment.ReferenceNumber</small></td>
-                                    <td class="text-center">
+                                    <td>
                                         <div class="btn-group btn-group-sm">
                                             <a asp-action="Details" asp-route-id="@payment.Id" class="btn btn-outline-primary" title="Details">
                                                 <i class="bi bi-eye"></i>
@@ -236,11 +263,11 @@
                         else
                         {
                             <tr>
-                                <td colspan="9" class="text-center py-5">
+                                <td colspan="8" class="text-center py-5">
                                     <i class="bi bi-inbox fs-1 text-muted"></i>
-                                    <p class="text-muted mt-2">No payments found</p>
-                                    <a asp-action="Create" class="btn btn-primary btn-sm">
-                                        <i class="bi bi-plus-lg"></i> Create First Payment
+                                    <p class="text-muted mt-2 mb-0">No payments found</p>
+                                    <a asp-action="Create" class="btn btn-primary btn-sm mt-2 rounded-pill">
+                                        <i class="bi bi-plus-lg me-1"></i>Create Payment
                                     </a>
                                 </td>
                             </tr>
@@ -263,19 +290,216 @@
 </form>
 
 @section Scripts {
-    <script>
-        $(document).ready(function() {
-            $('#paymentsTable').DataTable({
-                "order": [[0, "desc"]],
-                "pageLength": 25,
-                "language": {
-                    "search": "Search:",
-                    "lengthMenu": "Show _MENU_ entries",
-                    "info": "Showing _START_ to _END_ of _TOTAL_ payments"
-                }
-            });
-        });
+    <style>
+        /* ========================================
+                   PAYMENTS PAGE - NO HORIZONTAL SCROLL
+                ======================================== */
+        .payments-page {
+            max-width: 100%;
+            overflow-x: hidden;
+        }
 
+        body.dark-mode .text-dark-mode {
+            color: #f1f5f9 !important;
+        }
+
+        /* Stats Cards */
+        .stats-card {
+            transition: transform 0.2s;
+            cursor: pointer;
+        }
+
+            .stats-card:hover {
+                transform: translateY(-3px);
+            }
+
+        /* Filter Section */
+        .filter-section {
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+        }
+
+        body.dark-mode .filter-section {
+            background: #1e293b;
+            border-color: #334155;
+        }
+
+        /* Payment Card - Mobile */
+        .payment-card {
+            background: #ffffff;
+            transition: all 0.2s ease;
+        }
+
+        body.dark-mode .payment-card {
+            background: #1e293b;
+            border-color: #334155 !important;
+        }
+
+        .payment-card:hover {
+            background: #f8fafc;
+        }
+
+        body.dark-mode .payment-card:hover {
+            background: #0f172a;
+        }
+
+        /* Card dark mode */
+        body.dark-mode .card {
+            background: #1e293b;
+        }
+
+        body.dark-mode .card-header {
+            background: transparent !important;
+        }
+
+        /* Table dark mode */
+        body.dark-mode .table {
+            color: #e2e8f0 !important;
+        }
+
+            body.dark-mode .table td,
+            body.dark-mode .table th {
+                border-color: #334155 !important;
+            }
+
+        body.dark-mode .table-light {
+            background-color: #334155 !important;
+        }
+
+            body.dark-mode .table-light th {
+                color: #f1f5f9 !important;
+            }
+
+        body.dark-mode .table-hover > tbody > tr:hover > * {
+            background-color: rgba(51, 65, 85, 0.6) !important;
+        }
+
+        /* Badges dark mode */
+        body.dark-mode .badge.bg-primary {
+            background-color: #4f46e5 !important;
+        }
+
+        body.dark-mode .badge.bg-success {
+            background-color: #166534 !important;
+        }
+
+        body.dark-mode .badge.bg-warning {
+            background-color: #713f12 !important;
+            color: #fde047 !important;
+        }
+
+        body.dark-mode .badge.bg-danger {
+            background-color: #7f1a1a !important;
+        }
+
+        body.dark-mode .badge.bg-info {
+            background-color: #0369a1 !important;
+        }
+
+        /* Form controls */
+        body.dark-mode .form-control,
+        body.dark-mode .form-select {
+            background: #1e293b;
+            border-color: #475569;
+            color: #e2e8f0;
+        }
+
+            body.dark-mode .form-control:focus,
+            body.dark-mode .form-select:focus {
+                background: #1e293b;
+                border-color: #6366f1;
+                color: #ffffff;
+            }
+
+        /* Borders */
+        .border-bottom {
+            border-color: #e2e8f0 !important;
+        }
+
+        body.dark-mode .border-bottom {
+            border-color: #334155 !important;
+        }
+
+        /* Buttons */
+        body.dark-mode .btn-outline-secondary {
+            border-color: #475569;
+            color: #cbd5e1;
+        }
+
+            body.dark-mode .btn-outline-secondary:hover {
+                background-color: #334155;
+            }
+
+        body.dark-mode .btn-outline-primary {
+            border-color: #6366f1;
+            color: #a5b4fc;
+        }
+
+            body.dark-mode .btn-outline-primary:hover {
+                background-color: #4f46e5;
+                color: #ffffff;
+            }
+
+        body.dark-mode .btn-outline-warning {
+            border-color: #713f12;
+            color: #fde047;
+        }
+
+            body.dark-mode .btn-outline-warning:hover {
+                background-color: #713f12;
+                color: #ffffff;
+            }
+
+        /* Links */
+        body.dark-mode a:not(.btn) {
+            color: #818cf8 !important;
+        }
+
+        /* Responsive Font Sizes */
+        .fs-6 {
+            font-size: 0.9rem !important;
+        }
+
+        .fs-sm-5 {
+            font-size: 1rem !important;
+        }
+
+        .fs-md-4 {
+            font-size: 1.2rem !important;
+        }
+
+        .fs-sm-1 {
+            font-size: 1.5rem !important;
+        }
+
+        @@media (min-width: 576px) {
+            .fs-sm-5 {
+                font-size: 1.1rem !important;
+            }
+
+            .fs-sm-1 {
+                font-size: 1.8rem !important;
+            }
+        }
+
+        @@media (min-width: 768px) {
+            .fs-md-4 {
+                font-size: 1.5rem !important;
+            }
+
+            .fs-sm-1 {
+                font-size: 2rem !important;
+            }
+        }
+
+        @@media (max-width: 576px) {
+            .stats-card .fs-2 {
+                font-size: 1.2rem !important;
+            }
+        }
+    </style>
+
+    <script>
         function exportPayments() {
             document.getElementById('exportFromDate').value = document.querySelector('input[name="FromDate"]')?.value || '';
             document.getElementById('exportToDate').value = document.querySelector('input[name="ToDate"]')?.value || '';

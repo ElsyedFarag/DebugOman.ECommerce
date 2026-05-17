@@ -15,7 +15,9 @@ namespace DebugOman.Application.Interfaces
             Func<IQueryable<T>, IOrderedQueryable<T>>? orderBy = null,
             Func<IQueryable<T>, IQueryable<T>>? include = null,
             bool asNoTracking = true,
-            int? take = null);
+            int? skip = null,
+            int? take = null,
+            CancellationToken cancellationToken = default);
 
         Task<T?> FirstOrDefaultAsync(
             Expression<Func<T, bool>> predicate,

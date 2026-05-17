@@ -4,95 +4,39 @@
     ViewData["Title"] = $"Payment Details - #{Model.Id}";
 }
 
-<style>
-    .page-header {
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        margin-bottom: 1.5rem;
-        flex-wrap: wrap;
-    }
-
-    .page-title {
-        font-size: 1.75rem;
-        font-weight: 600;
-        margin-bottom: 0.25rem;
-    }
-
-    .page-description {
-        color: #6c757d;
-        margin-bottom: 0;
-    }
-
-    .info-card {
-        background: #f8f9fa;
-        border-radius: 0.5rem;
-        padding: 1rem;
-        margin-bottom: 1rem;
-    }
-
-    .info-label {
-        font-weight: 600;
-        color: #6c757d;
-        margin-bottom: 0.25rem;
-        font-size: 0.875rem;
-    }
-
-    .info-value {
-        font-size: 1rem;
-    }
-
-    .amount-positive {
-        color: #198754;
-        font-size: 2rem;
-        font-weight: bold;
-    }
-
-    .amount-negative {
-        color: #dc3545;
-        font-size: 2rem;
-        font-weight: bold;
-    }
-
-    .detail-card {
-        border-radius: 0.5rem;
-        overflow: hidden;
-        box-shadow: 0 0.125rem 0.25rem rgba(0, 0, 0, 0.075);
-    }
-</style>
-
-<div class="container-fluid">
-    <div class="page-header">
+<div class="payment-details-page">
+    <!-- Header -->
+    <div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-3 mb-4 pb-2 border-bottom">
         <div>
-            <h1 class="page-title">
-                <i class="bi bi-credit-card"></i> Payment Details
+            <h1 class="h3 fw-bold mb-1">
+                <i class="bi bi-credit-card text-primary me-2"></i>Payment Details
             </h1>
-            <p class="page-description">View detailed payment information</p>
+            <p class="text-muted mb-0 small">View detailed payment information</p>
         </div>
         <div>
-            <a asp-action="Index" class="btn btn-outline-secondary">
-                <i class="bi bi-arrow-left"></i> Back to List
+            <a asp-action="Index" class="btn btn-outline-secondary btn-sm rounded-pill px-3">
+                <i class="bi bi-arrow-left me-1"></i>Back to List
             </a>
         </div>
     </div>
 
-    <div class="row">
+    <div class="row g-4">
         <!-- Payment Information Column -->
-        <div class="col-md-6">
-            <div class="card detail-card mb-3">
-                <div class="card-header bg-primary text-white">
-                    <h5 class="mb-0"><i class="bi bi-info-circle"></i> Payment Information</h5>
+        <div class="col-12 col-md-6">
+            <div class="card border-0 shadow-sm rounded-3">
+                <div class="card-header bg-primary text-white rounded-top-3">
+                    <h5 class="mb-0 fs-6 fw-bold"><i class="bi bi-info-circle me-2"></i>Payment Information</h5>
                 </div>
                 <div class="card-body">
                     <div class="text-center mb-4">
                         <div class="@(Model.IsRefund ? "amount-negative" : "amount-positive")">
                             @(Model.IsRefund ? "-" : "+")@Model.AbsoluteAmount.ToString("F3") OMR
                         </div>
-                        <span class="badge bg-@Model.StatusColor fs-6 px-3 py-2">@Model.Status</span>
+                        <span class="badge bg-@Model.StatusColor fs-6 px-3 py-2 mt-2">@Model.Status</span>
                     </div>
 
-                    <div class="info-card">
-                        <div class="row">
+                    <div class="info-card p-3 rounded-3">
+                        <div class="row g-2">
                             <div class="col-6">
                                 <div class="info-label">Payment ID</div>
                                 <div class="info-value fw-bold">#@Model.Id</div>
@@ -102,8 +46,8 @@
                                 <div class="info-value">@Model.PaymentDate.ToString("yyyy-MM-dd HH:mm:ss")</div>
                             </div>
                         </div>
-                        <hr />
-                        <div class="row">
+                        <hr class="my-2" />
+                        <div class="row g-2">
                             <div class="col-6">
                                 <div class="info-label">Payment Method</div>
                                 <div class="info-value fw-bold">@Model.PaymentMethodName</div>
@@ -120,7 +64,7 @@
                         </div>
                         @if (Model.UpdatedAt.HasValue)
                         {
-                            <hr />
+                            <hr class="my-2" />
                             <div class="row">
                                 <div class="col-12">
                                     <div class="info-label">Last Updated</div>
@@ -134,16 +78,16 @@
         </div>
 
         <!-- Invoice Information Column -->
-        <div class="col-md-6">
-            <div class="card detail-card mb-3">
-                <div class="card-header bg-success text-white">
-                    <h5 class="mb-0"><i class="bi bi-receipt"></i> Invoice Information</h5>
+        <div class="col-12 col-md-6">
+            <div class="card border-0 shadow-sm rounded-3">
+                <div class="card-header bg-success text-white rounded-top-3">
+                    <h5 class="mb-0 fs-6 fw-bold"><i class="bi bi-receipt me-2"></i>Invoice Information</h5>
                 </div>
                 <div class="card-body">
-                    <div class="info-card">
+                    <div class="info-card p-3 rounded-3">
                         <div class="info-label">Invoice Number</div>
                         <div class="info-value">
-                            <a asp-controller="Invoices" asp-action="Details" asp-route-id="@Model.InvoiceId" class="text-decoration-none fs-5 fw-bold">
+                            <a asp-controller="Invoices" asp-action="Details" asp-route-id="@Model.InvoiceId" class="text-primary text-decoration-none fs-5 fw-bold">
                                 @Model.InvoiceNumber
                             </a>
                         </div>
@@ -157,8 +101,8 @@
                             </small>
                         }
 
-                        <hr />
-                        <div class="row">
+                        <hr class="my-2" />
+                        <div class="row g-2">
                             <div class="col-4">
                                 <div class="info-label">Total Amount</div>
                                 <div class="info-value fw-bold">@Model.InvoiceTotalAmount.ToString("F3") OMR</div>
@@ -186,33 +130,33 @@
     <!-- Additional Information -->
     @if (!string.IsNullOrEmpty(Model.ReferenceNumber) || !string.IsNullOrEmpty(Model.TransactionId) || !string.IsNullOrEmpty(Model.Notes))
     {
-        <div class="row">
+        <div class="row mt-4">
             <div class="col-12">
-                <div class="card detail-card mb-3">
-                    <div class="card-header bg-info text-white">
-                        <h5 class="mb-0"><i class="bi bi-file-text"></i> Additional Information</h5>
+                <div class="card border-0 shadow-sm rounded-3">
+                    <div class="card-header bg-info text-white rounded-top-3">
+                        <h5 class="mb-0 fs-6 fw-bold"><i class="bi bi-file-text me-2"></i>Additional Information</h5>
                     </div>
                     <div class="card-body">
-                        <div class="row">
+                        <div class="row g-3">
                             @if (!string.IsNullOrEmpty(Model.ReferenceNumber))
                             {
-                                <div class="col-md-6 mb-2">
-                                    <strong><i class="bi bi-hash"></i> Reference Number:</strong>
-                                    <p class="mb-0 mt-1">@Model.ReferenceNumber</p>
+                                <div class="col-12 col-md-6">
+                                    <strong><i class="bi bi-hash me-1"></i> Reference Number:</strong>
+                                    <p class="mb-0 mt-1 text-dark-mode">@Model.ReferenceNumber</p>
                                 </div>
                             }
                             @if (!string.IsNullOrEmpty(Model.TransactionId))
                             {
-                                <div class="col-md-6 mb-2">
-                                    <strong><i class="bi bi-arrow-left-right"></i> Transaction ID:</strong>
-                                    <p class="mb-0 mt-1"><code>@Model.TransactionId</code></p>
+                                <div class="col-12 col-md-6">
+                                    <strong><i class="bi bi-arrow-left-right me-1"></i> Transaction ID:</strong>
+                                    <p class="mb-0 mt-1"><code class="transaction-id">@Model.TransactionId</code></p>
                                 </div>
                             }
                             @if (!string.IsNullOrEmpty(Model.Notes))
                             {
                                 <div class="col-12">
-                                    <strong><i class="bi bi-sticky"></i> Notes:</strong>
-                                    <p class="mb-0 mt-1 alert alert-secondary">@Model.Notes</p>
+                                    <strong><i class="bi bi-sticky me-1"></i> Notes:</strong>
+                                    <p class="mb-0 mt-1 notes-box p-2 rounded-3">@Model.Notes</p>
                                 </div>
                             }
                         </div>
@@ -225,23 +169,22 @@
     <!-- Gateway Transactions -->
     @if (Model.Transactions.Any())
     {
-        <div class="row">
+        <div class="row mt-4">
             <div class="col-12">
-                <div class="card detail-card mb-3">
-                    <div class="card-header bg-dark text-white">
-                        <h5 class="mb-0"><i class="bi bi-router"></i> Gateway Transactions</h5>
+                <div class="card border-0 shadow-sm rounded-3">
+                    <div class="card-header bg-dark text-white rounded-top-3">
+                        <h5 class="mb-0 fs-6 fw-bold"><i class="bi bi-router me-2"></i>Gateway Transactions</h5>
                     </div>
                     <div class="card-body p-0">
                         <div class="table-responsive">
                             <table class="table table-bordered mb-0">
                                 <thead class="table-light">
                                     <tr>
-                                        <th>Type</th>
-                                        <th>Gateway Transaction ID</th>
-                                        <th>Amount</th>
-                                        <th>Status</th>
-                                        <th>Date & Time</th>
-                                        <th>Error Message</th>
+                                        <th class="text-dark-mode">Type</th>
+                                        <th class="text-dark-mode">Gateway ID</th>
+                                        <th class="text-dark-mode">Amount</th>
+                                        <th class="text-dark-mode">Status</th>
+                                        <th class="text-dark-mode">Date</th>
                                     </tr>
                                 </thead>
                                 <tbody>
@@ -255,11 +198,10 @@
                                                     @transaction.TransactionType
                                                 </span>
                                             </td>
-                                            <td><code>@transaction.GatewayTransactionId</code></td>
+                                            <td><code class="small">@transaction.GatewayTransactionId</code></td>
                                             <td>@transaction.Amount.ToString("F3") OMR</td>
                                             <td><span class="badge bg-@transaction.StatusBadgeClass">@transaction.Status</span></td>
-                                            <td>@transaction.CreatedAt.ToString("yyyy-MM-dd HH:mm:ss")</td>
-                                            <td class="text-danger">@transaction.ErrorMessage</td>
+                                            <td>@transaction.CreatedAt.ToString("yyyy-MM-dd HH:mm")</td>
                                         </tr>
                                     }
                                 </tbody>
@@ -274,37 +216,37 @@
     <!-- Refund History -->
     @if (Model.Refunds.Any())
     {
-        <div class="row">
+        <div class="row mt-4">
             <div class="col-12">
-                <div class="card detail-card mb-3">
-                    <div class="card-header bg-warning text-dark">
-                        <h5 class="mb-0"><i class="bi bi-arrow-return-left"></i> Refund History</h5>
+                <div class="card border-0 shadow-sm rounded-3">
+                    <div class="card-header bg-warning text-dark rounded-top-3">
+                        <h5 class="mb-0 fs-6 fw-bold"><i class="bi bi-arrow-return-left me-2"></i>Refund History</h5>
                     </div>
                     <div class="card-body p-0">
                         <div class="table-responsive">
                             <table class="table table-bordered mb-0">
                                 <thead class="table-light">
                                     <tr>
-                                        <th>Refund ID</th>
-                                        <th>Amount</th>
-                                        <th>Date</th>
-                                        <th>Reason</th>
-                                        <th>Processed By</th>
-                                        <th>Actions</th>
+                                        <th class="text-dark-mode">Refund ID</th>
+                                        <th class="text-dark-mode">Amount</th>
+                                        <th class="text-dark-mode">Date</th>
+                                        <th class="text-dark-mode">Reason</th>
+                                        <th class="text-dark-mode">Processed By</th>
+                                        <th class="text-dark-mode">Actions</th>
                                     </tr>
                                 </thead>
                                 <tbody>
                                     @foreach (var refund in Model.Refunds)
                                     {
                                         <tr>
-                                            <td class="fw-bold">#@refund.Id</td>
+                                            <td class="fw-bold text-dark-mode">#@refund.Id</td>
                                             <td class="text-danger fw-bold">-@refund.RefundAmount.ToString("F3") OMR</td>
-                                            <td>@refund.RefundDate.ToString("yyyy-MM-dd HH:mm")</td>
-                                            <td>@refund.Reason</td>
-                                            <td>@refund.ProcessedBy</td>
+                                            <td class="text-dark-mode">@refund.RefundDate.ToString("yyyy-MM-dd HH:mm")</td>
+                                            <td class="text-dark-mode">@refund.Reason</td>
+                                            <td class="text-dark-mode">@refund.ProcessedBy</td>
                                             <td>
                                                 <a asp-action="Details" asp-route-id="@refund.Id" class="btn btn-sm btn-outline-primary">
-                                                    <i class="bi bi-eye"></i> View
+                                                    <i class="bi bi-eye"></i>
                                                 </a>
                                             </td>
                                         </tr>
@@ -321,24 +263,246 @@
     <!-- Refund Action -->
     @if (Model.CanRefund)
     {
-        <div class="row">
+        <div class="row mt-4">
             <div class="col-12">
-                <div class="card detail-card">
-                    <div class="card-header bg-white">
-                        <h5 class="mb-0"><i class="bi bi-arrow-return-left"></i> Refund Actions</h5>
+                <div class="card border-0 shadow-sm rounded-3">
+                    <div class="card-header bg-transparent border-0 pt-3">
+                        <h5 class="mb-0 fs-6 fw-bold"><i class="bi bi-arrow-return-left me-2 text-warning"></i>Refund Actions</h5>
                     </div>
                     <div class="card-body">
-                        <div class="alert alert-warning">
-                            <i class="bi bi-exclamation-triangle"></i>
+                        <div class="alert alert-warning small">
+                            <i class="bi bi-exclamation-triangle me-2"></i>
                             <strong>Refund Information:</strong> Maximum refundable amount is @Model.AbsoluteAmount.ToString("F3") OMR
                         </div>
-                        <a asp-action="Refund" asp-route-id="@Model.Id" class="btn btn-warning">
-                            <i class="bi bi-arrow-return-left"></i> Process Refund
+                        <a asp-action="Refund" asp-route-id="@Model.Id" class="btn btn-warning btn-sm rounded-pill px-3">
+                            <i class="bi bi-arrow-return-left me-1"></i> Process Refund
                         </a>
-                        <small class="text-muted ms-3">Only successful payments can be refunded</small>
+                        <small class="text-muted ms-2">Only successful payments can be refunded</small>
                     </div>
                 </div>
             </div>
         </div>
     }
 </div>
+
+@section Scripts {
+    <style>
+        /* ========================================
+                   PAYMENT DETAILS - DARK MODE SUPPORT
+                ======================================== */
+        .payment-details-page {
+            max-width: 100%;
+            overflow-x: hidden;
+        }
+
+        body.dark-mode .text-dark-mode {
+            color: #f1f5f9 !important;
+        }
+
+        /* Amount styles */
+        .amount-positive {
+            color: #10b981;
+            font-size: 2rem;
+            font-weight: bold;
+        }
+
+        .amount-negative {
+            color: #ef4444;
+            font-size: 2rem;
+            font-weight: bold;
+        }
+
+        /* Info Card */
+        .info-card {
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+        }
+
+        body.dark-mode .info-card {
+            background: #0f172a;
+            border-color: #334155;
+        }
+
+        .info-label {
+            font-weight: 600;
+            color: #64748b;
+            margin-bottom: 0.25rem;
+            font-size: 0.7rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        body.dark-mode .info-label {
+            color: #94a3b8;
+        }
+
+        .info-value {
+            font-size: 0.9rem;
+            color: #1e293b;
+        }
+
+        body.dark-mode .info-value {
+            color: #e2e8f0;
+        }
+
+        /* Notes box */
+        .notes-box {
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+        }
+
+        body.dark-mode .notes-box {
+            background: #0f172a;
+            border-color: #334155;
+        }
+
+        /* Transaction ID code */
+        .transaction-id {
+            background: #f1f5f9;
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-size: 0.8rem;
+        }
+
+        body.dark-mode .transaction-id {
+            background: #0f172a;
+            color: #e2e8f0;
+        }
+
+        /* Card dark mode */
+        body.dark-mode .card {
+            background: #1e293b;
+        }
+
+        body.dark-mode .card-header {
+            background: transparent !important;
+        }
+
+        /* Table dark mode */
+        body.dark-mode .table {
+            color: #e2e8f0 !important;
+        }
+
+            body.dark-mode .table td,
+            body.dark-mode .table th {
+                border-color: #334155 !important;
+            }
+
+        body.dark-mode .table-light {
+            background-color: #334155 !important;
+        }
+
+            body.dark-mode .table-light th {
+                color: #f1f5f9 !important;
+            }
+
+        /* Borders */
+        .border-bottom {
+            border-color: #e2e8f0 !important;
+        }
+
+        body.dark-mode .border-bottom {
+            border-color: #334155 !important;
+        }
+
+        hr {
+            border-color: #e2e8f0;
+        }
+
+        body.dark-mode hr {
+            border-color: #334155;
+        }
+
+        /* Badges dark mode */
+        body.dark-mode .badge.bg-secondary {
+            background-color: #475569 !important;
+        }
+
+        body.dark-mode .badge.bg-success {
+            background-color: #166534 !important;
+        }
+
+        body.dark-mode .badge.bg-warning {
+            background-color: #713f12 !important;
+            color: #fde047 !important;
+        }
+
+        body.dark-mode .badge.bg-danger {
+            background-color: #7f1a1a !important;
+        }
+
+        body.dark-mode .badge.bg-info {
+            background-color: #0369a1 !important;
+        }
+
+        body.dark-mode .badge.bg-primary {
+            background-color: #4f46e5 !important;
+        }
+
+        body.dark-mode .badge.bg-dark {
+            background-color: #0f172a !important;
+        }
+
+        /* Alert dark mode */
+        body.dark-mode .alert-warning {
+            background-color: #422800;
+            border-color: #713f12;
+            color: #fde047;
+        }
+
+        /* Links */
+        body.dark-mode a:not(.btn) {
+            color: #818cf8 !important;
+        }
+
+            body.dark-mode a:not(.btn):hover {
+                color: #a5b4fc !important;
+            }
+
+        /* Buttons */
+        body.dark-mode .btn-outline-secondary {
+            border-color: #475569;
+            color: #cbd5e1;
+        }
+
+            body.dark-mode .btn-outline-secondary:hover {
+                background-color: #334155;
+            }
+
+        body.dark-mode .btn-outline-primary {
+            border-color: #6366f1;
+            color: #a5b4fc;
+        }
+
+        /* Responsive */
+        @@media (max-width: 768px) {
+            .amount-positive, .amount-negative
+
+        {
+            font-size: 1.5rem !important;
+        }
+
+        .info-card {
+            padding: 0.75rem !important;
+        }
+
+        .card-body {
+            padding: 1rem !important;
+        }
+
+        }
+
+        @@media (max-width: 576px) {
+            .amount-positive, .amount-negative
+
+        {
+            font-size: 1.3rem !important;
+        }
+
+        .badge.fs-6 {
+            font-size: 0.75rem !important;
+        }
+
+        }
+    </style>
+}

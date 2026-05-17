@@ -24,8 +24,6 @@ namespace DebugOman.Application
 
             services.AddScoped<ISupplierService, SupplierService>();
             services.AddScoped<IProductSupplierService, ProductSupplierService>();
-            services.AddScoped<IDeliveryNoteService, DeliveryNoteService>();
-            services.AddScoped<ICreditNoteService, CreditNoteService>();
 
             services.AddScoped<IPurchaseOrderService, PurchaseOrderService>();
             services.AddScoped<IPurchaseReturnService, PurchaseReturnService>();
@@ -33,7 +31,6 @@ namespace DebugOman.Application
             services.AddScoped<IInvoiceService, InvoiceService>();
             services.AddScoped<IPaymentService, PaymentService>();
             services.AddScoped<IPaymentMethodService, PaymentMethodService>();
-            services.AddScoped<IQuotationService, QuotationService>();
 
             services.AddScoped<ICustomerService, CustomerService>();
 

@@ -3,271 +3,282 @@
     ViewData["Title"] = "Supplier Details - " + Model.Name;
 }
 
-<div class="page-header">
-    <div>
-        <h1 class="page-title">Supplier Details</h1>
-        <p class="page-description">View complete supplier information</p>
-    </div>
-    <div class="page-actions">
-        <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-primary">
-            <i class="bi bi-pencil"></i> Edit
-        </a>
-        <a asp-action="Index" class="btn btn-outline-secondary">
-            <i class="bi bi-arrow-left"></i> Back to List
-        </a>
-    </div>
-</div>
-
-<div class="row">
-    <div class="col-md-8">
-        <!-- Basic Information Card -->
-        <div class="card">
-            <div class="card-header">
-                <i class="bi bi-info-circle"></i> Basic Information
-            </div>
-            <div class="card-body">
-                <div class="details-list">
-                    <div class="detail-row">
-                        <div class="detail-label">ID</div>
-                        <div class="detail-value">#@Model.Id</div>
-                    </div>
-                    <div class="detail-row">
-                        <div class="detail-label">Name</div>
-                        <div class="detail-value">
-                            <i class="bi bi-building"></i> @Model.Name
-                        </div>
-                    </div>
-                    <div class="detail-row">
-                        <div class="detail-label">Email</div>
-                        <div class="detail-value">
-                            @if (!string.IsNullOrEmpty(Model.Email))
-                            {
-                                <a href="mailto:@Model.Email">
-                                    <i class="bi bi-envelope"></i> @Model.Email
-                                </a>
-                            }
-                            else
-                            {
-                                <span class="text-muted">—</span>
-                            }
-                        </div>
-                    </div>
-                    <div class="detail-row">
-                        <div class="detail-label">Phone</div>
-                        <div class="detail-value">
-                            @if (!string.IsNullOrEmpty(Model.Phone))
-                            {
-                                <a href="tel:@Model.Phone">
-                                    <i class="bi bi-telephone"></i> @Model.Phone
-                                </a>
-                            }
-                            else
-                            {
-                                <span class="text-muted">—</span>
-                            }
-                        </div>
-                    </div>
-                    <div class="detail-row">
-                        <div class="detail-label">Address</div>
-                        <div class="detail-value">
-                            @if (!string.IsNullOrEmpty(Model.Address))
-                            {
-                                <i class="bi bi-geo-alt"></i> @Model.Address
-                            }
-                            else
-                            {
-                                <span class="text-muted">—</span>
-                            }
-                        </div>
-                    </div>
-                    <div class="detail-row">
-                        <div class="detail-label">Status</div>
-                        <div class="detail-value">
-                            @if (Model.IsActive)
-                            {
-                                <span class="badge bg-success">Active</span>
-                            }
-                            else
-                            {
-                                <span class="badge bg-danger">Inactive</span>
-                            }
-                        </div>
-                    </div>
-                </div>
-            </div>
+<div class="supplier-details-page">
+    <!-- Header -->
+    <div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-3 mb-4 pb-2 border-bottom">
+        <div>
+            <h1 class="h3 fw-bold mb-1">
+                <i class="bi bi-truck text-primary me-2"></i>Supplier Details
+            </h1>
+            <p class="text-muted mb-0 small">View complete supplier information</p>
         </div>
+        <div class="d-flex gap-2">
+            <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-primary btn-sm rounded-pill px-3">
+                <i class="bi bi-pencil me-1"></i> Edit
+            </a>
+            <a asp-action="Index" class="btn btn-outline-secondary btn-sm rounded-pill px-3">
+                <i class="bi bi-arrow-left me-1"></i> Back
+            </a>
+        </div>
+    </div>
 
-        <!-- Products Supplied Card -->
-        <div class="card mt-3">
-            <div class="card-header d-flex justify-content-between align-items-center">
-                <span><i class="bi bi-box"></i> Products Supplied (@Model.TotalProducts)</span>
-                <a asp-action="Products" asp-route-id="@Model.Id" class="btn btn-sm btn-outline-primary">
-                    <i class="bi bi-eye"></i> View All
-                </a>
-            </div>
-            <div class="card-body p-0">
-                @if (Model.Products != null && Model.Products.Any())
-                {
-                    <div class="table-responsive">
-                        <table class="table table-hover mb-0">
-                            <thead class="table-light">
-                                <tr>
-                                    <th>Product</th>
-                                    <th>Purchase Price</th>
-                                    <th>MOQ</th>
-                                    <th>Lead Time</th>
-                                    <th>Primary</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                @foreach (var ps in Model.Products.Take(5))
+    <div class="row g-4">
+        <!-- Left Column -->
+        <div class="col-12 col-lg-8">
+            <!-- Basic Information Card -->
+            <div class="card border-0 shadow-sm rounded-3 mb-4">
+                <div class="card-header bg-transparent border-0 pt-3 pb-0">
+                    <h5 class="mb-0 fw-semibold fs-6 text-dark-mode">
+                        <i class="bi bi-info-circle text-primary me-2"></i>Basic Information
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="details-list">
+                        <div class="detail-row">
+                            <div class="detail-label">ID</div>
+                            <div class="detail-value">#@Model.Id</div>
+                        </div>
+                        <div class="detail-row">
+                            <div class="detail-label">Name</div>
+                            <div class="detail-value">
+                                <i class="bi bi-building me-1"></i> <span class="fw-semibold">@Model.Name</span>
+                            </div>
+                        </div>
+                        <div class="detail-row">
+                            <div class="detail-label">Email</div>
+                            <div class="detail-value">
+                                @if (!string.IsNullOrEmpty(Model.Email))
                                 {
-                                    <tr>
-                                        <td>
-                                            <a asp-controller="Products" asp-action="Details" asp-route-id="@ps.ProductId">
-                                                @ps.ProductName
-                                            </a>
-                                        </td>
-                                        <td>@ps.PurchasePrice.ToString("C")</td>
-                                        <td>@ps.MinimumOrderQuantity</td>
-                                        <td>@ps.LeadTimeDays days</td>
-                                        <td>
-                                            @if (ps.IsPrimary)
-                                            {
-                                                <span class="badge bg-primary">Primary</span>
-                                            }
-                                        </td>
-                                    </tr>
+                                    <a href="mailto:@Model.Email" class="text-primary text-decoration-none">
+                                        <i class="bi bi-envelope me-1"></i> @Model.Email
+                                    </a>
                                 }
-                                @if (Model.TotalProducts > 5)
+                                else
                                 {
-                                    <tr>
-                                        <td colspan="5" class="text-center">
-                                            <a asp-action="Products" asp-route-id="@Model.Id" class="text-muted">
-                                                +@(Model.TotalProducts - 5) more products
-                                            </a>
-                                        </td>
-                                    </tr>
+                                    <span class="text-muted">—</span>
                                 }
-                            </tbody>
-                        </table>
-                    </div>
-                }
-                else
-                {
-                    <div class="text-center py-4">
-                        <i class="bi bi-box" style="font-size: 36px; color: #dee2e6;"></i>
-                        <p class="mt-2 text-muted">No products assigned to this supplier</p>
-                    </div>
-                }
-            </div>
-        </div>
-    </div>
-
-    <div class="col-md-4">
-        <!-- Performance Card -->
-        <div class="card">
-            <div class="card-header">
-                <i class="bi bi-graph-up"></i> Performance Metrics
-            </div>
-            <div class="card-body">
-                <div class="info-group text-center">
-                    <label>Rating</label>
-                    <div class="rating-display mb-2">
-                        @for (int i = 1; i <= 5; i++)
-                        {
-                            if (i <= Model.Rating)
-                            {
-                                <i class="bi bi-star-fill text-warning fs-3"></i>
-                            }
-                            else if ((i - 0.5m) <= Model.Rating)
-                            {
-                                <i class="bi bi-star-half text-warning fs-3"></i>
-                            }
-                            else
-                            {
-                                <i class="bi bi-star text-muted fs-3"></i>
-                            }
-                        }
-                    </div>
-                    <div class="h2">@Model.Rating.ToString("0.0") / 5.0</div>
-                </div>
-
-                <div class="info-group mt-3">
-                    <label>Delay Count</label>
-                    <div class="h3 @(Model.DelayCount > 0 ? "text-danger" : "text-success")">
-                        @Model.DelayCount
-                        @if (Model.DelayCount > 0)
-                        {
-                            <small class="text-muted">delayed deliveries</small>
-                        }
-                        else
-                        {
-                            <small class="text-muted">no delays</small>
-                        }
-                    </div>
-                </div>
-
-                <div class="info-group mt-3">
-                    <label>Performance Score</label>
-                    <div class="progress" style="height: 25px;">
-                        @{
-                            var score = Model.Rating * 20;
-                            var scoreColor = score >= 80 ? "success" : score >= 60 ? "warning" : "danger";
-                        }
-                        <div class="progress-bar bg-@scoreColor" role="progressbar"
-                             style="width: @(score)%"
-                             aria-valuenow="@score" aria-valuemin="0" aria-valuemax="100">
-                            @(score.ToString("F0"))%
+                            </div>
+                        </div>
+                        <div class="detail-row">
+                            <div class="detail-label">Phone</div>
+                            <div class="detail-value">
+                                @if (!string.IsNullOrEmpty(Model.Phone))
+                                {
+                                    <a href="tel:@Model.Phone" class="text-primary text-decoration-none">
+                                        <i class="bi bi-telephone me-1"></i> @Model.Phone
+                                    </a>
+                                }
+                                else
+                                {
+                                    <span class="text-muted">—</span>
+                                }
+                            </div>
+                        </div>
+                        <div class="detail-row">
+                            <div class="detail-label">Address</div>
+                            <div class="detail-value">
+                                @if (!string.IsNullOrEmpty(Model.Address))
+                                {
+                                    <i class="bi bi-geo-alt me-1"></i> @Model.Address
+                                }
+                                else
+                                {
+                                    <span class="text-muted">—</span>
+                                }
+                            </div>
+                        </div>
+                        <div class="detail-row">
+                            <div class="detail-label">Status</div>
+                            <div class="detail-value">
+                                @if (Model.IsActive)
+                                {
+                                    <span class="badge bg-success">Active</span>
+                                }
+                                else
+                                {
+                                    <span class="badge bg-danger">Inactive</span>
+                                }
+                            </div>
                         </div>
                     </div>
                 </div>
             </div>
+
+            <!-- Products Supplied Card -->
+            <div class="card border-0 shadow-sm rounded-3">
+                <div class="card-header bg-transparent border-0 pt-3 pb-0 d-flex flex-wrap justify-content-between align-items-center gap-2">
+                    <h5 class="mb-0 fw-semibold fs-6 text-dark-mode">
+                        <i class="bi bi-box text-primary me-2"></i>Products Supplied
+                        <span class="badge bg-secondary ms-1">@Model.TotalProducts</span>
+                    </h5>
+                    <a asp-action="Products" asp-route-id="@Model.Id" class="btn btn-sm btn-outline-primary rounded-pill px-3">
+                        <i class="bi bi-eye me-1"></i> View All
+                    </a>
+                </div>
+                <div class="card-body p-0">
+                    @if (Model.Products != null && Model.Products.Any())
+                    {
+                        <div class="table-responsive">
+                            <table class="table table-hover mb-0">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th class="text-dark-mode">Product</th>
+                                        <th class="text-dark-mode">Purchase Price</th>
+                                        <th class="text-dark-mode">MOQ</th>
+                                        <th class="text-dark-mode">Lead Time</th>
+                                        <th class="text-dark-mode">Primary</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @foreach (var ps in Model.Products.Take(5))
+                                    {
+                                        <tr>
+                                            <td class="text-dark-mode">
+                                                <a asp-controller="ProductsCRUD" asp-action="Details" asp-route-id="@ps.ProductId" class="text-primary text-decoration-none">
+                                                    @ps.ProductName
+                                                </a>
+                                            </td>
+                                            <td class="text-dark-mode">@ps.PurchasePrice.ToString("C")</td>
+                                            <td class="text-dark-mode">@ps.MinimumOrderQuantity</td>
+                                            <td class="text-dark-mode">@ps.LeadTimeDays days</td>
+                                            <td>
+                                                @if (ps.IsPrimary)
+                                                {
+                                                    <span class="badge bg-primary">Primary</span>
+                                                }
+                                            </td>
+                                        </tr>
+                                    }
+                                    @if (Model.TotalProducts > 5)
+                                    {
+                                        <tr>
+                                            <td colspan="5" class="text-center py-2">
+                                                <a asp-action="Products" asp-route-id="@Model.Id" class="text-muted text-decoration-none small">
+                                                    +@(Model.TotalProducts - 5) more products
+                                                </a>
+                                            </td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="text-center py-4">
+                            <i class="bi bi-box fs-1 text-muted"></i>
+                            <p class="mt-2 text-muted mb-0">No products assigned to this supplier</p>
+                        </div>
+                    }
+                </div>
+            </div>
         </div>
 
-        <!-- Statistics Card -->
-        <div class="card mt-3">
-            <div class="card-header">
-                <i class="bi bi-pie-chart"></i> Statistics
-            </div>
-            <div class="card-body">
-                <div class="info-group">
-                    <label>Total Products</label>
-                    <div class="h3">@Model.TotalProducts</div>
+        <!-- Right Column -->
+        <div class="col-12 col-lg-4">
+            <!-- Performance Card -->
+            <div class="card border-0 shadow-sm rounded-3 mb-4">
+                <div class="card-header bg-transparent border-0 pt-3 pb-0">
+                    <h5 class="mb-0 fw-semibold fs-6 text-dark-mode">
+                        <i class="bi bi-graph-up text-info me-2"></i>Performance Metrics
+                    </h5>
                 </div>
+                <div class="card-body">
+                    <div class="text-center mb-3">
+                        <label class="text-muted small text-dark-mode-muted">Rating</label>
+                        <div class="rating-display mb-2">
+                            @for (int i = 1; i <= 5; i++)
+                            {
+                                if (i <= Math.Floor(Model.Rating))
+                                {
+                                    <i class="bi bi-star-fill text-warning fs-2"></i>
+                                }
+                                else if ((i - 0.5m) <= Model.Rating)
+                                {
+                                    <i class="bi bi-star-half text-warning fs-2"></i>
+                                }
+                                else
+                                {
+                                    <i class="bi bi-star text-muted fs-2"></i>
+                                }
+                            }
+                        </div>
+                        <div class="h2 fw-bold text-dark-mode">@Model.Rating.ToString("0.0") / 5.0</div>
+                    </div>
 
-                <div class="info-group mt-3">
-                    <label>Average Purchase Price</label>
-                    <div class="h3 text-primary">@Model.AveragePurchasePrice.ToString("C")</div>
-                </div>
-
-                @if (Model.Products != null && Model.Products.Any())
-                {
-                    var primaryCount = Model.Products.Count(p => p.IsPrimary);
                     <div class="info-group mt-3">
-                        <label>Primary Supplier For</label>
-                        <div class="h3">@primaryCount products</div>
+                        <label class="text-muted small text-dark-mode-muted">Delay Count</label>
+                        <div class="h3 fw-bold @(Model.DelayCount > 0 ? "text-danger" : "text-success")">
+                            @Model.DelayCount
+                            <small class="text-muted fs-6">@(Model.DelayCount > 0 ? "delayed deliveries" : "no delays")</small>
+                        </div>
                     </div>
-                }
-            </div>
-        </div>
 
-        <!-- Quick Actions Card -->
-        <div class="card mt-3">
-            <div class="card-header">
-                <i class="bi bi-lightning"></i> Quick Actions
+                    <div class="info-group mt-3">
+                        <label class="text-muted small text-dark-mode-muted">Performance Score</label>
+                        <div class="progress" style="height: 8px;">
+                            @{
+                                var score = Model.Rating * 20;
+                                var scoreColor = score >= 80 ? "success" : score >= 60 ? "warning" : "danger";
+                            }
+                            <div class="progress-bar bg-@scoreColor" role="progressbar"
+                                 style="width: @(score)%"
+                                 aria-valuenow="@score" aria-valuemin="0" aria-valuemax="100">
+                            </div>
+                        </div>
+                        <div class="text-end mt-1 small text-dark-mode-muted">@(score.ToString("F0"))%</div>
+                    </div>
+                </div>
             </div>
-            <div class="card-body">
-                <div class="d-grid gap-2">
-                    <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-outline-primary">
-                        <i class="bi bi-pencil"></i> Edit Supplier
-                    </a>
-                    <a asp-action="Products" asp-route-id="@Model.Id" class="btn btn-outline-info">
-                        <i class="bi bi-box"></i> View All Products
-                    </a>
-                    <button type="button" class="btn btn-outline-danger" onclick="confirmDelete(@Model.Id, '@Model.Name')">
-                        <i class="bi bi-trash"></i> Delete Supplier
-                    </button>
+
+            <!-- Statistics Card -->
+            <div class="card border-0 shadow-sm rounded-3 mb-4">
+                <div class="card-header bg-transparent border-0 pt-3 pb-0">
+                    <h5 class="mb-0 fw-semibold fs-6 text-dark-mode">
+                        <i class="bi bi-pie-chart text-success me-2"></i>Statistics
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="info-group">
+                        <label class="text-muted small text-dark-mode-muted">Total Products</label>
+                        <div class="h2 fw-bold text-dark-mode">@Model.TotalProducts</div>
+                    </div>
+
+                    <div class="info-group mt-3">
+                        <label class="text-muted small text-dark-mode-muted">Average Purchase Price</label>
+                        <div class="h3 fw-bold text-primary">@Model.AveragePurchasePrice.ToString("C")</div>
+                    </div>
+
+                    @if (Model.Products != null && Model.Products.Any())
+                    {
+                        var primaryCount = Model.Products.Count(p => p.IsPrimary);
+                        <div class="info-group mt-3">
+                            <label class="text-muted small text-dark-mode-muted">Primary Supplier For</label>
+                            <div class="h3 fw-bold text-dark-mode">@primaryCount products</div>
+                        </div>
+                    }
+                </div>
+            </div>
+
+            <!-- Quick Actions Card -->
+            <div class="card border-0 shadow-sm rounded-3">
+                <div class="card-header bg-transparent border-0 pt-3 pb-0">
+                    <h5 class="mb-0 fw-semibold fs-6 text-dark-mode">
+                        <i class="bi bi-lightning-charge text-warning me-2"></i>Quick Actions
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="d-grid gap-2">
+                        <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-outline-primary btn-sm rounded-pill">
+                            <i class="bi bi-pencil me-1"></i> Edit Supplier
+                        </a>
+                        <a asp-action="Products" asp-route-id="@Model.Id" class="btn btn-outline-info btn-sm rounded-pill">
+                            <i class="bi bi-box me-1"></i> View All Products
+                        </a>
+                        <button type="button" class="btn btn-outline-danger btn-sm rounded-pill" onclick="confirmDelete(@Model.Id, '@Model.Name')">
+                            <i class="bi bi-trash me-1"></i> Delete Supplier
+                        </button>
+                    </div>
                 </div>
             </div>
         </div>
@@ -281,18 +292,198 @@
 </form>
 
 @section Scripts {
+    <style>
+        /* ========================================
+                   SUPPLIER DETAILS - DARK MODE SUPPORT
+                ======================================== */
+        .supplier-details-page {
+            max-width: 100%;
+            overflow-x: hidden;
+        }
+
+        body.dark-mode .text-dark-mode {
+            color: #f1f5f9 !important;
+        }
+
+        body.dark-mode .text-dark-mode-muted {
+            color: #94a3b8 !important;
+        }
+
+        body.dark-mode .card {
+            background: #1e293b;
+        }
+
+        body.dark-mode .card-header {
+            background: transparent !important;
+        }
+
+        .details-list {
+            display: flex;
+            flex-direction: column;
+            gap: 0.75rem;
+        }
+
+        .detail-row {
+            display: flex;
+            flex-wrap: wrap;
+            border-bottom: 1px solid #e2e8f0;
+            padding-bottom: 0.75rem;
+        }
+
+        body.dark-mode .detail-row {
+            border-bottom-color: #334155;
+        }
+
+        .detail-label {
+            width: 100px;
+            font-weight: 600;
+            color: #64748b;
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        body.dark-mode .detail-label {
+            color: #94a3b8;
+        }
+
+        .detail-value {
+            flex: 1;
+            color: #1e293b;
+        }
+
+        body.dark-mode .detail-value {
+            color: #e2e8f0;
+        }
+
+        .rating-display i {
+            margin: 0 2px;
+        }
+
+        .info-group label {
+            font-weight: 600;
+            margin-bottom: 0.25rem;
+            display: block;
+        }
+
+        /* Table dark mode */
+        body.dark-mode .table {
+            color: #e2e8f0 !important;
+        }
+
+            body.dark-mode .table td,
+            body.dark-mode .table th {
+                border-color: #334155 !important;
+            }
+
+        body.dark-mode .table-light {
+            background-color: #334155 !important;
+        }
+
+            body.dark-mode .table-light th {
+                color: #f1f5f9 !important;
+            }
+
+        body.dark-mode .table-hover > tbody > tr:hover > * {
+            background-color: rgba(51, 65, 85, 0.6) !important;
+        }
+
+        /* Badges */
+        body.dark-mode .badge.bg-primary {
+            background-color: #4f46e5 !important;
+        }
+
+        body.dark-mode .badge.bg-success {
+            background-color: #166534 !important;
+        }
+
+        body.dark-mode .badge.bg-danger {
+            background-color: #7f1a1a !important;
+        }
+
+        /* Progress bar */
+        body.dark-mode .progress {
+            background-color: #334155;
+        }
+
+        /* Buttons */
+        body.dark-mode .btn-outline-secondary {
+            border-color: #475569;
+            color: #cbd5e1;
+        }
+
+            body.dark-mode .btn-outline-secondary:hover {
+                background-color: #334155;
+            }
+
+        body.dark-mode .btn-outline-primary {
+            border-color: #6366f1;
+            color: #a5b4fc;
+        }
+
+            body.dark-mode .btn-outline-primary:hover {
+                background-color: #4f46e5;
+                color: #ffffff;
+            }
+
+        body.dark-mode .btn-outline-info {
+            border-color: #0369a1;
+            color: #7dd3fc;
+        }
+
+        body.dark-mode .btn-outline-danger {
+            border-color: #7f1a1a;
+            color: #fca5a5;
+        }
+
+        /* Borders */
+        .border-bottom {
+            border-color: #e2e8f0 !important;
+        }
+
+        body.dark-mode .border-bottom {
+            border-color: #334155 !important;
+        }
+
+        /* Responsive */
+        @@media (max-width: 768px) {
+            .detail-row {
+                flex-direction: column;
+                gap: 0.25rem;
+            }
+
+            .detail-label {
+                width: 100%;
+            }
+
+            .rating-display i {
+                font-size: 1.2rem !important;
+            }
+
+            .h2 {
+                font-size: 1.5rem !important;
+            }
+
+            .h3 {
+                font-size: 1.2rem !important;
+            }
+        }
+    </style>
+
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
     <script>
         function confirmDelete(supplierId, supplierName) {
             Swal.fire({
                 title: 'Delete Supplier',
-                html: `Are you sure you want to delete <strong>${supplierName}</strong>?<br><br>This action cannot be undone.`,
+                html: `Are you sure you want to delete <strong>${escapeHtml(supplierName)}</strong>?<br><br>This action cannot be undone.`,
                 icon: 'warning',
                 showCancelButton: true,
                 confirmButtonColor: '#d33',
                 cancelButtonColor: '#6c757d',
                 confirmButtonText: 'Yes, delete it!',
-                cancelButtonText: 'Cancel'
+                cancelButtonText: 'Cancel',
+                background: document.body.classList.contains('dark-mode') ? '#1e293b' : '#ffffff',
+                color: document.body.classList.contains('dark-mode') ? '#f1f5f9' : '#1e293b'
             }).then((result) => {
                 if (result.isConfirmed) {
                     document.getElementById('deleteSupplierId').value = supplierId;
@@ -300,77 +491,11 @@
                 }
             });
         }
+
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
     </script>
 }
-
-<style>
-    .page-header {
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        margin-bottom: 1.5rem;
-        flex-wrap: wrap;
-        gap: 1rem;
-    }
-
-    .page-title {
-        margin: 0;
-        font-size: 1.75rem;
-        font-weight: 600;
-    }
-
-    .page-description {
-        margin: 0;
-        color: #6c757d;
-    }
-
-    .details-list {
-        display: flex;
-        flex-direction: column;
-        gap: 1rem;
-    }
-
-    .detail-row {
-        display: flex;
-        border-bottom: 1px solid #e9ecef;
-        padding-bottom: 0.75rem;
-    }
-
-    .detail-label {
-        width: 120px;
-        font-weight: 600;
-        color: #6c757d;
-    }
-
-    .detail-value {
-        flex: 1;
-    }
-
-    .rating-display i {
-        margin: 0 2px;
-    }
-
-    .info-group label {
-        font-weight: 600;
-        color: #6c757d;
-        margin-bottom: 0.25rem;
-        display: block;
-        font-size: 0.875rem;
-    }
-
-    @@media (max-width: 768px) {
-        .page-header {
-            flex-direction: column;
-            align-items: flex-start;
-        }
-
-        .detail-row {
-            flex-direction: column;
-        }
-
-        .detail-label {
-            width: 100%;
-            margin-bottom: 0.25rem;
-        }
-    }
-</style>

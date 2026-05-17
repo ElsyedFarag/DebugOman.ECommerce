@@ -105,39 +105,6 @@
                 </div>
             </div>
 
-            <!-- ========== LOGISTICS ========== -->
-            <div class="nav-group">
-                <div class="nav-link-parent" data-dropdown="logisticsDropdown">
-                    <div class="link-content">
-                        <i class="bi bi-truck"></i>
-                        <span>Logistics</span>
-                    </div>
-                    <i class="bi bi-chevron-right dropdown-icon"></i>
-                </div>
-                <div class="nav-submenu" id="logisticsDropdown">
-                    <a asp-area="Admin" asp-controller="DeliveryNote" asp-action="Index" class="nav-sub-link">
-                        <i class="bi bi-truck"></i>
-                        <span>Delivery Notes</span>
-                    </a>
-                    <a asp-area="Admin" asp-controller="DeliveryNote" asp-action="Statistics" class="nav-sub-link">
-                        <i class="bi bi-graph-up"></i>
-                        <span>Delivery Statistics</span>
-                    </a>
-                    <a asp-area="Admin" asp-controller="DeliveryNote" asp-action="Index" asp-route-status="Pending" class="nav-sub-link">
-                        <i class="bi bi-clock-history"></i>
-                        <span>Pending Deliveries</span>
-                    </a>
-                    <a asp-area="Admin" asp-controller="DeliveryNote" asp-action="Index" asp-route-status="InTransit" class="nav-sub-link">
-                        <i class="bi bi-truck-front"></i>
-                        <span>Out for Delivery</span>
-                    </a>
-                    <a asp-area="Admin" asp-controller="DeliveryNote" asp-action="Index" asp-route-status="Delivered" class="nav-sub-link">
-                        <i class="bi bi-check-circle"></i>
-                        <span>Completed Deliveries</span>
-                    </a>
-                </div>
-            </div>
-
             <!-- ========== FINANCIAL ========== -->
             <div class="nav-group">
                 <div class="nav-link-parent" data-dropdown="financialDropdown">
@@ -148,10 +115,6 @@
                     <i class="bi bi-chevron-right dropdown-icon"></i>
                 </div>
                 <div class="nav-submenu" id="financialDropdown">
-                    <a asp-area="Admin" asp-controller="Quotations" asp-action="Index" class="nav-sub-link">
-                        <i class="bi bi-file-earmark-text"></i>
-                        <span>Quotations</span>
-                    </a>
                     <a asp-area="Admin" asp-controller="Invoices" asp-action="Index" class="nav-sub-link">
                         <i class="bi bi-receipt"></i>
                         <span>Invoices</span>
@@ -160,47 +123,9 @@
                         <i class="bi bi-cash-stack"></i>
                         <span>Payments</span>
                     </a>
-                    <a asp-area="Admin" asp-controller="CreditNote" asp-action="Index" class="nav-sub-link">
-                        <i class="bi bi-credit-card"></i>
-                        <span>Credit Notes</span>
-                    </a>
-                </div>
-            </div>
-
-            <!-- ========== CREDIT NOTES ========== -->
-            <div class="nav-group">
-                <div class="nav-link-parent" data-dropdown="creditDropdown">
-                    <div class="link-content">
-                        <i class="bi bi-card-list"></i>
-                        <span>Credit Management</span>
-                    </div>
-                    <i class="bi bi-chevron-right dropdown-icon"></i>
-                </div>
-                <div class="nav-submenu" id="creditDropdown">
-                    <a asp-area="Admin" asp-controller="CreditNote" asp-action="Index" class="nav-sub-link">
-                        <i class="bi bi-card-list"></i>
-                        <span>All Credit Notes</span>
-                    </a>
-                    <a asp-area="Admin" asp-controller="CreditNote" asp-action="CreateReturnFromDelivery" class="nav-sub-link">
-                        <i class="bi bi-arrow-return-left"></i>
-                        <span>Create Return</span>
-                    </a>
-                    <a asp-area="Admin" asp-controller="CreditNote" asp-action="CreateDiscount" class="nav-sub-link">
-                        <i class="bi bi-percent"></i>
-                        <span>Create Discount Credit</span>
-                    </a>
-                    <a asp-area="Admin" asp-controller="CreditNote" asp-action="Statistics" class="nav-sub-link">
-                        <i class="bi bi-pie-chart"></i>
-                        <span>Credit Statistics</span>
-                    </a>
-                    <a asp-area="Admin" asp-controller="CreditNote" asp-action="Index" asp-route-status="Pending" class="nav-sub-link">
-                        <i class="bi bi-hourglass-split"></i>
-                        <span>Pending Approval</span>
-                        <span class="nav-badge danger" id="pendingCreditBadge">0</span>
-                    </a>
-                    <a asp-area="Admin" asp-controller="CreditNote" asp-action="Index" asp-route-type="Return" class="nav-sub-link">
-                        <i class="bi bi-arrow-return-right"></i>
-                        <span>Returns Only</span>
+                    <a asp-area="Admin" asp-controller="PaymentMethods" asp-action="Index" class="nav-sub-link">
+                        <i class="bi bi-cash-stack"></i>
+                        <span>Payment Methods</span>
                     </a>
                 </div>
             </div>
@@ -261,18 +186,6 @@
                     <i class="bi bi-chevron-right dropdown-icon"></i>
                 </div>
                 <div class="nav-submenu" id="reportsDropdown">
-                    <a asp-area="Admin" asp-controller="Quotation" asp-action="Statistics" class="nav-sub-link">
-                        <i class="bi bi-graph-up"></i>
-                        <span>Quotation Statistics</span>
-                    </a>
-                    <a asp-area="Admin" asp-controller="DeliveryNote" asp-action="Statistics" class="nav-sub-link">
-                        <i class="bi bi-truck"></i>
-                        <span>Delivery Reports</span>
-                    </a>
-                    <a asp-area="Admin" asp-controller="CreditNote" asp-action="Statistics" class="nav-sub-link">
-                        <i class="bi bi-credit-card"></i>
-                        <span>Credit Note Reports</span>
-                    </a>
                     <a asp-area="Admin" asp-controller="SalesReport" asp-action="Index" class="nav-sub-link">
                         <i class="bi bi-graph-up"></i>
                         <span>Sales Report</span>

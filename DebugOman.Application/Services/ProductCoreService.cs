@@ -43,12 +43,71 @@ namespace DebugOman.Application.Services
                         predicate: p => !p.IsDeleted,
                         include: q => q
                             .Include(p => p.Brand)
+                            .Include(p => p.Inventories)
                             .Include(p => p.Category)
                             .Include(p => p.Images.Where(i => i.IsPrimary))
                             .Include(p => p.Variants),
                         asNoTracking: true);
 
-                var result = _mapper.Map<IEnumerable<ProductViewModel>>(products);
+                var result = products.Select(p => new ProductViewModel
+                {
+                    Id = p.Id,
+                    Sku = p.Sku,
+                    Name = p.Name,
+                    Slug = p.Slug,
+                    ShortDescription = p.ShortDescription,
+                    LongDescription = p.LongDescription,
+
+                    Price = p.Price,
+                    CompareAtPrice = p.CompareAtPrice,
+                    CostPerUnit = p.CostPerUnit,
+
+                    DiscountPercentage = p.DiscountPercentage,
+                    DiscountStartDate = p.DiscountStartDate,
+                    DiscountEndDate = p.DiscountEndDate,
+
+                    Condition = p.Condition,
+
+                    IsActive = p.IsActive,
+                    IsPublished = p.IsPublished,
+                    IsFeatured = p.IsFeatured,
+                    IsDigital = p.IsDigital,
+                    AllowPreOrder = p.AllowPreOrder,
+                    AllowBackOrder = p.AllowBackOrder,
+
+                    BrandId = p.BrandId,
+                    BrandName = p.Brand != null ? p.Brand.Name : null,
+
+                    CategoryId = p.CategoryId,
+                    CategoryName = p.Category != null ? p.Category.Name : null,
+
+                    MetaTitle = p.MetaTitle,
+                    MetaDescription = p.MetaDescription,
+                    MetaKeywords = p.MetaKeywords,
+
+                    CreatedAt = p.CreatedAt,
+                    UpdatedAt = p.UpdatedAt,
+                    CreatedBy = p.CreatedBy,
+                    UpdatedBy = p.UpdatedBy,
+
+                    // Calculated Properties
+                    HasActiveDiscount = p.HasActiveDiscount(),
+
+                    DiscountedPrice = p.GetDiscountedPrice(),
+
+                    StockQuantity = p.GetTotalAvailableStock(),
+
+                    StockStatus = p.GetStockStatus().ToString(),
+
+                    AverageRating = p.GetAverageRating(),
+
+                    RatingsCount = p.GetRatingsCount(),
+
+                    PrimaryImageUrl = p.GetPrimaryImageUrl(),
+
+                    PrimaryThumbnailUrl = p.GetPrimaryThumbnailUrl()
+
+                }).ToList();
                 await _cacheService.SetAsync(cacheKey, result, TimeSpan.FromMinutes(10));
 
                 return result;
@@ -85,7 +144,65 @@ namespace DebugOman.Application.Services
                 if (product == null)
                     return null;
 
-                var viewModel = _mapper.Map<ProductViewModel>(product);
+                var viewModel =  new ProductViewModel
+                {
+                    Id = product.Id,
+                    Sku = product.Sku,
+                    Name = product.Name,
+                    Slug = product.Slug,
+                    ShortDescription = product.ShortDescription,
+                    LongDescription = product.LongDescription,
+
+                    Price = product.Price,
+                    CompareAtPrice = product.CompareAtPrice,
+                    CostPerUnit = product.CostPerUnit,
+
+                    DiscountPercentage = product.DiscountPercentage,
+                    DiscountStartDate = product.DiscountStartDate,
+                    DiscountEndDate = product.DiscountEndDate,
+
+                    Condition = product.Condition,
+
+                    IsActive = product.IsActive,
+                    IsPublished = product.IsPublished,
+                    IsFeatured = product.IsFeatured,
+                    IsDigital = product.IsDigital,
+                    AllowPreOrder = product.AllowPreOrder,
+                    AllowBackOrder = product.AllowBackOrder,
+
+                    BrandId = product.BrandId,
+                    BrandName = product.Brand != null ? product.Brand.Name : null,
+
+                    CategoryId = product.CategoryId,
+                    CategoryName = product.Category != null ? product.Category.Name : null,
+
+                    MetaTitle = product.MetaTitle,
+                    MetaDescription = product.MetaDescription,
+                    MetaKeywords = product.MetaKeywords,
+
+                    CreatedAt = product.CreatedAt,
+                    UpdatedAt = product.UpdatedAt,
+                    CreatedBy = product.CreatedBy,
+                    UpdatedBy = product.UpdatedBy,
+
+                    // Calculated Properties
+                    HasActiveDiscount = product.HasActiveDiscount(),
+
+                    DiscountedPrice = product.GetDiscountedPrice(),
+
+                    StockQuantity = product.GetTotalAvailableStock(),
+
+                    StockStatus = product.GetStockStatus().ToString(),
+
+                    AverageRating = product.GetAverageRating(),
+
+                    RatingsCount = product.GetRatingsCount(),
+
+                    PrimaryImageUrl = product.GetPrimaryImageUrl(),
+
+                    PrimaryThumbnailUrl = product.GetPrimaryThumbnailUrl()
+
+                };
 
                 var inventory = await _unitOfWork.Repository<Inventory>()
                     .FirstOrDefaultAsync(i => i.ProductId == id);
@@ -131,7 +248,68 @@ namespace DebugOman.Application.Services
                             .Include(p => p.Variants),
                         asNoTracking: true);
 
-                return product == null ? null : _mapper.Map<ProductViewModel>(product);
+                var viewModel = new ProductViewModel
+                {
+                    Id = product.Id,
+                    Sku = product.Sku,
+                    Name = product.Name,
+                    Slug = product.Slug,
+                    ShortDescription = product.ShortDescription,
+                    LongDescription = product.LongDescription,
+
+                    Price = product.Price,
+                    CompareAtPrice = product.CompareAtPrice,
+                    CostPerUnit = product.CostPerUnit,
+
+                    DiscountPercentage = product.DiscountPercentage,
+                    DiscountStartDate = product.DiscountStartDate,
+                    DiscountEndDate = product.DiscountEndDate,
+
+                    Condition = product.Condition,
+
+                    IsActive = product.IsActive,
+                    IsPublished = product.IsPublished,
+                    IsFeatured = product.IsFeatured,
+                    IsDigital = product.IsDigital,
+                    AllowPreOrder = product.AllowPreOrder,
+                    AllowBackOrder = product.AllowBackOrder,
+
+                    BrandId = product.BrandId,
+                    BrandName = product.Brand != null ? product.Brand.Name : null,
+
+                    CategoryId = product.CategoryId,
+                    CategoryName = product.Category != null ? product.Category.Name : null,
+
+                    MetaTitle = product.MetaTitle,
+                    MetaDescription = product.MetaDescription,
+                    MetaKeywords = product.MetaKeywords,
+
+                    CreatedAt = product.CreatedAt,
+                    UpdatedAt = product.UpdatedAt,
+                    CreatedBy = product.CreatedBy,
+                    UpdatedBy = product.UpdatedBy,
+
+                    // Calculated Properties
+                    HasActiveDiscount = product.HasActiveDiscount(),
+
+                    DiscountedPrice = product.GetDiscountedPrice(),
+
+                    StockQuantity = product.GetTotalAvailableStock(),
+
+                    StockStatus = product.GetStockStatus().ToString(),
+
+                    AverageRating = product.GetAverageRating(),
+
+                    RatingsCount = product.GetRatingsCount(),
+
+                    PrimaryImageUrl = product.GetPrimaryImageUrl(),
+
+                    PrimaryThumbnailUrl = product.GetPrimaryThumbnailUrl()
+
+                };
+
+
+                return product == null ? null : viewModel;
             }
             catch (Exception ex)
             {
@@ -270,7 +448,65 @@ namespace DebugOman.Application.Services
                             .Include(p => p.Inventories),
                         asNoTracking: true);
 
-                return _mapper.Map<IEnumerable<ProductViewModel>>(products);
+                return products.Select(p => new ProductViewModel
+                {
+                    Id = p.Id,
+                    Sku = p.Sku,
+                    Name = p.Name,
+                    Slug = p.Slug,
+                    ShortDescription = p.ShortDescription,
+                    LongDescription = p.LongDescription,
+
+                    Price = p.Price,
+                    CompareAtPrice = p.CompareAtPrice,
+                    CostPerUnit = p.CostPerUnit,
+
+                    DiscountPercentage = p.DiscountPercentage,
+                    DiscountStartDate = p.DiscountStartDate,
+                    DiscountEndDate = p.DiscountEndDate,
+
+                    Condition = p.Condition,
+
+                    IsActive = p.IsActive,
+                    IsPublished = p.IsPublished,
+                    IsFeatured = p.IsFeatured,
+                    IsDigital = p.IsDigital,
+                    AllowPreOrder = p.AllowPreOrder,
+                    AllowBackOrder = p.AllowBackOrder,
+
+                    BrandId = p.BrandId,
+                    BrandName = p.Brand != null ? p.Brand.Name : null,
+
+                    CategoryId = p.CategoryId,
+                    CategoryName = p.Category != null ? p.Category.Name : null,
+
+                    MetaTitle = p.MetaTitle,
+                    MetaDescription = p.MetaDescription,
+                    MetaKeywords = p.MetaKeywords,
+
+                    CreatedAt = p.CreatedAt,
+                    UpdatedAt = p.UpdatedAt,
+                    CreatedBy = p.CreatedBy,
+                    UpdatedBy = p.UpdatedBy,
+
+                    // Calculated Properties
+                    HasActiveDiscount = p.HasActiveDiscount(),
+
+                    DiscountedPrice = p.GetDiscountedPrice(),
+
+                    StockQuantity = p.GetTotalAvailableStock(),
+
+                    StockStatus = p.GetStockStatus().ToString(),
+
+                    AverageRating = p.GetAverageRating(),
+
+                    RatingsCount = p.GetRatingsCount(),
+
+                    PrimaryImageUrl = p.GetPrimaryImageUrl(),
+
+                    PrimaryThumbnailUrl = p.GetPrimaryThumbnailUrl()
+
+                }).ToList();
             }
             catch (Exception ex)
             {
@@ -291,7 +527,65 @@ namespace DebugOman.Application.Services
                             .Include(p => p.Images.Where(i => i.IsPrimary)),
                         asNoTracking: true);
 
-                return _mapper.Map<IEnumerable<ProductViewModel>>(products);
+                return products.Select(p => new ProductViewModel
+                {
+                    Id = p.Id,
+                    Sku = p.Sku,
+                    Name = p.Name,
+                    Slug = p.Slug,
+                    ShortDescription = p.ShortDescription,
+                    LongDescription = p.LongDescription,
+
+                    Price = p.Price,
+                    CompareAtPrice = p.CompareAtPrice,
+                    CostPerUnit = p.CostPerUnit,
+
+                    DiscountPercentage = p.DiscountPercentage,
+                    DiscountStartDate = p.DiscountStartDate,
+                    DiscountEndDate = p.DiscountEndDate,
+
+                    Condition = p.Condition,
+
+                    IsActive = p.IsActive,
+                    IsPublished = p.IsPublished,
+                    IsFeatured = p.IsFeatured,
+                    IsDigital = p.IsDigital,
+                    AllowPreOrder = p.AllowPreOrder,
+                    AllowBackOrder = p.AllowBackOrder,
+
+                    BrandId = p.BrandId,
+                    BrandName = p.Brand != null ? p.Brand.Name : null,
+
+                    CategoryId = p.CategoryId,
+                    CategoryName = p.Category != null ? p.Category.Name : null,
+
+                    MetaTitle = p.MetaTitle,
+                    MetaDescription = p.MetaDescription,
+                    MetaKeywords = p.MetaKeywords,
+
+                    CreatedAt = p.CreatedAt,
+                    UpdatedAt = p.UpdatedAt,
+                    CreatedBy = p.CreatedBy,
+                    UpdatedBy = p.UpdatedBy,
+
+                    // Calculated Properties
+                    HasActiveDiscount = p.HasActiveDiscount(),
+
+                    DiscountedPrice = p.GetDiscountedPrice(),
+
+                    StockQuantity = p.GetTotalAvailableStock(),
+
+                    StockStatus = p.GetStockStatus().ToString(),
+
+                    AverageRating = p.GetAverageRating(),
+
+                    RatingsCount = p.GetRatingsCount(),
+
+                    PrimaryImageUrl = p.GetPrimaryImageUrl(),
+
+                    PrimaryThumbnailUrl = p.GetPrimaryThumbnailUrl()
+
+                }).ToList();
             }
             catch (Exception ex)
             {
@@ -312,7 +606,65 @@ namespace DebugOman.Application.Services
                             .Include(p => p.Images.Where(i => i.IsPrimary)),
                         asNoTracking: true);
 
-                return _mapper.Map<IEnumerable<ProductViewModel>>(products);
+                return products.Select(p => new ProductViewModel
+                {
+                    Id = p.Id,
+                    Sku = p.Sku,
+                    Name = p.Name,
+                    Slug = p.Slug,
+                    ShortDescription = p.ShortDescription,
+                    LongDescription = p.LongDescription,
+
+                    Price = p.Price,
+                    CompareAtPrice = p.CompareAtPrice,
+                    CostPerUnit = p.CostPerUnit,
+
+                    DiscountPercentage = p.DiscountPercentage,
+                    DiscountStartDate = p.DiscountStartDate,
+                    DiscountEndDate = p.DiscountEndDate,
+
+                    Condition = p.Condition,
+
+                    IsActive = p.IsActive,
+                    IsPublished = p.IsPublished,
+                    IsFeatured = p.IsFeatured,
+                    IsDigital = p.IsDigital,
+                    AllowPreOrder = p.AllowPreOrder,
+                    AllowBackOrder = p.AllowBackOrder,
+
+                    BrandId = p.BrandId,
+                    BrandName = p.Brand != null ? p.Brand.Name : null,
+
+                    CategoryId = p.CategoryId,
+                    CategoryName = p.Category != null ? p.Category.Name : null,
+
+                    MetaTitle = p.MetaTitle,
+                    MetaDescription = p.MetaDescription,
+                    MetaKeywords = p.MetaKeywords,
+
+                    CreatedAt = p.CreatedAt,
+                    UpdatedAt = p.UpdatedAt,
+                    CreatedBy = p.CreatedBy,
+                    UpdatedBy = p.UpdatedBy,
+
+                    // Calculated Properties
+                    HasActiveDiscount = p.HasActiveDiscount(),
+
+                    DiscountedPrice = p.GetDiscountedPrice(),
+
+                    StockQuantity = p.GetTotalAvailableStock(),
+
+                    StockStatus = p.GetStockStatus().ToString(),
+
+                    AverageRating = p.GetAverageRating(),
+
+                    RatingsCount = p.GetRatingsCount(),
+
+                    PrimaryImageUrl = p.GetPrimaryImageUrl(),
+
+                    PrimaryThumbnailUrl = p.GetPrimaryThumbnailUrl()
+
+                }).ToList();
             }
             catch (Exception ex)
             {
@@ -331,7 +683,65 @@ namespace DebugOman.Application.Services
                         orderBy: q => q.OrderBy(p => p.Price),
                         asNoTracking: true);
 
-                return _mapper.Map<IEnumerable<ProductViewModel>>(products);
+                return products.Select(p => new ProductViewModel
+                {
+                    Id = p.Id,
+                    Sku = p.Sku,
+                    Name = p.Name,
+                    Slug = p.Slug,
+                    ShortDescription = p.ShortDescription,
+                    LongDescription = p.LongDescription,
+
+                    Price = p.Price,
+                    CompareAtPrice = p.CompareAtPrice,
+                    CostPerUnit = p.CostPerUnit,
+
+                    DiscountPercentage = p.DiscountPercentage,
+                    DiscountStartDate = p.DiscountStartDate,
+                    DiscountEndDate = p.DiscountEndDate,
+
+                    Condition = p.Condition,
+
+                    IsActive = p.IsActive,
+                    IsPublished = p.IsPublished,
+                    IsFeatured = p.IsFeatured,
+                    IsDigital = p.IsDigital,
+                    AllowPreOrder = p.AllowPreOrder,
+                    AllowBackOrder = p.AllowBackOrder,
+
+                    BrandId = p.BrandId,
+                    BrandName = p.Brand != null ? p.Brand.Name : null,
+
+                    CategoryId = p.CategoryId,
+                    CategoryName = p.Category != null ? p.Category.Name : null,
+
+                    MetaTitle = p.MetaTitle,
+                    MetaDescription = p.MetaDescription,
+                    MetaKeywords = p.MetaKeywords,
+
+                    CreatedAt = p.CreatedAt,
+                    UpdatedAt = p.UpdatedAt,
+                    CreatedBy = p.CreatedBy,
+                    UpdatedBy = p.UpdatedBy,
+
+                    // Calculated Properties
+                    HasActiveDiscount = p.HasActiveDiscount(),
+
+                    DiscountedPrice = p.GetDiscountedPrice(),
+
+                    StockQuantity = p.GetTotalAvailableStock(),
+
+                    StockStatus = p.GetStockStatus().ToString(),
+
+                    AverageRating = p.GetAverageRating(),
+
+                    RatingsCount = p.GetRatingsCount(),
+
+                    PrimaryImageUrl = p.GetPrimaryImageUrl(),
+
+                    PrimaryThumbnailUrl = p.GetPrimaryThumbnailUrl()
+
+                }).ToList();
             }
             catch (Exception ex)
             {
@@ -360,7 +770,65 @@ namespace DebugOman.Application.Services
                         asNoTracking: true,
                         take: count);
 
-                var result = _mapper.Map<IEnumerable<ProductViewModel>>(products);
+                var result = products.Select(p => new ProductViewModel
+                {
+                    Id = p.Id,
+                    Sku = p.Sku,
+                    Name = p.Name,
+                    Slug = p.Slug,
+                    ShortDescription = p.ShortDescription,
+                    LongDescription = p.LongDescription,
+
+                    Price = p.Price,
+                    CompareAtPrice = p.CompareAtPrice,
+                    CostPerUnit = p.CostPerUnit,
+
+                    DiscountPercentage = p.DiscountPercentage,
+                    DiscountStartDate = p.DiscountStartDate,
+                    DiscountEndDate = p.DiscountEndDate,
+
+                    Condition = p.Condition,
+
+                    IsActive = p.IsActive,
+                    IsPublished = p.IsPublished,
+                    IsFeatured = p.IsFeatured,
+                    IsDigital = p.IsDigital,
+                    AllowPreOrder = p.AllowPreOrder,
+                    AllowBackOrder = p.AllowBackOrder,
+
+                    BrandId = p.BrandId,
+                    BrandName = p.Brand != null ? p.Brand.Name : null,
+
+                    CategoryId = p.CategoryId,
+                    CategoryName = p.Category != null ? p.Category.Name : null,
+
+                    MetaTitle = p.MetaTitle,
+                    MetaDescription = p.MetaDescription,
+                    MetaKeywords = p.MetaKeywords,
+
+                    CreatedAt = p.CreatedAt,
+                    UpdatedAt = p.UpdatedAt,
+                    CreatedBy = p.CreatedBy,
+                    UpdatedBy = p.UpdatedBy,
+
+                    // Calculated Properties
+                    HasActiveDiscount = p.HasActiveDiscount(),
+
+                    DiscountedPrice = p.GetDiscountedPrice(),
+
+                    StockQuantity = p.GetTotalAvailableStock(),
+
+                    StockStatus = p.GetStockStatus().ToString(),
+
+                    AverageRating = p.GetAverageRating(),
+
+                    RatingsCount = p.GetRatingsCount(),
+
+                    PrimaryImageUrl = p.GetPrimaryImageUrl(),
+
+                    PrimaryThumbnailUrl = p.GetPrimaryThumbnailUrl()
+
+                }).ToList();
                 await _cacheService.SetAsync(cacheKey, result, TimeSpan.FromMinutes(30));
 
                 return result;
@@ -386,7 +854,65 @@ namespace DebugOman.Application.Services
                         asNoTracking: true,
                         take: count);
 
-                return _mapper.Map<IEnumerable<ProductViewModel>>(products);
+                return products.Select(p => new ProductViewModel
+                {
+                    Id = p.Id,
+                    Sku = p.Sku,
+                    Name = p.Name,
+                    Slug = p.Slug,
+                    ShortDescription = p.ShortDescription,
+                    LongDescription = p.LongDescription,
+
+                    Price = p.Price,
+                    CompareAtPrice = p.CompareAtPrice,
+                    CostPerUnit = p.CostPerUnit,
+
+                    DiscountPercentage = p.DiscountPercentage,
+                    DiscountStartDate = p.DiscountStartDate,
+                    DiscountEndDate = p.DiscountEndDate,
+
+                    Condition = p.Condition,
+
+                    IsActive = p.IsActive,
+                    IsPublished = p.IsPublished,
+                    IsFeatured = p.IsFeatured,
+                    IsDigital = p.IsDigital,
+                    AllowPreOrder = p.AllowPreOrder,
+                    AllowBackOrder = p.AllowBackOrder,
+
+                    BrandId = p.BrandId,
+                    BrandName = p.Brand != null ? p.Brand.Name : null,
+
+                    CategoryId = p.CategoryId,
+                    CategoryName = p.Category != null ? p.Category.Name : null,
+
+                    MetaTitle = p.MetaTitle,
+                    MetaDescription = p.MetaDescription,
+                    MetaKeywords = p.MetaKeywords,
+
+                    CreatedAt = p.CreatedAt,
+                    UpdatedAt = p.UpdatedAt,
+                    CreatedBy = p.CreatedBy,
+                    UpdatedBy = p.UpdatedBy,
+
+                    // Calculated Properties
+                    HasActiveDiscount = p.HasActiveDiscount(),
+
+                    DiscountedPrice = p.GetDiscountedPrice(),
+
+                    StockQuantity = p.GetTotalAvailableStock(),
+
+                    StockStatus = p.GetStockStatus().ToString(),
+
+                    AverageRating = p.GetAverageRating(),
+
+                    RatingsCount = p.GetRatingsCount(),
+
+                    PrimaryImageUrl = p.GetPrimaryImageUrl(),
+
+                    PrimaryThumbnailUrl = p.GetPrimaryThumbnailUrl()
+
+                }).ToList();
             }
             catch (Exception ex)
             {
@@ -613,11 +1139,69 @@ namespace DebugOman.Application.Services
                     .AsNoTracking()
                     .ToListAsync();
 
-                var productViewModels = _mapper.Map<IEnumerable<ProductViewModel>>(products);
 
                 return new ProductListViewModel
                 {
-                    Products = productViewModels,
+                    Products = products.Select(p => new ProductViewModel
+                    {
+                        Id = p.Id,
+                        Sku = p.Sku,
+                        Name = p.Name,
+                        Slug = p.Slug,
+                        ShortDescription = p.ShortDescription,
+                        LongDescription = p.LongDescription,
+
+                        Price = p.Price,
+                        CompareAtPrice = p.CompareAtPrice,
+                        CostPerUnit = p.CostPerUnit,
+
+                        DiscountPercentage = p.DiscountPercentage,
+                        DiscountStartDate = p.DiscountStartDate,
+                        DiscountEndDate = p.DiscountEndDate,
+
+                        Condition = p.Condition,
+
+                        IsActive = p.IsActive,
+                        IsPublished = p.IsPublished,
+                        IsFeatured = p.IsFeatured,
+                        IsDigital = p.IsDigital,
+                        AllowPreOrder = p.AllowPreOrder,
+                        AllowBackOrder = p.AllowBackOrder,
+
+                        BrandId = p.BrandId,
+                        BrandName = p.Brand != null ? p.Brand.Name : null,
+
+                        CategoryId = p.CategoryId,
+                        CategoryName = p.Category != null ? p.Category.Name : null,
+
+                        MetaTitle = p.MetaTitle,
+                        MetaDescription = p.MetaDescription,
+                        MetaKeywords = p.MetaKeywords,
+
+                        CreatedAt = p.CreatedAt,
+                        UpdatedAt = p.UpdatedAt,
+                        CreatedBy = p.CreatedBy,
+                        UpdatedBy = p.UpdatedBy,
+
+                        // Calculated Properties
+                        HasActiveDiscount = p.HasActiveDiscount(),
+
+                        DiscountedPrice = p.GetDiscountedPrice(),
+
+                        StockQuantity = p.GetTotalAvailableStock(),
+
+                        StockStatus = p.GetStockStatus().ToString(),
+
+                        AverageRating = p.GetAverageRating(),
+
+                        RatingsCount = p.GetRatingsCount(),
+
+                        PrimaryImageUrl = p.GetPrimaryImageUrl(),
+
+                        PrimaryThumbnailUrl = p.GetPrimaryThumbnailUrl()
+
+                    }).ToList(),
+
                     TotalCount = totalCount,
                     PageNumber = pageNumber,
                     PageSize = pageSize,
@@ -674,7 +1258,65 @@ namespace DebugOman.Application.Services
                     .AsNoTracking()
                     .ToListAsync();
 
-                return _mapper.Map<IEnumerable<ProductViewModel>>(products);
+                return products.Select(p => new ProductViewModel
+                {
+                    Id = p.Id,
+                    Sku = p.Sku,
+                    Name = p.Name,
+                    Slug = p.Slug,
+                    ShortDescription = p.ShortDescription,
+                    LongDescription = p.LongDescription,
+
+                    Price = p.Price,
+                    CompareAtPrice = p.CompareAtPrice,
+                    CostPerUnit = p.CostPerUnit,
+
+                    DiscountPercentage = p.DiscountPercentage,
+                    DiscountStartDate = p.DiscountStartDate,
+                    DiscountEndDate = p.DiscountEndDate,
+
+                    Condition = p.Condition,
+
+                    IsActive = p.IsActive,
+                    IsPublished = p.IsPublished,
+                    IsFeatured = p.IsFeatured,
+                    IsDigital = p.IsDigital,
+                    AllowPreOrder = p.AllowPreOrder,
+                    AllowBackOrder = p.AllowBackOrder,
+
+                    BrandId = p.BrandId,
+                    BrandName = p.Brand != null ? p.Brand.Name : null,
+
+                    CategoryId = p.CategoryId,
+                    CategoryName = p.Category != null ? p.Category.Name : null,
+
+                    MetaTitle = p.MetaTitle,
+                    MetaDescription = p.MetaDescription,
+                    MetaKeywords = p.MetaKeywords,
+
+                    CreatedAt = p.CreatedAt,
+                    UpdatedAt = p.UpdatedAt,
+                    CreatedBy = p.CreatedBy,
+                    UpdatedBy = p.UpdatedBy,
+
+                    // Calculated Properties
+                    HasActiveDiscount = p.HasActiveDiscount(),
+
+                    DiscountedPrice = p.GetDiscountedPrice(),
+
+                    StockQuantity = p.GetTotalAvailableStock(),
+
+                    StockStatus = p.GetStockStatus().ToString(),
+
+                    AverageRating = p.GetAverageRating(),
+
+                    RatingsCount = p.GetRatingsCount(),
+
+                    PrimaryImageUrl = p.GetPrimaryImageUrl(),
+
+                    PrimaryThumbnailUrl = p.GetPrimaryThumbnailUrl()
+
+                }).ToList();
             }
             catch (Exception ex)
             {

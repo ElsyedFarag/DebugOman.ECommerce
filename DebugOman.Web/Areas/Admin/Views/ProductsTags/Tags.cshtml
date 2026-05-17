@@ -9,29 +9,30 @@
     ViewData["Breadcrumb"] = new List<(string Title, string Url)>
     {
         ("Dashboard", Url.Action("Index", "Dashboard", new { area = "Admin" })),
-        ("Products", Url.Action("Index", "Products", new { area = "Admin" })),
-        (productName, Url.Action("Details", "Products", new { area = "Admin", id = productId })),
+        ("Products", Url.Action("Index", "ProductsCRUD", new { area = "Admin" })),
+        (productName, Url.Action("Details", "ProductsCRUD", new { area = "Admin", id = productId })),
         ("Tags", null)
     };
 }
 
-<div class="container-fluid">
-    <div class="d-flex justify-content-between align-items-center mb-4">
-        <h2 class="page-title">
-            <i class="bi bi-tags"></i> Product Tags - @productName
+<div class="product-tags-page">
+    <!-- Page Header - Responsive -->
+    <div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-3 mb-4">
+        <h2 class="page-title fs-4 mb-0 text-dark-mode">
+            <i class="bi bi-tags text-primary"></i> Product Tags - @productName
         </h2>
-        <a asp-action="Details" asp-route-id="@productId" class="btn btn-outline-secondary">
+        <a asp-controller="ProductsCRUD" asp-action="Details" asp-route-id="@productId" class="btn btn-outline-secondary btn-sm">
             <i class="bi bi-arrow-left"></i> Back to Product
         </a>
     </div>
 
-    <div class="row">
-        <!-- Current Tags -->
-        <div class="col-md-6">
-            <div class="card shadow-sm mb-4">
-                <div class="card-header">
-                    <h5 class="card-title mb-0">
-                        <i class="bi bi-tag-fill"></i> Current Tags
+    <div class="row g-3">
+        <!-- Current Tags Section -->
+        <div class="col-12 col-lg-6">
+            <div class="card shadow-sm border-0 rounded-3 h-100">
+                <div class="card-header bg-transparent border-bottom-0 pt-3">
+                    <h5 class="card-title mb-0 fs-6 fw-bold text-dark-mode">
+                        <i class="bi bi-tag-fill text-primary"></i> Current Tags
                     </h5>
                 </div>
                 <div class="card-body">
@@ -39,84 +40,104 @@
                     {
                         <div class="text-center py-4">
                             <i class="bi bi-tags display-4 text-muted"></i>
-                            <p class="text-muted mt-3">No tags added yet</p>
+                            <p class="text-muted mt-3 text-dark-mode-muted">No tags added yet</p>
+                            <p class="text-muted small text-dark-mode-muted">Add tags to help customers find this product</p>
                         </div>
                     }
                     else
                     {
-                        <div class="d-flex flex-wrap gap-2">
-                            @foreach (var tag in tags)
-                            {
-                                <span class="tag-item badge bg-primary fs-6 p-2">
-                                    <i class="bi bi-tag"></i> @tag
-                                    <button type="button" class="btn-close btn-close-white ms-2" onclick="removeTag('@tag')" style="font-size: 10px;"></button>
-                                </span>
-                            }
+                        <div class="tags-container">
+                            <div class="d-flex flex-wrap gap-2 mb-3">
+                                @foreach (var tag in tags)
+                                {
+                                    <div class="tag-item">
+                                        <span class="badge bg-primary fs-6 p-2">
+                                            <i class="bi bi-tag"></i> @tag
+                                            <button type="button" class="btn-close btn-close-white ms-2" onclick="removeTag('@tag')" style="font-size: 8px; width: 12px; height: 12px;"></button>
+                                        </span>
+                                    </div>
+                                }
+                            </div>
+                            <div class="alert alert-info small mt-3">
+                                <i class="bi bi-info-circle"></i>
+                                <strong>@tags.Count()</strong> tag(s) assigned to this product
+                            </div>
+                            <button type="button" class="btn btn-outline-danger btn-sm w-100" onclick="clearAllTags()">
+                                <i class="bi bi-trash"></i> Clear All Tags
+                            </button>
                         </div>
-                        <hr />
-                        <button type="button" class="btn btn-outline-danger btn-sm" onclick="clearAllTags()">
-                            <i class="bi bi-trash"></i> Clear All Tags
-                        </button>
                     }
                 </div>
             </div>
         </div>
 
-        <!-- Add Tags -->
-        <div class="col-md-6">
-            <div class="card shadow-sm mb-4">
-                <div class="card-header">
-                    <h5 class="card-title mb-0">
-                        <i class="bi bi-plus-circle"></i> Add Tags
+        <!-- Add Tags Section -->
+        <div class="col-12 col-lg-6">
+            <div class="card shadow-sm border-0 rounded-3">
+                <div class="card-header bg-transparent border-bottom-0 pt-3">
+                    <h5 class="card-title mb-0 fs-6 fw-bold text-dark-mode">
+                        <i class="bi bi-plus-circle text-success"></i> Add Tags
                     </h5>
                 </div>
                 <div class="card-body">
-                    <form asp-action="AddTag" method="post">
+                    <!-- Single Tag Input -->
+                    <form asp-action="AddTag" method="post" class="mb-4">
                         @Html.AntiForgeryToken()
                         <input type="hidden" name="productId" value="@productId" />
-                        <div class="input-group mb-3">
-                            <input type="text" name="tag" class="form-control" placeholder="Enter tag name" required />
+                        <label class="form-label fw-bold small text-dark-mode">
+                            <i class="bi bi-plus-lg"></i> Single Tag
+                        </label>
+                        <div class="input-group input-group-sm">
+                            <input type="text" name="tag" class="form-control" placeholder="Enter tag name (e.g., electronics)" required />
                             <button type="submit" class="btn btn-primary">
                                 <i class="bi bi-plus-lg"></i> Add Tag
                             </button>
                         </div>
+                        <small class="text-muted text-dark-mode-muted">Add one tag at a time</small>
                     </form>
 
-                    <hr />
+                    <hr class="my-3" />
 
+                    <!-- Bulk Tags Input -->
                     <form asp-action="AddTagsBulk" method="post">
                         @Html.AntiForgeryToken()
                         <input type="hidden" name="productId" value="@productId" />
-                        <div class="mb-3">
-                            <label class="form-label fw-bold">
-                                <i class="bi bi-text-paragraph"></i> Bulk Add Tags
-                            </label>
-                            <textarea name="tags" class="form-control" rows="3" placeholder="Enter tags separated by commas&#10;e.g., electronics, new-arrival, sale"></textarea>
-                            <small class="text-muted">Separate tags with commas</small>
-                        </div>
-                        <button type="submit" class="btn btn-outline-primary">
+                        <label class="form-label fw-bold small text-dark-mode">
+                            <i class="bi bi-text-paragraph"></i> Bulk Add Tags
+                        </label>
+                        <textarea name="tags" class="form-control form-control-sm" rows="3" placeholder="Enter tags separated by commas&#10;e.g., electronics, new-arrival, sale, trending"></textarea>
+                        <small class="text-muted text-dark-mode-muted">Separate tags with commas</small>
+                        <button type="submit" class="btn btn-outline-primary btn-sm w-100 mt-2">
                             <i class="bi bi-plus-circle"></i> Add Multiple Tags
                         </button>
                     </form>
                 </div>
             </div>
 
-            <!-- Popular Tags -->
+            <!-- Popular Tags Section -->
             @if (popularTags.Any())
             {
-                <div class="card shadow-sm">
-                    <div class="card-header">
-                        <h5 class="card-title mb-0">
-                            <i class="bi bi-fire"></i> Popular Tags
+                <div class="card shadow-sm border-0 rounded-3 mt-3">
+                    <div class="card-header bg-transparent border-bottom-0 pt-3">
+                        <h5 class="card-title mb-0 fs-6 fw-bold text-dark-mode">
+                            <i class="bi bi-fire text-warning"></i> Popular Tags
                         </h5>
                     </div>
                     <div class="card-body">
-                        <div class="d-flex flex-wrap gap-2">
-                            @foreach (var tag in popularTags)
+                        <div class="popular-tags-container">
+                            <div class="d-flex flex-wrap gap-2">
+                                @foreach (var tag in popularTags.Take(10))
+                                {
+                                    <button type="button" class="popular-tag-btn" onclick="addPopularTag('@tag')">
+                                        <i class="bi bi-tag"></i> @tag
+                                    </button>
+                                }
+                            </div>
+                            @if (popularTags.Count() > 10)
                             {
-                                <button type="button" class="btn btn-sm btn-outline-secondary" onclick="addPopularTag('@tag')">
-                                    <i class="bi bi-tag"></i> @tag
-                                </button>
+                                <div class="text-center mt-2">
+                                    <small class="text-muted text-dark-mode-muted">+ @(popularTags.Count() - 10) more tags</small>
+                                </div>
                             }
                         </div>
                     </div>
@@ -140,16 +161,170 @@
 </form>
 
 @section Scripts {
+    <style>
+        .product-tags-page {
+            max-width: 100%;
+            overflow-x: hidden;
+        }
+
+        /* Dark mode text helpers */
+        body.dark-mode .text-dark-mode {
+            color: #f1f5f9 !important;
+        }
+
+        body.dark-mode .text-dark-mode-muted {
+            color: #94a3b8 !important;
+        }
+
+        /* Card dark mode */
+        body.dark-mode .card {
+            background: #1e293b;
+        }
+
+        body.dark-mode .card-header {
+            background: transparent !important;
+        }
+
+        /* Tag item styles */
+        .tag-item {
+            transition: all 0.2s ease;
+        }
+
+            .tag-item:hover {
+                transform: translateY(-2px);
+            }
+
+            .tag-item .badge {
+                display: inline-flex;
+                align-items: center;
+                gap: 0.5rem;
+                font-weight: 500;
+                font-size: 0.85rem;
+                padding: 0.5rem 0.75rem;
+                border-radius: 30px;
+                background: linear-gradient(135deg, #6366f1, #4f46e5);
+            }
+
+        body.dark-mode .tag-item .badge {
+            background: linear-gradient(135deg, #4f46e5, #4338ca);
+        }
+
+        .tag-item .btn-close-white {
+            opacity: 0.7;
+            transition: opacity 0.2s;
+        }
+
+            .tag-item .btn-close-white:hover {
+                opacity: 1;
+            }
+
+        /* Popular tag buttons */
+        .popular-tag-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            padding: 0.4rem 1rem;
+            background: #f1f5f9;
+            border: 1px solid #e2e8f0;
+            border-radius: 30px;
+            font-size: 0.8rem;
+            font-weight: 500;
+            color: #1e293b;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        body.dark-mode .popular-tag-btn {
+            background: #334155;
+            border-color: #475569;
+            color: #e2e8f0;
+        }
+
+        .popular-tag-btn:hover {
+            background: #6366f1;
+            border-color: #6366f1;
+            color: white;
+            transform: translateY(-2px);
+        }
+
+        /* Form controls dark mode */
+        body.dark-mode .form-control {
+            background: #1e293b;
+            border-color: #475569;
+            color: #e2e8f0;
+        }
+
+            body.dark-mode .form-control:focus {
+                background: #1e293b;
+                border-color: #6366f1;
+                color: #ffffff;
+            }
+
+            body.dark-mode .form-control::placeholder {
+                color: #64748b;
+            }
+
+        /* Alert dark mode */
+        body.dark-mode .alert-info {
+            background: #082f49;
+            border-color: #0369a1;
+            color: #7dd3fc;
+        }
+
+        /* HR dark mode */
+        body.dark-mode hr {
+            border-color: #334155;
+        }
+
+        /* Tags container */
+        .tags-container {
+            animation: fadeIn 0.3s ease;
+        }
+
+        /* Responsive */
+        @@media (max-width: 768px) {
+            .tag-item .badge {
+                font-size: 0.75rem;
+                padding: 0.35rem 0.6rem;
+            }
+
+            .popular-tag-btn {
+                font-size: 0.7rem;
+                padding: 0.3rem 0.8rem;
+            }
+        }
+
+        @@media (max-width: 576px) {
+            .card-body {
+                padding: 1rem !important;
+            }
+        }
+
+        @@keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+    </style>
+
     <script>
         function removeTag(tag) {
             Swal.fire({
                 title: 'Remove Tag?',
-                text: `Remove "${tag}" from this product?`,
+                html: `Remove "<strong>${escapeHtml(tag)}</strong>" from this product?`,
                 icon: 'question',
                 showCancelButton: true,
                 confirmButtonColor: '#d33',
                 confirmButtonText: 'Yes, remove it!',
-                cancelButtonText: 'Cancel'
+                cancelButtonText: 'Cancel',
+                background: document.body.classList.contains('dark-mode') ? '#1e293b' : '#ffffff',
+                color: document.body.classList.contains('dark-mode') ? '#f1f5f9' : '#1e293b'
             }).then((result) => {
                 if (result.isConfirmed) {
                     $('#removeTagName').val(tag);
@@ -161,18 +336,24 @@
         function clearAllTags() {
             var tagCount = @tags.Count();
             if (tagCount === 0) {
-                toastr.info('No tags to remove');
+                if (window.showToast) {
+                    window.showToast('No tags to remove', 'info');
+                } else {
+                    toastr.info('No tags to remove');
+                }
                 return;
             }
 
             Swal.fire({
                 title: 'Clear All Tags?',
-                text: `This will remove all ${tagCount} tags from this product.`,
+                html: `This will remove all <strong>${tagCount}</strong> tags from this product.`,
                 icon: 'warning',
                 showCancelButton: true,
                 confirmButtonColor: '#d33',
                 confirmButtonText: 'Yes, clear all!',
-                cancelButtonText: 'Cancel'
+                cancelButtonText: 'Cancel',
+                background: document.body.classList.contains('dark-mode') ? '#1e293b' : '#ffffff',
+                color: document.body.classList.contains('dark-mode') ? '#f1f5f9' : '#1e293b'
             }).then((result) => {
                 if (result.isConfirmed) {
                     $('#clearTagsForm').submit();
@@ -183,23 +364,53 @@
         function addPopularTag(tag) {
             Swal.fire({
                 title: 'Add Tag?',
-                text: `Add "${tag}" to this product?`,
+                html: `Add "<strong>${escapeHtml(tag)}</strong>" to this product?`,
                 icon: 'question',
                 showCancelButton: true,
                 confirmButtonText: 'Yes, add it!',
-                cancelButtonText: 'Cancel'
+                cancelButtonText: 'Cancel',
+                background: document.body.classList.contains('dark-mode') ? '#1e293b' : '#ffffff',
+                color: document.body.classList.contains('dark-mode') ? '#f1f5f9' : '#1e293b'
             }).then((result) => {
                 if (result.isConfirmed) {
                     $.post('@Url.Action("AddTag")', { productId: @productId, tag: tag })
-                        .done(function() {
-                            toastr.success('Tag added successfully');
-                            setTimeout(() => location.reload(), 500);
+                        .done(function(response) {
+                            if (response.success) {
+                                if (window.showToast) {
+                                    window.showToast('Tag added successfully', 'success');
+                                } else {
+                                    toastr.success('Tag added successfully');
+                                }
+                                setTimeout(() => location.reload(), 500);
+                            } else {
+                                if (window.showToast) {
+                                    window.showToast(response.message || 'Failed to add tag', 'error');
+                                } else {
+                                    toastr.error(response.message || 'Failed to add tag');
+                                }
+                            }
                         })
                         .fail(function() {
-                            toastr.error('Failed to add tag');
+                            if (window.showToast) {
+                                window.showToast('Failed to add tag', 'error');
+                            } else {
+                                toastr.error('Failed to add tag');
+                            }
                         });
                 }
             });
         }
+
+        function escapeHtml(text) {
+            if (!text) return '';
+            var div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        // Auto-focus on tag input
+        $(document).ready(function() {
+            $('input[name="tag"]').focus();
+        });
     </script>
 }

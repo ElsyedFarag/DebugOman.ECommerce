@@ -6,82 +6,816 @@
     <title>@ViewData["Title"] - DebugOman Admin</title>
 
     <!-- Bootstrap 5 CSS -->
-    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" />
     <!-- Bootstrap Icons -->
-    <link rel="stylesheet" href="~/lib/bootstrap-icons/font/bootstrap-icons.min.css" />
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" />
     <!-- Google Fonts -->
-    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-    <!-- Main Admin CSS -->
-    <link rel="stylesheet" href="~/adminpanel/css/admin.css" />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300;14..32,400;14..32,500;14..32,600;14..32,700;14..32,800&display=swap" rel="stylesheet">
+    <link href="~/adminpanel/css/dark-mode.css" rel="stylesheet" />
+    <style>
+        /* ========================================
+                   CSS VARIABLES & RESET
+                        ======================================== */
+        :root {
+            --sidebar-width: 280px;
+            --header-height: 70px;
+            --radius: 16px;
+            --radius-sm: 12px;
+            --primary: #6366f1;
+            --primary-light: #818cf8;
+            --primary-dark: #4f46e5;
+            --primary-bg: #eef2ff;
+            --success: #10b981;
+            --success-bg: #d1fae5;
+            --danger: #ef4444;
+            --danger-bg: #fee2e2;
+            --warning: #f59e0b;
+            --info: #3b82f6;
+            --dark: #0f172a;
+            --gray-50: #f8fafc;
+            --gray-100: #f1f5f9;
+            --gray-200: #e2e8f0;
+            --gray-300: #cbd5e1;
+            --gray-400: #94a3b8;
+            --gray-500: #64748b;
+            --gray-600: #475569;
+            --gray-700: #334155;
+            --gray-800: #1e293b;
+            --gray-900: #0f172a;
+            --shadow-sm: 0 1px 2px 0 rgb(0 0 0 / 0.05);
+            --shadow: 0 1px 3px 0 rgb(0 0 0 / 0.1);
+            --shadow-md: 0 4px 6px -1px rgb(0 0 0 / 0.1);
+            --shadow-lg: 0 10px 15px -3px rgb(0 0 0 / 0.1);
+            --transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        body.dark-mode {
+            --gray-50: #0f172a;
+            --gray-100: #1e293b;
+            --gray-200: #334155;
+            --gray-300: #475569;
+            --gray-400: #64748b;
+            --gray-500: #94a3b8;
+            --gray-600: #cbd5e1;
+            --gray-700: #e2e8f0;
+            --gray-800: #f1f5f9;
+            --gray-900: #f8fafc;
+            --primary-bg: #1e1b4b;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: var(--gray-50);
+            color: var(--gray-800);
+            font-size: 14px;
+            line-height: 1.5;
+            transition: background 0.3s ease, color 0.3s ease;
+        }
+
+        /* ========================================
+                   SCROLLBAR
+                ======================================== */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: var(--gray-200);
+            border-radius: 10px;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: var(--gray-400);
+            border-radius: 10px;
+        }
+
+            ::-webkit-scrollbar-thumb:hover {
+                background: var(--gray-500);
+            }
+
+        /* ========================================
+                   APP LAYOUT
+                ======================================== */
+        .app {
+            display: flex;
+            min-height: 100vh;
+        }
+
+        /* Sidebar */
+        .app-sidebar {
+            width: var(--sidebar-width);
+            background: white;
+            border-right: 1px solid var(--gray-200);
+            position: fixed;
+            height: 100vh;
+            overflow-y: auto;
+            transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1), background 0.3s ease;
+            z-index: 1050;
+        }
+
+        body.dark-mode .app-sidebar {
+            background: var(--gray-100);
+        }
+
+        .sidebar-inner {
+            padding: 24px 20px;
+        }
+
+        .sidebar-logo {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 32px;
+            padding: 0 8px;
+        }
+
+        .logo-mark {
+            background: var(--primary);
+            border-radius: 12px;
+            padding: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .logo-text {
+            font-size: 20px;
+            font-weight: 800;
+            color: var(--gray-900);
+        }
+
+        .logo-highlight {
+            color: var(--primary);
+        }
+
+        /* Navigation */
+        .sidebar-nav {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .nav-group {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .nav-label {
+            font-size: 11px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: var(--gray-400);
+            padding: 0 12px;
+            margin: 8px 0 4px 0;
+        }
+
+        .nav-link-parent, .nav-link {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 10px 12px;
+            color: var(--gray-600);
+            text-decoration: none;
+            border-radius: var(--radius-sm);
+            font-weight: 500;
+            transition: all 0.15s ease;
+            cursor: pointer;
+        }
+
+            .nav-link-parent:hover, .nav-link:hover {
+                background: var(--gray-50);
+                color: var(--gray-900);
+            }
+
+            .nav-link-parent.active, .nav-link.active {
+                background: var(--primary-bg);
+                color: var(--primary);
+            }
+
+        .link-content {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+            .link-content i:first-child {
+                font-size: 18px;
+                width: 24px;
+            }
+
+        .dropdown-icon {
+            font-size: 12px;
+            transition: transform 0.25s ease;
+        }
+
+        .nav-link-parent.open .dropdown-icon {
+            transform: rotate(90deg);
+        }
+
+        .nav-submenu {
+            display: none;
+            flex-direction: column;
+            gap: 4px;
+            padding-left: 36px;
+            margin-top: 4px;
+            margin-bottom: 4px;
+        }
+
+            .nav-submenu.show {
+                display: flex;
+            }
+
+        .nav-sub-link {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 8px 12px;
+            color: var(--gray-500);
+            text-decoration: none;
+            border-radius: var(--radius-sm);
+            font-size: 13px;
+            transition: all 0.15s ease;
+        }
+
+            .nav-sub-link i {
+                font-size: 14px;
+                width: 24px;
+            }
+
+            .nav-sub-link:hover {
+                background: var(--gray-50);
+                color: var(--gray-800);
+            }
+
+            .nav-sub-link.active {
+                background: var(--primary-bg);
+                color: var(--primary);
+            }
+
+        .nav-badge {
+            background: var(--danger);
+            color: white;
+            padding: 2px 6px;
+            border-radius: 20px;
+            font-size: 10px;
+            font-weight: 600;
+            margin-left: auto;
+        }
+
+        .nav-divider {
+            height: 1px;
+            background: var(--gray-200);
+            margin: 12px 0;
+        }
+
+        .logout-form {
+            padding: 10px 12px !important;
+            margin: 0;
+            cursor: pointer;
+        }
+
+        .logout-btn {
+            background: none;
+            border: none;
+            font-weight: 500;
+            color: inherit;
+            flex: 1;
+            text-align: left;
+            font-size: 14px;
+        }
+
+        /* Main Content */
+        .app-main {
+            flex: 1;
+            margin-left: var(--sidebar-width);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* Header */
+        .app-header {
+            height: var(--header-height);
+            background: white;
+            border-bottom: 1px solid var(--gray-200);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 32px;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            transition: background 0.3s ease;
+        }
+
+        body.dark-mode .app-header {
+            background: var(--gray-100);
+        }
+
+        .header-left {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+        }
+
+        .header-toggle {
+            display: none;
+            background: none;
+            border: none;
+            font-size: 24px;
+            cursor: pointer;
+            color: var(--gray-600);
+            padding: 8px;
+            border-radius: 8px;
+        }
+
+            .header-toggle:hover {
+                background: var(--gray-100);
+            }
+
+        .header-right {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+        }
+
+        /* Search */
+        .header-search {
+            position: relative;
+        }
+
+            .header-search input {
+                padding: 8px 12px 8px 36px;
+                border: 1px solid var(--gray-200);
+                border-radius: 10px;
+                font-size: 13px;
+                width: 260px;
+                background: var(--gray-50);
+                transition: all 0.15s ease;
+            }
+
+                .header-search input:focus {
+                    outline: none;
+                    border-color: var(--primary);
+                    background: white;
+                    width: 300px;
+                }
+
+            .header-search i {
+                position: absolute;
+                left: 12px;
+                top: 50%;
+                transform: translateY(-50%);
+                color: var(--gray-400);
+            }
+
+            .header-search kbd {
+                position: absolute;
+                right: 8px;
+                top: 50%;
+                transform: translateY(-50%);
+                font-size: 11px;
+                color: var(--gray-400);
+                background: var(--gray-100);
+                padding: 2px 6px;
+                border-radius: 6px;
+            }
+
+        /* Language Switcher */
+        .lang-toggle-btn {
+            background: var(--gray-50);
+            border: 1px solid var(--gray-200);
+            padding: 6px 12px;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+            .lang-toggle-btn:hover {
+                background: var(--gray-100);
+                border-color: var(--primary);
+            }
+
+        .current-flag-img {
+            width: 24px;
+            height: 24px;
+            border-radius: 4px;
+            object-fit: cover;
+        }
+
+        /* Notifications */
+        .btn-notify {
+            background: transparent;
+            border: none;
+            position: relative;
+            padding: 8px;
+            border-radius: 10px;
+            color: var(--gray-600);
+        }
+
+            .btn-notify:hover {
+                background: var(--gray-100);
+            }
+
+            .btn-notify i {
+                font-size: 20px;
+            }
+
+        .notification-badge {
+            position: absolute;
+            top: 0;
+            right: 0;
+            min-width: 16px;
+            height: 16px;
+            padding: 2px 4px;
+            font-size: 10px;
+            font-weight: 600;
+            color: white;
+            background: var(--danger);
+            border-radius: 999px;
+            display: none;
+        }
+
+        .notification-dropdown {
+            width: 360px;
+            padding: 0;
+            border-radius: 14px;
+            border: 1px solid var(--gray-200);
+            box-shadow: var(--shadow-lg);
+            overflow: hidden;
+        }
+
+        .notification-list {
+            max-height: 400px;
+            overflow-y: auto;
+        }
+
+        .notification-item {
+            display: flex;
+            gap: 12px;
+            padding: 12px 16px;
+            text-decoration: none;
+            color: var(--gray-800);
+            cursor: pointer;
+            transition: background 0.15s;
+            border-bottom: 1px solid var(--gray-100);
+        }
+
+            .notification-item:hover {
+                background: var(--gray-50);
+            }
+
+        /* User */
+        .user-trigger {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            cursor: pointer;
+            padding: 6px 12px;
+            border-radius: 12px;
+            background: transparent;
+            border: none;
+        }
+
+            .user-trigger:hover {
+                background: var(--gray-100);
+            }
+
+            .user-trigger img {
+                width: 38px;
+                height: 38px;
+                border-radius: 10px;
+                object-fit: cover;
+            }
+
+        .user-info {
+            display: flex;
+            flex-direction: column;
+            line-height: 1.2;
+        }
+
+        .user-name {
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--gray-900);
+        }
+
+        .user-role {
+            font-size: 11px;
+            color: var(--gray-500);
+        }
+
+        /* Breadcrumb */
+        .app-breadcrumb {
+            padding: 16px 32px;
+            background: transparent;
+            border-bottom: 1px solid var(--gray-200);
+            margin-bottom: 0;
+        }
+
+        .breadcrumb-wrapper {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 14px;
+        }
+
+            .breadcrumb-wrapper a {
+                color: var(--gray-500);
+                text-decoration: none;
+            }
+
+                .breadcrumb-wrapper a:hover {
+                    color: var(--primary);
+                }
+
+            .breadcrumb-wrapper span.current-page {
+                color: var(--gray-900);
+                font-weight: 600;
+            }
+
+            .breadcrumb-wrapper i {
+                font-size: 10px;
+                color: var(--gray-400);
+            }
+
+        /* Content & Footer */
+        .app-content {
+            flex: 1;
+            padding: 32px;
+            background: var(--gray-50);
+        }
+
+        .content-wrapper {
+            max-width: 1600px;
+            margin: 0 auto;
+        }
+
+        .app-footer {
+            background: white;
+            border-top: 1px solid var(--gray-200);
+            padding: 16px 32px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 12px;
+            color: var(--gray-500);
+        }
+
+        .footer-links {
+            display: flex;
+            gap: 24px;
+        }
+
+            .footer-links a {
+                color: var(--gray-500);
+                text-decoration: none;
+            }
+
+                .footer-links a:hover {
+                    color: var(--primary);
+                }
+
+        /* Overlay & RTL */
+        .sidebar-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.5);
+            z-index: 1040;
+            display: none;
+        }
+
+        body.rtl {
+            direction: rtl;
+            text-align: right;
+        }
+
+            body.rtl .nav-submenu {
+                padding-left: 0;
+                padding-right: 36px;
+            }
+
+            body.rtl .nav-link-parent.open .dropdown-icon {
+                transform: rotate(-90deg);
+            }
+
+            body.rtl .breadcrumb-wrapper i {
+                transform: rotate(180deg);
+            }
+
+        /* Toast */
+        .toast-notification {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            background: white;
+            padding: 12px 20px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            box-shadow: var(--shadow-lg);
+            z-index: 1100;
+            transform: translateX(400px);
+            transition: transform 0.3s ease;
+            border-left: 4px solid var(--primary);
+        }
+
+        body.dark-mode .toast-notification {
+            background: var(--gray-100);
+        }
+
+        .toast-notification.show {
+            transform: translateX(0);
+        }
+
+        /* Responsive */
+        @@media (max-width: 992px) {
+            .app-sidebar
+
+        {
+            transform: translateX(-100%);
+        }
+
+        .app-sidebar.show {
+            transform: translateX(0);
+        }
+
+        .app-main {
+            margin-left: 0;
+        }
+
+        .header-toggle {
+            display: block;
+        }
+
+        .app-breadcrumb {
+            padding: 12px 20px;
+        }
+
+        }
+        @@media (max-width: 768px) {
+            .app-header
+
+        {
+            padding: 0 16px;
+        }
+
+        .user-info {
+            display: none;
+        }
+
+        .header-search input {
+            width: 180px;
+        }
+
+        .app-content {
+            padding: 20px;
+        }
+
+        .app-footer {
+            flex-direction: column;
+            gap: 12px;
+            text-align: center;
+        }
+
+        .breadcrumb-wrapper {
+            flex-wrap: wrap;
+        }
+
+        }
+        @@media (max-width: 576px) {
+            .header-search
+
+        {
+            display: none;
+        }
+
+        }
+
+        /* Animations */
+        @@keyframes shakeBell {
+            0%, 100%
+
+        {
+            transform: rotate(0);
+        }
+
+        25% {
+            transform: rotate(15deg);
+        }
+
+        50% {
+            transform: rotate(-15deg);
+        }
+
+        75% {
+            transform: rotate(10deg);
+        }
+
+        }
+
+        .shake {
+            animation: shakeBell 0.5s ease-in-out;
+        }
+    </style>
 
     @await RenderSectionAsync("Styles", required: false)
 </head>
 <body>
     <div class="app">
         <div class="sidebar-overlay" id="sidebarOverlay"></div>
+
+        <!-- Sidebar Partial -->
         @await Html.PartialAsync("_SideBarPartial")
 
         <!-- Main Content -->
         <main class="app-main">
             <header class="app-header">
                 <div class="header-left">
-                    <button class="header-toggle" id="sidebarToggle"><i class="bi bi-list"></i></button>
-                    <div class="header-breadcrumb">
-                        @{
-                            var breadcrumb = ViewData["Breadcrumb"] as List<(string Title, string Url)>;
-                        }
-
-                        @if (breadcrumb != null && breadcrumb.Any())
-                        {
-                            for (int i = 0; i < breadcrumb.Count; i++)
-                            {
-                                var item = breadcrumb[i];
-                                if (!string.IsNullOrEmpty(item.Url))
-                                {
-                                    <a href="@item.Url">@item.Title</a>
-                                }
-                                else
-                                {
-                                    <span class="current-page">@item.Title</span>
-                                }
-                                if (i < breadcrumb.Count - 1)
-                                {
-                                    <i class="bi bi-chevron-right"></i>
-                                }
-                            }
-                        }
-                        else
-                        {
-                            <a href="@Url.Action("Index", "Dashboard", new { area = "Admin" })">Dashboard</a>
-                            <i class="bi bi-chevron-right"></i>
-                            <span class="current-page">@ViewData["Title"]</span>
-                        }
-                    </div>
+                    <button class="header-toggle" id="sidebarToggle">
+                        <i class="bi bi-list"></i>
+                    </button>
                 </div>
 
                 <div class="header-right">
-                    @await Html.PartialAsync("_SearchPartial")
+                    <!-- Search -->
+                    <div class="header-search">
+                        <i class="bi bi-search"></i>
+                        <input type="text" placeholder="Search..." id="globalSearch">
+                        <kbd>⌘K</kbd>
+                    </div>
 
+                    <!-- Language Switcher -->
                     <div class="language-switcher">
                         <button class="lang-toggle-btn" id="langToggleBtn">
-                            <img src="~/images/public/flags/us.svg" alt="English" class="current-flag-img" id="currentFlagImg">
+                            <img src="https://flagcdn.com/w40/us.png" alt="English" class="current-flag-img" id="currentFlagImg" width="24" height="24">
                         </button>
                     </div>
 
+                    <!-- Notifications -->
                     @await Html.PartialAsync("_NotificationsPartial")
 
-                    <button class="header-action" id="themeToggle"><i class="bi bi-moon-stars"></i></button>
+                    <!-- Theme Toggle -->
+                    <button class="btn-notify" id="themeToggle">
+                        <i class="bi bi-moon-stars"></i>
+                    </button>
 
+                    <!-- User Login Partial -->
                     @await Html.PartialAsync("_LoginPartial")
                 </div>
             </header>
+
+            <!-- Breadcrumb -->
+            <div class="app-breadcrumb">
+                <div class="breadcrumb-wrapper">
+                    @{
+                        var breadcrumb = ViewData["Breadcrumb"] as List<(string Title, string Url)>;
+                    }
+                    @if (breadcrumb != null && breadcrumb.Any())
+                    {
+                        for (int i = 0; i < breadcrumb.Count; i++)
+                        {
+                            var item = breadcrumb[i];
+                            if (!string.IsNullOrEmpty(item.Url))
+                            {
+                                <a href="@item.Url">@item.Title</a>
+                            }
+                            else
+                            {
+                                <span class="current-page">@item.Title</span>
+                            }
+                            if (i < breadcrumb.Count - 1)
+                            {
+                                <i class="bi bi-chevron-right"></i>
+                            }
+                        }
+                    }
+                    else
+                    {
+                        <a href="@Url.Action("Index", "Dashboard", new { area = "Admin" })">Dashboard</a>
+                        <i class="bi bi-chevron-right"></i>
+                        <span class="current-page">@ViewData["Title"]</span>
+                    }
+                </div>
+            </div>
 
             <div class="app-content">
                 <div class="content-wrapper">
                     @RenderBody()
                 </div>
             </div>
-
 
             <footer class="app-footer">
                 <span>&copy; 2026 DebugOman. All rights reserved.</span>
@@ -94,31 +828,190 @@
         </main>
     </div>
 
-    <script src="~/lib/jquery/dist/jquery.min.js"></script>
-    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
-    <script src="~/adminpanel/js/admin.js"></script>
-    <script src="~/adminpanel/js/toast.js"></script>
-    <script src="~/adminpanel/js/search.js"></script>
+    <!-- Scripts -->
+    <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+
+    <script>
+        // ========================================
+        // COMPLETE ADMIN PANEL SCRIPT
+        // ========================================
+        $(document).ready(function() {
+            // ---------- SIDEBAR TOGGLE ----------
+            function closeSidebar() {
+                $('#appSidebar').removeClass('show');
+                $('#sidebarOverlay').fadeOut();
+                $('body').css('overflow', '');
+            }
+
+            function openSidebar() {
+                $('#appSidebar').addClass('show');
+                $('#sidebarOverlay').fadeIn();
+                if (window.innerWidth <= 992) $('body').css('overflow', 'hidden');
+            }
+
+            $('#sidebarToggle').on('click', function(e) {
+                e.stopPropagation();
+                $('#appSidebar').hasClass('show') ? closeSidebar() : openSidebar();
+            });
+
+            $('#sidebarOverlay').on('click', closeSidebar);
+
+            $('.nav-link, .nav-sub-link').on('click', function() {
+                if (window.innerWidth <= 992) closeSidebar();
+            });
+
+            // ---------- DROPDOWN MENUS ----------
+            function initDropdowns() {
+                $('.nav-link-parent').each(function() {
+                    const dropdownId = $(this).data('dropdown');
+                    const submenu = $('#' + dropdownId);
+                    if (!submenu.length) return;
+
+                    $(this).off('click.toggle').on('click.toggle', function(e) {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        const isOpen = $(this).hasClass('open');
+                        if (!isOpen) {
+                            $('.nav-link-parent').not(this).removeClass('open');
+                            $('.nav-submenu').removeClass('show');
+                        }
+                        $(this).toggleClass('open');
+                        submenu.toggleClass('show');
+                    });
+
+                    if (submenu.find('.nav-sub-link.active').length) {
+                        $(this).addClass('open');
+                        submenu.addClass('show');
+                    }
+                });
+
+                const currentPath = window.location.pathname;
+                $('.nav-sub-link, .nav-link').each(function() {
+                    const linkPath = $(this).attr('href');
+                    if (linkPath && linkPath !== '#' && currentPath === linkPath) {
+                        $('.nav-sub-link, .nav-link').removeClass('active');
+                        $(this).addClass('active');
+                        const parentSub = $(this).closest('.nav-submenu');
+                        if (parentSub.length) {
+                            $('.nav-link-parent[data-dropdown="' + parentSub.attr('id') + '"]').addClass('open');
+                            parentSub.addClass('show');
+                        }
+                    }
+                });
+            }
+            initDropdowns();
+
+            // ---------- DARK MODE ----------
+            function setTheme(theme) {
+                const isDark = theme === 'dark';
+                $('body').toggleClass('dark-mode', isDark);
+                $('#themeToggle i').toggleClass('bi-moon-stars', !isDark).toggleClass('bi-brightness-high', isDark);
+                localStorage.setItem('theme', theme);
+            }
+
+            $('#themeToggle').on('click', function() {
+                const isDark = $('body').hasClass('dark-mode');
+                setTheme(isDark ? 'light' : 'dark');
+                showToast(isDark ? 'Light mode activated ☀️' : 'Dark mode activated 🌙', 'success');
+            });
+
+            if (localStorage.getItem('theme') === 'dark') setTheme('dark');
+
+            // ---------- LANGUAGE (RTL) ----------
+            function applyLanguage(lang) {
+                const isArabic = lang === 'ar';
+                $('body').toggleClass('rtl', isArabic);
+                $('html').attr('dir', isArabic ? 'rtl' : 'ltr');
+                localStorage.setItem('language', lang);
+
+                var flagImg = $('#currentFlagImg');
+                if (flagImg.length) {
+                    var flagPath = isArabic ? 'https://flagcdn.com/w40/sa.png' : 'https://flagcdn.com/w40/us.png';
+                    flagImg.attr('src', flagPath);
+                }
+            }
+
+            $('#langToggleBtn').on('click', function() {
+                let currentLang = localStorage.getItem('language') || 'en';
+                let newLang = currentLang === 'en' ? 'ar' : 'en';
+                applyLanguage(newLang);
+                showToast(newLang === 'ar' ? '🇸🇦 اللغة العربية' : '🇺🇸 English', 'success');
+            });
+
+            if (localStorage.getItem('language') === 'ar') applyLanguage('ar');
+
+            // ---------- TOAST SYSTEM ----------
+            window.showToast = function(message, type = 'success') {
+                var icon = type === 'success' ? 'bi-check-circle-fill text-success' :
+                          type === 'error' ? 'bi-x-circle-fill text-danger' :
+                          'bi-info-circle-fill text-info';
+
+                var toast = $(`<div class="toast-notification">
+                    <i class="bi ${icon}"></i>
+                    <span>${message}</span>
+                </div>`);
+
+                $('body').append(toast);
+
+                setTimeout(function() { toast.addClass('show'); }, 10);
+
+                setTimeout(function() {
+                    toast.removeClass('show');
+                    setTimeout(function() { toast.remove(); }, 300);
+                }, 3000);
+            };
+
+            // ---------- SEARCH ----------
+            $('#globalSearch').on('keyup', function(e) {
+                if (e.key === 'Enter') {
+                    let query = $(this).val();
+                    if (query.trim()) {
+                        showToast('Searching for: ' + query, 'info');
+                        // يمكن توجيه إلى صفحة البحث المخصصة
+                        // window.location.href = '/Admin/Search?q=' + encodeURIComponent(query);
+                    }
+                }
+            });
+
+            $(document).on('keydown', function(e) {
+                if ((e.ctrlKey || e.metaKey) && e.key === 'k') {
+                    e.preventDefault();
+                    $('#globalSearch').focus();
+                }
+            });
+
+            // ---------- UTC DATES CONVERSION ----------
+            function convertUtcDates() {
+                $('.utc-time').each(function() {
+                    const utc = $(this).text().trim();
+                    if (utc) {
+                        const date = new Date(utc);
+                        if (!isNaN(date.getTime())) {
+                            $(this).text(date.toLocaleString());
+                        }
+                    }
+                });
+            }
+            convertUtcDates();
+        });
+    </script>
 
     @if (TempData["Success"] != null || TempData["Error"] != null)
     {
         <script>
             @if (TempData["Success"] != null)
             {
-                <text>
-                            window.showToast(@Html.Raw(Json.Serialize(TempData["Success"])), "success");
-                </text>
+                <text>window.showToast(@Html.Raw(Json.Serialize(TempData["Success"])), "success");</text>
             }
-
             @if (TempData["Error"] != null)
             {
-                <text>
-                            window.showToast(@Html.Raw(Json.Serialize(TempData["Error"])), "error");
-                </text>
+                <text>window.showToast(@Html.Raw(Json.Serialize(TempData["Error"])), "error");</text>
             }
         </script>
     }
-    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+
     @await RenderSectionAsync("Scripts", required: false)
 </body>
 </html>

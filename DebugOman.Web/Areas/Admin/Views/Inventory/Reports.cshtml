@@ -11,220 +11,246 @@
     };
 }
 
-<div class="container-fluid">
-    <div class="row mb-4">
-        <div class="col-12">
-            <div class="card">
-                <div class="card-header bg-info text-white">
-                    <div class="d-flex justify-content-between align-items-center">
-                        <h5 class="mb-0">
-                            <i class="bi bi-graph-up"></i> Inventory Reports & Analytics
-                        </h5>
-                        <div>
-                            <button onclick="exportReport()" class="btn btn-light btn-sm me-2">
-                                <i class="bi bi-file-earmark-excel"></i> Export Full Report
-                            </button>
-                            <button onclick="exportLowStock()" class="btn btn-light btn-sm">
-                                <i class="bi bi-file-earmark-excel"></i> Export Low Stock
-                            </button>
-                        </div>
-                    </div>
+<div class="inventory-reports-page">
+    <!-- Header -->
+    <div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-3 mb-4 pb-2 border-bottom">
+        <div>
+            <h1 class="h3 fw-bold mb-1">
+                <i class="bi bi-graph-up text-info me-2"></i>Inventory Reports & Analytics
+            </h1>
+            <p class="text-muted mb-0 small">Monitor stock levels and inventory performance</p>
+        </div>
+        <div class="d-flex flex-wrap gap-2">
+            <button onclick="exportReport()" class="btn btn-light btn-sm rounded-pill px-3">
+                <i class="bi bi-file-earmark-excel me-1 text-success"></i> Export Full Report
+            </button>
+            <button onclick="exportLowStock()" class="btn btn-light btn-sm rounded-pill px-3">
+                <i class="bi bi-file-earmark-excel me-1 text-danger"></i> Export Low Stock
+            </button>
+        </div>
+    </div>
+
+    <!-- Summary Cards -->
+    <div class="row g-3 mb-4">
+        <div class="col-6 col-sm-6 col-md-3">
+            <div class="stat-card bg-primary text-white rounded-3 p-3">
+                <div>
+                    <h6 class="mb-1 opacity-75 small">Total Inventory Value</h6>
+                    <h3 class="mb-0 fs-4 fw-bold">$@Model.Summary.TotalValue.ToString("N2")</h3>
                 </div>
-                <div class="card-body">
-                    <!-- Summary Cards -->
-                    <div class="row mb-4">
-                        <div class="col-md-3">
-                            <div class="card bg-primary text-white">
-                                <div class="card-body">
-                                    <h6 class="mb-0">Total Inventory Value</h6>
-                                    <h3 class="mb-0">$@Model.Summary.TotalValue.ToString("N2")</h3>
-                                </div>
-                            </div>
-                        </div>
-                        <div class="col-md-3">
-                            <div class="card bg-info text-white">
-                                <div class="card-body">
-                                    <h6 class="mb-0">Total Stock Units</h6>
-                                    <h3 class="mb-0">@Model.Summary.TotalQuantity</h3>
-                                </div>
-                            </div>
-                        </div>
-                        <div class="col-md-3">
-                            <div class="card bg-warning text-white">
-                                <div class="card-body">
-                                    <h6 class="mb-0">Low Stock Items</h6>
-                                    <h3 class="mb-0">@Model.LowStockProducts.Count()</h3>
-                                </div>
-                            </div>
-                        </div>
-                        <div class="col-md-3">
-                            <div class="card bg-danger text-white">
-                                <div class="card-body">
-                                    <h6 class="mb-0">Out of Stock</h6>
-                                    <h3 class="mb-0">@Model.OutOfStockProducts.Count()</h3>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
+                <i class="bi bi-cash-stack fs-1 opacity-50 mt-2"></i>
+            </div>
+        </div>
+        <div class="col-6 col-sm-6 col-md-3">
+            <div class="stat-card bg-info text-white rounded-3 p-3">
+                <div>
+                    <h6 class="mb-1 opacity-75 small">Total Stock Units</h6>
+                    <h3 class="mb-0 fs-4 fw-bold">@Model.Summary.TotalQuantity.ToString("N0")</h3>
                 </div>
+                <i class="bi bi-boxes fs-1 opacity-50 mt-2"></i>
+            </div>
+        </div>
+        <div class="col-6 col-sm-6 col-md-3">
+            <div class="stat-card bg-warning text-white rounded-3 p-3">
+                <div>
+                    <h6 class="mb-1 opacity-75 small">Low Stock Items</h6>
+                    <h3 class="mb-0 fs-4 fw-bold">@Model.LowStockProducts.Count()</h3>
+                </div>
+                <i class="bi bi-exclamation-triangle fs-1 opacity-50 mt-2"></i>
+            </div>
+        </div>
+        <div class="col-6 col-sm-6 col-md-3">
+            <div class="stat-card bg-danger text-white rounded-3 p-3">
+                <div>
+                    <h6 class="mb-1 opacity-75 small">Out of Stock</h6>
+                    <h3 class="mb-0 fs-4 fw-bold">@Model.OutOfStockProducts.Count()</h3>
+                </div>
+                <i class="bi bi-x-circle fs-1 opacity-50 mt-2"></i>
             </div>
         </div>
     </div>
 
     <!-- Low Stock Products -->
-    <div class="row mb-4">
-        <div class="col-12">
-            <div class="card">
-                <div class="card-header bg-warning">
-                    <h5 class="mb-0">
-                        <i class="bi bi-exclamation-triangle"></i> Low Stock Products (Critical)
-                    </h5>
-                </div>
-                <div class="card-body">
-                    <div class="table-responsive">
-                        <table class="table table-hover" id="lowStockTable">
-                            <thead>
+    <div class="card border-0 shadow-sm rounded-3 mb-4">
+        <div class="card-header bg-warning text-dark rounded-top-3">
+            <h5 class="mb-0 fs-6 fw-bold">
+                <i class="bi bi-exclamation-triangle me-2"></i>Low Stock Products (Critical)
+                <span class="badge bg-dark ms-2">@Model.LowStockProducts.Count()</span>
+            </h5>
+        </div>
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th class="text-dark-mode">Product</th>
+                            <th class="text-dark-mode">SKU</th>
+                            <th class="text-dark-mode">Available Stock</th>
+                            <th class="text-dark-mode">Threshold</th>
+                            <th class="text-dark-mode">Suggested Order</th>
+                            <th class="text-dark-mode">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @if (Model.LowStockProducts.Any())
+                        {
+                            @foreach (var item in Model.LowStockProducts)
+                            {
+                                var suggestedOrder = item.MinimumStockThreshold * 2 - item.AvailableQuantity;
                                 <tr>
-                                    <th>Product</th>
-                                    <th>SKU</th>
-                                    <th>Available Stock</th>
-                                    <th>Threshold</th>
-                                    <th>Suggested Order</th>
-                                    <th>Actions</th>
+                                    <td class="fw-semibold text-dark-mode">@item.Product?.Name</td>
+                                    <td class="text-dark-mode-muted"><code>@item.Product?.Sku</code></td>
+                                    <td class="text-danger fw-bold">@item.AvailableQuantity</td>
+                                    <td class="text-dark-mode">@item.MinimumStockThreshold</td>
+                                    <td class="text-warning fw-bold">@(suggestedOrder > 0 ? suggestedOrder : 0)</td>
+                                    <td>
+                                        <a asp-action="AdjustStock" asp-route-productId="@item.ProductId"
+                                           class="btn btn-primary btn-sm rounded-pill px-2">
+                                            <i class="bi bi-plus-circle me-1"></i> Restock
+                                        </a>
+                                    </td>
                                 </tr>
-                            </thead>
-                            <tbody>
-                                @foreach (var item in Model.LowStockProducts)
-                                {
-                                    var suggestedOrder = item.MinimumStockThreshold * 2 - item.AvailableQuantity;
-                                    <tr>
-                                        <td>@item.Product?.Name</td>
-                                        <td><code>@item.Product?.Sku</code></td>
-                                        <td class="text-danger fw-bold">@item.AvailableQuantity</td>
-                                        <td>@item.MinimumStockThreshold</td>
-                                        <td class="text-warning fw-bold">@(suggestedOrder > 0 ? suggestedOrder : 0)</td>
-                                        <td>
-                                            <a asp-action="AdjustStock" asp-route-productId="@item.ProductId"
-                                               class="btn btn-sm btn-primary">
-                                                <i class="bi bi-plus-circle"></i> Restock
-                                            </a>
-                                        </td>
-                                    </tr>
-                                }
-                                @if (!Model.LowStockProducts.Any())
-                                {
-                                    <tr>
-                                        <td colspan="6" class="text-center text-success">
-                                            <i class="bi bi-check-circle"></i> No low stock products found
-                                        </td>
-                                    </tr>
-                                }
-                            </tbody>
-                        </table>
-                    </div>
-                </div>
+                            }
+                        }
+                        else
+                        {
+                            <tr>
+                                <td colspan="6" class="text-center text-success py-4">
+                                    <i class="bi bi-check-circle me-2"></i> No low stock products found
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
             </div>
         </div>
     </div>
 
     <!-- Out of Stock Products -->
-    <div class="row mb-4">
-        <div class="col-12">
-            <div class="card">
-                <div class="card-header bg-danger text-white">
-                    <h5 class="mb-0">
-                        <i class="bi bi-x-circle"></i> Out of Stock Products
-                    </h5>
-                </div>
-                <div class="card-body">
-                    <div class="table-responsive">
-                        <table class="table table-hover" id="outOfStockTable">
-                            <thead>
+    <div class="card border-0 shadow-sm rounded-3 mb-4">
+        <div class="card-header bg-danger text-white rounded-top-3">
+            <h5 class="mb-0 fs-6 fw-bold">
+                <i class="bi bi-x-circle me-2"></i>Out of Stock Products
+                <span class="badge bg-light text-dark ms-2">@Model.OutOfStockProducts.Count()</span>
+            </h5>
+        </div>
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th class="text-dark-mode">Product</th>
+                            <th class="text-dark-mode">SKU</th>
+                            <th class="text-dark-mode">Last Quantity</th>
+                            <th class="text-dark-mode">Total Sold</th>
+                            <th class="text-dark-mode">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @if (Model.OutOfStockProducts.Any())
+                        {
+                            @foreach (var item in Model.OutOfStockProducts)
+                            {
                                 <tr>
-                                    <th>Product</th>
-                                    <th>SKU</th>
-                                    <th>Last Quantity</th>
-                                    <th>Total Sold</th>
-                                    <th>Actions</th>
+                                    <td class="fw-semibold text-dark-mode">@item.Product?.Name</td>
+                                    <td class="text-dark-mode-muted"><code>@item.Product?.Sku</code></td>
+                                    <td class="text-dark-mode">@item.Quantity</td>
+                                    <td class="text-dark-mode">@item.SoldQuantity</td>
+                                    <td>
+                                        <a asp-action="AdjustStock" asp-route-productId="@item.ProductId"
+                                           class="btn btn-success btn-sm rounded-pill px-2">
+                                            <i class="bi bi-plus-circle me-1"></i> Add Stock
+                                        </a>
+                                    </td>
                                 </tr>
-                            </thead>
-                            <tbody>
-                                @foreach (var item in Model.OutOfStockProducts)
-                                {
-                                    <tr>
-                                        <td>@item.Product?.Name</td>
-                                        <td><code>@item.Product?.Sku</code></td>
-                                        <td>@item.Quantity</td>
-                                        <td>@item.SoldQuantity</td>
-                                        <td>
-                                            <a asp-action="AdjustStock" asp-route-productId="@item.ProductId"
-                                               class="btn btn-sm btn-success">
-                                                <i class="bi bi-plus-circle"></i> Add Stock
-                                            </a>
-                                        </td>
-                                    </tr>
-                                }
-                                @if (!Model.OutOfStockProducts.Any())
-                                {
-                                    <tr>
-                                        <td colspan="5" class="text-center text-success">
-                                            <i class="bi bi-check-circle"></i> No out of stock products found
-                                        </td>
-                                    </tr>
-                                }
-                            </tbody>
-                        </table>
-                    </div>
-                </div>
+                            }
+                        }
+                        else
+                        {
+                            <tr>
+                                <td colspan="5" class="text-center text-success py-4">
+                                    <i class="bi bi-check-circle me-2"></i> No out of stock products found
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
             </div>
         </div>
     </div>
 
     <!-- Overstocked Products -->
-    <div class="row mb-4">
-        <div class="col-12">
-            <div class="card">
-                <div class="card-header bg-secondary text-white">
-                    <h5 class="mb-0">
-                        <i class="bi bi-bar-chart-steps"></i> Overstocked Products
-                    </h5>
-                </div>
-                <div class="card-body">
-                    <div class="table-responsive">
-                        <table class="table table-hover" id="overstockedTable">
-                            <thead>
+    <div class="card border-0 shadow-sm rounded-3 mb-4">
+        <div class="card-header bg-secondary text-white rounded-top-3">
+            <h5 class="mb-0 fs-6 fw-bold">
+                <i class="bi bi-bar-chart-steps me-2"></i>Overstocked Products
+                <span class="badge bg-light text-dark ms-2">@Model.OverStockedProducts.Count()</span>
+            </h5>
+        </div>
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th class="text-dark-mode">Product</th>
+                            <th class="text-dark-mode">SKU</th>
+                            <th class="text-dark-mode">Available Stock</th>
+                            <th class="text-dark-mode">Stock Value</th>
+                            <th class="text-dark-mode">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @if (Model.OverStockedProducts.Any())
+                        {
+                            @foreach (var item in Model.OverStockedProducts)
+                            {
+                                var stockValue = (item.Product?.Price ?? 0) * item.Quantity;
                                 <tr>
-                                    <th>Product</th>
-                                    <th>SKU</th>
-                                    <th>Available Stock</th>
-                                    <th>Stock Value</th>
-                                    <th>Monthly Sales</th>
-                                    <th>Days of Inventory</th>
+                                    <td class="fw-semibold text-dark-mode">@item.Product?.Name</td>
+                                    <td class="text-dark-mode-muted"><code>@item.Product?.Sku</code></td>
+                                    <td class="text-info fw-bold">@item.AvailableQuantity</td>
+                                    <td class="text-dark-mode">$@stockValue.ToString("N2")</td>
+                                    <td>
+                                        <a asp-action="Details" asp-route-productId="@item.ProductId"
+                                           class="btn btn-outline-info btn-sm rounded-pill px-2">
+                                            <i class="bi bi-eye me-1"></i> View
+                                        </a>
+                                    </td>
                                 </tr>
-                            </thead>
-                            <tbody>
-                                @foreach (var item in Model.OverStockedProducts)
-                                {
-                                    var stockValue = (item.Product?.Price ?? 0) * item.Quantity;
-                                    <tr>
-                                        <td>@item.Product?.Name</td>
-                                        <td><code>@item.Product?.Sku</code></td>
-                                        <td class="text-info fw-bold">@item.AvailableQuantity</td>
-                                        <td>$@stockValue.ToString("N2")</td>
-                                        <td>N/A</td>
-                                        <td>N/A</td>
-                                    </tr>
-                                }
-                                @if (!Model.OverStockedProducts.Any())
-                                {
-                                    <tr>
-                                        <td colspan="6" class="text-center text-muted">
-                                            <i class="bi bi-info-circle"></i> No overstocked products found
-                                        </td>
-                                    </tr>
-                                }
-                            </tbody>
-                        </table>
+                            }
+                        }
+                        else
+                        {
+                            <tr>
+                                <td colspan="5" class="text-center text-muted py-4">
+                                    <i class="bi bi-info-circle me-2"></i> No overstocked products found
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Search and Filter Bar -->
+    <div class="card border-0 shadow-sm rounded-3 mb-4">
+        <div class="card-body">
+            <div class="row g-2">
+                <div class="col-12 col-md-6">
+                    <div class="input-group input-group-sm">
+                        <span class="input-group-text bg-transparent border-end-0">
+                            <i class="bi bi-search"></i>
+                        </span>
+                        <input type="text" id="searchInput" class="form-control border-start-0" placeholder="Search products...">
+                    </div>
+                </div>
+                <div class="col-12 col-md-6">
+                    <div class="d-flex gap-2">
+                        <button class="btn btn-outline-secondary btn-sm" onclick="filterTable('lowStock')">Low Stock</button>
+                        <button class="btn btn-outline-secondary btn-sm" onclick="filterTable('outOfStock')">Out of Stock</button>
+                        <button class="btn btn-outline-secondary btn-sm" onclick="filterTable('overstocked')">Overstocked</button>
+                        <button class="btn btn-outline-primary btn-sm" onclick="showAllTables()">Show All</button>
                     </div>
                 </div>
             </div>
@@ -232,23 +258,19 @@
     </div>
 
     <!-- Actions -->
-    <div class="row">
-        <div class="col-12">
-            <div class="card">
-                <div class="card-body">
-                    <div class="d-flex justify-content-between">
-                        <button onclick="generateReorderSuggestions()" class="btn btn-warning">
-                            <i class="bi bi-cart-plus"></i> Generate Reorder Suggestions
-                        </button>
-                        <div>
-                            <button onclick="window.location.href='@Url.Action("ExportLowStock", "Inventory")'" class="btn btn-danger">
-                                <i class="bi bi-file-earmark-excel"></i> Export Low Stock Report
-                            </button>
-                            <button onclick="window.location.href='@Url.Action("ExportFullReport", "Inventory")'" class="btn btn-success ms-2">
-                                <i class="bi bi-file-earmark-excel"></i> Export Full Inventory Report
-                            </button>
-                        </div>
-                    </div>
+    <div class="card border-0 shadow-sm rounded-3">
+        <div class="card-body">
+            <div class="d-flex flex-column flex-md-row justify-content-between gap-3">
+                <button onclick="generateReorderSuggestions()" class="btn btn-warning btn-sm rounded-pill px-3">
+                    <i class="bi bi-cart-plus me-1"></i> Generate Reorder Suggestions
+                </button>
+                <div class="d-flex flex-wrap gap-2">
+                    <button onclick="window.location.href='@Url.Action("ExportLowStock", "Inventory")'" class="btn btn-danger btn-sm rounded-pill px-3">
+                        <i class="bi bi-file-earmark-excel me-1"></i> Export Low Stock Report
+                    </button>
+                    <button onclick="window.location.href='@Url.Action("ExportFullReport", "Inventory")'" class="btn btn-success btn-sm rounded-pill px-3">
+                        <i class="bi bi-file-earmark-excel me-1"></i> Export Full Inventory Report
+                    </button>
                 </div>
             </div>
         </div>
@@ -256,19 +278,176 @@
 </div>
 
 @section Scripts {
+    <style>
+        .inventory-reports-page {
+            max-width: 100%;
+            overflow-x: hidden;
+        }
+
+        body.dark-mode .text-dark-mode {
+            color: #f1f5f9 !important;
+        }
+
+        body.dark-mode .text-dark-mode-muted {
+            color: #94a3b8 !important;
+        }
+
+        .stat-card {
+            transition: transform 0.2s;
+            cursor: pointer;
+        }
+
+            .stat-card:hover {
+                transform: translateY(-3px);
+            }
+
+        body.dark-mode .card {
+            background: #1e293b;
+        }
+
+        body.dark-mode .card-header {
+            background: transparent !important;
+        }
+
+        body.dark-mode .table {
+            color: #e2e8f0 !important;
+        }
+
+            body.dark-mode .table td,
+            body.dark-mode .table th {
+                border-color: #334155 !important;
+            }
+
+        body.dark-mode .table-light {
+            background-color: #334155 !important;
+        }
+
+            body.dark-mode .table-light th {
+                color: #f1f5f9 !important;
+            }
+
+        body.dark-mode .table-hover > tbody > tr:hover > * {
+            background-color: rgba(51, 65, 85, 0.6) !important;
+        }
+
+        body.dark-mode code {
+            background-color: #0f172a;
+            color: #e2e8f0;
+        }
+
+        body.dark-mode .btn-light {
+            background-color: #334155;
+            border-color: #475569;
+            color: #e2e8f0;
+        }
+
+            body.dark-mode .btn-light:hover {
+                background-color: #475569;
+            }
+
+        .border-bottom {
+            border-color: #e2e8f0 !important;
+        }
+
+        body.dark-mode .border-bottom {
+            border-color: #334155 !important;
+        }
+
+        /* Search highlight */
+        .highlight {
+            background-color: #fef08a;
+            color: #1e293b;
+        }
+
+        body.dark-mode .highlight {
+            background-color: #f59e0b;
+            color: #1e293b;
+        }
+
+        @@media (max-width: 768px) {
+            .stat-card h3 {
+                font-size: 1.2rem !important;
+            }
+
+            .stat-card .fs-1 {
+                font-size: 1.5rem !important;
+            }
+
+            .card-body {
+                padding: 1rem !important;
+            }
+        }
+    </style>
+
     <script>
-        $(document).ready(function() {
-            $('#lowStockTable').DataTable({
-                pageLength: 10,
-                order: [[2, 'asc']]
-            });
-            $('#outOfStockTable').DataTable({
-                pageLength: 10
-            });
-            $('#overstockedTable').DataTable({
-                pageLength: 10
+        // Search functionality
+        document.getElementById('searchInput')?.addEventListener('keyup', function() {
+            var searchTerm = this.value.toLowerCase();
+            var tables = ['Low Stock Products', 'Out of Stock Products', 'Overstocked Products'];
+
+            // Get all table containers
+            var cards = document.querySelectorAll('.card.border-0.shadow-sm.rounded-3.mb-4');
+
+            cards.forEach(function(card) {
+                var rows = card.querySelectorAll('tbody tr');
+                var hasVisible = false;
+
+                rows.forEach(function(row) {
+                    var text = row.textContent.toLowerCase();
+                    if (searchTerm === '' || text.includes(searchTerm)) {
+                        row.style.display = '';
+                        hasVisible = true;
+                    } else {
+                        row.style.display = 'none';
+                    }
+                });
+
+                // Show/hide the entire card based on visible rows
+                if (searchTerm !== '' && !hasVisible) {
+                    card.style.display = 'none';
+                } else {
+                    card.style.display = '';
+                }
             });
         });
+
+        function filterTable(type) {
+            var cards = document.querySelectorAll('.card.border-0.shadow-sm.rounded-3.mb-4');
+
+            cards.forEach(function(card) {
+                var headerText = card.querySelector('.card-header h5')?.textContent.toLowerCase() || '';
+
+                if (type === 'lowStock' && headerText.includes('low stock')) {
+                    card.style.display = '';
+                } else if (type === 'outOfStock' && headerText.includes('out of stock')) {
+                    card.style.display = '';
+                } else if (type === 'overstocked' && headerText.includes('overstocked')) {
+                    card.style.display = '';
+                } else {
+                    card.style.display = 'none';
+                }
+            });
+
+            // Clear search input
+            var searchInput = document.getElementById('searchInput');
+            if (searchInput) searchInput.value = '';
+        }
+
+        function showAllTables() {
+            var cards = document.querySelectorAll('.card.border-0.shadow-sm.rounded-3.mb-4');
+            cards.forEach(function(card) {
+                card.style.display = '';
+                // Also show all rows
+                var rows = card.querySelectorAll('tbody tr');
+                rows.forEach(function(row) {
+                    row.style.display = '';
+                });
+            });
+
+            // Clear search input
+            var searchInput = document.getElementById('searchInput');
+            if (searchInput) searchInput.value = '';
+        }
 
         function generateReorderSuggestions() {
             Swal.fire({
@@ -278,15 +457,32 @@
                 showCancelButton: true,
                 confirmButtonColor: '#3085d6',
                 cancelButtonColor: '#d33',
-                confirmButtonText: 'Yes, generate!'
+                confirmButtonText: 'Yes, generate!',
+                cancelButtonText: 'Cancel',
+                background: document.body.classList.contains('dark-mode') ? '#1e293b' : '#ffffff',
+                color: document.body.classList.contains('dark-mode') ? '#f1f5f9' : '#1e293b'
             }).then((result) => {
                 if (result.isConfirmed) {
                     $.post('@Url.Action("GenerateReorderSuggestions", "Inventory")')
-                        .done(function() {
-                            Swal.fire('Success!', 'Reorder suggestions have been generated and notifications sent.', 'success');
+                        .done(function(response) {
+                            Swal.fire({
+                                title: 'Success!',
+                                text: response.message || 'Reorder suggestions have been generated and notifications sent.',
+                                icon: 'success',
+                                confirmButtonText: 'OK',
+                                background: document.body.classList.contains('dark-mode') ? '#1e293b' : '#ffffff',
+                                color: document.body.classList.contains('dark-mode') ? '#f1f5f9' : '#1e293b'
+                            });
                         })
                         .fail(function() {
-                            Swal.fire('Error!', 'Failed to generate reorder suggestions.', 'error');
+                            Swal.fire({
+                                title: 'Error!',
+                                text: 'Failed to generate reorder suggestions.',
+                                icon: 'error',
+                                confirmButtonText: 'OK',
+                                background: document.body.classList.contains('dark-mode') ? '#1e293b' : '#ffffff',
+                                color: document.body.classList.contains('dark-mode') ? '#f1f5f9' : '#1e293b'
+                            });
                         });
                 }
             });

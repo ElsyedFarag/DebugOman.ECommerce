@@ -3,199 +3,230 @@
     ViewData["Title"] = "Purchase Returns";
 }
 
-<div class="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-4">
-    <div>
-        <h1 class="page-title mb-0">Purchase Returns</h1>
-        <p class="page-description mb-0">Manage all purchase returns</p>
+<div class="purchase-returns-page">
+    <!-- Header -->
+    <div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-3 mb-4 pb-2 border-bottom">
+        <div>
+            <h1 class="h3 fw-bold mb-1">
+                <i class="bi bi-arrow-return-left text-danger me-2"></i>Purchase Returns
+            </h1>
+            <p class="text-muted mb-0 small">Manage all purchase returns</p>
+        </div>
+        <div class="d-flex flex-wrap gap-2">
+            <a asp-action="Reports" class="btn btn-outline-info btn-sm rounded-pill px-3">
+                <i class="bi bi-graph-up me-1"></i> Reports
+            </a>
+            <button onclick="exportReturns()" class="btn btn-outline-success btn-sm rounded-pill px-3">
+                <i class="bi bi-download me-1"></i> Export
+            </button>
+        </div>
     </div>
-    <div class="d-flex gap-2 flex-wrap">
-        <a asp-action="Reports" class="btn btn-outline-info">
-            <i class="bi bi-graph-up"></i> Reports
-        </a>
-        <button onclick="exportReturns()" class="btn btn-outline-success">
-            <i class="bi bi-download"></i> Export
-        </button>
-    </div>
-</div>
 
-@if (TempData["Success"] != null)
-{
-    <div class="alert alert-success alert-dismissible fade show">
-        <i class="bi bi-check-circle-fill"></i> @TempData["Success"]
-        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-    </div>
-}
+    <!-- Alerts -->
+    @if (TempData["Success"] != null)
+    {
+        <div class="alert alert-success alert-dismissible fade show small py-2" role="alert">
+            <i class="bi bi-check-circle-fill me-2"></i> @TempData["Success"]
+            <button type="button" class="btn-close btn-sm" data-bs-dismiss="alert"></button>
+        </div>
+    }
 
-<!-- Summary Cards -->
-<div class="row mb-4">
-    <div class="col-md-4">
-        <div class="card bg-danger text-white">
-            <div class="card-body">
+    <!-- Summary Cards -->
+    <div class="row g-3 mb-4">
+        <div class="col-6 col-sm-6 col-md-4">
+            <div class="stats-card bg-danger text-white rounded-3 p-3">
                 <div class="d-flex justify-content-between align-items-center">
                     <div>
-                        <h6 class="mb-0">Total Returns Value</h6>
-                        <h2 class="mb-0">@ViewBag.TotalReturnValue.ToString("C")</h2>
+                        <h6 class="mb-1 opacity-75 small">Total Returns Value</h6>
+                        <h2 class="mb-0 fs-3 fw-bold">@ViewBag.TotalReturnValue.ToString("C")</h2>
                     </div>
-                    <i class="bi bi-arrow-return-left fs-1"></i>
+                    <i class="bi bi-arrow-return-left fs-1 opacity-50"></i>
+                </div>
+            </div>
+        </div>
+        <div class="col-6 col-sm-6 col-md-4">
+            <div class="stats-card bg-warning text-dark rounded-3 p-3">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="mb-1 opacity-75 small">Total Returns</h6>
+                        <h2 class="mb-0 fs-3 fw-bold">@Model.Count()</h2>
+                    </div>
+                    <i class="bi bi-receipt fs-1 opacity-50"></i>
+                </div>
+            </div>
+        </div>
+        <div class="col-6 col-sm-6 col-md-4">
+            <div class="stats-card bg-info text-white rounded-3 p-3">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="mb-1 opacity-75 small">Average Return Value</h6>
+                        <h2 class="mb-0 fs-3 fw-bold">@(Model.Any() ? Model.Average(r => r.TotalAmount).ToString("C") : "$0")</h2>
+                    </div>
+                    <i class="bi bi-calculator fs-1 opacity-50"></i>
                 </div>
             </div>
         </div>
     </div>
-    <div class="col-md-4">
-        <div class="card bg-warning text-dark">
-            <div class="card-body">
-                <div class="d-flex justify-content-between align-items-center">
-                    <div>
-                        <h6 class="mb-0">Total Returns</h6>
-                        <h2 class="mb-0">@Model.Count()</h2>
-                    </div>
-                    <i class="bi bi-receipt fs-1"></i>
-                </div>
-            </div>
-        </div>
-    </div>
-    <div class="col-md-4">
-        <div class="card bg-info text-white">
-            <div class="card-body">
-                <div class="d-flex justify-content-between align-items-center">
-                    <div>
-                        <h6 class="mb-0">Average Return Value</h6>
-                        <h2 class="mb-0">@(Model.Any() ? Model.Average(r => r.TotalAmount).ToString("C") : "$0")</h2>
-                    </div>
-                    <i class="bi bi-calculator fs-1"></i>
-                </div>
-            </div>
-        </div>
-    </div>
-</div>
 
-<!-- Filter Card -->
-<div class="card mb-4">
-    <div class="card-body">
-        <form method="get" asp-action="Index" class="row g-3">
-            <div class="col-md-3">
-                <label class="form-label">From Date</label>
-                <input type="date" name="fromDate" class="form-control" value="@ViewBag.FromDate" />
+    <!-- Filter Card -->
+    <div class="filter-section p-3 rounded-3 mb-4">
+        <form method="get" asp-action="Index" class="row g-2 align-items-end">
+            <div class="col-12 col-sm-6 col-md-4 col-lg-3">
+                <label class="form-label small fw-bold text-dark-mode-muted">From Date</label>
+                <input type="date" name="fromDate" class="form-control form-control-sm" value="@ViewBag.FromDate" />
             </div>
-            <div class="col-md-3">
-                <label class="form-label">To Date</label>
-                <input type="date" name="toDate" class="form-control" value="@ViewBag.ToDate" />
+            <div class="col-12 col-sm-6 col-md-4 col-lg-3">
+                <label class="form-label small fw-bold text-dark-mode-muted">To Date</label>
+                <input type="date" name="toDate" class="form-control form-control-sm" value="@ViewBag.ToDate" />
             </div>
-            <div class="col-md-3">
-                <label class="form-label">Supplier</label>
-                <select name="supplierId" class="form-select" asp-items="ViewBag.Suppliers">
+            <div class="col-12 col-sm-6 col-md-4 col-lg-3">
+                <label class="form-label small fw-bold text-dark-mode-muted">Supplier</label>
+                <select name="supplierId" class="form-select form-select-sm" asp-items="ViewBag.Suppliers">
                     <option value="">All Suppliers</option>
                 </select>
             </div>
-            <div class="col-md-3">
-                <label class="form-label">&nbsp;</label>
-                <button type="submit" class="btn btn-primary w-100">Apply Filter</button>
+            <div class="col-12 col-sm-6 col-md-12 col-lg-3">
+                <button type="submit" class="btn btn-primary btn-sm w-100 rounded-pill">
+                    <i class="bi bi-funnel me-1"></i> Apply Filter
+                </button>
             </div>
         </form>
     </div>
-</div>
 
-<!-- Returns Table -->
-<div class="card">
-    <div class="card-header">
-        <i class="bi bi-arrow-return-left"></i> All Returns (@Model.Count())
-    </div>
-    <div class="card-body p-0">
+    <!-- Returns Cards - Mobile View -->
+    <div class="d-block d-md-none">
         @if (Model.Any())
         {
-            <div class="table-responsive">
-                <table class="table table-hover table-striped mb-0">
-                    <thead class="table-light">
-                        <tr>
-                            <th>Return #</th>
-                            <th>PO Number</th>
-                            <th>Supplier</th>
-                            <th>Return Date</th>
-                            <th>Items</th>
-                            <th>Total Amount</th>
-                            <th>Reason</th>
-                            <th>Actions</th>
-                        </tr>
-                    </thead>
-
-                    <tbody>
-                        @foreach (var ret in Model)
-                        {
-                            <tr>
-                                <td>
-                                    <code>RET-@ret.Id</code>
-                                </td>
-
-                                <td>
-                                    <code>@ret.PurchaseOrder?.PONumber</code>
-                                </td>
-
-                                <td>
-                                    @ret.PurchaseOrder?.Supplier?.Name
-                                </td>
-
-                                <td>
-                                    @ret.ReturnDate.ToString("yyyy-MM-dd")
-                                </td>
-
-                                <td>
-                                    @(ret.PurchaseReturnLines?.Count() ?? 0) items
-                                </td>
-
-                                <td class="text-danger fw-bold">
-                                    @ret.TotalAmount.ToString("C")
-                                </td>
-
-                                <td>
-                                    @if (!string.IsNullOrEmpty(ret.Reason))
-                                    {
-                                        if (ret.Reason.Length > 50)
-                                        {
-                                            <span title="@ret.Reason">
-                                                @ret.Reason.Substring(0, 50)...
-                                            </span>
-                                        }
-                                        else
-                                        {
-                                            @ret.Reason
-                                        }
-                                    }
-                                    else
-                                    {
-                                        <span class="text-muted">—</span>
-                                    }
-                                </td>
-
-                                <td>
-                                    <div class="btn-group btn-group-sm">
-                                        <a asp-action="Details"
-                                           asp-route-id="@ret.Id"
-                                           class="btn btn-outline-info">
-                                            <i class="bi bi-eye"></i>
-                                        </a>
-
-                                        <button type="button"
-                                                class="btn btn-outline-danger"
-                                                onclick="confirmDelete(@ret.Id)">
-                                            <i class="bi bi-trash"></i>
-                                        </button>
-                                    </div>
-                                </td>
-                            </tr>
-                        }
-                    </tbody>
-
-                </table>
-            </div>
+            @foreach (var ret in Model)
+            {
+                <div class="return-card p-3 mb-3 rounded-3 border">
+                    <div class="d-flex justify-content-between align-items-start mb-2">
+                        <div>
+                            <span class="fw-bold text-dark-mode">RET-#@ret.Id</span>
+                            <div><small class="text-muted">PO: @ret.PurchaseOrder?.PONumber</small></div>
+                        </div>
+                        <div class="text-end">
+                            <div class="text-danger fw-bold">@ret.TotalAmount.ToString("C")</div>
+                            <small class="text-muted">@ret.ReturnDate.ToString("yyyy-MM-dd")</small>
+                        </div>
+                    </div>
+                    <div class="row g-2 small">
+                        <div class="col-12">
+                            <div class="text-muted">Supplier</div>
+                            <div class="text-dark-mode">@ret.PurchaseOrder?.Supplier?.Name</div>
+                        </div>
+                        <div class="col-6">
+                            <div class="text-muted">Items</div>
+                            <div class="text-dark-mode">@(ret.PurchaseReturnLines?.Count() ?? 0) items</div>
+                        </div>
+                        <div class="col-6">
+                            <div class="text-muted">Reason</div>
+                            <div class="text-dark-mode-muted small">
+                                @if (!string.IsNullOrEmpty(ret.Reason))
+                                {
+                                    @(ret.Reason.Length > 60 ? ret.Reason.Substring(0, 60) + "..." : ret.Reason)
+                                }
+                                else
+                                {
+                                    <span>—</span>
+                                }
+                            </div>
+                        </div>
+                    </div>
+                    <div class="btn-group w-100 mt-3" role="group">
+                        <a asp-action="Details" asp-route-id="@ret.Id" class="btn btn-outline-info btn-sm">
+                            <i class="bi bi-eye me-1"></i> View
+                        </a>
+                        <button type="button" class="btn btn-outline-danger btn-sm" onclick="confirmDelete(@ret.Id)">
+                            <i class="bi bi-trash me-1"></i> Delete
+                        </button>
+                    </div>
+                </div>
+            }
         }
         else
         {
             <div class="text-center py-5">
-                <i class="bi bi-arrow-return-left" style="font-size: 48px; color: #dee2e6;"></i>
-                <h5 class="mt-3">No returns found</h5>
-                <p class="text-muted">Returns will appear here when goods are returned to suppliers</p>
+                <i class="bi bi-arrow-return-left fs-1 text-muted"></i>
+                <h5 class="mt-3 text-dark-mode">No returns found</h5>
+                <p class="text-muted text-dark-mode-muted">Returns will appear here when goods are returned to suppliers</p>
             </div>
         }
+    </div>
+
+    <!-- Returns Table - Desktop View -->
+    <div class="d-none d-md-block card border-0 shadow-sm rounded-3">
+        <div class="card-header bg-transparent border-0 pt-3 pb-0">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <i class="bi bi-table text-primary me-1"></i>
+                    <span class="fw-semibold text-dark-mode">All Returns</span>
+                    <span class="badge bg-secondary ms-2">@Model.Count() records</span>
+                </div>
+            </div>
+        </div>
+        <div class="card-body p-0">
+            @if (Model.Any())
+            {
+                <div class="table-responsive">
+                    <table class="table table-hover mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th class="text-dark-mode">Return #</th>
+                                <th class="text-dark-mode">PO Number</th>
+                                <th class="text-dark-mode d-none d-lg-table-cell">Supplier</th>
+                                <th class="text-dark-mode">Return Date</th>
+                                <th class="text-dark-mode text-center">Items</th>
+                                <th class="text-dark-mode">Total Amount</th>
+                                <th class="text-dark-mode d-none d-xl-table-cell">Reason</th>
+                                <th class="text-dark-mode text-center">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var ret in Model)
+                            {
+                                <tr>
+                                    <td class="fw-semibold text-dark-mode"><code>RET-@ret.Id</code></td>
+                                    <td class="text-dark-mode-muted"><code>@ret.PurchaseOrder?.PONumber</code></td>
+                                    <td class="d-none d-lg-table-cell text-dark-mode">@ret.PurchaseOrder?.Supplier?.Name</td>
+                                    <td class="text-dark-mode">@ret.ReturnDate.ToString("yyyy-MM-dd")</td>
+                                    <td class="text-center text-dark-mode">@(ret.PurchaseReturnLines?.Count() ?? 0) items</td>
+                                    <td class="text-danger fw-bold">@ret.TotalAmount.ToString("C")</td>
+                                    <td class="d-none d-xl-table-cell text-dark-mode-muted small">
+                                        @if (!string.IsNullOrEmpty(ret.Reason))
+                                        {
+                                            @(ret.Reason.Length > 50 ? ret.Reason.Substring(0, 50) + "..." : ret.Reason)
+                                        }
+                                        else
+                                        {
+                                            <span>—</span>
+                                        }
+                                    </td>
+                                    <td class="text-center">
+                                        <div class="btn-group btn-group-sm">
+                                            <a asp-action="Details" asp-route-id="@ret.Id" class="btn btn-outline-info" title="Details">
+                                                <i class="bi bi-eye"></i>
+                                            </a>
+                                            <button type="button" class="btn btn-outline-danger" title="Delete" onclick="confirmDelete(@ret.Id)">
+                                                <i class="bi bi-trash"></i>
+                                            </button>
+                                        </div>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+            else
+            {
+                <div class="text-center py-5">
+                    <i class="bi bi-arrow-return-left fs-1 text-muted"></i>
+                    <h5 class="mt-3 text-dark-mode">No returns found</h5>
+                    <p class="text-muted text-dark-mode-muted">Returns will appear here when goods are returned to suppliers</p>
+                </div>
+            }
+        </div>
     </div>
 </div>
 
@@ -206,6 +237,155 @@
 </form>
 
 @section Scripts {
+    <style>
+        /* ========================================
+                   PURCHASE RETURNS - DARK MODE SUPPORT
+                ======================================== */
+        .purchase-returns-page {
+            max-width: 100%;
+            overflow-x: hidden;
+        }
+
+        body.dark-mode .text-dark-mode {
+            color: #f1f5f9 !important;
+        }
+
+        body.dark-mode .text-dark-mode-muted {
+            color: #94a3b8 !important;
+        }
+
+        /* Filter Section */
+        .filter-section {
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+        }
+
+        body.dark-mode .filter-section {
+            background: #1e293b;
+            border-color: #334155;
+        }
+
+        /* Stats Cards */
+        .stats-card {
+            transition: transform 0.2s;
+            cursor: pointer;
+        }
+
+            .stats-card:hover {
+                transform: translateY(-3px);
+            }
+
+        /* Return Card - Mobile */
+        .return-card {
+            background: #ffffff;
+            transition: all 0.2s ease;
+        }
+
+        body.dark-mode .return-card {
+            background: #1e293b;
+            border-color: #334155 !important;
+        }
+
+        .return-card:hover {
+            background: #f8fafc;
+        }
+
+        body.dark-mode .return-card:hover {
+            background: #0f172a;
+        }
+
+        /* Card dark mode */
+        body.dark-mode .card {
+            background: #1e293b;
+        }
+
+        body.dark-mode .card-header {
+            background: transparent !important;
+        }
+
+        /* Table dark mode */
+        body.dark-mode .table {
+            color: #e2e8f0 !important;
+        }
+
+            body.dark-mode .table td,
+            body.dark-mode .table th {
+                border-color: #334155 !important;
+            }
+
+        body.dark-mode .table-light {
+            background-color: #334155 !important;
+        }
+
+            body.dark-mode .table-light th {
+                color: #f1f5f9 !important;
+            }
+
+        /* Form controls */
+        body.dark-mode .form-control,
+        body.dark-mode .form-select {
+            background: #1e293b;
+            border-color: #475569;
+            color: #e2e8f0;
+        }
+
+            body.dark-mode .form-control:focus,
+            body.dark-mode .form-select:focus {
+                background: #1e293b;
+                border-color: #6366f1;
+                color: #ffffff;
+            }
+
+        /* Borders */
+        .border-bottom {
+            border-color: #e2e8f0 !important;
+        }
+
+        body.dark-mode .border-bottom {
+            border-color: #334155 !important;
+        }
+
+        /* Buttons */
+        body.dark-mode .btn-outline-secondary {
+            border-color: #475569;
+            color: #cbd5e1;
+        }
+
+            body.dark-mode .btn-outline-secondary:hover {
+                background-color: #334155;
+            }
+
+        body.dark-mode .btn-outline-info {
+            border-color: #0369a1;
+            color: #7dd3fc;
+        }
+
+        body.dark-mode .btn-outline-danger {
+            border-color: #7f1a1a;
+            color: #fca5a5;
+        }
+
+        body.dark-mode .btn-outline-success {
+            border-color: #166534;
+            color: #86efac;
+        }
+
+        /* Responsive */
+        @@media (max-width: 768px) {
+            .stats-card h2 {
+                font-size: 1.2rem !important;
+            }
+
+            .stats-card .fs-1 {
+                font-size: 1.5rem !important;
+            }
+
+            .return-card {
+                padding: 0.75rem !important;
+            }
+        }
+    </style>
+
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
     <script>
         function confirmDelete(returnId) {
@@ -216,7 +396,10 @@
                 showCancelButton: true,
                 confirmButtonColor: '#d33',
                 cancelButtonColor: '#6c757d',
-                confirmButtonText: 'Yes, delete it!'
+                confirmButtonText: 'Yes, delete it!',
+                cancelButtonText: 'Cancel',
+                background: document.body.classList.contains('dark-mode') ? '#1e293b' : '#ffffff',
+                color: document.body.classList.contains('dark-mode') ? '#f1f5f9' : '#1e293b'
             }).then((result) => {
                 if (result.isConfirmed) {
                     document.getElementById('deleteReturnId').value = returnId;
@@ -224,11 +407,12 @@
                 }
             });
         }
-        
+
         function exportReturns() {
-            var fromDate = document.querySelector('input[name="fromDate"]').value;
-            var toDate = document.querySelector('input[name="toDate"]').value;
-            window.location.href = '@Url.Action("Export", "PurchaseReturns")?fromDate=' + fromDate + '&toDate=' + toDate;
+            var fromDate = document.querySelector('input[name="fromDate"]')?.value || '';
+            var toDate = document.querySelector('input[name="toDate"]')?.value || '';
+            var supplierId = document.querySelector('select[name="supplierId"]')?.value || '';
+            window.location.href = '@Url.Action("Export", "PurchaseReturns")?fromDate=' + fromDate + '&toDate=' + toDate + '&supplierId=' + supplierId;
         }
     </script>
 }

@@ -14,257 +14,420 @@
     };
 }
 
-<style>
-    .stats-card {
-        transition: transform 0.2s, box-shadow 0.2s;
-        cursor: pointer;
-        border: none;
-        overflow: hidden;
-    }
-
-        .stats-card:hover {
-            transform: translateY(-5px);
-            box-shadow: 0 0.5rem 1rem rgba(0,0,0,0.15) !important;
-        }
-
-    .stats-icon {
-        position: absolute;
-        right: 1rem;
-        bottom: 0.5rem;
-        font-size: 3rem;
-        opacity: 0.2;
-    }
-
-    .chart-container {
-        background: white;
-        border-radius: 0.5rem;
-        padding: 1.25rem;
-        box-shadow: 0 0.125rem 0.25rem rgba(0,0,0,0.075);
-        margin-bottom: 1.5rem;
-        transition: box-shadow 0.2s;
-    }
-
-        .chart-container:hover {
-            box-shadow: 0 0.5rem 1rem rgba(0,0,0,0.1);
-        }
-
-    .chart-title {
-        font-size: 1rem;
-        font-weight: 600;
-        margin-bottom: 1rem;
-        padding-bottom: 0.5rem;
-        border-bottom: 2px solid #e9ecef;
-    }
-
-    body.dark-mode .chart-container {
-        background-color: #1e1e1e;
-        border: 1px solid #333;
-    }
-
-    body.dark-mode .chart-title {
-        border-bottom-color: #333;
-        color: #fff;
-    }
-
-    body.dark-mode .table {
-        color: #ddd;
-    }
-
-    body.dark-mode .alert-success {
-        background-color: #0d2e1a;
-        border-color: #198754;
-        color: #8bc34a;
-    }
-
-    body.dark-mode .alert-warning {
-        background-color: #3d2e1a;
-        border-color: #ffc107;
-        color: #ffd966;
-    }
-
-    body.dark-mode .alert-danger {
-        background-color: #3d1a1a;
-        border-color: #dc3545;
-        color: #f4a4a4;
-    }
-</style>
-
-<div class="d-flex flex-wrap justify-content-between align-items-center mb-4 pb-2 border-bottom">
-    <div>
-        <h1 class="h2 mb-1">
-            <i class="bi bi-graph-up text-primary me-2"></i>Orders Statistics
-        </h1>
-        <p class="text-muted mb-0">Analytics and insights for your orders</p>
+<div class="statistics-page">
+    <!-- Header -->
+    <div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-3 mb-4 pb-2 border-bottom">
+        <div>
+            <h1 class="h3 fw-bold mb-1">
+                <i class="bi bi-graph-up text-primary me-2"></i>Orders Statistics
+            </h1>
+            <p class="text-muted mb-0 small">Analytics and insights for your orders</p>
+        </div>
+        <div class="d-flex flex-wrap gap-2">
+            <a asp-action="Index" class="btn btn-outline-secondary btn-sm rounded-pill px-3">
+                <i class="bi bi-arrow-left me-1"></i>Back to Orders
+            </a>
+            <button onclick="window.print()" class="btn btn-secondary btn-sm rounded-pill px-3">
+                <i class="bi bi-printer me-1"></i>Print Report
+            </button>
+        </div>
     </div>
-    <div class="d-flex gap-2 mt-2 mt-sm-0">
-        <a asp-action="Index" class="btn btn-outline-secondary">
-            <i class="bi bi-arrow-left me-2"></i>Back to Orders
-        </a>
-        <button onclick="window.print()" class="btn btn-secondary">
-            <i class="bi bi-printer me-2"></i>Print Report
-        </button>
-    </div>
-</div>
 
-<div class="row g-4 mb-4">
-    <div class="col-md-4">
-        <div class="card stats-card bg-primary text-white h-100 shadow-sm position-relative">
-            <div class="card-body">
+    <!-- Stats Cards - No horizontal scroll -->
+    <div class="row g-3 mb-4">
+        <div class="col-12 col-sm-6 col-md-4">
+            <div class="stats-card bg-primary text-white rounded-3 p-3">
                 <div>
-                    <h6 class="mb-2 opacity-75">Total Orders</h6>
-                    <h2 class="mb-0 fw-bold">@ordersCount.ToString("N0")</h2>
+                    <h6 class="mb-1 opacity-75 small">Total Orders</h6>
+                    <h2 class="mb-0 fw-bold fs-2">@ordersCount.ToString("N0")</h2>
                     <small class="opacity-75">All time orders</small>
                 </div>
                 <i class="bi bi-receipt stats-icon"></i>
             </div>
         </div>
-    </div>
-    <div class="col-md-4">
-        <div class="card stats-card bg-success text-white h-100 shadow-sm position-relative">
-            <div class="card-body">
+        <div class="col-12 col-sm-6 col-md-4">
+            <div class="stats-card bg-success text-white rounded-3 p-3">
                 <div>
-                    <h6 class="mb-2 opacity-75">Total Sales</h6>
-                    <h2 class="mb-0 fw-bold">@totalSales.ToString("C")</h2>
+                    <h6 class="mb-1 opacity-75 small">Total Sales</h6>
+                    <h2 class="mb-0 fw-bold fs-2">@totalSales.ToString("C")</h2>
                     <small class="opacity-75">Completed orders</small>
                 </div>
                 <i class="bi bi-cash-stack stats-icon"></i>
             </div>
         </div>
-    </div>
-    <div class="col-md-4">
-        <div class="card stats-card bg-info text-white h-100 shadow-sm position-relative">
-            <div class="card-body">
+        <div class="col-12 col-sm-6 col-md-4">
+            <div class="stats-card bg-info text-white rounded-3 p-3">
                 <div>
-                    <h6 class="mb-2 opacity-75">Average Order Value</h6>
-                    <h2 class="mb-0 fw-bold">@averageOrderValue.ToString("C")</h2>
+                    <h6 class="mb-1 opacity-75 small">Average Order Value</h6>
+                    <h2 class="mb-0 fw-bold fs-2">@averageOrderValue.ToString("C")</h2>
                     <small class="opacity-75">Per order average</small>
                 </div>
                 <i class="bi bi-graph-up stats-icon"></i>
             </div>
         </div>
     </div>
-</div>
 
-<div class="row g-4">
-    <div class="col-lg-6">
-        <div class="chart-container">
-            <h6 class="chart-title">
-                <i class="bi bi-pie-chart text-primary me-2"></i>Orders by Status
-            </h6>
-            <canvas id="statusChart" height="250"></canvas>
-            <div class="mt-3">
-                <div class="table-responsive">
-                    <table class="table table-sm table-hover">
-                        <thead class="table-light">
-                            <tr>
-                                <th>Status</th>
-                                <th class="text-end">Count</th>
-                                <th class="text-end">Percentage</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            @foreach (var item in ordersByStatus)
-                            {
-                                var percentage = ordersCount > 0 ? (item.Value * 100.0 / ordersCount).ToString("F1") : "0";
+    <!-- Charts Row -->
+    <div class="row g-4 mb-4">
+        <div class="col-12 col-lg-6">
+            <div class="chart-container p-3 rounded-3">
+                <h6 class="chart-title mb-3 pb-2">
+                    <i class="bi bi-pie-chart text-primary me-2"></i>Orders by Status
+                </h6>
+                <div class="chart-wrapper">
+                    <canvas id="statusChart" style="max-height: 250px; width: 100%;"></canvas>
+                </div>
+
+                <!-- Status Table - Responsive without horizontal scroll -->
+                <div class="mt-3">
+                    <div style="overflow-x: auto;">
+                        <table class="table table-sm table-hover mb-0" style="min-width: 280px;">
+                            <thead class="table-light">
                                 <tr>
-                                    <td>
-                                        <span class="badge bg-secondary">@item.Key</span>
-                                    </td>
-                                    <td class="text-end fw-semibold">@item.Value</td>
-                                    <td class="text-end text-muted">@percentage%</td>
+                                    <th class="text-dark-mode">Status</th>
+                                    <th class="text-end text-dark-mode">Count</th>
+                                    <th class="text-end text-dark-mode">Percentage</th>
                                 </tr>
-                            }
-                        </tbody>
-                    </table>
+                            </thead>
+                            <tbody>
+                                @foreach (var item in ordersByStatus)
+                                {
+                                    var percentage = ordersCount > 0 ? (item.Value * 100.0 / ordersCount).ToString("F1") : "0";
+                                    <tr>
+                                        <td><span class="badge bg-secondary">@item.Key</span></td>
+                                        <td class="text-end fw-semibold text-dark-mode">@item.Value</td>
+                                        <td class="text-end text-muted text-dark-mode-muted">@percentage%</td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-12 col-lg-6">
+            <div class="chart-container p-3 rounded-3">
+                <h6 class="chart-title mb-3 pb-2">
+                    <i class="bi bi-bar-chart text-success me-2"></i>Daily Sales (Last 30 Days)
+                </h6>
+                <div class="chart-wrapper">
+                    <canvas id="dailySalesChart" style="max-height: 250px; width: 100%;"></canvas>
                 </div>
             </div>
         </div>
     </div>
 
-    <div class="col-lg-6">
-        <div class="chart-container">
-            <h6 class="chart-title">
-                <i class="bi bi-bar-chart text-success me-2"></i>Daily Sales (Last 30 Days)
-            </h6>
-            <canvas id="dailySalesChart" height="250"></canvas>
-        </div>
-    </div>
-</div>
+    <!-- Key Insights -->
+    <div class="row g-3">
+        <div class="col-12">
+            <div class="chart-container p-3 rounded-3">
+                <h6 class="chart-title mb-3 pb-2">
+                    <i class="bi bi-trophy text-warning me-2"></i>Key Insights
+                </h6>
 
-<div class="row g-4 mt-2">
-    <div class="col-12">
-        <div class="chart-container">
-            <h6 class="chart-title">
-                <i class="bi bi-trophy text-warning me-2"></i>Key Insights
-            </h6>
-            <div class="row g-3">
-                <div class="col-md-4">
-                    <div class="alert alert-success mb-0 insight-card">
-                        <i class="bi bi-check-circle-fill me-2"></i>
-                        <strong>Completed Orders:</strong>
-                        <span class="float-end fw-bold fs-5">
-                            @(ordersByStatus.ContainsKey("Completed") ? ordersByStatus["Completed"] : 0)
-                        </span>
+                <!-- Insights Cards - Responsive grid -->
+                <div class="row g-3 mb-3">
+                    <div class="col-12 col-sm-4">
+                        <div class="insight-card alert alert-success mb-0 p-3 rounded-3">
+                            <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+                                <span><i class="bi bi-check-circle-fill me-2"></i><strong>Completed Orders:</strong></span>
+                                <span class="fw-bold fs-4">
+                                    @(ordersByStatus.ContainsKey("Completed") ? ordersByStatus["Completed"] : 0)
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-12 col-sm-4">
+                        <div class="insight-card alert alert-warning mb-0 p-3 rounded-3">
+                            <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+                                <span><i class="bi bi-clock-history me-2"></i><strong>Pending Orders:</strong></span>
+                                <span class="fw-bold fs-4">
+                                    @(ordersByStatus.ContainsKey("Pending") ? ordersByStatus["Pending"] : 0)
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-12 col-sm-4">
+                        <div class="insight-card alert alert-danger mb-0 p-3 rounded-3">
+                            <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+                                <span><i class="bi bi-x-circle-fill me-2"></i><strong>Cancelled Orders:</strong></span>
+                                <span class="fw-bold fs-4">
+                                    @(ordersByStatus.ContainsKey("Cancelled") ? ordersByStatus["Cancelled"] : 0)
+                                </span>
+                            </div>
+                        </div>
                     </div>
                 </div>
-                <div class="col-md-4">
-                    <div class="alert alert-warning mb-0 insight-card">
-                        <i class="bi bi-clock-history me-2"></i>
-                        <strong>Pending Orders:</strong>
-                        <span class="float-end fw-bold fs-5">
-                            @(ordersByStatus.ContainsKey("Pending") ? ordersByStatus["Pending"] : 0)
-                        </span>
+
+                @if (ordersCount > 0)
+                {
+                    var completionRate = ordersByStatus.ContainsKey("Completed") ? (ordersByStatus["Completed"] * 100.0 / ordersCount) : 0;
+                    var cancellationRate = ordersByStatus.ContainsKey("Cancelled") ? (ordersByStatus["Cancelled"] * 100.0 / ordersCount) : 0;
+                    <div class="row g-3 pt-3 border-top">
+                        <div class="col-12 col-md-6">
+                            <div class="rate-card text-center p-3 rounded-3">
+                                <small class="text-muted text-uppercase small">Order Completion Rate</small>
+                                <h3 class="mb-0 text-success fs-2">@completionRate.ToString("F1")%</h3>
+                                <div class="progress mt-2" style="height: 6px;">
+                                    <div class="progress-bar bg-success" style="width: @completionRate%"></div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-12 col-md-6">
+                            <div class="rate-card text-center p-3 rounded-3">
+                                <small class="text-muted text-uppercase small">Cancellation Rate</small>
+                                <h3 class="mb-0 text-danger fs-2">@cancellationRate.ToString("F1")%</h3>
+                                <div class="progress mt-2" style="height: 6px;">
+                                    <div class="progress-bar bg-danger" style="width: @cancellationRate%"></div>
+                                </div>
+                            </div>
+                        </div>
                     </div>
-                </div>
-                <div class="col-md-4">
-                    <div class="alert alert-danger mb-0 insight-card">
-                        <i class="bi bi-x-circle-fill me-2"></i>
-                        <strong>Cancelled Orders:</strong>
-                        <span class="float-end fw-bold fs-5">
-                            @(ordersByStatus.ContainsKey("Cancelled") ? ordersByStatus["Cancelled"] : 0)
-                        </span>
-                    </div>
-                </div>
+                }
             </div>
-
-            @if (ordersCount > 0)
-            {
-                var completionRate = ordersByStatus.ContainsKey("Completed") ? (ordersByStatus["Completed"] * 100.0 / ordersCount) : 0;
-                var cancellationRate = ordersByStatus.ContainsKey("Cancelled") ? (ordersByStatus["Cancelled"] * 100.0 / ordersCount) : 0;
-                <div class="row mt-3 pt-2 border-top">
-                    <div class="col-md-6">
-                        <div class="text-center p-3 bg-light rounded">
-                            <small class="text-muted text-uppercase">Order Completion Rate</small>
-                            <h3 class="mb-0 text-success">@completionRate.ToString("F1")%</h3>
-                            <div class="progress mt-2" style="height: 8px;">
-                                <div class="progress-bar bg-success" style="width: @completionRate%"></div>
-                            </div>
-                        </div>
-                    </div>
-                    <div class="col-md-6">
-                        <div class="text-center p-3 bg-light rounded">
-                            <small class="text-muted text-uppercase">Cancellation Rate</small>
-                            <h3 class="mb-0 text-danger">@cancellationRate.ToString("F1")%</h3>
-                            <div class="progress mt-2" style="height: 8px;">
-                                <div class="progress-bar bg-danger" style="width: @cancellationRate%"></div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            }
         </div>
     </div>
 </div>
 
 @section Scripts {
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        /* ========================================
+                   STATISTICS PAGE - NO HORIZONTAL SCROLL
+                ======================================== */
+        .statistics-page {
+            max-width: 100%;
+            overflow-x: hidden;
+        }
+
+        body.dark-mode .text-dark-mode {
+            color: #f1f5f9 !important;
+        }
+
+        body.dark-mode .text-dark-mode-muted {
+            color: #94a3b8 !important;
+        }
+
+        /* Stats Cards */
+        .stats-card {
+            transition: transform 0.2s, box-shadow 0.2s;
+            cursor: pointer;
+            position: relative;
+            overflow: hidden;
+        }
+
+            .stats-card:hover {
+                transform: translateY(-3px);
+                box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.15) !important;
+            }
+
+        .stats-icon {
+            position: absolute;
+            right: 0.75rem;
+            bottom: 0.5rem;
+            font-size: 2.5rem;
+            opacity: 0.15;
+        }
+
+        /* Chart Containers */
+        .chart-container {
+            background: #ffffff;
+            transition: box-shadow 0.2s;
+        }
+
+        body.dark-mode .chart-container {
+            background: #1e293b;
+        }
+
+        .chart-container:hover {
+            box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.1);
+        }
+
+        .chart-wrapper {
+            width: 100%;
+            overflow-x: hidden;
+        }
+
+        .chart-title {
+            font-size: 0.9rem;
+            font-weight: 600;
+            border-bottom: 2px solid #e2e8f0;
+            color: #1e293b;
+        }
+
+        body.dark-mode .chart-title {
+            border-bottom-color: #334155;
+            color: #f1f5f9;
+        }
+
+        /* Tables - Responsive */
+        .table-responsive-custom {
+            width: 100%;
+            overflow-x: auto;
+        }
+
+        body.dark-mode .table {
+            color: #e2e8f0 !important;
+        }
+
+            body.dark-mode .table td,
+            body.dark-mode .table th {
+                border-color: #334155 !important;
+            }
+
+        body.dark-mode .table-light {
+            background-color: #334155 !important;
+        }
+
+            body.dark-mode .table-light th {
+                color: #f1f5f9 !important;
+            }
+
+        /* Insight Cards */
+        .insight-card {
+            transition: transform 0.2s;
+        }
+
+            .insight-card:hover {
+                transform: translateY(-2px);
+            }
+
+        body.dark-mode .alert-success {
+            background-color: #0a3b1a !important;
+            border-color: #166534 !important;
+            color: #86efac !important;
+        }
+
+        body.dark-mode .alert-warning {
+            background-color: #422800 !important;
+            border-color: #713f12 !important;
+            color: #fde047 !important;
+        }
+
+        body.dark-mode .alert-danger {
+            background-color: #3b0a0a !important;
+            border-color: #7f1a1a !important;
+            color: #fca5a5 !important;
+        }
+
+        /* Rate Cards */
+        .rate-card {
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+        }
+
+        body.dark-mode .rate-card {
+            background: #0f172a;
+            border-color: #334155;
+        }
+
+        /* Progress Bar */
+        body.dark-mode .progress {
+            background-color: #334155;
+        }
+
+        /* Borders */
+        .border-bottom {
+            border-color: #e2e8f0 !important;
+        }
+
+        body.dark-mode .border-bottom {
+            border-color: #334155 !important;
+        }
+
+        .border-top {
+            border-color: #e2e8f0 !important;
+        }
+
+        body.dark-mode .border-top {
+            border-color: #334155 !important;
+        }
+
+        /* Buttons */
+        body.dark-mode .btn-outline-secondary {
+            border-color: #475569;
+            color: #cbd5e1;
+        }
+
+            body.dark-mode .btn-outline-secondary:hover {
+                background-color: #334155;
+            }
+
+        /* Badges */
+        body.dark-mode .badge.bg-secondary {
+            background-color: #475569 !important;
+        }
+
+        /* Responsive */
+        @@media (max-width: 768px) {
+            .stats-card h2
+
+        {
+            font-size: 1.3rem !important;
+        }
+
+        .chart-container {
+            padding: 1rem !important;
+        }
+
+        .insight-card .fs-4 {
+            font-size: 1.3rem !important;
+        }
+
+        }
+
+        @@media (max-width: 576px) {
+            .stats-card
+
+        {
+            text-align: center;
+        }
+
+        .stats-icon {
+            display: none;
+        }
+
+        .insight-card .d-flex {
+            flex-direction: column;
+            text-align: center;
+            gap: 0.5rem !important;
+        }
+
+        }
+
+        /* Print styles */
+        @@media print {
+            .btn, .btn-group, .no-print
+
+        {
+            display: none !important;
+        }
+
+        .stats-card {
+            break-inside: avoid;
+        }
+
+        .chart-container {
+            break-inside: avoid;
+        }
+
+        }
+    </style>
+
     <script>
+        // Dark mode detection
+        const isDarkMode = document.body.classList.contains('dark-mode');
+        const textColor = isDarkMode ? '#e2e8f0' : '#1e293b';
+        const gridColor = isDarkMode ? '#334155' : '#e2e8f0';
+
+        // Status Chart
         const statusCtx = document.getElementById('statusChart').getContext('2d');
         const statusLabels = @Html.Raw(Json.Serialize(ordersByStatus.Keys));
         const statusData = @Html.Raw(Json.Serialize(ordersByStatus.Values));
-        const statusColors = ['#0d6efd', '#198754', '#ffc107', '#0dcaf0', '#6c757d', '#dc3545', '#fd7e14', '#20c997'];
+        const statusColors = ['#6366f1', '#10b981', '#f59e0b', '#06b6d4', '#64748b', '#ef4444', '#f97316', '#14b8a6'];
 
-        new Chart(statusCtx, {
+        let statusChart = new Chart(statusCtx, {
             type: 'pie',
             data: {
                 labels: statusLabels,
@@ -282,9 +445,10 @@
                     legend: {
                         position: 'bottom',
                         labels: {
-                            font: { size: 12 },
+                            font: { size: 11 },
                             usePointStyle: true,
-                            padding: 15
+                            padding: 10,
+                            color: textColor
                         }
                     },
                     tooltip: {
@@ -296,32 +460,38 @@
                                 const percentage = total > 0 ? ((value / total) * 100).toFixed(1) : 0;
                                 return `${label}: ${value} (${percentage}%)`;
                             }
-                        }
+                        },
+                        backgroundColor: isDarkMode ? '#1e293b' : '#ffffff',
+                        titleColor: isDarkMode ? '#f1f5f9' : '#1e293b',
+                        bodyColor: isDarkMode ? '#cbd5e1' : '#475569',
+                        borderColor: '#6366f1',
+                        borderWidth: 1
                     }
                 }
             }
         });
 
+        // Daily Sales Chart
         const salesCtx = document.getElementById('dailySalesChart').getContext('2d');
         const salesLabels = @Html.Raw(Json.Serialize(dailySales.Keys));
         const salesData = @Html.Raw(Json.Serialize(dailySales.Values));
 
-        new Chart(salesCtx, {
+        let salesChart = new Chart(salesCtx, {
             type: 'line',
             data: {
                 labels: salesLabels,
                 datasets: [{
                     label: 'Sales Amount (OMR)',
                     data: salesData,
-                    borderColor: '#198754',
-                    backgroundColor: 'rgba(25, 135, 84, 0.1)',
-                    borderWidth: 3,
+                    borderColor: '#10b981',
+                    backgroundColor: 'rgba(16, 185, 129, 0.1)',
+                    borderWidth: 2,
                     fill: true,
                     tension: 0.3,
-                    pointBackgroundColor: '#198754',
-                    pointBorderColor: '#fff',
-                    pointRadius: 4,
-                    pointHoverRadius: 6,
+                    pointBackgroundColor: '#10b981',
+                    pointBorderColor: '#ffffff',
+                    pointRadius: 3,
+                    pointHoverRadius: 5,
                     pointBorderWidth: 2
                 }]
             },
@@ -333,7 +503,9 @@
                         position: 'top',
                         labels: {
                             usePointStyle: true,
-                            boxWidth: 10
+                            boxWidth: 10,
+                            color: textColor,
+                            font: { size: 11 }
                         }
                     },
                     tooltip: {
@@ -341,7 +513,12 @@
                             label: function(context) {
                                 return `Sales: ${context.raw.toFixed(3)} OMR`;
                             }
-                        }
+                        },
+                        backgroundColor: isDarkMode ? '#1e293b' : '#ffffff',
+                        titleColor: isDarkMode ? '#f1f5f9' : '#1e293b',
+                        bodyColor: isDarkMode ? '#cbd5e1' : '#475569',
+                        borderColor: '#10b981',
+                        borderWidth: 1
                     }
                 },
                 scales: {
@@ -350,27 +527,68 @@
                         title: {
                             display: true,
                             text: 'Sales Amount (OMR)',
-                            font: { weight: 'bold' }
+                            font: { weight: 'bold', size: 11 },
+                            color: textColor
                         },
                         ticks: {
                             callback: function(value) {
                                 return value.toFixed(3) + ' OMR';
-                            }
+                            },
+                            color: textColor
+                        },
+                        grid: {
+                            color: gridColor
                         }
                     },
                     x: {
                         title: {
                             display: true,
                             text: 'Date',
-                            font: { weight: 'bold' }
+                            font: { weight: 'bold', size: 11 },
+                            color: textColor
                         },
                         ticks: {
                             maxRotation: 45,
-                            minRotation: 45
+                            minRotation: 45,
+                            color: textColor
+                        },
+                        grid: {
+                            color: gridColor
                         }
                     }
                 }
             }
         });
+
+        // Update charts when dark mode toggles
+        const observer = new MutationObserver(function(mutations) {
+            mutations.forEach(function(mutation) {
+                if (mutation.attributeName === 'class') {
+                    const isDark = document.body.classList.contains('dark-mode');
+                    const newTextColor = isDark ? '#e2e8f0' : '#1e293b';
+                    const newGridColor = isDark ? '#334155' : '#e2e8f0';
+
+                    if (statusChart) {
+                        statusChart.options.plugins.legend.labels.color = newTextColor;
+                        statusChart.options.plugins.tooltip.backgroundColor = isDark ? '#1e293b' : '#ffffff';
+                        statusChart.update();
+                    }
+
+                    if (salesChart) {
+                        salesChart.options.plugins.legend.labels.color = newTextColor;
+                        salesChart.options.plugins.tooltip.backgroundColor = isDark ? '#1e293b' : '#ffffff';
+                        salesChart.options.scales.y.ticks.color = newTextColor;
+                        salesChart.options.scales.y.title.color = newTextColor;
+                        salesChart.options.scales.x.ticks.color = newTextColor;
+                        salesChart.options.scales.x.title.color = newTextColor;
+                        salesChart.options.scales.y.grid.color = newGridColor;
+                        salesChart.options.scales.x.grid.color = newGridColor;
+                        salesChart.update();
+                    }
+                }
+            });
+        });
+
+        observer.observe(document.body, { attributes: true });
     </script>
 }

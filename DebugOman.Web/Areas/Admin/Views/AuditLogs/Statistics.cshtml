@@ -9,215 +9,449 @@
 
     ViewData["Breadcrumb"] = new List<(string Title, string Url)>
     {
-        ("Home", Url.Action("Index", "Dashboard", new { area = "Admin" })),
-        ("System", Url.Action("Index", "AuditLogs", new { area = "Admin" })),
+        ("Dashboard", Url.Action("Index", "Dashboard", new { area = "Admin" })),
         ("Audit Logs", Url.Action("Index", "AuditLogs", new { area = "Admin" })),
         ("Statistics", null)
     };
 }
 
-<div class="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-4">
-    <div>
-        <h1 class="page-title mb-0">Audit Log Statistics</h1>
-        <p class="page-description mb-0">Activity analytics for the last @days days</p>
+<div class="audit-statistics-page">
+    <!-- Header -->
+    <div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-3 mb-4 pb-2 border-bottom">
+        <div>
+            <h1 class="h3 fw-bold mb-1">
+                <i class="bi bi-graph-up text-primary me-2"></i>Audit Log Statistics
+            </h1>
+            <p class="text-muted mb-0 small">Activity analytics for the last @days days</p>
+        </div>
+        <div class="d-flex flex-wrap gap-2">
+            <a asp-action="Index" class="btn btn-outline-secondary btn-sm rounded-pill px-3">
+                <i class="bi bi-arrow-left me-1"></i>Back to Logs
+            </a>
+            <button onclick="window.print()" class="btn btn-secondary btn-sm rounded-pill px-3">
+                <i class="bi bi-printer me-1"></i>Print
+            </button>
+        </div>
     </div>
-    <div class="d-flex gap-2 flex-wrap">
-        <a asp-action="Index" class="btn btn-outline-secondary">
-            <i class="bi bi-arrow-left"></i> Back to Logs
-        </a>
-        <button onclick="window.print()" class="btn btn-secondary">
-            <i class="bi bi-printer"></i> Print
-        </button>
-    </div>
-</div>
-<!-- Stats Card -->
-<div class="card bg-primary text-white mb-4">
-    <div class="card-body">
-        <div class="d-flex justify-content-between align-items-center">
+
+    <!-- Stats Card -->
+    <div class="stats-card bg-primary text-white rounded-3 p-4 mb-4 text-center">
+        <div class="d-flex justify-content-center align-items-center gap-3">
+            <i class="bi bi-bar-chart fs-1 opacity-75"></i>
             <div>
-                <h3 class="mb-0">@totalCount.ToString("N0")</h3>
-                <p class="mb-0">Total Activities</p>
-            </div>
-            <i class="bi bi-bar-chart fs-1"></i>
-        </div>
-    </div>
-</div>
-
-<div class="row">
-    <!-- Actions Chart -->
-    <div class="col-md-6 mb-4">
-        <div class="card">
-            <div class="card-header">
-                <i class="bi bi-pie-chart"></i> Actions Distribution
-            </div>
-            <div class="card-body">
-                <canvas id="actionsChart" height="300"></canvas>
+                <h2 class="mb-0 fs-1 fw-bold">@totalCount.ToString("N0")</h2>
+                <p class="mb-0 opacity-75">Total Activities</p>
             </div>
         </div>
     </div>
 
-    <!-- Entities Chart -->
-    <div class="col-md-6 mb-4">
-        <div class="card">
-            <div class="card-header">
-                <i class="bi bi-pie-chart"></i> Entities Distribution
-            </div>
-            <div class="card-body">
-                <canvas id="entitiesChart" height="300"></canvas>
+    <!-- Charts Row -->
+    <div class="row g-4 mb-4">
+        <div class="col-12 col-md-6">
+            <div class="card border-0 shadow-sm rounded-3 h-100">
+                <div class="card-header bg-transparent border-0 pt-3 pb-0">
+                    <h5 class="mb-0 fw-semibold fs-6 text-dark-mode">
+                        <i class="bi bi-pie-chart text-primary me-2"></i>Actions Distribution
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="chart-container" style="height: 280px;">
+                        <canvas id="actionsChart"></canvas>
+                    </div>
+                </div>
             </div>
         </div>
-    </div>
-</div>
-
-<div class="row">
-    <!-- Top Users -->
-    <div class="col-md-6">
-        <div class="card">
-            <div class="card-header">
-                <i class="bi bi-people"></i> Most Active Users
-            </div>
-            <div class="card-body p-0">
-                <div class="table-responsive">
-                    <table class="table table-hover mb-0">
-                        <thead class="table-light">
-                            <tr>
-                                <th>User</th>
-                                <th>Activity Count</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            @foreach (var user in userStats.Take(10))
-                            {
-                                <tr>
-                                    <td>@user.Key</td>
-                                    <td>
-                                        <span class="badge bg-primary">@user.Value</span>
-                                    </td>
-                                </tr>
-                            }
-                        </tbody>
-                    </table>
+        <div class="col-12 col-md-6">
+            <div class="card border-0 shadow-sm rounded-3 h-100">
+                <div class="card-header bg-transparent border-0 pt-3 pb-0">
+                    <h5 class="mb-0 fw-semibold fs-6 text-dark-mode">
+                        <i class="bi bi-bar-chart text-success me-2"></i>Entities Distribution
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="chart-container" style="height: 280px;">
+                        <canvas id="entitiesChart"></canvas>
+                    </div>
                 </div>
             </div>
         </div>
     </div>
 
-    <!-- Summary Table -->
-    <div class="col-md-6">
-        <div class="card">
-            <div class="card-header">
-                <i class="bi bi-table"></i> Summary by Action
-            </div>
-            <div class="card-body p-0">
-                <div class="table-responsive">
-                    <table class="table table-hover mb-0">
-                        <thead class="table-light">
-                            <tr>
-                                <th>Action</th>
-                                <th>Count</th>
-                                <th>Percentage</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            @foreach (var action in actionStats)
-                            {
-                                var percentage = totalCount > 0
-                                ? ((decimal)action.Value / totalCount * 100)
-                                : 0;
-
+    <!-- Tables Row -->
+    <div class="row g-4">
+        <div class="col-12 col-md-6">
+            <div class="card border-0 shadow-sm rounded-3">
+                <div class="card-header bg-transparent border-0 pt-3 pb-0">
+                    <h5 class="mb-0 fw-semibold fs-6 text-dark-mode">
+                        <i class="bi bi-people text-info me-2"></i>Most Active Users
+                    </h5>
+                </div>
+                <div class="card-body p-0">
+                    <div class="table-responsive">
+                        <table class="table table-hover mb-0">
+                            <thead class="table-light">
                                 <tr>
-                                    <td>@action.Key</td>
-                                    <td>
-                                        <span class="badge bg-secondary">@action.Value</span>
-                                    </td>
-                                    <td>
-                                        <div class="progress" style="height: 20px;">
-                                            <div class="progress-bar bg-success" style="width: @percentage%">
-                                                @percentage.ToString("F1")%
-                                            </div>
-                                        </div>
-                                    </td>
+                                    <th class="text-dark-mode">User</th>
+                                    <th class="text-dark-mode text-end">Activity Count</th>
                                 </tr>
-                            }
-                        </tbody>
-                    </table>
+                            </thead>
+                            <tbody>
+                                @if (userStats.Any())
+                                {
+                                    @foreach (var user in userStats.Take(10))
+                                    {
+                                        <tr>
+                                            <td class="fw-semibold text-dark-mode">@user.Key</td>
+                                            <td class="text-end">
+                                                <span class="badge bg-primary">@user.Value</span>
+                                            </td>
+                                        </tr>
+                                    }
+                                }
+                                else
+                                {
+                                    <tr>
+                                        <td colspan="2" class="text-center text-muted py-4">No data available</td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-12 col-md-6">
+            <div class="card border-0 shadow-sm rounded-3">
+                <div class="card-header bg-transparent border-0 pt-3 pb-0">
+                    <h5 class="mb-0 fw-semibold fs-6 text-dark-mode">
+                        <i class="bi bi-table text-warning me-2"></i>Summary by Action
+                    </h5>
+                </div>
+                <div class="card-body p-0">
+                    <div class="table-responsive">
+                        <table class="table table-hover mb-0">
+                            <thead class="table-light">
+                                <tr>
+                                    <th class="text-dark-mode">Action</th>
+                                    <th class="text-dark-mode text-center">Count</th>
+                                    <th class="text-dark-mode">Percentage</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @if (actionStats.Any())
+                                {
+                                    @foreach (var action in actionStats)
+                                    {
+                                        var percentage = totalCount > 0 ? ((decimal)action.Value / totalCount * 100) : 0;
+                                        var actionClass = action.Key switch
+                                        {
+                                            "Create" => "success",
+                                            "Update" => "info",
+                                            "Delete" => "danger",
+                                            "View" => "secondary",
+                                            "Login" => "primary",
+                                            "Logout" => "warning",
+                                            "Export" => "dark",
+                                            _ => "secondary"
+                                        };
+                                        <tr>
+                                            <td class="fw-semibold text-dark-mode">
+                                                <span class="badge bg-@actionClass">@action.Key</span>
+                                            </td>
+                                            <td class="text-center">
+                                                <span class="fw-bold text-dark-mode">@action.Value</span>
+                                            </td>
+                                            <td>
+                                                <div class="d-flex align-items-center gap-2">
+                                                    <div class="progress flex-grow-1" style="height: 6px;">
+                                                        <div class="progress-bar bg-@actionClass" style="width: @percentage%"></div>
+                                                    </div>
+                                                    <span class="small text-dark-mode-muted">@percentage.ToString("F1")%</span>
+                                                </div>
+                                            </td>
+                                        </tr>
+                                    }
+                                }
+                                else
+                                {
+                                    <tr>
+                                        <td colspan="3" class="text-center text-muted py-4">No data available</td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
                 </div>
             </div>
         </div>
     </div>
 </div>
+
 @section Scripts {
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <style>
+        /* ========================================
+                   AUDIT STATISTICS - DARK MODE SUPPORT
+                ======================================== */
+        .audit-statistics-page {
+            max-width: 100%;
+            overflow-x: hidden;
+        }
+
+        body.dark-mode .text-dark-mode {
+            color: #f1f5f9 !important;
+        }
+
+        body.dark-mode .text-dark-mode-muted {
+            color: #94a3b8 !important;
+        }
+
+        /* Stats Card */
+        .stats-card {
+            transition: transform 0.2s;
+            cursor: pointer;
+        }
+
+            .stats-card:hover {
+                transform: translateY(-3px);
+            }
+
+        /* Card dark mode */
+        body.dark-mode .card {
+            background: #1e293b;
+        }
+
+        body.dark-mode .card-header {
+            background: transparent !important;
+        }
+
+        /* Table dark mode */
+        body.dark-mode .table {
+            color: #e2e8f0 !important;
+        }
+
+            body.dark-mode .table td,
+            body.dark-mode .table th {
+                border-color: #334155 !important;
+            }
+
+        body.dark-mode .table-light {
+            background-color: #334155 !important;
+        }
+
+            body.dark-mode .table-light th {
+                color: #f1f5f9 !important;
+            }
+
+        /* Progress bar */
+        .progress {
+            background-color: #e2e8f0;
+        }
+
+        body.dark-mode .progress {
+            background-color: #334155;
+        }
+
+        /* Badges */
+        body.dark-mode .badge.bg-success {
+            background-color: #166534 !important;
+        }
+
+        body.dark-mode .badge.bg-info {
+            background-color: #0369a1 !important;
+        }
+
+        body.dark-mode .badge.bg-danger {
+            background-color: #7f1a1a !important;
+        }
+
+        body.dark-mode .badge.bg-primary {
+            background-color: #4f46e5 !important;
+        }
+
+        body.dark-mode .badge.bg-warning {
+            background-color: #713f12 !important;
+            color: #fde047 !important;
+        }
+
+        body.dark-mode .badge.bg-dark {
+            background-color: #0f172a !important;
+        }
+
+        body.dark-mode .badge.bg-secondary {
+            background-color: #475569 !important;
+        }
+
+        /* Borders */
+        .border-bottom {
+            border-color: #e2e8f0 !important;
+        }
+
+        body.dark-mode .border-bottom {
+            border-color: #334155 !important;
+        }
+
+        /* Buttons */
+        body.dark-mode .btn-outline-secondary {
+            border-color: #475569;
+            color: #cbd5e1;
+        }
+
+            body.dark-mode .btn-outline-secondary:hover {
+                background-color: #334155;
+            }
+
+        /* Chart container */
+        .chart-container canvas {
+            max-height: 100%;
+            width: 100%;
+        }
+
+        /* Responsive */
+        @@media (max-width: 768px) {
+            .stats-card h2 {
+                font-size: 1.8rem !important;
+            }
+
+            .stats-card .fs-1 {
+                font-size: 1.8rem !important;
+            }
+
+            .chart-container {
+                height: 220px !important;
+            }
+        }
+    </style>
+
     <script>
+        // Dark mode detection for charts
+        const isDarkMode = document.body.classList.contains('dark-mode');
+        const textColor = isDarkMode ? '#e2e8f0' : '#1e293b';
+        const gridColor = isDarkMode ? '#334155' : '#e2e8f0';
+        const tooltipBg = isDarkMode ? '#1e293b' : '#ffffff';
+        const tooltipText = isDarkMode ? '#f1f5f9' : '#1e293b';
+
         // Actions Chart
-        const actionsCtx = document.getElementById('actionsChart').getContext('2d');
         const actionLabels = @Html.Raw(Json.Serialize(actionStats.Keys));
         const actionData = @Html.Raw(Json.Serialize(actionStats.Values));
-        
-        new Chart(actionsCtx, {
-            type: 'doughnut',
-            data: {
-                labels: actionLabels,
-                datasets: [{
-                    data: actionData,
-                    backgroundColor: ['#28a745', '#007bff', '#dc3545', '#ffc107', '#17a2b8', '#6c757d', '#fd7e14'],
-                    borderWidth: 2,
-                    borderColor: '#fff'
-                }]
-            },
-            options: {
-                responsive: true,
-                plugins: {
-                    legend: { position: 'bottom' },
-                    tooltip: {
-                        callbacks: {
-                            label: function(context) {
-                                var label = context.label || '';
-                                var value = context.parsed || 0;
-                                var total = actionData.reduce((a, b) => a + b, 0);
-                                var percentage = ((value / total) * 100).toFixed(1);
-                                return `${label}: ${value} (${percentage}%)`;
+
+        if (actionLabels.length > 0) {
+            const actionsCtx = document.getElementById('actionsChart').getContext('2d');
+            new Chart(actionsCtx, {
+                type: 'doughnut',
+                data: {
+                    labels: actionLabels,
+                    datasets: [{
+                        data: actionData,
+                        backgroundColor: ['#10b981', '#6366f1', '#ef4444', '#f59e0b', '#06b6d4', '#6b7280', '#f97316'],
+                        borderWidth: 0,
+                        hoverOffset: 10
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: true,
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                            labels: {
+                                font: { size: 11 },
+                                color: textColor,
+                                usePointStyle: true,
+                                padding: 10
+                            }
+                        },
+                        tooltip: {
+                            backgroundColor: tooltipBg,
+                            titleColor: tooltipText,
+                            bodyColor: tooltipText,
+                            borderColor: '#6366f1',
+                            borderWidth: 1,
+                            callbacks: {
+                                label: function(context) {
+                                    const label = context.label || '';
+                                    const value = context.raw || 0;
+                                    const total = actionData.reduce((a, b) => a + b, 0);
+                                    const percentage = total > 0 ? ((value / total) * 100).toFixed(1) : 0;
+                                    return `${label}: ${value} (${percentage}%)`;
+                                }
                             }
                         }
                     }
                 }
-            }
-        });
+            });
+        }
 
         // Entities Chart
-        const entitiesCtx = document.getElementById('entitiesChart').getContext('2d');
         const entityLabels = @Html.Raw(Json.Serialize(entityStats.Keys));
         const entityData = @Html.Raw(Json.Serialize(entityStats.Values));
-        
-        new Chart(entitiesCtx, {
-            type: 'bar',
-            data: {
-                labels: entityLabels,
-                datasets: [{
-                    label: 'Number of Activities',
-                    data: entityData,
-                    backgroundColor: 'rgba(40, 167, 69, 0.5)',
-                    borderColor: 'rgba(40, 167, 69, 1)',
-                    borderWidth: 2,
-                    borderRadius: 5
-                }]
-            },
-            options: {
-                responsive: true,
-                scales: {
-                    y: {
-                        beginAtZero: true,
-                        title: { display: true, text: 'Activity Count' }
+
+        if (entityLabels.length > 0) {
+            const entitiesCtx = document.getElementById('entitiesChart').getContext('2d');
+            new Chart(entitiesCtx, {
+                type: 'bar',
+                data: {
+                    labels: entityLabels,
+                    datasets: [{
+                        label: 'Number of Activities',
+                        data: entityData,
+                        backgroundColor: 'rgba(99, 102, 241, 0.7)',
+                        borderColor: '#6366f1',
+                        borderWidth: 1,
+                        borderRadius: 6,
+                        barPercentage: 0.7
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: true,
+                    plugins: {
+                        legend: {
+                            labels: { color: textColor, font: { size: 11 } }
+                        },
+                        tooltip: {
+                            backgroundColor: tooltipBg,
+                            titleColor: tooltipText,
+                            bodyColor: tooltipText,
+                            borderColor: '#6366f1',
+                            borderWidth: 1,
+                            callbacks: {
+                                label: function(context) {
+                                    return `Activities: ${context.raw}`;
+                                }
+                            }
+                        }
                     },
-                    x: {
-                        title: { display: true, text: 'Entity' }
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            title: {
+                                display: true,
+                                text: 'Activity Count',
+                                color: textColor,
+                                font: { size: 11 }
+                            },
+                            ticks: { color: textColor },
+                            grid: { color: gridColor }
+                        },
+                        x: {
+                            title: {
+                                display: true,
+                                text: 'Entity',
+                                color: textColor,
+                                font: { size: 11 }
+                            },
+                            ticks: {
+                                color: textColor,
+                                maxRotation: 45,
+                                minRotation: 45
+                            },
+                            grid: { display: false }
+                        }
                     }
                 }
-            }
-        });
+            });
+        }
     </script>
-}@*
-    For more information on enabling MVC for empty projects, visit https://go.microsoft.com/fwlink/?LinkID=397860
-*@
-@{
 }

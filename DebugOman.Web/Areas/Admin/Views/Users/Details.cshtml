@@ -8,168 +8,199 @@
 
     ViewData["Breadcrumb"] = new List<(string Title, string Url)>
     {
-        ("Home", Url.Action("Index", "Dashboard", new { area = "Admin" })),
-        ("System", Url.Action("Index", "Users", new { area = "Admin" })),
+        ("Dashboard", Url.Action("Index", "Dashboard", new { area = "Admin" })),
         ("Users", Url.Action("Index", "Users", new { area = "Admin" })),
         ("Details", null)
     };
 }
-<div class="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-4">
-    <div>
-        <h1 class="page-title mb-0">User Details</h1>
-        <p class="page-description mb-0">Complete user information</p>
-    </div>
-    <div class="d-flex gap-2 flex-wrap">
-        <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-primary">
-            <i class="bi bi-pencil"></i> Edit
-        </a>
-        <a asp-action="Index" class="btn btn-outline-secondary">
-            <i class="bi bi-arrow-left"></i> Back to List
-        </a>
-    </div>
-</div>
 
-<div class="row">
-    <div class="col-md-8">
-        <div class="card">
-            <div class="card-header">
-                <i class="bi bi-person"></i> Basic Information
-            </div>
-            <div class="card-body">
-                <div class="row">
-                    <div class="col-md-6">
-                        <div class="mb-3">
-                            <label class="text-muted small">Email</label>
-                            <div class="fw-bold">@Model.Email</div>
-                        </div>
-                        <div class="mb-3">
-                            <label class="text-muted small">Username</label>
-                            <div>@Model.UserName</div>
-                        </div>
-                        <div class="mb-3">
-                            <label class="text-muted small">Phone Number</label>
-                            <div>@(!string.IsNullOrEmpty(Model.PhoneNumber) ? Model.PhoneNumber : "—")</div>
-                        </div>
-                    </div>
-                    <div class="col-md-6">
-                        <div class="mb-3">
-                            <label class="text-muted small">User ID</label>
-                            <div><code>@Model.Id</code></div>
-                        </div>
-                        <div class="mb-3">
-                            <label class="text-muted small">Email Confirmed</label>
-                            <div>
-                                @if (isEmailConfirmed)
-                                {
-                                    <span class="badge bg-success">Confirmed</span>
-                                }
-                                else
-                                {
-                                    <span class="badge bg-warning">Pending</span>
-                                    <button type="button" class="btn btn-sm btn-primary ms-2" onclick="confirmEmail('@Model.Id')">
-                                        Confirm Now
-                                    </button>
-                                }
+<div class="user-details-page">
+    <!-- Header -->
+    <div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-3 mb-4 pb-2 border-bottom">
+        <div>
+            <h1 class="h3 fw-bold mb-1">
+                <i class="bi bi-person-badge text-primary me-2"></i>User Details
+            </h1>
+            <p class="text-muted mb-0 small">Complete user information</p>
+        </div>
+        <div class="d-flex flex-wrap gap-2">
+            <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-primary btn-sm rounded-pill px-3">
+                <i class="bi bi-pencil me-1"></i> Edit
+            </a>
+            <a asp-action="Index" class="btn btn-outline-secondary btn-sm rounded-pill px-3">
+                <i class="bi bi-arrow-left me-1"></i> Back
+            </a>
+        </div>
+    </div>
+
+    <div class="row g-4">
+        <!-- Left Column -->
+        <div class="col-12 col-lg-8">
+            <!-- Basic Information Card -->
+            <div class="card border-0 shadow-sm rounded-3 mb-4">
+                <div class="card-header bg-transparent border-0 pt-3 pb-0">
+                    <h5 class="mb-0 fw-semibold fs-6 text-dark-mode">
+                        <i class="bi bi-person text-primary me-2"></i>Basic Information
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="row g-3">
+                        <div class="col-12 col-md-6">
+                            <div class="info-group">
+                                <label class="text-dark-mode-muted">Email</label>
+                                <div class="fw-bold text-dark-mode">@Model.Email</div>
+                            </div>
+                            <div class="info-group">
+                                <label class="text-dark-mode-muted">Username</label>
+                                <div class="text-dark-mode">@Model.UserName</div>
+                            </div>
+                            <div class="info-group">
+                                <label class="text-dark-mode-muted">Phone Number</label>
+                                <div class="text-dark-mode">@(!string.IsNullOrEmpty(Model.PhoneNumber) ? Model.PhoneNumber : "—")</div>
                             </div>
                         </div>
-                        <div class="mb-3">
-                            <label class="text-muted small">Phone Confirmed</label>
-                            <div>
-                                @if (Model.PhoneNumberConfirmed)
-                                {
-                                    <span class="badge bg-success">Confirmed</span>
-                                }
-                                else
-                                {
-                                    <span class="badge bg-warning">Pending</span>
-                                }
+                        <div class="col-12 col-md-6">
+                            <div class="info-group">
+                                <label class="text-dark-mode-muted">User ID</label>
+                                <div class="fw-semibold text-dark-mode"><code>@Model.Id</code></div>
+                            </div>
+                            <div class="info-group">
+                                <label class="text-dark-mode-muted">Email Confirmed</label>
+                                <div class="d-flex align-items-center gap-2 flex-wrap">
+                                    @if (isEmailConfirmed)
+                                    {
+                                        <span class="badge bg-success"><i class="bi bi-check-circle me-1"></i>Confirmed</span>
+                                    }
+                                    else
+                                    {
+                                        <>
+                                        <span class="badge bg-warning text-dark"><i class="bi bi-clock me-1"></i>Pending</span>
+                                        <button type="button" class="btn btn-sm btn-primary rounded-pill px-2" onclick="confirmEmail('@Model.Id')">
+                                            Confirm Now
+                                        </button>
+                                        </>
+                                    }
+                                </div>
+                            </div>
+                            <div class="info-group">
+                                <label class="text-dark-mode-muted">Phone Confirmed</label>
+                                <div>
+                                    @if (Model.PhoneNumberConfirmed)
+                                    {
+                                        <span class="badge bg-success"><i class="bi bi-check-circle me-1"></i>Confirmed</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge bg-warning text-dark"><i class="bi bi-clock me-1"></i>Pending</span>
+                                    }
+                                </div>
                             </div>
                         </div>
                     </div>
                 </div>
             </div>
+
+            <!-- Roles & Permissions Card -->
+            <div class="card border-0 shadow-sm rounded-3">
+                <div class="card-header bg-transparent border-0 pt-3 pb-0">
+                    <h5 class="mb-0 fw-semibold fs-6 text-dark-mode">
+                        <i class="bi bi-shield-lock text-success me-2"></i>Roles & Permissions
+                    </h5>
+                </div>
+                <div class="card-body">
+                    @if (userRoles.Any())
+                    {
+                        <div class="d-flex flex-wrap gap-2">
+                            @foreach (var role in userRoles)
+                            {
+                                <span class="badge bg-primary fs-6 p-2 rounded-pill">
+                                    <i class="bi bi-shield-check me-1"></i> @role
+                                </span>
+                            }
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="text-muted text-dark-mode-muted">No roles assigned</div>
+                    }
+                </div>
+            </div>
         </div>
 
-        <div class="card mt-3">
-            <div class="card-header">
-                <i class="bi bi-shield-lock"></i> Roles & Permissions
-            </div>
-            <div class="card-body">
-                @if (userRoles.Any())
-                {
-                    <div class="d-flex flex-wrap gap-2">
-                        @foreach (var role in userRoles)
-                        {
-                            <span class="badge bg-primary fs-6 p-2">
-                                <i class="bi bi-shield-check"></i> @role
-                            </span>
-                        }
-                    </div>
-                }
-                else
-                {
-                    <div class="text-muted">No roles assigned</div>
-                }
-            </div>
-        </div>
-    </div>
-
-    <div class="col-md-4">
-        <div class="card">
-            <div class="card-header">
-                <i class="bi bi-graph-up"></i> Account Status
-            </div>
-            <div class="card-body">
-                <div class="mb-3 text-center">
+        <!-- Right Column -->
+        <div class="col-12 col-lg-4">
+            <!-- Account Status Card -->
+            <div class="card border-0 shadow-sm rounded-3 mb-4">
+                <div class="card-header bg-transparent border-0 pt-3 pb-0">
+                    <h5 class="mb-0 fw-semibold fs-6 text-dark-mode">
+                        <i class="bi bi-graph-up text-info me-2"></i>Account Status
+                    </h5>
+                </div>
+                <div class="card-body text-center">
                     @if (isLockedOut)
                     {
-                        <div class="text-danger">
-                            <i class="bi bi-lock-fill fs-1"></i>
-                            <h5>Account Locked</h5>
-                            <small>Until: @Model.LockoutEnd?.ToString("yyyy-MM-dd HH:mm")</small>
+                        <div class="status-box bg-danger bg-opacity-10 rounded-3 p-3 mb-3">
+                            <i class="bi bi-lock-fill fs-1 text-danger"></i>
+                            <h5 class="mt-2 text-dark-mode">Account Locked</h5>
+                            <small class="text-dark-mode-muted">Until: @Model.LockoutEnd?.ToString("yyyy-MM-dd HH:mm")</small>
                         </div>
-                        <button type="button" class="btn btn-success mt-2" onclick="unlockUser('@Model.Id')">
-                            <i class="bi bi-unlock"></i> Unlock Account
+                        <button type="button" class="btn btn-success btn-sm rounded-pill px-3" onclick="unlockUser('@Model.Id')">
+                            <i class="bi bi-unlock me-1"></i> Unlock Account
                         </button>
                     }
                     else
                     {
-                        <div class="text-success">
-                            <i class="bi bi-check-circle-fill fs-1"></i>
-                            <h5>Account Active</h5>
+                        <div class="status-box bg-success bg-opacity-10 rounded-3 p-3 mb-3">
+                            <i class="bi bi-check-circle-fill fs-1 text-success"></i>
+                            <h5 class="mt-2 text-dark-mode">Account Active</h5>
                         </div>
-                        <button type="button" class="btn btn-warning mt-2" onclick="lockUser('@Model.Id')">
-                            <i class="bi bi-lock"></i> Lock Account
+                        <button type="button" class="btn btn-warning btn-sm rounded-pill px-3" onclick="lockUser('@Model.Id')">
+                            <i class="bi bi-lock me-1"></i> Lock Account
                         </button>
                     }
                 </div>
-                <hr />
-                <div class="mb-2">
-                    <label class="text-muted small">Access Failed Count</label>
-                    <div>@Model.AccessFailedCount / 5</div>
-                    <div class="progress mt-1" style="height: 5px;">
-                        <div class="progress-bar bg-danger" style="width: @((Model.AccessFailedCount * 20))%"></div>
+            </div>
+
+            <!-- Access Statistics Card -->
+            <div class="card border-0 shadow-sm rounded-3 mb-4">
+                <div class="card-header bg-transparent border-0 pt-3 pb-0">
+                    <h5 class="mb-0 fw-semibold fs-6 text-dark-mode">
+                        <i class="bi bi-bar-chart text-primary me-2"></i>Access Statistics
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="mb-3">
+                        <div class="d-flex justify-content-between mb-1">
+                            <label class="text-dark-mode-muted">Access Failed Count</label>
+                            <span class="fw-bold text-dark-mode">@Model.AccessFailedCount / 5</span>
+                        </div>
+                        <div class="progress" style="height: 6px;">
+                            <div class="progress-bar bg-danger" style="width: @((Model.AccessFailedCount * 20))%"></div>
+                        </div>
+                    </div>
+                    <div class="info-group">
+                        <label class="text-dark-mode-muted">Lockout Enabled</label>
+                        <div class="text-dark-mode">@(Model.LockoutEnabled ? "Yes" : "No")</div>
                     </div>
                 </div>
-                <div class="mb-2">
-                    <label class="text-muted small">Lockout Enabled</label>
-                    <div>@(Model.LockoutEnabled ? "Yes" : "No")</div>
-                </div>
             </div>
-        </div>
 
-        <div class="card mt-3">
-            <div class="card-header">
-                <i class="bi bi-key"></i> Quick Actions
-            </div>
-            <div class="card-body">
-                <div class="d-grid gap-2">
-                    <a asp-action="ResetPassword" asp-route-id="@Model.Id" class="btn btn-warning">
-                        <i class="bi bi-arrow-repeat"></i> Reset Password
-                    </a>
-                    <button type="button" class="btn btn-danger" onclick="deleteUser('@Model.Id', '@Model.Email')">
-                        <i class="bi bi-trash"></i> Delete User
-                    </button>
+            <!-- Quick Actions Card -->
+            <div class="card border-0 shadow-sm rounded-3">
+                <div class="card-header bg-transparent border-0 pt-3 pb-0">
+                    <h5 class="mb-0 fw-semibold fs-6 text-dark-mode">
+                        <i class="bi bi-key text-warning me-2"></i>Quick Actions
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="d-grid gap-2">
+                        <a asp-action="ResetPassword" asp-route-id="@Model.Id" class="btn btn-warning btn-sm rounded-pill">
+                            <i class="bi bi-arrow-repeat me-1"></i> Reset Password
+                        </a>
+                        <button type="button" class="btn btn-danger btn-sm rounded-pill" onclick="deleteUser('@Model.Id', '@Model.Email')">
+                            <i class="bi bi-trash me-1"></i> Delete User
+                        </button>
+                    </div>
                 </div>
             </div>
         </div>
@@ -196,6 +227,123 @@
 </form>
 
 @section Scripts {
+    <style>
+        /* ========================================
+                   USER DETAILS - DARK MODE SUPPORT
+                ======================================== */
+        .user-details-page {
+            max-width: 100%;
+            overflow-x: hidden;
+        }
+
+        body.dark-mode .text-dark-mode {
+            color: #f1f5f9 !important;
+        }
+
+        body.dark-mode .text-dark-mode-muted {
+            color: #94a3b8 !important;
+        }
+
+        body.dark-mode .card {
+            background: #1e293b;
+        }
+
+        body.dark-mode .card-header {
+            background: transparent !important;
+        }
+
+        /* Info Group */
+        .info-group {
+            margin-bottom: 1rem;
+            padding-bottom: 0.5rem;
+            border-bottom: 1px solid #e2e8f0;
+        }
+
+        body.dark-mode .info-group {
+            border-bottom-color: #334155;
+        }
+
+        .info-group label {
+            font-weight: 600;
+            margin-bottom: 0.25rem;
+            display: block;
+            font-size: 0.7rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        /* Status Box */
+        .status-box {
+            transition: all 0.2s ease;
+        }
+
+            .status-box:hover {
+                transform: translateY(-2px);
+            }
+
+        body.dark-mode .bg-danger.bg-opacity-10 {
+            background-color: rgba(127, 29, 29, 0.3) !important;
+        }
+
+        body.dark-mode .bg-success.bg-opacity-10 {
+            background-color: rgba(22, 101, 52, 0.3) !important;
+        }
+
+        /* Badges */
+        body.dark-mode .badge.bg-success {
+            background-color: #166534 !important;
+        }
+
+        body.dark-mode .badge.bg-warning {
+            background-color: #713f12 !important;
+            color: #fde047 !important;
+        }
+
+        body.dark-mode .badge.bg-primary {
+            background-color: #4f46e5 !important;
+        }
+
+        /* Progress bar */
+        body.dark-mode .progress {
+            background-color: #334155;
+        }
+
+        /* Borders */
+        .border-bottom {
+            border-color: #e2e8f0 !important;
+        }
+
+        body.dark-mode .border-bottom {
+            border-color: #334155 !important;
+        }
+
+        /* Buttons */
+        body.dark-mode .btn-outline-secondary {
+            border-color: #475569;
+            color: #cbd5e1;
+        }
+
+            body.dark-mode .btn-outline-secondary:hover {
+                background-color: #334155;
+            }
+
+        /* Responsive */
+        @@media (max-width: 768px) {
+            .card-body {
+                padding: 1rem !important;
+            }
+
+            .info-group {
+                margin-bottom: 0.75rem;
+                padding-bottom: 0.35rem;
+            }
+
+            .status-box {
+                padding: 1rem !important;
+            }
+        }
+    </style>
+
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
     <script>
         function lockUser(id) {
@@ -205,7 +353,10 @@
                 icon: 'question',
                 showCancelButton: true,
                 confirmButtonColor: '#d33',
-                confirmButtonText: 'Yes, lock it!'
+                confirmButtonText: 'Yes, lock it!',
+                cancelButtonText: 'Cancel',
+                background: document.body.classList.contains('dark-mode') ? '#1e293b' : '#ffffff',
+                color: document.body.classList.contains('dark-mode') ? '#f1f5f9' : '#1e293b'
             }).then((result) => {
                 if (result.isConfirmed) {
                     document.getElementById('lockUserId').value = id;
@@ -221,7 +372,10 @@
                 icon: 'question',
                 showCancelButton: true,
                 confirmButtonColor: '#28a745',
-                confirmButtonText: 'Yes, unlock it!'
+                confirmButtonText: 'Yes, unlock it!',
+                cancelButtonText: 'Cancel',
+                background: document.body.classList.contains('dark-mode') ? '#1e293b' : '#ffffff',
+                color: document.body.classList.contains('dark-mode') ? '#f1f5f9' : '#1e293b'
             }).then((result) => {
                 if (result.isConfirmed) {
                     document.getElementById('unlockUserId').value = id;
@@ -236,7 +390,10 @@
                 text: 'Mark this email as confirmed?',
                 icon: 'question',
                 showCancelButton: true,
-                confirmButtonText: 'Yes, confirm it!'
+                confirmButtonText: 'Yes, confirm it!',
+                cancelButtonText: 'Cancel',
+                background: document.body.classList.contains('dark-mode') ? '#1e293b' : '#ffffff',
+                color: document.body.classList.contains('dark-mode') ? '#f1f5f9' : '#1e293b'
             }).then((result) => {
                 if (result.isConfirmed) {
                     document.getElementById('confirmEmailUserId').value = id;
@@ -248,11 +405,14 @@
         function deleteUser(id, email) {
             Swal.fire({
                 title: 'Delete User',
-                html: `Delete <strong>${email}</strong> permanently?`,
+                html: `Delete <strong>${escapeHtml(email)}</strong> permanently?<br><small class="text-danger">This action cannot be undone.</small>`,
                 icon: 'warning',
                 showCancelButton: true,
                 confirmButtonColor: '#d33',
-                confirmButtonText: 'Yes, delete it!'
+                confirmButtonText: 'Yes, delete it!',
+                cancelButtonText: 'Cancel',
+                background: document.body.classList.contains('dark-mode') ? '#1e293b' : '#ffffff',
+                color: document.body.classList.contains('dark-mode') ? '#f1f5f9' : '#1e293b'
             }).then((result) => {
                 if (result.isConfirmed) {
                     document.getElementById('deleteUserId').value = id;
@@ -260,27 +420,12 @@
                 }
             });
         }
+
+        function escapeHtml(text) {
+            if (!text) return '';
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
     </script>
 }
-
-<style>
-    .page-header {
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        margin-bottom: 1.5rem;
-        flex-wrap: wrap;
-        gap: 1rem;
-    }
-
-    .page-title {
-        margin: 0;
-        font-size: 1.75rem;
-        font-weight: 600;
-    }
-
-    .page-description {
-        margin: 0;
-        color: #6c757d;
-    }
-</style>

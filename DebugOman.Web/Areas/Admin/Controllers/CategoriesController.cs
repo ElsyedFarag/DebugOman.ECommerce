@@ -6,6 +6,7 @@ using DebugOman.Domain.Enums;
 using Microsoft.AspNetCore.Identity;
 using DebugOman.Application.ViewModels.Categories;
 using System.Text.Json;
+using DebugOman.Domain.Entities;
 
 namespace DebugOman.Web.Areas.Admin.Controllers
 {
@@ -14,14 +15,14 @@ namespace DebugOman.Web.Areas.Admin.Controllers
     {
         private readonly ICategoryService _categoryService;
         private readonly INotificationService _notificationService;
-        private readonly UserManager<IdentityUser> _userManager;
+        private readonly UserManager<ApplicationUser> _userManager;
         private readonly IAuditLogService _auditLogService;
         private readonly ILogger<CategoriesController> _logger;
 
         public CategoriesController(
             ICategoryService categoryService,
             INotificationService notificationService,
-            UserManager<IdentityUser> userManager,
+            UserManager<ApplicationUser> userManager,
             IAuditLogService auditLogService,
             ILogger<CategoriesController> logger)
         {

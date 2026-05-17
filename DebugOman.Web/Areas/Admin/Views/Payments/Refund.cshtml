@@ -4,76 +4,28 @@
     ViewData["Title"] = "Refund Payment";
 }
 
-<style>
-    .page-header {
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        margin-bottom: 1.5rem;
-        flex-wrap: wrap;
-    }
-
-    .page-title {
-        font-size: 1.75rem;
-        font-weight: 600;
-        margin-bottom: 0.25rem;
-    }
-
-    .page-description {
-        color: #6c757d;
-        margin-bottom: 0;
-    }
-
-    .payment-info {
-        background: #f8f9fa;
-        border-radius: 0.5rem;
-        padding: 1rem;
-        margin-bottom: 1rem;
-    }
-
-    .info-label {
-        font-weight: 600;
-        color: #6c757d;
-        margin-bottom: 0.25rem;
-        font-size: 0.875rem;
-    }
-
-    .info-value {
-        font-size: 1rem;
-    }
-
-    .refund-amount-card {
-        background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
-        color: white;
-    }
-
-    .required-field::after {
-        content: "*";
-        color: red;
-        margin-left: 4px;
-    }
-</style>
-
-<div class="container-fluid">
-    <div class="page-header">
+<div class="refund-payment-page">
+    <!-- Header -->
+    <div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-3 mb-4 pb-2 border-bottom">
         <div>
-            <h1 class="page-title text-warning">
-                <i class="bi bi-arrow-return-left"></i> Refund Payment
+            <h1 class="h3 fw-bold mb-1">
+                <i class="bi bi-arrow-return-left text-warning me-2"></i>Refund Payment
             </h1>
-            <p class="page-description">Process a refund for an existing payment</p>
+            <p class="text-muted mb-0 small">Process a refund for an existing payment</p>
         </div>
         <div>
-            <a asp-action="Details" asp-route-id="@Model.PaymentId" class="btn btn-outline-secondary">
-                <i class="bi bi-arrow-left"></i> Back to Payment
+            <a asp-action="Details" asp-route-id="@Model.PaymentId" class="btn btn-outline-secondary btn-sm rounded-pill px-3">
+                <i class="bi bi-arrow-left me-1"></i>Back to Payment
             </a>
         </div>
     </div>
 
-    <div class="row">
-        <div class="col-md-7">
-            <div class="card shadow-sm">
-                <div class="card-header bg-warning text-dark">
-                    <h5 class="mb-0"><i class="bi bi-exclamation-triangle"></i> Refund Information</h5>
+    <div class="row g-4">
+        <!-- Main Form Column -->
+        <div class="col-12 col-lg-7">
+            <div class="card border-0 shadow-sm rounded-3">
+                <div class="card-header bg-warning text-dark rounded-top-3">
+                    <h5 class="mb-0 fs-6 fw-bold"><i class="bi bi-exclamation-triangle me-2"></i>Refund Information</h5>
                 </div>
                 <div class="card-body">
                     <form asp-action="Refund" method="post" id="refundForm">
@@ -82,16 +34,17 @@
 
                         @if (!ViewData.ModelState.IsValid)
                         {
-                            <div class="alert alert-danger">
-                                <i class="bi bi-exclamation-triangle"></i> Please correct the errors below.
-                                <div asp-validation-summary="All" class="mt-2"></div>
+                            <div class="alert alert-danger alert-dismissible fade show small py-2">
+                                <i class="bi bi-exclamation-triangle me-2"></i> Please correct the errors below.
+                                <div asp-validation-summary="All" class="mt-2 small"></div>
+                                <button type="button" class="btn-close btn-sm" data-bs-dismiss="alert"></button>
                             </div>
                         }
 
                         <!-- Original Payment Information -->
-                        <div class="payment-info">
-                            <h6 class="mb-3"><i class="bi bi-receipt"></i> Original Payment Details</h6>
-                            <div class="row">
+                        <div class="payment-info p-3 rounded-3 mb-4">
+                            <h6 class="fw-bold mb-3 small"><i class="bi bi-receipt me-1"></i> Original Payment Details</h6>
+                            <div class="row g-2">
                                 <div class="col-6">
                                     <div class="info-label">Payment ID</div>
                                     <div class="info-value fw-bold">#@Model.PaymentId</div>
@@ -101,7 +54,7 @@
                                     <div class="info-value">@Model.PaymentDate.ToString("yyyy-MM-dd HH:mm")</div>
                                 </div>
                             </div>
-                            <div class="row mt-2">
+                            <div class="row g-2 mt-2">
                                 <div class="col-6">
                                     <div class="info-label">Original Amount</div>
                                     <div class="info-value fw-bold text-success">@Model.OriginalAmount.ToString("F3") OMR</div>
@@ -111,11 +64,11 @@
                                     <div class="info-value">@Model.PaymentMethodName</div>
                                 </div>
                             </div>
-                            <div class="row mt-2">
+                            <div class="row g-2 mt-2">
                                 <div class="col-12">
                                     <div class="info-label">Invoice</div>
                                     <div class="info-value">
-                                        <a asp-controller="Invoices" asp-action="Details" asp-route-id="@Model.InvoiceId" class="text-decoration-none fw-bold">
+                                        <a asp-controller="Invoices" asp-action="Details" asp-route-id="@Model.InvoiceId" class="text-primary text-decoration-none fw-bold">
                                             @Model.InvoiceNumber
                                         </a>
                                     </div>
@@ -123,7 +76,7 @@
                             </div>
                             @if (!string.IsNullOrEmpty(Model.ReferenceNumber))
                             {
-                                <div class="row mt-2">
+                                <div class="row g-2 mt-2">
                                     <div class="col-12">
                                         <div class="info-label">Reference Number</div>
                                         <div class="info-value">@Model.ReferenceNumber</div>
@@ -134,63 +87,77 @@
 
                         <!-- Refund Details -->
                         <div class="mb-3">
-                            <label asp-for="Amount" class="form-label fw-bold required-field"></label>
-                            <div class="input-group">
-                                <input asp-for="Amount" class="form-control" step="0.001" placeholder="0.000" id="refundAmount" />
+                            <label asp-for="Amount" class="form-label fw-bold small text-dark-mode required-field">
+                                <i class="bi bi-cash-stack me-1"></i> Refund Amount
+                            </label>
+                            <div class="input-group input-group-sm">
+                                <input asp-for="Amount" class="form-control text-end" step="0.001" placeholder="0.000" id="refundAmount" />
                                 <span class="input-group-text">OMR</span>
                             </div>
-                            <span asp-validation-for="Amount" class="text-danger"></span>
-                            <div class="form-text">Maximum refundable amount: <strong class="text-warning">@Model.MaxRefundableAmount.ToString("F3") OMR</strong></div>
-                            <div class="form-text text-danger" id="amountWarning" style="display: none;">
-                                <i class="bi bi-exclamation-triangle"></i> Amount exceeds maximum refundable amount
+                            <span asp-validation-for="Amount" class="text-danger small"></span>
+                            <div class="form-text small text-dark-mode-muted">
+                                Maximum refundable amount: <strong class="text-warning">@Model.MaxRefundableAmount.ToString("F3") OMR</strong>
+                            </div>
+                            <div class="text-danger small" id="amountWarning" style="display: none;">
+                                <i class="bi bi-exclamation-triangle me-1"></i> Amount exceeds maximum refundable amount
                             </div>
                         </div>
 
                         <div class="mb-3">
-                            <label asp-for="Reason" class="form-label fw-bold required-field"></label>
-                            <textarea asp-for="Reason" class="form-control" rows="4"
+                            <label asp-for="Reason" class="form-label fw-bold small text-dark-mode required-field">
+                                <i class="bi bi-chat-text me-1"></i> Refund Reason
+                            </label>
+                            <textarea asp-for="Reason" class="form-control form-control-sm" rows="4"
                                       placeholder="Please provide a detailed reason for this refund..."></textarea>
-                            <span asp-validation-for="Reason" class="text-danger"></span>
-                            <div class="form-text text-muted">Max 500 characters</div>
+                            <span asp-validation-for="Reason" class="text-danger small"></span>
+                            <div class="form-text small text-dark-mode-muted">Max 500 characters</div>
                         </div>
 
-                        <div class="alert alert-warning">
-                            <i class="bi bi-exclamation-triangle"></i>
+                        <div class="alert alert-warning small p-3 rounded-3">
+                            <i class="bi bi-exclamation-triangle me-2"></i>
                             <strong>Important Notes:</strong>
-                            <ul class="mb-0 mt-2">
-                                <li>Refunds are <strong>irreversible</strong> once processed</li>
-                                <li>The invoice paid amount will be reduced accordingly</li>
-                                <li>A negative payment record will be created for tracking</li>
-                                <li>The original payment will be marked as refunded if fully refunded</li>
-                                <li>Refunds may take 3-7 business days to appear on customer's statement</li>
+                            <ul class="mb-0 mt-2 ps-3">
+                                <li class="mb-1">Refunds are <strong>irreversible</strong> once processed</li>
+                                <li class="mb-1">The invoice paid amount will be reduced accordingly</li>
+                                <li class="mb-1">A negative payment record will be created for tracking</li>
+                                <li class="mb-1">The original payment will be marked as refunded if fully refunded</li>
+                                <li>Refunds may take 3-7 business days to appear</li>
                             </ul>
                         </div>
 
-                        <hr />
-                        <button type="submit" class="btn btn-warning" id="submitBtn">
-                            <i class="bi bi-arrow-return-left"></i> Process Refund
-                        </button>
-                        <a asp-action="Details" asp-route-id="@Model.PaymentId" class="btn btn-secondary">Cancel</a>
+                        <hr class="my-3" />
+
+                        <div class="d-flex flex-wrap gap-2">
+                            <button type="submit" class="btn btn-warning btn-sm rounded-pill px-4" id="submitBtn">
+                                <i class="bi bi-arrow-return-left me-1"></i> Process Refund
+                            </button>
+                            <a asp-action="Details" asp-route-id="@Model.PaymentId" class="btn btn-secondary btn-sm rounded-pill px-4">
+                                <i class="bi bi-x-circle me-1"></i> Cancel
+                            </a>
+                        </div>
                     </form>
                 </div>
             </div>
         </div>
 
-        <div class="col-md-5">
+        <!-- Info Sidebar Column -->
+        <div class="col-12 col-lg-5">
             <!-- Quick Info Card -->
-            <div class="card shadow-sm mb-3">
-                <div class="card-header bg-white">
-                    <h5 class="mb-0"><i class="bi bi-info-circle"></i> Refund Information</h5>
+            <div class="card border-0 shadow-sm rounded-3 mb-3">
+                <div class="card-header bg-transparent border-0 pt-3 pb-0">
+                    <h5 class="mb-0 fw-semibold fs-6 text-dark-mode">
+                        <i class="bi bi-info-circle text-info me-2"></i>Refund Information
+                    </h5>
                 </div>
                 <div class="card-body">
-                    <div class="alert alert-info">
-                        <i class="bi bi-question-circle"></i>
+                    <div class="alert alert-info small p-3 rounded-3">
+                        <i class="bi bi-question-circle me-2"></i>
                         <strong>Common refund reasons:</strong>
-                        <ul class="mb-0 mt-2">
-                            <li>Customer returns products</li>
-                            <li>Wrong payment amount</li>
-                            <li>Duplicate payment</li>
-                            <li>Order cancellation</li>
+                        <ul class="mb-0 mt-2 ps-3">
+                            <li class="mb-1">Customer returns products</li>
+                            <li class="mb-1">Wrong payment amount</li>
+                            <li class="mb-1">Duplicate payment</li>
+                            <li class="mb-1">Order cancellation</li>
                             <li>Customer dispute</li>
                         </ul>
                     </div>
@@ -198,15 +165,15 @@
             </div>
 
             <!-- Warning Card -->
-            <div class="card shadow-sm border-danger">
-                <div class="card-header bg-danger text-white">
-                    <h5 class="mb-0"><i class="bi bi-shield-exclamation"></i> Important Warning</h5>
+            <div class="card border-danger shadow-sm rounded-3 mb-3">
+                <div class="card-header bg-danger text-white rounded-top-3">
+                    <h5 class="mb-0 fs-6 fw-bold"><i class="bi bi-shield-exclamation me-2"></i>Important Warning</h5>
                 </div>
                 <div class="card-body">
-                    <div class="alert alert-danger mb-0">
-                        <i class="bi bi-exclamation-circle"></i>
+                    <div class="alert alert-danger mb-0 small p-3 rounded-3">
+                        <i class="bi bi-exclamation-circle me-2"></i>
                         <strong>Legal Notice:</strong>
-                        <p class="mb-0 mt-2 small">
+                        <p class="mb-0 mt-2">
                             This action <strong>cannot be undone</strong>. Once processed, the refund is final.
                         </p>
                     </div>
@@ -214,20 +181,22 @@
             </div>
 
             <!-- Refund Summary Card -->
-            <div class="card shadow-sm mt-3 refund-amount-card">
+            <div class="card refund-summary-card rounded-3">
                 <div class="card-body">
-                    <h6 class="mb-2"><i class="bi bi-calculator"></i> Refund Summary</h6>
-                    <div class="d-flex justify-content-between">
-                        <span>Original Amount:</span>
-                        <strong>@Model.OriginalAmount.ToString("F3") OMR</strong>
+                    <h6 class="fw-bold mb-2 small text-dark-mode">
+                        <i class="bi bi-calculator me-1"></i> Refund Summary
+                    </h6>
+                    <div class="d-flex justify-content-between mb-1 small">
+                        <span class="text-dark-mode-muted">Original Amount:</span>
+                        <strong class="text-dark-mode">@Model.OriginalAmount.ToString("F3") OMR</strong>
                     </div>
-                    <div class="d-flex justify-content-between mt-1">
-                        <span>Maximum Refund:</span>
+                    <div class="d-flex justify-content-between mb-1 small">
+                        <span class="text-dark-mode-muted">Maximum Refund:</span>
                         <strong class="text-warning">@Model.MaxRefundableAmount.ToString("F3") OMR</strong>
                     </div>
                     <hr class="my-2" />
                     <div class="d-flex justify-content-between" id="refundSummary" style="display: none;">
-                        <span>Refund Amount:</span>
+                        <span class="text-dark-mode-muted">Refund Amount:</span>
                         <strong class="text-warning" id="summaryAmount">0.000 OMR</strong>
                     </div>
                 </div>
@@ -238,6 +207,187 @@
 
 @section Scripts {
     <partial name="_ValidationScriptsPartial" />
+
+    <style>
+        /* ========================================
+                   REFUND PAYMENT - DARK MODE SUPPORT
+                ======================================== */
+        .refund-payment-page {
+            max-width: 100%;
+            overflow-x: hidden;
+        }
+
+        body.dark-mode .text-dark-mode {
+            color: #f1f5f9 !important;
+        }
+
+        body.dark-mode .text-dark-mode-muted {
+            color: #94a3b8 !important;
+        }
+
+        /* Required field asterisk */
+        .required-field::after {
+            content: "*";
+            color: #ef4444;
+            margin-left: 4px;
+        }
+
+        /* Payment Info Box */
+        .payment-info {
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+        }
+
+        body.dark-mode .payment-info {
+            background: #0f172a;
+            border-color: #334155;
+        }
+
+        .info-label {
+            font-weight: 600;
+            color: #64748b;
+            margin-bottom: 0.25rem;
+            font-size: 0.7rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        body.dark-mode .info-label {
+            color: #94a3b8;
+        }
+
+        .info-value {
+            font-size: 0.9rem;
+            color: #1e293b;
+        }
+
+        body.dark-mode .info-value {
+            color: #e2e8f0;
+        }
+
+        /* Refund Summary Card */
+        .refund-summary-card {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+        }
+
+        body.dark-mode .refund-summary-card {
+            background: linear-gradient(135deg, #c0262d 0%, #e11d48 100%);
+        }
+
+        /* Card dark mode */
+        body.dark-mode .card {
+            background: #1e293b;
+        }
+
+        body.dark-mode .card-header {
+            background: transparent !important;
+        }
+
+        /* Form controls */
+        body.dark-mode .form-control,
+        body.dark-mode .input-group-text {
+            background: #1e293b;
+            border-color: #475569;
+            color: #e2e8f0;
+        }
+
+            body.dark-mode .form-control:focus {
+                background: #1e293b;
+                border-color: #6366f1;
+                color: #ffffff;
+            }
+
+            body.dark-mode .form-control::placeholder {
+                color: #64748b;
+            }
+
+        body.dark-mode .input-group-text {
+            background: #334155;
+            color: #cbd5e1;
+        }
+
+        /* Alerts dark mode */
+        body.dark-mode .alert-warning {
+            background-color: #422800;
+            border-color: #713f12;
+            color: #fde047;
+        }
+
+        body.dark-mode .alert-info {
+            background-color: #082f49;
+            border-color: #0369a1;
+            color: #7dd3fc;
+        }
+
+            body.dark-mode .alert-info ul {
+                color: #7dd3fc;
+            }
+
+        body.dark-mode .alert-danger {
+            background-color: #3b0a0a;
+            border-color: #7f1a1a;
+            color: #fca5a5;
+        }
+
+        /* Borders */
+        .border-bottom {
+            border-color: #e2e8f0 !important;
+        }
+
+        body.dark-mode .border-bottom {
+            border-color: #334155 !important;
+        }
+
+        hr {
+            border-color: #e2e8f0;
+        }
+
+        body.dark-mode hr {
+            border-color: #334155;
+        }
+
+        /* Buttons */
+        body.dark-mode .btn-outline-secondary {
+            border-color: #475569;
+            color: #cbd5e1;
+        }
+
+            body.dark-mode .btn-outline-secondary:hover {
+                background-color: #334155;
+            }
+
+        body.dark-mode .btn-warning {
+            background-color: #f59e0b;
+            border-color: #f59e0b;
+            color: #1e293b;
+        }
+
+            body.dark-mode .btn-warning:hover {
+                background-color: #d97706;
+                border-color: #d97706;
+            }
+
+        /* Links */
+        body.dark-mode a:not(.btn) {
+            color: #818cf8 !important;
+        }
+
+            body.dark-mode a:not(.btn):hover {
+                color: #a5b4fc !important;
+            }
+
+        /* Responsive */
+        @@media (max-width: 768px) {
+            .card-body {
+                padding: 1rem !important;
+            }
+
+            .payment-info {
+                padding: 0.75rem !important;
+            }
+        }
+    </style>
+
     <script>
         var maxAmount = @Model.MaxRefundableAmount;
 
@@ -259,11 +409,11 @@
 
                 var percentage = (amount / maxAmount) * 100;
                 if (percentage >= 100) {
-                    summaryAmount.css('color', '#dc3545');
+                    summaryAmount.css('color', '#ef4444');
                 } else if (percentage >= 50) {
-                    summaryAmount.css('color', '#ffc107');
+                    summaryAmount.css('color', '#f59e0b');
                 } else {
-                    summaryAmount.css('color', '#28a745');
+                    summaryAmount.css('color', '#10b981');
                 }
             } else {
                 warning.hide();
@@ -274,30 +424,70 @@
 
         $('#refundForm').on('submit', function(e) {
             var amount = parseFloat($('#refundAmount').val());
+            var reason = $('#Reason').val();
 
             if (isNaN(amount) || amount <= 0) {
                 e.preventDefault();
-                alert('Please enter a valid refund amount');
+                Swal.fire({
+                    title: 'Invalid Amount',
+                    text: 'Please enter a valid refund amount',
+                    icon: 'error',
+                    confirmButtonText: 'OK',
+                    background: document.body.classList.contains('dark-mode') ? '#1e293b' : '#ffffff',
+                    color: document.body.classList.contains('dark-mode') ? '#f1f5f9' : '#1e293b'
+                });
                 $('#refundAmount').focus();
                 return false;
             }
 
             if (amount > maxAmount) {
                 e.preventDefault();
-                alert('Refund amount cannot exceed the maximum refundable amount of ' + maxAmount.toFixed(3) + ' OMR');
+                Swal.fire({
+                    title: 'Amount Exceeds Limit',
+                    text: 'Refund amount cannot exceed the maximum refundable amount of ' + maxAmount.toFixed(3) + ' OMR',
+                    icon: 'error',
+                    confirmButtonText: 'OK',
+                    background: document.body.classList.contains('dark-mode') ? '#1e293b' : '#ffffff',
+                    color: document.body.classList.contains('dark-mode') ? '#f1f5f9' : '#1e293b'
+                });
                 $('#refundAmount').focus();
                 return false;
             }
 
-            var reason = $('#Reason').val();
             if (!reason || !reason.trim()) {
                 e.preventDefault();
-                alert('Please provide a reason for the refund');
+                Swal.fire({
+                    title: 'Reason Required',
+                    text: 'Please provide a reason for the refund',
+                    icon: 'warning',
+                    confirmButtonText: 'OK',
+                    background: document.body.classList.contains('dark-mode') ? '#1e293b' : '#ffffff',
+                    color: document.body.classList.contains('dark-mode') ? '#f1f5f9' : '#1e293b'
+                });
                 $('#Reason').focus();
                 return false;
             }
 
-            return confirm('⚠️ CONFIRM REFUND ⚠️\n\nRefund Amount: ' + amount.toFixed(3) + ' OMR\nReason: ' + reason.trim() + '\n\nThis action cannot be undone!');
+            Swal.fire({
+                title: 'Confirm Refund',
+                html: `<strong>⚠️ CONFIRM REFUND ⚠️</strong><br><br>
+                       Refund Amount: <strong>${amount.toFixed(3)} OMR</strong><br>
+                       Reason: <strong>${escapeHtml(reason.trim())}</strong><br><br>
+                       <span class="text-danger">This action cannot be undone!</span>`,
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonColor: '#d33',
+                confirmButtonText: 'Yes, process refund!',
+                cancelButtonText: 'Cancel',
+                background: document.body.classList.contains('dark-mode') ? '#1e293b' : '#ffffff',
+                color: document.body.classList.contains('dark-mode') ? '#f1f5f9' : '#1e293b'
+            }).then((result) => {
+                if (!result.isConfirmed) {
+                    e.preventDefault();
+                    return false;
+                }
+                return true;
+            });
         });
 
         $('#refundAmount').on('blur', function() {
@@ -306,5 +496,12 @@
                 $(this).val(value.toFixed(3));
             }
         });
+
+        function escapeHtml(text) {
+            if (!text) return '';
+            var div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
     </script>
 }

@@ -4,156 +4,172 @@
     ViewData["Title"] = "Add Customer";
 }
 
-<div class="page-header">
-    <div>
-        <h1 class="page-title">Add Customer</h1>
-        <p class="page-description">Create a new customer</p>
-    </div>
-    <div>
-        <a asp-action="Index" class="btn btn-outline-secondary">
-            <i class="bi bi-arrow-left"></i> Back to List
-        </a>
-    </div>
-</div>
-
-<div class="row">
-    <div class="col-md-6">
-        <div class="card">
-            <div class="card-header">
-                <i class="bi bi-person"></i> Customer Information
-            </div>
-            <div class="card-body">
-                <form asp-action="Create" method="post">
-                    @Html.AntiForgeryToken()
-                    <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
-
-                    <div class="row">
-                        <div class="col-md-6 mb-3">
-                            <label asp-for="FirstName" class="form-label fw-bold">
-                                <i class="bi bi-person"></i> First Name <span class="text-danger">*</span>
-                            </label>
-                            <input asp-for="FirstName" class="form-control" placeholder="Enter first name" />
-                            <span asp-validation-for="FirstName" class="text-danger"></span>
-                        </div>
-                        <div class="col-md-6 mb-3">
-                            <label asp-for="LastName" class="form-label fw-bold">
-                                <i class="bi bi-person"></i> Last Name <span class="text-danger">*</span>
-                            </label>
-                            <input asp-for="LastName" class="form-control" placeholder="Enter last name" />
-                            <span asp-validation-for="LastName" class="text-danger"></span>
-                        </div>
-                    </div>
-
-                    <div class="mb-3">
-                        <label asp-for="Email" class="form-label fw-bold">
-                            <i class="bi bi-envelope"></i> Email
-                        </label>
-                        <input asp-for="Email" class="form-control" type="email" placeholder="customer@example.com" />
-                        <span asp-validation-for="Email" class="text-danger"></span>
-                        <small class="form-text text-muted">We'll never share your email with anyone else.</small>
-                    </div>
-
-                    <div class="mb-3">
-                        <label asp-for="PhoneNumber" class="form-label fw-bold">
-                            <i class="bi bi-telephone"></i> Phone Number
-                        </label>
-                        <input asp-for="PhoneNumber" class="form-control" placeholder="+1 234 567 8900" />
-                        <span asp-validation-for="PhoneNumber" class="text-danger"></span>
-                    </div>
-
-                    <div class="mb-3">
-                        <label asp-for="Address" class="form-label fw-bold">
-                            <i class="bi bi-geo-alt"></i> Address
-                        </label>
-                        <input asp-for="Address" class="form-control" placeholder="Street address" />
-                        <span asp-validation-for="Address" class="text-danger"></span>
-                    </div>
-
-                    <div class="row">
-                        <div class="col-md-4 mb-3">
-                            <label asp-for="City" class="form-label">City</label>
-                            <input asp-for="City" class="form-control" placeholder="City" />
-                        </div>
-                        <div class="col-md-4 mb-3">
-                            <label asp-for="State" class="form-label">State</label>
-                            <input asp-for="State" class="form-control" placeholder="State" />
-                        </div>
-                        <div class="col-md-4 mb-3">
-                            <label asp-for="ZipCode" class="form-label">Zip Code</label>
-                            <input asp-for="ZipCode" class="form-control" placeholder="Zip code" />
-                        </div>
-                    </div>
-
-                    <div class="mb-3">
-                        <label asp-for="Country" class="form-label">Country</label>
-                        <select asp-for="Country" class="form-select">
-                            <option value="">Select Country</option>
-                            <option value="USA">United States</option>
-                            <option value="UK">United Kingdom</option>
-                            <option value="Canada">Canada</option>
-                            <option value="Australia">Australia</option>
-                            <option value="Egypt">Egypt</option>
-                            <option value="UAE">United Arab Emirates</option>
-                        </select>
-                    </div>
-
-                    <div class="mb-3">
-                        <label asp-for="Notes" class="form-label">Notes</label>
-                        <textarea asp-for="Notes" class="form-control" rows="3"
-                                  placeholder="Any additional information about the customer..."></textarea>
-                    </div>
-
-                    <div class="mb-3 form-check">
-                        <input asp-for="IsActive" class="form-check-input" />
-                        <label asp-for="IsActive" class="form-check-label">
-                            <i class="bi bi-check-circle"></i> Active Customer
-                        </label>
-                        <br />
-                        <small class="text-muted">Inactive customers won't be able to place orders</small>
-                    </div>
-
-                    <hr />
-
-                    <div class="d-flex justify-content-between">
-                        <button type="submit" class="btn btn-primary">
-                            <i class="bi bi-save"></i> Create Customer
-                        </button>
-                        <a asp-action="Index" class="btn btn-secondary">
-                            <i class="bi bi-x-circle"></i> Cancel
-                        </a>
-                    </div>
-                </form>
-            </div>
+<div class="create-customer-page">
+    <!-- Header -->
+    <div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-3 mb-4 pb-2 border-bottom">
+        <div>
+            <h1 class="h3 fw-bold mb-1">
+                <i class="bi bi-plus-circle text-success me-2"></i>Add Customer
+            </h1>
+            <p class="text-muted mb-0 small">Create a new customer</p>
+        </div>
+        <div>
+            <a asp-action="Index" class="btn btn-outline-secondary btn-sm rounded-pill px-3">
+                <i class="bi bi-arrow-left me-1"></i>Back to List
+            </a>
         </div>
     </div>
 
-    <div class="col-md-6">
-        <div class="card">
-            <div class="card-header">
-                <i class="bi bi-info-circle"></i> Information
+    <div class="row g-4">
+        <!-- Main Form Column -->
+        <div class="col-12 col-lg-7">
+            <div class="card border-0 shadow-sm rounded-3">
+                <div class="card-header bg-transparent border-0 pt-3 pb-0">
+                    <h5 class="mb-0 fw-semibold fs-6 text-dark-mode">
+                        <i class="bi bi-person text-primary me-2"></i>Customer Information
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <form asp-action="Create" method="post">
+                        @Html.AntiForgeryToken()
+                        <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+
+                        <div class="row g-3">
+                            <div class="col-12 col-sm-6">
+                                <label asp-for="FirstName" class="form-label fw-bold small text-dark-mode required-field">
+                                    <i class="bi bi-person me-1"></i> First Name
+                                </label>
+                                <input asp-for="FirstName" class="form-control form-control-sm" placeholder="Enter first name" />
+                                <span asp-validation-for="FirstName" class="text-danger small"></span>
+                            </div>
+                            <div class="col-12 col-sm-6">
+                                <label asp-for="LastName" class="form-label fw-bold small text-dark-mode required-field">
+                                    <i class="bi bi-person me-1"></i> Last Name
+                                </label>
+                                <input asp-for="LastName" class="form-control form-control-sm" placeholder="Enter last name" />
+                                <span asp-validation-for="LastName" class="text-danger small"></span>
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label asp-for="Email" class="form-label fw-bold small text-dark-mode">
+                                <i class="bi bi-envelope me-1"></i> Email
+                            </label>
+                            <div class="input-group input-group-sm">
+                                <span class="input-group-text"><i class="bi bi-envelope"></i></span>
+                                <input asp-for="Email" class="form-control" type="email" placeholder="customer@example.com" />
+                            </div>
+                            <span asp-validation-for="Email" class="text-danger small"></span>
+                            <div class="form-text small text-dark-mode-muted">We'll never share your email with anyone else.</div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label asp-for="PhoneNumber" class="form-label fw-bold small text-dark-mode">
+                                <i class="bi bi-telephone me-1"></i> Phone Number
+                            </label>
+                            <div class="input-group input-group-sm">
+                                <span class="input-group-text"><i class="bi bi-telephone"></i></span>
+                                <input asp-for="PhoneNumber" class="form-control" placeholder="+1 234 567 8900" />
+                            </div>
+                            <span asp-validation-for="PhoneNumber" class="text-danger small"></span>
+                        </div>
+
+                        <div class="mb-3">
+                            <label asp-for="Address" class="form-label fw-bold small text-dark-mode">
+                                <i class="bi bi-geo-alt me-1"></i> Address
+                            </label>
+                            <input asp-for="Address" class="form-control form-control-sm" placeholder="Street address" />
+                            <span asp-validation-for="Address" class="text-danger small"></span>
+                        </div>
+
+                        <div class="row g-2">
+                            <div class="col-12 col-sm-4">
+                                <label asp-for="City" class="form-label small text-dark-mode">City</label>
+                                <input asp-for="City" class="form-control form-control-sm" placeholder="City" />
+                            </div>
+                            <div class="col-12 col-sm-4">
+                                <label asp-for="State" class="form-label small text-dark-mode">State</label>
+                                <input asp-for="State" class="form-control form-control-sm" placeholder="State" />
+                            </div>
+                            <div class="col-12 col-sm-4">
+                                <label asp-for="ZipCode" class="form-label small text-dark-mode">Zip Code</label>
+                                <input asp-for="ZipCode" class="form-control form-control-sm" placeholder="Zip code" />
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label asp-for="Country" class="form-label small text-dark-mode">Country</label>
+                            <select asp-for="Country" class="form-select form-select-sm">
+                                <option value="">Select Country</option>
+                                <option value="USA">United States</option>
+                                <option value="UK">United Kingdom</option>
+                                <option value="Canada">Canada</option>
+                                <option value="Australia">Australia</option>
+                                <option value="Egypt">Egypt</option>
+                                <option value="UAE">United Arab Emirates</option>
+                            </select>
+                        </div>
+
+                        <div class="mb-3">
+                            <label asp-for="Notes" class="form-label small text-dark-mode">Notes</label>
+                            <textarea asp-for="Notes" class="form-control form-control-sm" rows="3" placeholder="Any additional information about the customer..."></textarea>
+                        </div>
+
+                        <div class="form-check form-switch mb-3">
+                            <input asp-for="IsActive" class="form-check-input" type="checkbox" checked />
+                            <label asp-for="IsActive" class="form-check-label small text-dark-mode">
+                                <i class="bi bi-check-circle me-1"></i> Active Customer
+                            </label>
+                            <div class="form-text small text-dark-mode-muted">Inactive customers won't be able to place orders</div>
+                        </div>
+
+                        <hr class="my-3" />
+
+                        <div class="d-flex flex-wrap gap-2">
+                            <button type="submit" class="btn btn-primary btn-sm rounded-pill px-4">
+                                <i class="bi bi-save me-1"></i> Create Customer
+                            </button>
+                            <a asp-action="Index" class="btn btn-secondary btn-sm rounded-pill px-4">
+                                <i class="bi bi-x-circle me-1"></i> Cancel
+                            </a>
+                        </div>
+                    </form>
+                </div>
             </div>
-            <div class="card-body">
-                <h6><i class="bi bi-question-circle"></i> About Customers</h6>
-                <p class="small text-muted">Customers can have multiple addresses and order history.</p>
+        </div>
 
-                <div class="alert alert-info mt-3">
-                    <i class="bi bi-lightbulb"></i>
-                    <strong>Tip:</strong> Fill in as much information as possible for better customer service.
+        <!-- Info Sidebar Column -->
+        <div class="col-12 col-lg-5">
+            <div class="card border-0 shadow-sm rounded-3 mb-4">
+                <div class="card-header bg-transparent border-0 pt-3 pb-0">
+                    <h5 class="mb-0 fw-semibold fs-6 text-dark-mode">
+                        <i class="bi bi-info-circle text-info me-2"></i>Information
+                    </h5>
                 </div>
+                <div class="card-body">
+                    <h6 class="fw-semibold small text-dark-mode">
+                        <i class="bi bi-question-circle me-1"></i> About Customers
+                    </h6>
+                    <p class="small text-dark-mode-muted">Customers can have multiple addresses and order history.</p>
 
-                <div class="alert alert-warning mt-2">
-                    <i class="bi bi-shield-lock"></i>
-                    <strong>Privacy:</strong> Customer data is protected according to GDPR guidelines.
-                </div>
-
-                <!-- Preview Card (Live Preview using JavaScript) -->
-                <div class="card mt-3 bg-light">
-                    <div class="card-header">
-                        <small><i class="bi bi-eye"></i> Live Preview</small>
+                    <div class="alert alert-info small p-3 rounded-3 mt-3">
+                        <i class="bi bi-lightbulb me-2"></i>
+                        <strong>Tip:</strong> Fill in as much information as possible for better customer service.
                     </div>
-                    <div class="card-body">
-                        <div id="previewFullName" class="fw-bold text-primary">—</div>
-                        <small class="text-muted">Customer name preview</small>
+
+                    <div class="alert alert-warning small p-3 rounded-3 mt-2">
+                        <i class="bi bi-shield-lock me-2"></i>
+                        <strong>Privacy:</strong> Customer data is protected according to GDPR guidelines.
+                    </div>
+
+                    <!-- Live Preview -->
+                    <div class="preview-box p-3 rounded-3 mt-3">
+                        <div class="d-flex align-items-center gap-2 mb-2">
+                            <i class="bi bi-eye text-primary"></i>
+                            <span class="fw-bold small text-dark-mode">Live Preview</span>
+                        </div>
+                        <div id="previewFullName" class="fw-bold text-primary fs-5">—</div>
+                        <small class="text-dark-mode-muted">Customer name preview</small>
                     </div>
                 </div>
             </div>
@@ -166,8 +182,103 @@
         await Html.RenderPartialAsync("_ValidationScriptsPartial");
     }
 
+    <style>
+        .create-customer-page {
+            max-width: 100%;
+            overflow-x: hidden;
+        }
+
+        body.dark-mode .text-dark-mode {
+            color: #f1f5f9 !important;
+        }
+
+        body.dark-mode .text-dark-mode-muted {
+            color: #94a3b8 !important;
+        }
+
+        .required-field::after {
+            content: "*";
+            color: #ef4444;
+            margin-left: 4px;
+        }
+
+        body.dark-mode .card {
+            background: #1e293b;
+        }
+
+        body.dark-mode .card-header {
+            background: transparent !important;
+        }
+
+        body.dark-mode .form-control,
+        body.dark-mode .form-select,
+        body.dark-mode .input-group-text {
+            background: #1e293b;
+            border-color: #475569;
+            color: #e2e8f0;
+        }
+
+            body.dark-mode .form-control:focus,
+            body.dark-mode .form-select:focus {
+                background: #1e293b;
+                border-color: #6366f1;
+                color: #ffffff;
+            }
+
+        body.dark-mode .input-group-text {
+            background: #334155;
+        }
+
+        .preview-box {
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+        }
+
+        body.dark-mode .preview-box {
+            background: #0f172a;
+            border-color: #334155;
+        }
+
+        body.dark-mode .alert-info {
+            background-color: #082f49;
+            border-color: #0369a1;
+            color: #7dd3fc;
+        }
+
+        body.dark-mode .alert-warning {
+            background-color: #422800;
+            border-color: #713f12;
+            color: #fde047;
+        }
+
+        .border-bottom {
+            border-color: #e2e8f0 !important;
+        }
+
+        body.dark-mode .border-bottom {
+            border-color: #334155 !important;
+        }
+
+        body.dark-mode .btn-outline-secondary {
+            border-color: #475569;
+            color: #cbd5e1;
+        }
+
+            body.dark-mode .btn-outline-secondary:hover {
+                background-color: #334155;
+            }
+
+        @@media (max-width: 768px) {
+            .card-body
+
+        {
+            padding: 1rem !important;
+        }
+
+        }
+    </style>
+
     <script>
-        // Live preview functionality
         $(document).ready(function() {
             function updatePreview() {
                 var firstName = $('#FirstName').val() || '';
@@ -181,7 +292,6 @@
                 }
             }
 
-            // Update preview on input changes
             $('#FirstName, #LastName').on('input', updatePreview);
         });
     </script>

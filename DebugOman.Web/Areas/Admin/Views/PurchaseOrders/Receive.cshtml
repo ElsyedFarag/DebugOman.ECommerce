@@ -4,69 +4,343 @@
     var order = ViewBag.Order as DebugOman.Domain.Entities.PurchaseOrder;
 }
 
-<div class="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-4">
-    <div>
-        <h1 class="page-title mb-0">Receive Goods</h1>
-        <p class="page-description mb-0">Receive goods for PO #@order?.PONumber</p>
+<div class="receive-goods-page">
+    <!-- Header -->
+    <div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-3 mb-4 pb-2 border-bottom">
+        <div>
+            <h1 class="h3 fw-bold mb-1">
+                <i class="bi bi-box-seam text-success me-2"></i>Receive Goods
+            </h1>
+            <p class="text-muted mb-0 small">Receive goods for PO #<strong class="po-number">@order?.PONumber</strong></p>
+        </div>
+        <div>
+            <a asp-action="Details" asp-route-id="@order?.Id" class="btn btn-outline-secondary btn-sm rounded-pill px-3">
+                <i class="bi bi-arrow-left me-1"></i>Back to Order
+            </a>
+        </div>
     </div>
-    <div class="d-flex gap-2 flex-wrap">
-        <a asp-action="Details" asp-route-id="@order?.Id" class="btn btn-outline-secondary">
-            <i class="bi bi-arrow-left"></i> Back to Order
-        </a>
-    </div>
-</div>
-<div class="card">
-    <div class="card-header">Goods Receipt</div>
-    <div class="card-body">
-        <form method="post">
-            @Html.AntiForgeryToken()
 
-            <div class="table-responsive">
-                <table class="table table-bordered">
-                    <thead>
-                        <tr>
-                            <th>Product</th>
-                            <th>Ordered</th>
-                            <th>Received So Far</th>
-                            <th>Remaining</th>
-                            <th>Unit Cost</th>
-                            <th>Quantity to Receive</th>
-                    </thead>
-                    <tbody>
-                        @for (int i = 0; i < Model.Count; i++)
-                        {
-                            <tr>
-                                <td>
-                                    @Model[i].ProductName
+    <!-- Alerts -->
+    @if (TempData["Success"] != null)
+    {
+        <div class="alert alert-success alert-dismissible fade show small py-2" role="alert">
+            <i class="bi bi-check-circle-fill me-2"></i> @TempData["Success"]
+            <button type="button" class="btn-close btn-sm" data-bs-dismiss="alert"></button>
+        </div>
+    }
+
+    @if (TempData["Error"] != null)
+    {
+        <div class="alert alert-danger alert-dismissible fade show small py-2" role="alert">
+            <i class="bi bi-exclamation-triangle-fill me-2"></i> @TempData["Error"]
+            <button type="button" class="btn-close btn-sm" data-bs-dismiss="alert"></button>
+        </div>
+    }
+
+    <div class="card border-0 shadow-sm rounded-3">
+        <div class="card-header bg-transparent border-0 pt-3 pb-0">
+            <h5 class="mb-0 fw-semibold fs-6 text-dark-mode">
+                <i class="bi bi-list-ul text-primary me-2"></i>Goods Receipt
+            </h5>
+        </div>
+        <div class="card-body">
+            <form method="post" id="receiveForm">
+                @Html.AntiForgeryToken()
+
+                <!-- Mobile Cards View -->
+                <div class="d-block d-md-none">
+                    @for (int i = 0; i < Model.Count; i++)
+                    {
+                        <div class="product-card p-3 mb-3 rounded-3 border">
+                            <div class="d-flex justify-content-between align-items-start mb-2">
+                                <h6 class="fw-bold mb-0 text-dark-mode">@Model[i].ProductName</h6>
+                                <input type="number" name="[@i].QuantityToReceive" class="form-control form-control-sm quantity-input"
+                                       style="width: 100px;" min="0" max="@Model[i].RemainingQuantity" value="@Model[i].QuantityToReceive" />
+                            </div>
+                            <div class="row g-2 small">
+                                <div class="col-6">
+                                    <div class="text-muted small">Ordered</div>
+                                    <div class="fw-semibold text-dark-mode">@Model[i].OrderedQuantity</div>
+                                </div>
+                                <div class="col-6">
+                                    <div class="text-muted small">Received So Far</div>
+                                    <div class="text-success fw-semibold">@Model[i].ReceivedSoFar</div>
+                                </div>
+                                <div class="col-6">
+                                    <div class="text-muted small">Remaining</div>
+                                    <div class="text-warning fw-semibold" id="remaining-@i">@Model[i].RemainingQuantity</div>
+                                </div>
+                                <div class="col-6">
+                                    <div class="text-muted small">Unit Cost</div>
+                                    <div class="fw-semibold text-dark-mode">@Model[i].UnitCost.ToString("C")</div>
+                                </div>
+                            </div>
+                            <input type="hidden" name="[@i].ProductId" value="@Model[i].ProductId" />
+                            <input type="hidden" name="[@i].ProductName" value="@Model[i].ProductName" />
+                            <input type="hidden" name="[@i].OrderedQuantity" value="@Model[i].OrderedQuantity" />
+                            <input type="hidden" name="[@i].ReceivedSoFar" value="@Model[i].ReceivedSoFar" />
+                            <input type="hidden" name="[@i].RemainingQuantity" value="@Model[i].RemainingQuantity" />
+                            <input type="hidden" name="[@i].UnitCost" value="@Model[i].UnitCost" />
+                        </div>
+                    }
+                </div>
+
+                <!-- Desktop Table View -->
+                <div class="d-none d-md-block">
+                    <div class="table-responsive">
+                        <table class="table table-hover mb-0">
+                            <thead class="table-light">
+                                <tr>
+                                    <th class="text-dark-mode">Product</th>
+                                    <th class="text-dark-mode text-center">Ordered</th>
+                                    <th class="text-dark-mode text-center">Received</th>
+                                    <th class="text-dark-mode text-center">Remaining</th>
+                                    <th class="text-dark-mode text-center">Unit Cost</th>
+                                    <th class="text-dark-mode text-center">Quantity to Receive</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @for (int i = 0; i < Model.Count; i++)
+                                {
+                                    <tr>
+                                        <td class="fw-semibold text-dark-mode">@Model[i].ProductName</td>
+                                        <td class="text-center text-dark-mode">@Model[i].OrderedQuantity</td>
+                                        <td class="text-center text-success">@Model[i].ReceivedSoFar</td>
+                                        <td class="text-center text-warning remaining-cell" id="remainingCell-@i">@Model[i].RemainingQuantity</td>
+                                        <td class="text-center text-dark-mode">@Model[i].UnitCost.ToString("C")</td>
+                                        <td>
+                                            <input type="number" name="[@i].QuantityToReceive" class="form-control form-control-sm quantity-input text-center"
+                                                   style="width: 120px; margin: 0 auto;" min="0" max="@Model[i].RemainingQuantity" value="@Model[i].QuantityToReceive" />
+                                        </td>
+                                    </tr>
                                     <input type="hidden" name="[@i].ProductId" value="@Model[i].ProductId" />
                                     <input type="hidden" name="[@i].ProductName" value="@Model[i].ProductName" />
                                     <input type="hidden" name="[@i].OrderedQuantity" value="@Model[i].OrderedQuantity" />
                                     <input type="hidden" name="[@i].ReceivedSoFar" value="@Model[i].ReceivedSoFar" />
                                     <input type="hidden" name="[@i].RemainingQuantity" value="@Model[i].RemainingQuantity" />
-                                </td>
-                                <td>@Model[i].OrderedQuantity</td>
-                                <td>@Model[i].ReceivedSoFar</td>
-                                <td>@Model[i].RemainingQuantity</td>
-                                <td>
-                                    @Model[i].UnitCost.ToString("C")
                                     <input type="hidden" name="[@i].UnitCost" value="@Model[i].UnitCost" />
-                                </td>
-                                <td>
-                                    <input type="number" name="[@i].QuantityToReceive" class="form-control"
-                                           min="0" max="@Model[i].RemainingQuantity" value="@Model[i].QuantityToReceive" />
-                                </td>
-                            </tr>
-                        }
-                    </tbody>
-                </table>
-            </div>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
 
-            <div class="mt-3">
-                <button type="submit" class="btn btn-success">
-                    <i class="bi bi-check-circle"></i> Confirm Receipt
-                </button>
-                <a asp-action="Details" asp-route-id="@order?.Id" class="btn btn-secondary">Cancel</a>
-            </div>
-        </form>
+                <!-- Summary Card -->
+                <div class="summary-card p-3 rounded-3 mt-4">
+                    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+                        <div>
+                            <i class="bi bi-info-circle me-1"></i>
+                            <span class="small">Please enter the quantities you are receiving today</span>
+                        </div>
+                        <button type="submit" class="btn btn-success btn-sm rounded-pill px-4" id="submitBtn">
+                            <i class="bi bi-check-circle me-1"></i> Confirm Receipt
+                        </button>
+                        <a asp-action="Details" asp-route-id="@order?.Id" class="btn btn-secondary btn-sm rounded-pill px-4">
+                            <i class="bi bi-x-circle me-1"></i> Cancel
+                        </a>
+                    </div>
+                </div>
+            </form>
+        </div>
     </div>
 </div>
+
+@section Scripts {
+    <style>
+        /* ========================================
+                   RECEIVE GOODS - DARK MODE SUPPORT
+                ======================================== */
+        .receive-goods-page {
+            max-width: 100%;
+            overflow-x: hidden;
+        }
+
+        body.dark-mode .text-dark-mode {
+            color: #f1f5f9 !important;
+        }
+
+        body.dark-mode .text-dark-mode-muted {
+            color: #94a3b8 !important;
+        }
+
+        .po-number {
+            background: #f1f5f9;
+            padding: 2px 8px;
+            border-radius: 20px;
+            font-size: 0.85rem;
+        }
+
+        body.dark-mode .po-number {
+            background: #0f172a;
+            color: #e2e8f0;
+        }
+
+        body.dark-mode .card {
+            background: #1e293b;
+        }
+
+        body.dark-mode .card-header {
+            background: transparent !important;
+        }
+
+        /* Product Card - Mobile */
+        .product-card {
+            background: #ffffff;
+            transition: all 0.2s ease;
+        }
+
+        body.dark-mode .product-card {
+            background: #0f172a;
+            border-color: #334155 !important;
+        }
+
+        .product-card:hover {
+            background: #f8fafc;
+        }
+
+        body.dark-mode .product-card:hover {
+            background: #1e293b;
+        }
+
+        .quantity-input {
+            text-align: center;
+        }
+
+        /* Table dark mode */
+        body.dark-mode .table {
+            color: #e2e8f0 !important;
+        }
+
+            body.dark-mode .table td,
+            body.dark-mode .table th {
+                border-color: #334155 !important;
+            }
+
+        body.dark-mode .table-light {
+            background-color: #334155 !important;
+        }
+
+            body.dark-mode .table-light th {
+                color: #f1f5f9 !important;
+            }
+
+        /* Form controls */
+        body.dark-mode .form-control {
+            background: #1e293b;
+            border-color: #475569;
+            color: #e2e8f0;
+        }
+
+            body.dark-mode .form-control:focus {
+                background: #1e293b;
+                border-color: #6366f1;
+                color: #ffffff;
+            }
+
+        /* Summary Card */
+        .summary-card {
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+        }
+
+        body.dark-mode .summary-card {
+            background: #0f172a;
+            border-color: #334155;
+        }
+
+        /* Borders */
+        .border-bottom {
+            border-color: #e2e8f0 !important;
+        }
+
+        body.dark-mode .border-bottom {
+            border-color: #334155 !important;
+        }
+
+        /* Buttons */
+        body.dark-mode .btn-outline-secondary {
+            border-color: #475569;
+            color: #cbd5e1;
+        }
+
+            body.dark-mode .btn-outline-secondary:hover {
+                background-color: #334155;
+            }
+
+        /* Responsive */
+        @@media (max-width: 768px) {
+            .card-body {
+                padding: 1rem !important;
+            }
+
+            .summary-card {
+                padding: 0.75rem !important;
+            }
+
+            .product-card {
+                padding: 0.75rem !important;
+            }
+
+            .quantity-input {
+                width: 100% !important;
+            }
+        }
+    </style>
+
+    <script>
+        // Validate quantity inputs
+        document.querySelectorAll('.quantity-input').forEach(input => {
+            input.addEventListener('change', function() {
+                const max = parseInt(this.getAttribute('max')) || 0;
+                let value = parseInt(this.value) || 0;
+
+                if (value < 0) value = 0;
+                if (value > max) value = max;
+
+                this.value = value;
+
+                // Update remaining display if exists
+                const index = this.name.match(/\[(\d+)\]/);
+                if (index && index[1]) {
+                    const idx = index[1];
+                    const remainingCell = document.getElementById(`remainingCell-${idx}`);
+                    const remainingSpan = document.getElementById(`remaining-${idx}`);
+                    const newRemaining = max - value;
+
+                    if (remainingCell) remainingCell.textContent = newRemaining;
+                    if (remainingSpan) remainingSpan.textContent = newRemaining;
+                }
+            });
+        });
+
+        // Form validation
+        $('#receiveForm').on('submit', function(e) {
+            let hasQuantity = false;
+            let totalItems = 0;
+
+            $('.quantity-input').each(function() {
+                const val = parseInt($(this).val()) || 0;
+                if (val > 0) hasQuantity = true;
+                totalItems++;
+            });
+
+            if (!hasQuantity) {
+                e.preventDefault();
+                Swal.fire({
+                    title: 'No Items Selected',
+                    text: 'Please enter at least one quantity to receive.',
+                    icon: 'warning',
+                    confirmButtonText: 'OK',
+                    background: document.body.classList.contains('dark-mode') ? '#1e293b' : '#ffffff',
+                    color: document.body.classList.contains('dark-mode') ? '#f1f5f9' : '#1e293b'
+                });
+                return false;
+            }
+
+            const btn = $('#submitBtn');
+            btn.prop('disabled', true);
+            btn.html('<span class="spinner-border spinner-border-sm me-1"></span> Processing...');
+            return true;
+        });
+    </script>
+}

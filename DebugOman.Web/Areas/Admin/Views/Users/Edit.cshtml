@@ -6,173 +6,340 @@
 
     ViewData["Breadcrumb"] = new List<(string Title, string Url)>
     {
-        ("Home", Url.Action("Index", "Dashboard", new { area = "Admin" })),
-        ("System", Url.Action("Index", "Users", new { area = "Admin" })),
+        ("Dashboard", Url.Action("Index", "Dashboard", new { area = "Admin" })),
         ("Users", Url.Action("Index", "Users", new { area = "Admin" })),
-        ("Edit User", null)
+        ("Edit", null)
     };
 }
-<div class="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-4">
-    <div>
-        <h1 class="page-title mb-0">Edit User</h1>
-        <p class="page-description mb-0">Update user information for @Model.Email</p>
+
+<div class="edit-user-page">
+    <!-- Header -->
+    <div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-3 mb-4 pb-2 border-bottom">
+        <div>
+            <h1 class="h3 fw-bold mb-1">
+                <i class="bi bi-pencil-square text-warning me-2"></i>Edit User
+            </h1>
+            <p class="text-muted mb-0 small">Update user information for <strong class="user-email">@Model.Email</strong></p>
+        </div>
+        <div class="d-flex flex-wrap gap-2">
+            <a asp-action="Index" class="btn btn-outline-secondary btn-sm rounded-pill px-3">
+                <i class="bi bi-arrow-left me-1"></i>Back to List
+            </a>
+        </div>
     </div>
-    <div class="d-flex gap-2 flex-wrap">
-        <a asp-action="Index" class="btn btn-outline-secondary">
-            <i class="bi bi-arrow-left"></i> Back to List
-        </a>
-    </div>
-</div>
-<div class="row">
-    <div class="col-md-6">
-        <div class="card">
-            <div class="card-header">
-                <i class="bi bi-person"></i> User Information
-            </div>
-            <div class="card-body">
-                <form asp-action="Edit" method="post">
-                    @Html.AntiForgeryToken()
-                    <input type="hidden" asp-for="Id" />
 
-                    <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+    <div class="row g-4">
+        <!-- Main Form Column -->
+        <div class="col-12 col-lg-7">
+            <div class="card border-0 shadow-sm rounded-3">
+                <div class="card-header bg-transparent border-0 pt-3 pb-0">
+                    <h5 class="mb-0 fw-semibold fs-6 text-dark-mode">
+                        <i class="bi bi-person text-primary me-2"></i>User Information
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <form asp-action="Edit" method="post">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" asp-for="Id" />
 
-                    <div class="mb-3">
-                        <label asp-for="Email" class="form-label fw-bold">
-                            <i class="bi bi-envelope"></i> Email <span class="text-danger">*</span>
-                        </label>
-                        <input asp-for="Email" class="form-control" type="email" />
-                        <span asp-validation-for="Email" class="text-danger"></span>
-                    </div>
+                        <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
 
-                    <div class="mb-3">
-                        <label asp-for="UserName" class="form-label fw-bold">
-                            <i class="bi bi-person-badge"></i> Username
-                        </label>
-                        <input asp-for="UserName" class="form-control" />
-                        <span asp-validation-for="UserName" class="text-danger"></span>
-                    </div>
+                        <div class="mb-3">
+                            <label asp-for="Email" class="form-label fw-bold small text-dark-mode required-field">
+                                <i class="bi bi-envelope me-1"></i> Email
+                            </label>
+                            <input asp-for="Email" class="form-control form-control-sm" type="email" />
+                            <span asp-validation-for="Email" class="text-danger small"></span>
+                        </div>
 
-                    <div class="mb-3">
-                        <label asp-for="PhoneNumber" class="form-label fw-bold">
-                            <i class="bi bi-telephone"></i> Phone Number
-                        </label>
-                        <input asp-for="PhoneNumber" class="form-control" />
-                        <span asp-validation-for="PhoneNumber" class="text-danger"></span>
-                    </div>
+                        <div class="mb-3">
+                            <label asp-for="UserName" class="form-label fw-bold small text-dark-mode">
+                                <i class="bi bi-person-badge me-1"></i> Username
+                            </label>
+                            <input asp-for="UserName" class="form-control form-control-sm" />
+                            <span asp-validation-for="UserName" class="text-danger small"></span>
+                        </div>
 
-                    <div class="row">
-                        <div class="col-md-6">
-                            <div class="form-check">
-                                <input asp-for="EmailConfirmed" class="form-check-input" />
-                                <label asp-for="EmailConfirmed" class="form-check-label">
-                                    Email Confirmed
-                                </label>
+                        <div class="mb-3">
+                            <label asp-for="PhoneNumber" class="form-label fw-bold small text-dark-mode">
+                                <i class="bi bi-telephone me-1"></i> Phone Number
+                            </label>
+                            <input asp-for="PhoneNumber" class="form-control form-control-sm" />
+                            <span asp-validation-for="PhoneNumber" class="text-danger small"></span>
+                        </div>
+
+                        <div class="row g-2">
+                            <div class="col-12 col-sm-6">
+                                <div class="form-check">
+                                    <input asp-for="EmailConfirmed" class="form-check-input" type="checkbox" />
+                                    <label asp-for="EmailConfirmed" class="form-check-label small text-dark-mode">
+                                        <i class="bi bi-envelope-check me-1"></i> Email Confirmed
+                                    </label>
+                                </div>
+                            </div>
+                            <div class="col-12 col-sm-6">
+                                <div class="form-check">
+                                    <input asp-for="PhoneNumberConfirmed" class="form-check-input" type="checkbox" />
+                                    <label asp-for="PhoneNumberConfirmed" class="form-check-label small text-dark-mode">
+                                        <i class="bi bi-phone-check me-1"></i> Phone Confirmed
+                                    </label>
+                                </div>
                             </div>
                         </div>
-                        <div class="col-md-6">
-                            <div class="form-check">
-                                <input asp-for="PhoneNumberConfirmed" class="form-check-input" />
-                                <label asp-for="PhoneNumberConfirmed" class="form-check-label">
-                                    Phone Confirmed
-                                </label>
-                            </div>
-                        </div>
-                    </div>
 
-                    <div class="mb-3 mt-2">
-                        <div class="form-check">
-                            <input asp-for="LockoutEnabled" class="form-check-input" />
-                            <label asp-for="LockoutEnabled" class="form-check-label">
-                                Enable Lockout
+                        <div class="form-check form-switch mt-2">
+                            <input asp-for="LockoutEnabled" class="form-check-input" type="checkbox" />
+                            <label asp-for="LockoutEnabled" class="form-check-label small text-dark-mode">
+                                <i class="bi bi-shield-lock me-1"></i> Enable Lockout
                             </label>
                         </div>
-                    </div>
 
-                    <div class="mb-3">
-                        <label class="form-label fw-bold">
-                            <i class="bi bi-shield-lock"></i> Roles
-                        </label>
-                        <div class="border rounded p-3">
-                            @foreach (var role in roles)
-                            {
-                                <div class="form-check">
-                                    <input type="checkbox" name="roles" value="@role.Value"
-                                           class="form-check-input"
-                                    @(userRoles.Contains(role.Value) ? "checked" : "") />
-                                    <label class="form-check-label">@role.Text</label>
-                                </div>
-                            }
+                        <div class="mb-3 mt-3">
+                            <label class="form-label fw-bold small text-dark-mode">
+                                <i class="bi bi-shield-lock me-1"></i> Roles
+                            </label>
+                            <div class="roles-container border rounded-3 p-3">
+                                @foreach (var role in roles)
+                                {
+                                    <div class="form-check">
+                                        <input type="checkbox" name="roles" value="@role.Value"
+                                               class="form-check-input" id="role_@role.Value"
+                                        @(userRoles.Contains(role.Value) ? "checked" : "") />
+                                        <label class="form-check-label small text-dark-mode" for="role_@role.Value">
+                                            @role.Text
+                                        </label>
+                                    </div>
+                                }
+                            </div>
                         </div>
-                    </div>
 
-                    <div class="mt-4">
-                        <button type="submit" class="btn btn-primary">
-                            <i class="bi bi-save"></i> Save Changes
+                        <hr class="my-3" />
+
+                        <div class="d-flex flex-wrap gap-2">
+                            <button type="submit" class="btn btn-primary btn-sm rounded-pill px-4">
+                                <i class="bi bi-save me-1"></i> Save Changes
+                            </button>
+                            <a asp-action="Index" class="btn btn-secondary btn-sm rounded-pill px-4">
+                                <i class="bi bi-x-circle me-1"></i> Cancel
+                            </a>
+                            <a asp-action="ResetPassword" asp-route-id="@Model.Id" class="btn btn-warning btn-sm rounded-pill px-4 ms-auto">
+                                <i class="bi bi-key me-1"></i> Reset Password
+                            </a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <!-- Info Sidebar Column -->
+        <div class="col-12 col-lg-5">
+            <!-- User Information Card -->
+            <div class="card border-0 shadow-sm rounded-3 mb-4">
+                <div class="card-header bg-transparent border-0 pt-3 pb-0">
+                    <h5 class="mb-0 fw-semibold fs-6 text-dark-mode">
+                        <i class="bi bi-info-circle text-primary me-2"></i>User Information
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="info-group">
+                        <label class="text-dark-mode-muted">User ID</label>
+                        <div class="fw-semibold text-dark-mode"><code>@Model.Id</code></div>
+                    </div>
+                    <div class="info-group">
+                        <label class="text-dark-mode-muted">Lockout End</label>
+                        <div class="text-dark-mode">@(Model.LockoutEnd?.ToString("yyyy-MM-dd HH:mm") ?? "Not locked")</div>
+                    </div>
+                    <div class="info-group">
+                        <label class="text-dark-mode-muted">Access Failed Count</label>
+                        <div class="text-dark-mode">@Model.AccessFailedCount</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Danger Zone Card -->
+            <div class="card border-0 shadow-sm rounded-3">
+                <div class="card-header bg-danger text-white rounded-top-3">
+                    <h5 class="mb-0 fs-6 fw-bold"><i class="bi bi-exclamation-triangle me-2"></i>Danger Zone</h5>
+                </div>
+                <div class="card-body">
+                    <div class="alert alert-warning small p-2 rounded-3">
+                        <i class="bi bi-exclamation-triangle-fill me-2"></i>
+                        <strong>Warning!</strong> These actions cannot be undone.
+                    </div>
+                    <div class="d-grid gap-2">
+                        <button type="button" class="btn btn-danger btn-sm rounded-pill" onclick="deleteUser('@Model.Id', '@Model.Email')">
+                            <i class="bi bi-trash me-1"></i> Delete User Permanently
                         </button>
-                        <a asp-action="Index" class="btn btn-secondary ms-2">Cancel</a>
-                        <a asp-action="ResetPassword" asp-route-id="@Model.Id" class="btn btn-warning float-end">
-                            <i class="bi bi-key"></i> Reset Password
-                        </a>
                     </div>
-                </form>
-            </div>
-        </div>
-    </div>
-
-    <div class="col-md-6">
-        <div class="card">
-            <div class="card-header">
-                <i class="bi bi-info-circle"></i> User Information
-            </div>
-            <div class="card-body">
-                <div class="mb-2">
-                    <label class="text-muted small">User ID</label>
-                    <div><code>@Model.Id</code></div>
-                </div>
-                <div class="mb-2">
-                    <label class="text-muted small">Lockout End</label>
-                    <div>@(Model.LockoutEnd?.ToString("yyyy-MM-dd HH:mm") ?? "Not locked")</div>
-                </div>
-                <div class="mb-2">
-                    <label class="text-muted small">Access Failed Count</label>
-                    <div>@Model.AccessFailedCount</div>
-                </div>
-            </div>
-        </div>
-
-        <div class="card mt-3">
-            <div class="card-header">
-                <i class="bi bi-exclamation-triangle"></i> Danger Zone
-            </div>
-            <div class="card-body">
-                <div class="alert alert-warning">
-                    <i class="bi bi-exclamation-triangle-fill"></i>
-                    <strong>Warning!</strong> These actions cannot be undone.
-                </div>
-                <div class="d-grid gap-2">
-                    <button type="button" class="btn btn-danger" onclick="deleteUser('@Model.Id', '@Model.Email')">
-                        <i class="bi bi-trash"></i> Delete User Permanently
-                    </button>
                 </div>
             </div>
         </div>
     </div>
 </div>
+
+<!-- Delete Form -->
+<form id="deleteForm" asp-action="Delete" method="post" style="display: none;">
+    @Html.AntiForgeryToken()
+    <input type="hidden" name="id" id="deleteUserId" />
+</form>
 
 @section Scripts {
     @{
         await Html.RenderPartialAsync("_ValidationScriptsPartial");
     }
+
+    <style>
+        .edit-user-page {
+            max-width: 100%;
+            overflow-x: hidden;
+        }
+
+        body.dark-mode .text-dark-mode {
+            color: #f1f5f9 !important;
+        }
+
+        body.dark-mode .text-dark-mode-muted {
+            color: #94a3b8 !important;
+        }
+
+        .required-field::after {
+            content: "*";
+            color: #ef4444;
+            margin-left: 4px;
+        }
+
+        .user-email {
+            background: #f1f5f9;
+            padding: 2px 8px;
+            border-radius: 20px;
+            font-size: 0.85rem;
+        }
+
+        body.dark-mode .user-email {
+            background: #0f172a;
+            color: #e2e8f0;
+        }
+
+        body.dark-mode .card {
+            background: #1e293b;
+        }
+
+        body.dark-mode .card-header {
+            background: transparent !important;
+        }
+
+        body.dark-mode .form-control,
+        body.dark-mode .form-select {
+            background: #1e293b;
+            border-color: #475569;
+            color: #e2e8f0;
+        }
+
+            body.dark-mode .form-control:focus {
+                background: #1e293b;
+                border-color: #6366f1;
+                color: #ffffff;
+            }
+
+        body.dark-mode .form-check-input {
+            background-color: #334155;
+            border-color: #475569;
+        }
+
+            body.dark-mode .form-check-input:checked {
+                background-color: #6366f1;
+                border-color: #6366f1;
+            }
+
+        body.dark-mode .form-check-label {
+            color: #e2e8f0;
+        }
+
+        .roles-container {
+            background: #f8fafc;
+            border-color: #e2e8f0;
+        }
+
+        body.dark-mode .roles-container {
+            background: #0f172a;
+            border-color: #334155;
+        }
+
+        .info-group {
+            margin-bottom: 1rem;
+            padding-bottom: 0.5rem;
+            border-bottom: 1px solid #e2e8f0;
+        }
+
+        body.dark-mode .info-group {
+            border-bottom-color: #334155;
+        }
+
+        .info-group label {
+            font-weight: 600;
+            margin-bottom: 0.25rem;
+            display: block;
+            font-size: 0.7rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        body.dark-mode .alert-warning {
+            background-color: #422800;
+            border-color: #713f12;
+            color: #fde047;
+        }
+
+        .border-bottom {
+            border-color: #e2e8f0 !important;
+        }
+
+        body.dark-mode .border-bottom {
+            border-color: #334155 !important;
+        }
+
+        body.dark-mode .btn-outline-secondary {
+            border-color: #475569;
+            color: #cbd5e1;
+        }
+
+            body.dark-mode .btn-outline-secondary:hover {
+                background-color: #334155;
+            }
+
+        @@media (max-width: 768px) {
+            .card-body
+
+        {
+            padding: 1rem !important;
+        }
+
+        .roles-container {
+            max-height: 200px;
+            overflow-y: auto;
+        }
+
+        .info-group {
+            margin-bottom: 0.75rem;
+            padding-bottom: 0.35rem;
+        }
+
+        }
+    </style>
+
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
     <script>
         function deleteUser(id, email) {
             Swal.fire({
                 title: 'Delete User',
-                html: `Delete <strong>${email}</strong> permanently?`,
+                html: `Delete <strong>${escapeHtml(email)}</strong> permanently?<br><small class="text-danger">This action cannot be undone.</small>`,
                 icon: 'warning',
                 showCancelButton: true,
                 confirmButtonColor: '#d33',
-                confirmButtonText: 'Yes, delete it!'
+                confirmButtonText: 'Yes, delete it!',
+                cancelButtonText: 'Cancel',
+                background: document.body.classList.contains('dark-mode') ? '#1e293b' : '#ffffff',
+                color: document.body.classList.contains('dark-mode') ? '#f1f5f9' : '#1e293b'
             }).then((result) => {
                 if (result.isConfirmed) {
                     document.getElementById('deleteUserId').value = id;
@@ -180,27 +347,12 @@
                 }
             });
         }
+
+        function escapeHtml(text) {
+            if (!text) return '';
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
     </script>
 }
-
-<style>
-    .page-header {
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        margin-bottom: 1.5rem;
-        flex-wrap: wrap;
-        gap: 1rem;
-    }
-
-    .page-title {
-        margin: 0;
-        font-size: 1.75rem;
-        font-weight: 600;
-    }
-
-    .page-description {
-        margin: 0;
-        color: #6c757d;
-    }
-</style>

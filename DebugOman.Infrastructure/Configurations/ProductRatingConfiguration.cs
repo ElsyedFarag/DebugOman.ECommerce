@@ -12,6 +12,13 @@ namespace DebugOman.Infrastructure.Configurations
 
             builder.Property(pr => pr.Stars)
                 .IsRequired();
+            builder.Property(pr => pr.UserId)
+                .IsRequired()
+                .HasMaxLength(450);
+
+            builder.Property(pr => pr.VerifiedPurchase)
+                .IsRequired()
+                .HasDefaultValue(false);
 
             builder.Property(pr => pr.Comment)
                 .HasMaxLength(1000);

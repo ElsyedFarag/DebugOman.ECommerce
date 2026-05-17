@@ -3,117 +3,85 @@
     ViewData["Title"] = "Invoice Statistics";
 }
 
-<style>
-    .stat-card {
-        transition: transform 0.2s;
-        cursor: pointer;
-        border: none;
-        box-shadow: 0 0.125rem 0.25rem rgba(0, 0, 0, 0.075);
-    }
-
-        .stat-card:hover {
-            transform: translateY(-5px);
-            box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.15);
-        }
-
-    .stat-icon {
-        font-size: 2.5rem;
-        opacity: 0.5;
-    }
-
-    .chart-container {
-        height: 350px;
-        margin-bottom: 1.5rem;
-    }
-</style>
-
-<div class="container-fluid">
+<div class="invoice-statistics-page">
     <!-- Header -->
-    <div class="d-flex justify-content-between align-items-center mb-4">
+    <div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-3 mb-4 pb-2 border-bottom">
         <div>
-            <h1 class="display-6">
-                <i class="bi bi-graph-up"></i> Invoice Statistics
+            <h1 class="h3 fw-bold mb-1">
+                <i class="bi bi-graph-up text-primary me-2"></i>Invoice Statistics
             </h1>
-            <p class="text-muted">Overview of invoices, payments, and revenue</p>
+            <p class="text-muted mb-0 small">Overview of invoices, payments, and revenue</p>
         </div>
         <div>
-            <a asp-action="Index" class="btn btn-outline-secondary">
-                <i class="bi bi-arrow-left"></i> Back to Invoices
+            <a asp-action="Index" class="btn btn-outline-secondary btn-sm rounded-pill px-3">
+                <i class="bi bi-arrow-left me-1"></i>Back to Invoices
             </a>
         </div>
     </div>
 
     <!-- Summary Cards -->
-    <div class="row mb-4">
-        <div class="col-md-3">
-            <div class="card stat-card bg-primary text-white">
-                <div class="card-body">
-                    <div class="d-flex justify-content-between align-items-center">
-                        <div>
-                            <h6 class="mb-0">Total Revenue</h6>
-                            <h2 class="mb-0">@Model.TotalRevenue.ToString("F3") OMR</h2>
-                            <small>All time</small>
-                        </div>
-                        <i class="bi bi-cash-stack stat-icon"></i>
+    <div class="row g-3 mb-4">
+        <div class="col-12 col-sm-6 col-md-3">
+            <div class="stat-card bg-primary text-white rounded-3 p-3">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="mb-1 opacity-75 small">Total Revenue</h6>
+                        <h2 class="mb-0 fs-3 fw-bold">@Model.TotalRevenue.ToString("F3") OMR</h2>
+                        <small class="opacity-75">All time</small>
                     </div>
+                    <i class="bi bi-cash-stack stat-icon"></i>
                 </div>
             </div>
         </div>
-        <div class="col-md-3">
-            <div class="card stat-card bg-warning text-white">
-                <div class="card-body">
-                    <div class="d-flex justify-content-between align-items-center">
-                        <div>
-                            <h6 class="mb-0">Outstanding</h6>
-                            <h2 class="mb-0">@Model.OutstandingAmount.ToString("F3") OMR</h2>
-                            <small>Pending payments</small>
-                        </div>
-                        <i class="bi bi-clock-history stat-icon"></i>
+        <div class="col-12 col-sm-6 col-md-3">
+            <div class="stat-card bg-warning text-white rounded-3 p-3">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="mb-1 opacity-75 small">Outstanding</h6>
+                        <h2 class="mb-0 fs-3 fw-bold">@Model.OutstandingAmount.ToString("F3") OMR</h2>
+                        <small class="opacity-75">Pending payments</small>
                     </div>
+                    <i class="bi bi-clock-history stat-icon"></i>
                 </div>
             </div>
         </div>
-        <div class="col-md-3">
-            <div class="card stat-card bg-success text-white">
-                <div class="card-body">
-                    <div class="d-flex justify-content-between align-items-center">
-                        <div>
-                            <h6 class="mb-0">Paid Invoices</h6>
-                            <h2 class="mb-0">@Model.PaidInvoices</h2>
-                            <small>Completed</small>
-                        </div>
-                        <i class="bi bi-check-circle stat-icon"></i>
+        <div class="col-12 col-sm-6 col-md-3">
+            <div class="stat-card bg-success text-white rounded-3 p-3">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="mb-1 opacity-75 small">Paid Invoices</h6>
+                        <h2 class="mb-0 fs-3 fw-bold">@Model.PaidInvoices</h2>
+                        <small class="opacity-75">Completed</small>
                     </div>
+                    <i class="bi bi-check-circle stat-icon"></i>
                 </div>
             </div>
         </div>
-        <div class="col-md-3">
-            <div class="card stat-card bg-danger text-white">
-                <div class="card-body">
-                    <div class="d-flex justify-content-between align-items-center">
-                        <div>
-                            <h6 class="mb-0">Overdue</h6>
-                            <h2 class="mb-0">@Model.OverdueInvoices</h2>
-                            <small>Overdue invoices</small>
-                        </div>
-                        <i class="bi bi-exclamation-triangle stat-icon"></i>
+        <div class="col-12 col-sm-6 col-md-3">
+            <div class="stat-card bg-danger text-white rounded-3 p-3">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="mb-1 opacity-75 small">Overdue</h6>
+                        <h2 class="mb-0 fs-3 fw-bold">@Model.OverdueInvoices</h2>
+                        <small class="opacity-75">Overdue invoices</small>
                     </div>
+                    <i class="bi bi-exclamation-triangle stat-icon"></i>
                 </div>
             </div>
         </div>
     </div>
 
-    <div class="row">
-        <!-- Status Distribution -->
-        <div class="col-md-6">
-            <div class="card mb-4">
-                <div class="card-header bg-white">
-                    <h5 class="mb-0">
-                        <i class="bi bi-pie-chart"></i> Invoice Status Distribution
+    <!-- First Row Charts -->
+    <div class="row g-4 mb-4">
+        <div class="col-12 col-lg-6">
+            <div class="card border-0 shadow-sm rounded-3 h-100">
+                <div class="card-header bg-transparent border-0 pt-3 pb-0">
+                    <h5 class="mb-0 fw-semibold fs-6 text-dark-mode">
+                        <i class="bi bi-pie-chart text-primary me-2"></i>Invoice Status Distribution
                     </h5>
                 </div>
                 <div class="card-body">
-                    <div class="chart-container">
+                    <div class="chart-container" style="height: 280px;">
                         <canvas id="statusChart"></canvas>
                     </div>
                     <div class="mt-3">
@@ -121,31 +89,37 @@
                         {
                             foreach (var stat in Model.StatusStats)
                             {
-                                <div class="d-flex justify-content-between mb-2">
-                                    <span><i class="bi bi-circle-fill text-primary me-2"></i>@stat.Key:</span>
-                                    <strong>@stat.Value</strong>
+                                var total = Model.StatusStats.Sum(x => x.Value);
+                                var percentage = total > 0 ? (stat.Value * 100.0 / total).ToString("F1") : "0";
+                                <div class="d-flex justify-content-between align-items-center mb-2 small">
+                                    <span class="text-dark-mode-muted">
+                                        <i class="bi bi-circle-fill me-2" style="color: @GetStatusColor(stat.Key)"></i>@stat.Key:
+                                    </span>
+                                    <div class="d-flex gap-3">
+                                        <span class="fw-semibold text-dark-mode">@stat.Value</span>
+                                        <span class="text-muted small">(@percentage%)</span>
+                                    </div>
                                 </div>
                             }
                         }
                         else
                         {
-                            <p class="text-muted text-center">No data available</p>
+                            <p class="text-muted text-center py-3">No data available</p>
                         }
                     </div>
                 </div>
             </div>
         </div>
 
-        <!-- Payment Method Summary -->
-        <div class="col-md-6">
-            <div class="card mb-4">
-                <div class="card-header bg-white">
-                    <h5 class="mb-0">
-                        <i class="bi bi-credit-card"></i> Payment Methods
+        <div class="col-12 col-lg-6">
+            <div class="card border-0 shadow-sm rounded-3 h-100">
+                <div class="card-header bg-transparent border-0 pt-3 pb-0">
+                    <h5 class="mb-0 fw-semibold fs-6 text-dark-mode">
+                        <i class="bi bi-credit-card text-success me-2"></i>Payment Methods
                     </h5>
                 </div>
                 <div class="card-body">
-                    <div class="chart-container">
+                    <div class="chart-container" style="height: 280px;">
                         <canvas id="paymentMethodChart"></canvas>
                     </div>
                     <div class="mt-3">
@@ -153,15 +127,15 @@
                         {
                             foreach (var stat in Model.PaymentMethodStats)
                             {
-                                <div class="d-flex justify-content-between mb-2">
-                                    <span>@stat.Key:</span>
-                                    <strong>@stat.Value.ToString("F3") OMR</strong>
+                                <div class="d-flex justify-content-between mb-2 small">
+                                    <span class="text-dark-mode-muted">@stat.Key:</span>
+                                    <strong class="text-dark-mode">@stat.Value.ToString("F3") OMR</strong>
                                 </div>
                             }
                         }
                         else
                         {
-                            <p class="text-muted text-center">No data available</p>
+                            <p class="text-muted text-center py-3">No data available</p>
                         }
                     </div>
                 </div>
@@ -170,48 +144,193 @@
     </div>
 
     <!-- Daily Revenue Chart -->
-    <div class="card mb-4">
-        <div class="card-header bg-white">
-            <h5 class="mb-0">
-                <i class="bi bi-graph-up"></i> Daily Revenue (Last 30 Days)
+    <div class="card border-0 shadow-sm rounded-3">
+        <div class="card-header bg-transparent border-0 pt-3 pb-0">
+            <h5 class="mb-0 fw-semibold fs-6 text-dark-mode">
+                <i class="bi bi-graph-up text-info me-2"></i>Daily Revenue (Last 30 Days)
             </h5>
         </div>
         <div class="card-body">
-            <div class="chart-container" style="height: 400px;">
+            <div class="chart-container" style="height: 350px;">
                 <canvas id="revenueChart"></canvas>
             </div>
         </div>
     </div>
+
+    @if (!Model.StatusStats.Any() && !Model.PaymentMethodStats.Any() && !Model.DailyRevenue.Any())
+    {
+        <div class="alert alert-info text-center mt-4">
+            <i class="bi bi-info-circle me-2"></i> No statistics data available yet. Create some invoices to see statistics.
+        </div>
+    }
 </div>
+
+@functions {
+    string GetStatusColor(string status)
+    {
+        return status switch
+        {
+            "Draft" => "#6c757d",
+            "Issued" => "#0dcaf0",
+            "Paid" => "#198754",
+            "PartiallyPaid" => "#ffc107",
+            "Overdue" => "#dc3545",
+            "Cancelled" => "#6c757d",
+            _ => "#0d6efd"
+        };
+    }
+}
 
 @section Scripts {
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <style>
+        /* ========================================
+                   INVOICE STATISTICS - DARK MODE SUPPORT
+                ======================================== */
+        .invoice-statistics-page {
+            max-width: 100%;
+            overflow-x: hidden;
+        }
+
+        body.dark-mode .text-dark-mode {
+            color: #f1f5f9 !important;
+        }
+
+        body.dark-mode .text-dark-mode-muted {
+            color: #94a3b8 !important;
+        }
+
+        /* Stat Cards */
+        .stat-card {
+            transition: transform 0.2s;
+            cursor: pointer;
+        }
+
+            .stat-card:hover {
+                transform: translateY(-3px);
+            }
+
+        .stat-icon {
+            font-size: 2rem;
+            opacity: 0.3;
+        }
+
+        /* Card dark mode */
+        body.dark-mode .card {
+            background: #1e293b;
+        }
+
+        body.dark-mode .card-header {
+            background: transparent !important;
+        }
+
+        /* Borders */
+        .border-bottom {
+            border-color: #e2e8f0 !important;
+        }
+
+        body.dark-mode .border-bottom {
+            border-color: #334155 !important;
+        }
+
+        /* Chart container */
+        .chart-container canvas {
+            max-height: 100%;
+            width: 100%;
+        }
+
+        /* Alert dark mode */
+        body.dark-mode .alert-info {
+            background-color: #082f49;
+            border-color: #0369a1;
+            color: #7dd3fc;
+        }
+
+        body.dark-mode .text-muted {
+            color: #94a3b8 !important;
+        }
+
+        /* Buttons */
+        body.dark-mode .btn-outline-secondary {
+            border-color: #475569;
+            color: #cbd5e1;
+        }
+
+            body.dark-mode .btn-outline-secondary:hover {
+                background-color: #334155;
+            }
+
+        /* Responsive */
+        @@media (max-width: 768px) {
+            .stat-card h2 {
+                font-size: 1.2rem !important;
+            }
+
+            .stat-icon {
+                font-size: 1.5rem;
+            }
+
+            .chart-container {
+                height: 220px !important;
+            }
+        }
+    </style>
+
     <script>
+        // Dark mode detection for charts
+        const isDarkMode = document.body.classList.contains('dark-mode');
+        const textColor = isDarkMode ? '#e2e8f0' : '#1e293b';
+        const gridColor = isDarkMode ? '#334155' : '#e2e8f0';
+        const tooltipBg = isDarkMode ? '#1e293b' : '#ffffff';
+        const tooltipText = isDarkMode ? '#f1f5f9' : '#1e293b';
+
         // Status Chart
-        const statusCtx = document.getElementById('statusChart').getContext('2d');
         const statusStats = @Html.Raw(Newtonsoft.Json.JsonConvert.SerializeObject(Model.StatusStats));
 
         if (statusStats && Object.keys(statusStats).length > 0) {
+            const statusCtx = document.getElementById('statusChart').getContext('2d');
+            const statusColors = {
+                'Draft': '#6c757d',
+                'Issued': '#0dcaf0',
+                'Paid': '#198754',
+                'PartiallyPaid': '#ffc107',
+                'Overdue': '#dc3545',
+                'Cancelled': '#6c757d'
+            };
+
+            const backgroundColors = Object.keys(statusStats).map(key => statusColors[key] || '#0d6efd');
+
             new Chart(statusCtx, {
                 type: 'doughnut',
                 data: {
                     labels: Object.keys(statusStats),
                     datasets: [{
                         data: Object.values(statusStats),
-                        backgroundColor: ['#0d6efd', '#198754', '#ffc107', '#dc3545', '#6c757d', '#0dcaf0'],
-                        borderWidth: 2,
-                        borderColor: '#fff'
+                        backgroundColor: backgroundColors,
+                        borderWidth: 0,
+                        hoverOffset: 10
                     }]
                 },
                 options: {
                     responsive: true,
-                    maintainAspectRatio: false,
+                    maintainAspectRatio: true,
                     plugins: {
                         legend: {
                             position: 'bottom',
-                            labels: { font: { size: 12 } }
+                            labels: {
+                                font: { size: 11 },
+                                color: textColor,
+                                usePointStyle: true,
+                                padding: 10
+                            }
                         },
                         tooltip: {
+                            backgroundColor: tooltipBg,
+                            titleColor: tooltipText,
+                            bodyColor: tooltipText,
+                            borderColor: '#6366f1',
+                            borderWidth: 1,
                             callbacks: {
                                 label: function(context) {
                                     const label = context.label || '';
@@ -228,10 +347,11 @@
         }
 
         // Payment Method Chart
-        const paymentCtx = document.getElementById('paymentMethodChart').getContext('2d');
         const paymentStats = @Html.Raw(Newtonsoft.Json.JsonConvert.SerializeObject(Model.PaymentMethodStats));
 
         if (paymentStats && Object.keys(paymentStats).length > 0) {
+            const paymentCtx = document.getElementById('paymentMethodChart').getContext('2d');
+
             new Chart(paymentCtx, {
                 type: 'bar',
                 data: {
@@ -239,33 +359,60 @@
                     datasets: [{
                         label: 'Amount (OMR)',
                         data: Object.values(paymentStats),
-                        backgroundColor: '#198754',
-                        borderRadius: 5,
+                        backgroundColor: '#10b981',
+                        borderRadius: 6,
                         borderWidth: 0
                     }]
                 },
                 options: {
                     responsive: true,
-                    maintainAspectRatio: false,
+                    maintainAspectRatio: true,
                     scales: {
                         y: {
                             beginAtZero: true,
                             title: {
                                 display: true,
                                 text: 'Amount (OMR)',
-                                font: { weight: 'bold' }
+                                font: { weight: 'bold', size: 11 },
+                                color: textColor
+                            },
+                            ticks: {
+                                callback: function(value) {
+                                    return value.toFixed(0) + ' OMR';
+                                },
+                                color: textColor
+                            },
+                            grid: {
+                                color: gridColor
                             }
                         },
                         x: {
                             title: {
                                 display: true,
                                 text: 'Payment Method',
-                                font: { weight: 'bold' }
+                                font: { weight: 'bold', size: 11 },
+                                color: textColor
+                            },
+                            ticks: {
+                                color: textColor,
+                                maxRotation: 45,
+                                minRotation: 45
+                            },
+                            grid: {
+                                color: gridColor
                             }
                         }
                     },
                     plugins: {
+                        legend: {
+                            labels: { color: textColor, font: { size: 11 } }
+                        },
                         tooltip: {
+                            backgroundColor: tooltipBg,
+                            titleColor: tooltipText,
+                            bodyColor: tooltipText,
+                            borderColor: '#10b981',
+                            borderWidth: 1,
                             callbacks: {
                                 label: function(context) {
                                     return `Amount: ${context.raw.toFixed(3)} OMR`;
@@ -278,10 +425,11 @@
         }
 
         // Revenue Chart
-        const revenueCtx = document.getElementById('revenueChart').getContext('2d');
         const revenueStats = @Html.Raw(Newtonsoft.Json.JsonConvert.SerializeObject(Model.DailyRevenue));
 
         if (revenueStats && Object.keys(revenueStats).length > 0) {
+            const revenueCtx = document.getElementById('revenueChart').getContext('2d');
+
             new Chart(revenueCtx, {
                 type: 'line',
                 data: {
@@ -289,45 +437,67 @@
                     datasets: [{
                         label: 'Daily Revenue (OMR)',
                         data: Object.values(revenueStats),
-                        borderColor: '#0d6efd',
-                        backgroundColor: 'rgba(13, 110, 253, 0.1)',
-                        borderWidth: 3,
+                        borderColor: '#6366f1',
+                        backgroundColor: 'rgba(99, 102, 241, 0.1)',
+                        borderWidth: 2,
                         fill: true,
-                        tension: 0.4,
-                        pointRadius: 4,
-                        pointHoverRadius: 6,
-                        pointBackgroundColor: '#0d6efd',
-                        pointBorderColor: '#fff',
+                        tension: 0.3,
+                        pointRadius: 3,
+                        pointHoverRadius: 5,
+                        pointBackgroundColor: '#6366f1',
+                        pointBorderColor: '#ffffff',
                         pointBorderWidth: 2
                     }]
                 },
                 options: {
                     responsive: true,
-                    maintainAspectRatio: false,
+                    maintainAspectRatio: true,
                     scales: {
                         y: {
                             beginAtZero: true,
                             title: {
                                 display: true,
                                 text: 'Revenue (OMR)',
-                                font: { weight: 'bold' }
+                                font: { weight: 'bold', size: 11 },
+                                color: textColor
                             },
                             ticks: {
                                 callback: function(value) {
                                     return value.toFixed(0) + ' OMR';
-                                }
+                                },
+                                color: textColor
+                            },
+                            grid: {
+                                color: gridColor
                             }
                         },
                         x: {
                             title: {
                                 display: true,
                                 text: 'Date',
-                                font: { weight: 'bold' }
+                                font: { weight: 'bold', size: 11 },
+                                color: textColor
+                            },
+                            ticks: {
+                                color: textColor,
+                                maxRotation: 45,
+                                minRotation: 45
+                            },
+                            grid: {
+                                color: gridColor
                             }
                         }
                     },
                     plugins: {
+                        legend: {
+                            labels: { color: textColor, font: { size: 11 } }
+                        },
                         tooltip: {
+                            backgroundColor: tooltipBg,
+                            titleColor: tooltipText,
+                            bodyColor: tooltipText,
+                            borderColor: '#6366f1',
+                            borderWidth: 1,
                             callbacks: {
                                 label: function(context) {
                                     return `Revenue: ${context.raw.toFixed(3)} OMR`;
@@ -338,12 +508,48 @@
                 }
             });
         }
-    </script>
-}
 
-@if (!Model.StatusStats.Any() && !Model.PaymentMethodStats.Any() && !Model.DailyRevenue.Any())
-{
-    <div class="alert alert-info text-center">
-        <i class="bi bi-info-circle"></i> No statistics data available yet. Create some invoices to see statistics.
-    </div>
+        // Update charts when dark mode toggles
+        const observer = new MutationObserver(function(mutations) {
+            mutations.forEach(function(mutation) {
+                if (mutation.attributeName === 'class') {
+                    const isDark = document.body.classList.contains('dark-mode');
+                    const newTextColor = isDark ? '#e2e8f0' : '#1e293b';
+                    const newGridColor = isDark ? '#334155' : '#e2e8f0';
+                    const newTooltipBg = isDark ? '#1e293b' : '#ffffff';
+                    const newTooltipText = isDark ? '#f1f5f9' : '#1e293b';
+
+                    Chart.instances.forEach(chart => {
+                        if (chart.config.type === 'doughnut') {
+                            if (chart.options.plugins.legend) {
+                                chart.options.plugins.legend.labels.color = newTextColor;
+                            }
+                        } else {
+                            if (chart.options.plugins.legend) {
+                                chart.options.plugins.legend.labels.color = newTextColor;
+                            }
+                            if (chart.options.scales) {
+                                if (chart.options.scales.y) {
+                                    chart.options.scales.y.ticks.color = newTextColor;
+                                    chart.options.scales.y.title.color = newTextColor;
+                                    chart.options.scales.y.grid.color = newGridColor;
+                                }
+                                if (chart.options.scales.x) {
+                                    chart.options.scales.x.ticks.color = newTextColor;
+                                    chart.options.scales.x.title.color = newTextColor;
+                                    chart.options.scales.x.grid.color = newGridColor;
+                                }
+                            }
+                        }
+                        chart.options.plugins.tooltip.backgroundColor = newTooltipBg;
+                        chart.options.plugins.tooltip.titleColor = newTooltipText;
+                        chart.options.plugins.tooltip.bodyColor = newTooltipText;
+                        chart.update();
+                    });
+                }
+            });
+        });
+
+        observer.observe(document.body, { attributes: true });
+    </script>
 }

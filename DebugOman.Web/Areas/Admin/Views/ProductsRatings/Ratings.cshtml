@@ -9,51 +9,66 @@
     ViewData["Breadcrumb"] = new List<(string Title, string Url)>
     {
         ("Dashboard", Url.Action("Index", "Dashboard", new { area = "Admin" })),
-        ("Products", Url.Action("Index", "Products", new { area = "Admin" })),
-        (productName, Url.Action("Details", "Products", new { area = "Admin", id = productId })),
+        ("Products", Url.Action("Index", "ProductsCRUD", new { area = "Admin" })),
+        (productName, Url.Action("Details", "ProductsCRUD", new { area = "Admin", id = productId })),
         ("Ratings", null)
     };
 }
 
-<div class="container-fluid">
-    <div class="d-flex justify-content-between align-items-center mb-4">
-        <h2 class="page-title">
-            <i class="bi bi-star"></i> Product Ratings - @productName
+<div class="product-ratings-page">
+    <!-- Page Header - Responsive -->
+    <div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-3 mb-4">
+        <h2 class="page-title fs-4 mb-0 text-dark-mode">
+            <i class="bi bi-star text-warning"></i> Product Ratings - @productName
         </h2>
-        <a asp-action="Details" asp-route-id="@productId" class="btn btn-outline-secondary">
+        <a asp-controller="ProductsCRUD" asp-action="Details" asp-route-id="@productId" class="btn btn-outline-secondary btn-sm">
             <i class="bi bi-arrow-left"></i> Back to Product
         </a>
     </div>
 
-    <!-- Statistics Cards -->
-    <div class="row mb-4">
-        <div class="col-md-3">
-            <div class="card shadow-sm text-center">
-                <div class="card-body">
-                    <h1 class="display-4 text-primary">@(statistics?.AverageRating.ToString("0.0") ?? "0.0")</h1>
-                    <div>
-                        @for (int i = 1; i <= 5; i++)
+    <!-- Statistics Cards - Responsive Grid -->
+    <div class="row g-3 mb-4">
+        <div class="col-12 col-sm-6 col-lg-3">
+            <div class="stat-card text-center p-3 rounded-3">
+                <h1 class="display-4 text-primary mb-0 text-dark-mode" id="avgRating">@(statistics?.AverageRating.ToString("0.0") ?? "0.0")</h1>
+                <div class="my-2">
+                    @{
+                        var avgRating = statistics?.AverageRating ?? 0;
+                        var fullStars = (int)avgRating;
+                        var hasHalfStar = (avgRating - fullStars) >= 0.5;
+                    }
+                    @for (int i = 1; i <= 5; i++)
+                    {
+                        if (i <= fullStars)
                         {
-                            var fill = i <= (statistics?.AverageRating ?? 0) ? "star-fill" : "star";
-                            <i class="bi bi-@fill text-warning"></i>
+                            <i class="bi bi-star-fill text-warning fs-5"></i>
                         }
-                    </div>
-                    <p class="text-muted mt-2">Average Rating</p>
+                        else if (i == fullStars + 1 && hasHalfStar)
+                        {
+                            <i class="bi bi-star-half text-warning fs-5"></i>
+                        }
+                        else
+                        {
+                            <i class="bi bi-star text-warning fs-5"></i>
+                        }
+                    }
                 </div>
+                <p class="text-muted text-dark-mode-muted small mb-0">Average Rating</p>
             </div>
         </div>
-        <div class="col-md-3">
-            <div class="card shadow-sm text-center">
-                <div class="card-body">
-                    <h1 class="display-4 text-success">@(statistics?.TotalRatings ?? 0)</h1>
-                    <p class="text-muted">Total Reviews</p>
-                </div>
+        <div class="col-12 col-sm-6 col-lg-3">
+            <div class="stat-card text-center p-3 rounded-3">
+                <h1 class="display-4 text-success mb-0 text-dark-mode" id="totalRatings">@(statistics?.TotalRatings ?? 0)</h1>
+                <i class="bi bi-chat-dots fs-1 text-success"></i>
+                <p class="text-muted text-dark-mode-muted small mb-0 mt-2">Total Reviews</p>
             </div>
         </div>
-        <div class="col-md-6">
-            <div class="card shadow-sm">
-                <div class="card-body">
-                    <h6 class="mb-3">Rating Distribution</h6>
+        <div class="col-12 col-lg-6">
+            <div class="stat-card p-3 rounded-3">
+                <h6 class="fw-bold mb-3 text-dark-mode">
+                    <i class="bi bi-bar-chart"></i> Rating Distribution
+                </h6>
+                <div class="rating-distribution">
                     @for (int i = 5; i >= 1; i--)
                     {
                         var count = i switch
@@ -64,13 +79,17 @@
                             2 => statistics?.TwoStarCount ?? 0,
                             _ => statistics?.OneStarCount ?? 0
                         };
-                        var percentage = statistics?.TotalRatings > 0 ? (count * 100 / statistics.TotalRatings) : 0;
+                        var percentage = (statistics?.TotalRatings ?? 0) > 0 ? (count * 100 / (statistics?.TotalRatings ?? 1)) : 0;
                         <div class="d-flex align-items-center mb-2">
-                            <div style="width: 60px;">@i <i class="bi bi-star-fill text-warning"></i></div>
+                            <div class="star-label" style="width: 55px;">
+                                <span class="text-dark-mode">@i</span> <i class="bi bi-star-fill text-warning"></i>
+                            </div>
                             <div class="progress flex-grow-1 mx-2" style="height: 8px;">
                                 <div class="progress-bar bg-warning" style="width: @percentage%"></div>
                             </div>
-                            <div style="width: 50px;">@count</div>
+                            <div class="count-label" style="width: 45px;">
+                                <span class="text-dark-mode">@count</span>
+                            </div>
                         </div>
                     }
                 </div>
@@ -79,51 +98,67 @@
     </div>
 
     <!-- Ratings List -->
-    <div class="card shadow-sm">
-        <div class="card-header">
-            <h5 class="card-title mb-0">
+    <div class="card shadow-sm border-0 rounded-3">
+        <div class="card-header bg-transparent border-bottom-0 pt-3">
+            <h5 class="card-title mb-0 fs-6 fw-bold text-dark-mode">
                 <i class="bi bi-list-ul"></i> Customer Reviews
             </h5>
         </div>
-        <div class="card-body">
+        <div class="card-body p-0">
             @if (!Model.Any())
             {
                 <div class="text-center py-5">
                     <i class="bi bi-chat-dots display-1 text-muted"></i>
-                    <p class="text-muted mt-3">No reviews yet for this product</p>
+                    <p class="text-muted mt-3 text-dark-mode-muted">No reviews yet for this product</p>
                 </div>
             }
             else
             {
-                <div class="list-group">
+                <div class="ratings-list">
                     @foreach (var rating in Model.OrderByDescending(r => r.CreatedAt))
                     {
-                        <div class="list-group-item">
-                            <div class="d-flex justify-content-between align-items-start">
-                                <div>
-                                    <div class="mb-1">
-                                        @for (int i = 1; i <= 5; i++)
+                        <div class="rating-item p-3 border-bottom">
+                            <div class="d-flex flex-column flex-sm-row justify-content-between align-items-start gap-3">
+                                <div class="flex-grow-1">
+                                    <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+                                        <div class="stars-container">
+                                            @for (int i = 1; i <= 5; i++)
+                                            {
+                                                if (i <= rating.Stars)
+                                                {
+                                                    <i class="bi bi-star-fill text-warning"></i>
+                                                }
+                                                else
+                                                {
+                                                    <i class="bi bi-star text-muted"></i>
+                                                }
+                                            }
+                                        </div>
+                                        <span class="fw-bold text-dark-mode">@(rating.ReviewerName ?? "Anonymous")</span>
+                                        @if (rating.VerifiedPurchase)
                                         {
-                                            if (i <= rating.Stars)
-                                            {
-                                                <i class="bi bi-star-fill text-warning"></i>
-                                            }
-                                            else
-                                            {
-                                                <i class="bi bi-star text-muted"></i>
-                                            }
+                                            <span class="badge bg-success">
+                                                <i class="bi bi-check-circle"></i> Verified Purchase
+                                            </span>
                                         }
-                                        <span class="ms-2 fw-bold">@(rating.ReviewerName ?? "Anonymous")</span>
                                     </div>
                                     @if (!string.IsNullOrEmpty(rating.Comment))
                                     {
-                                        <p class="mb-1">@rating.Comment</p>
+                                        <p class="mb-2 text-dark-mode">@rating.Comment</p>
                                     }
-                                    <small class="text-muted">
-                                        <i class="bi bi-clock"></i> @rating.CreatedAt.ToString("yyyy-MM-dd HH:mm")
-                                    </small>
+                                    <div class="d-flex flex-wrap gap-3">
+                                        <small class="text-muted text-dark-mode-muted">
+                                            <i class="bi bi-clock"></i> @rating.CreatedAt.ToString("yyyy-MM-dd HH:mm")
+                                        </small>
+                                        @if (!string.IsNullOrEmpty(rating.UserId))
+                                        {
+                                            <small class="text-muted text-dark-mode-muted">
+                                                <i class="bi bi-person"></i> User ID: @rating.UserId.Substring(0, Math.Min(8, rating.UserId.Length))...
+                                            </small>
+                                        }
+                                    </div>
                                 </div>
-                                <button type="button" class="btn btn-sm btn-outline-danger" onclick="deleteRating(@rating.Id)">
+                                <button type="button" class="btn btn-sm btn-outline-danger delete-rating-btn" onclick="deleteRating(@rating.Id)">
                                     <i class="bi bi-trash"></i> Delete
                                 </button>
                             </div>
@@ -142,6 +177,143 @@
 </form>
 
 @section Scripts {
+    <style>
+        .product-ratings-page {
+            max-width: 100%;
+            overflow-x: hidden;
+        }
+
+        /* ========== DARK MODE TEXT COLORS ========== */
+        body.dark-mode .text-dark-mode {
+            color: #f1f5f9 !important;
+        }
+
+        body.dark-mode .text-dark-mode-muted {
+            color: #94a3b8 !important;
+        }
+
+        /* Stat Cards */
+        .stat-card {
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+            transition: all 0.2s ease;
+        }
+
+        body.dark-mode .stat-card {
+            background: #1e293b;
+            border-color: #334155;
+        }
+
+        .stat-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+        }
+
+        body.dark-mode .stat-card:hover {
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+        }
+
+        /* Rating Items */
+        .rating-item {
+            background: #ffffff;
+            transition: background 0.2s ease;
+        }
+
+        body.dark-mode .rating-item {
+            background: #1e293b;
+            border-color: #334155 !important;
+        }
+
+        .rating-item:hover {
+            background: #f8fafc;
+        }
+
+        body.dark-mode .rating-item:hover {
+            background: #0f172a;
+        }
+
+        /* Card dark mode */
+        body.dark-mode .card {
+            background: #1e293b;
+        }
+
+        body.dark-mode .card-header {
+            background: transparent !important;
+        }
+
+        /* Borders */
+        body.dark-mode .border-bottom,
+        body.dark-mode .border-top {
+            border-color: #334155 !important;
+        }
+
+        /* Progress bar */
+        body.dark-mode .progress {
+            background-color: #334155;
+        }
+
+        /* Badge dark mode */
+        body.dark-mode .badge.bg-success {
+            background-color: #166534 !important;
+        }
+
+        /* Buttons dark mode */
+        body.dark-mode .btn-outline-secondary {
+            border-color: #475569;
+            color: #cbd5e1;
+        }
+
+            body.dark-mode .btn-outline-secondary:hover {
+                background-color: #334155;
+                border-color: #64748b;
+                color: #ffffff;
+            }
+
+        body.dark-mode .btn-outline-danger {
+            border-color: #7f1a1a;
+            color: #fca5a5;
+        }
+
+            body.dark-mode .btn-outline-danger:hover {
+                background-color: #7f1a1a;
+                border-color: #991b1b;
+                color: #ffffff;
+            }
+
+        /* Responsive */
+        @@media (max-width: 768px) {
+            .stat-card .display-4 {
+                font-size: 2rem !important;
+            }
+        }
+
+        @@media (max-width: 576px) {
+            .product-ratings-page h2 {
+                font-size: 1.3rem !important;
+            }
+
+            .rating-item {
+                padding: 1rem !important;
+            }
+
+            .stars-container i {
+                font-size: 0.9rem;
+            }
+
+            .delete-rating-btn {
+                width: 100%;
+            }
+
+            .stat-card {
+                padding: 1rem !important;
+            }
+
+                .stat-card .display-4 {
+                    font-size: 1.8rem !important;
+                }
+        }
+    </style>
+
     <script>
         function deleteRating(id) {
             Swal.fire({
@@ -151,7 +323,9 @@
                 showCancelButton: true,
                 confirmButtonColor: '#d33',
                 confirmButtonText: 'Yes, delete it!',
-                cancelButtonText: 'Cancel'
+                cancelButtonText: 'Cancel',
+                background: document.body.classList.contains('dark-mode') ? '#1e293b' : '#ffffff',
+                color: document.body.classList.contains('dark-mode') ? '#f1f5f9' : '#1e293b'
             }).then((result) => {
                 if (result.isConfirmed) {
                     $('#deleteRatingId').val(id);
@@ -159,5 +333,29 @@
                 }
             });
         }
+
+        // Animate numbers on load
+        $(document).ready(function() {
+            function animateNumber(element, target) {
+                if (!element.length) return;
+                var current = 0;
+                var increment = target / 50;
+                var timer = setInterval(function() {
+                    current += increment;
+                    if (current >= target) {
+                        element.text(target.toFixed(1));
+                        clearInterval(timer);
+                    } else {
+                        element.text(current.toFixed(1));
+                    }
+                }, 20);
+            }
+
+            var avgRating = parseFloat($('#avgRating').text());
+            if (!isNaN(avgRating)) {
+                $('#avgRating').text('0.0');
+                animateNumber($('#avgRating'), avgRating);
+            }
+        });
     </script>
 }

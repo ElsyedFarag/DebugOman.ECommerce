@@ -8,140 +8,130 @@
     ViewData["Breadcrumb"] = new List<(string Title, string Url)>
     {
         ("Dashboard", Url.Action("Index", "Dashboard", new { area = "Admin" })),
-        ("Products", Url.Action("Index", "Products", new { area = "Admin" })),
-        (productName, Url.Action("Details", "Products", new { area = "Admin", id = Model.ProductId })),
-        ("Variants", Url.Action("Variants", "Products", new { area = "Admin", id = Model.ProductId })),
+        ("Products", Url.Action("Index", "ProductsCRUD", new { area = "Admin" })),
+        (productName, Url.Action("Details", "ProductsCRUD", new { area = "Admin", id = Model.ProductId })),
+        ("Variants", Url.Action("Variants", "ProductsVariants", new { area = "Admin", id = Model.ProductId })),
         ("Add Variant", null)
     };
 }
 
-<div class="container-fluid">
-    <div class="row justify-content-center">
-        <div class="col-md-8">
-            <div class="card shadow-sm">
-                <div class="card-header">
-                    <h4 class="card-title mb-0">
-                        <i class="bi bi-plus-circle"></i> Add New Variant
+<div class="add-variant-page">
+    <div class="row justify-content-center g-3">
+        <div class="col-12 col-lg-8">
+            <div class="card shadow-sm border-0 rounded-3">
+                <div class="card-header bg-transparent border-bottom-0 pt-4 pb-0">
+                    <h4 class="card-title mb-0 fs-5 fw-bold text-dark-mode">
+                        <i class="bi bi-plus-circle text-primary"></i> Add New Variant
                     </h4>
+                    <p class="text-muted small mt-1 text-dark-mode-muted">@productName</p>
                 </div>
-                <div class="card-body">
+                <div class="card-body p-4">
                     <form asp-action="AddVariant" method="post" id="variantForm">
                         @Html.AntiForgeryToken()
                         <input type="hidden" asp-for="ProductId" />
 
-                        <div class="alert alert-info">
-                            <i class="bi bi-info-circle"></i> Base Price: <strong>@basePrice.ToString("C")</strong>
-                            <br />
-                            <small>Final price = Base price + Price adjustment</small>
+                        <!-- Info Alert -->
+                        <div class="alert alert-info d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-2">
+                            <div>
+                                <i class="bi bi-info-circle"></i>
+                                <strong>Base Price:</strong> <span class="fw-bold">@basePrice.ToString("C")</span>
+                            </div>
+                            <small class="text-muted">Final price = Base price + Price adjustment</small>
                         </div>
 
-                        <div class="row">
-                            <div class="col-md-6 mb-3">
-                                <label asp-for="Sku" class="form-label fw-bold">
+                        <div class="row g-3">
+                            <div class="col-12 col-md-6">
+                                <label asp-for="Sku" class="form-label fw-bold small text-dark-mode">
                                     <i class="bi bi-upc-scan"></i> Variant SKU <span class="text-danger">*</span>
                                 </label>
-                                <input asp-for="Sku" class="form-control" placeholder="Unique SKU for this variant" />
-                                <span asp-validation-for="Sku" class="text-danger"></span>
+                                <input asp-for="Sku" class="form-control form-control-sm" placeholder="Unique SKU for this variant" />
+                                <span asp-validation-for="Sku" class="text-danger small"></span>
                             </div>
-                            <div class="col-md-6 mb-3">
-                                <label asp-for="VariantName" class="form-label fw-bold">
+                            <div class="col-12 col-md-6">
+                                <label asp-for="VariantName" class="form-label fw-bold small text-dark-mode">
                                     <i class="bi bi-tag"></i> Variant Name
                                 </label>
-                                <input asp-for="VariantName" class="form-control" placeholder="e.g., Large - Red" />
-                                <span asp-validation-for="VariantName" class="text-danger"></span>
+                                <input asp-for="VariantName" class="form-control form-control-sm" placeholder="e.g., Large - Red" />
+                                <span asp-validation-for="VariantName" class="text-danger small"></span>
                             </div>
                         </div>
 
-                        <div class="row">
-                            <div class="col-md-6 mb-3">
-                                <label asp-for="PriceAdjustment" class="form-label fw-bold">
+                        <div class="row g-3 mt-1">
+                            <div class="col-12 col-md-6">
+                                <label asp-for="PriceAdjustment" class="form-label fw-bold small text-dark-mode">
                                     <i class="bi bi-currency-dollar"></i> Price Adjustment
                                 </label>
-                                <div class="input-group">
+                                <div class="input-group input-group-sm">
                                     <span class="input-group-text">$</span>
-                                    <input asp-for="PriceAdjustment" class="form-control" type="number" step="0.01" />
+                                    <input asp-for="PriceAdjustment" class="form-control" type="number" step="0.01" id="priceAdjustment" />
                                 </div>
-                                <span asp-validation-for="PriceAdjustment" class="text-danger"></span>
-                                <small class="text-muted">Positive = more expensive, Negative = cheaper</small>
+                                <span asp-validation-for="PriceAdjustment" class="text-danger small"></span>
+                                <small class="text-muted text-dark-mode-muted">Positive = more expensive, Negative = cheaper</small>
                             </div>
-                            <div class="col-md-6 mb-3">
-                                <label asp-for="Quantity" class="form-label fw-bold">
+                            <div class="col-12 col-md-6">
+                                <label asp-for="Quantity" class="form-label fw-bold small text-dark-mode">
                                     <i class="bi bi-box"></i> Quantity
                                 </label>
-                                <input asp-for="Quantity" class="form-control" type="number" min="0" />
-                                <span asp-validation-for="Quantity" class="text-danger"></span>
+                                <input asp-for="Quantity" class="form-control form-control-sm" type="number" min="0" id="quantity" />
+                                <span asp-validation-for="Quantity" class="text-danger small"></span>
+                                <div id="stockStatus" class="mt-1"></div>
                             </div>
                         </div>
 
                         <!-- Dynamic Attributes -->
-                        <div class="mb-3">
-                            <label class="form-label fw-bold">
+                        <div class="mt-3">
+                            <label class="form-label fw-bold small text-dark-mode">
                                 <i class="bi bi-tags"></i> Attributes (e.g., Size, Color)
                             </label>
                             <div id="attributesContainer">
-                                @if (Model.Attributes != null && Model.Attributes.Any())
-                                {
-                                    foreach (var attr in Model.Attributes)
-                                    {
-                                        <div class="attribute-row input-group mb-2">
-                                            <input type="text" class="form-control attr-key" placeholder="Attribute (e.g., Size)" value="@attr.Key" />
-                                            <input type="text" class="form-control attr-value" placeholder="Value (e.g., Large)" value="@attr.Value" />
-                                            <button type="button" class="btn btn-outline-danger remove-attribute">
-                                                <i class="bi bi-trash"></i>
-                                            </button>
-                                        </div>
-                                    }
-                                }
-                                else
-                                {
-                                    <div class="attribute-row input-group mb-2">
-                                        <input type="text" class="form-control attr-key" placeholder="Attribute (e.g., Size)" />
-                                        <input type="text" class="form-control attr-value" placeholder="Value (e.g., Large)" />
-                                        <button type="button" class="btn btn-outline-danger remove-attribute">
-                                            <i class="bi bi-trash"></i>
-                                        </button>
-                                    </div>
-                                }
+                                <div class="attribute-row input-group input-group-sm mb-2">
+                                    <input type="text" class="form-control attr-key" placeholder="Attribute (e.g., Size)" />
+                                    <span class="input-group-text bg-light">:</span>
+                                    <input type="text" class="form-control attr-value" placeholder="Value (e.g., Large)" />
+                                    <button type="button" class="btn btn-outline-danger remove-attribute">
+                                        <i class="bi bi-trash"></i>
+                                    </button>
+                                </div>
                             </div>
-                            <button type="button" class="btn btn-sm btn-outline-secondary mt-2" onclick="addAttribute()">
+                            <button type="button" class="btn btn-sm btn-outline-secondary mt-1" onclick="addAttribute()">
                                 <i class="bi bi-plus-lg"></i> Add Another Attribute
                             </button>
                         </div>
 
                         <!-- Variant Image -->
-                        <div class="mb-3">
-                            <label class="form-label fw-bold">
+                        <div class="mt-3">
+                            <label class="form-label fw-bold small text-dark-mode">
                                 <i class="bi bi-image"></i> Variant Image (Optional)
                             </label>
-                            <div class="row">
-                                <div class="col-md-8">
-                                    <input type="file" id="variantImage" class="form-control" accept="image/jpeg,image/png,image/gif,image/webp" />
+                            <div class="row g-2">
+                                <div class="col-12 col-md-7">
+                                    <input type="file" id="variantImage" class="form-control form-control-sm" accept="image/jpeg,image/png,image/gif,image/webp" />
                                     <input type="hidden" asp-for="ImageUrl" id="imageUrl" />
                                 </div>
-                                <div class="col-md-4">
-                                    <button type="button" class="btn btn-secondary w-100" onclick="uploadImage()">
+                                <div class="col-12 col-md-5">
+                                    <button type="button" class="btn btn-secondary btn-sm w-100" onclick="uploadImage()">
                                         <i class="bi bi-cloud-upload"></i> Upload
                                     </button>
                                 </div>
                             </div>
                             <div id="imagePreview" class="mt-2" style="display:none;">
-                                <img id="previewImg" src="" alt="Preview" style="max-width: 100px; max-height: 100px;" class="img-thumbnail" />
+                                <img id="previewImg" src="" alt="Preview" class="img-thumbnail" style="max-width: 80px; max-height: 80px;" />
                             </div>
                         </div>
 
                         <!-- Final Price Preview -->
-                        <div class="mb-3 p-3 bg-light rounded">
+                        <div class="mt-3 p-3 rounded-3 final-price-preview">
                             <div class="d-flex justify-content-between align-items-center">
-                                <span class="fw-bold">Final Price Preview:</span>
-                                <span class="fs-3 fw-bold text-primary" id="finalPricePreview">@basePrice.ToString("C")</span>
+                                <span class="fw-bold small text-dark-mode">Final Price Preview:</span>
+                                <span class="fs-3 fw-bold" id="finalPricePreview">@basePrice.ToString("C")</span>
                             </div>
                         </div>
 
-                        <div class="mt-4">
-                            <button type="submit" class="btn btn-primary">
+                        <div class="d-flex flex-column flex-sm-row gap-2 mt-4 pt-3 border-top">
+                            <button type="submit" class="btn btn-primary btn-sm">
                                 <i class="bi bi-save"></i> Create Variant
                             </button>
-                            <a asp-action="Variants" asp-route-id="@Model.ProductId" class="btn btn-secondary">
+                            <a asp-action="Variants" asp-route-id="@Model.ProductId" class="btn btn-secondary btn-sm">
                                 <i class="bi bi-x-circle"></i> Cancel
                             </a>
                         </div>
@@ -154,15 +144,76 @@
 
 @section Scripts {
     <partial name="_ValidationScriptsPartial" />
+    <style>
+        .add-variant-page {
+            max-width: 100%;
+            overflow-x: hidden;
+        }
+
+        body.dark-mode .text-dark-mode {
+            color: #f1f5f9 !important;
+        }
+
+        body.dark-mode .text-dark-mode-muted {
+            color: #94a3b8 !important;
+        }
+
+        body.dark-mode .card {
+            background: #1e293b;
+        }
+
+        body.dark-mode .card-header {
+            background: transparent !important;
+        }
+
+        body.dark-mode .form-control,
+        body.dark-mode .input-group-text {
+            background: #1e293b;
+            border-color: #475569;
+            color: #e2e8f0;
+        }
+
+            body.dark-mode .form-control:focus {
+                background: #1e293b;
+                border-color: #6366f1;
+                color: #ffffff;
+            }
+
+        body.dark-mode .bg-light {
+            background-color: #334155 !important;
+        }
+
+        body.dark-mode .border-top {
+            border-color: #334155 !important;
+        }
+
+        .final-price-preview {
+            background: var(--gray-50);
+            border: 1px solid var(--gray-200);
+        }
+
+        body.dark-mode .final-price-preview {
+            background: #0f172a;
+            border-color: #334155;
+        }
+
+        .attribute-row {
+            transition: all 0.2s ease;
+        }
+
+            .attribute-row:hover {
+                transform: translateX(3px);
+            }
+    </style>
     <script>
         var basePrice = @basePrice;
 
-        // Dynamic Attributes
         function addAttribute() {
             var container = $('#attributesContainer');
             var newRow = `
-                <div class="attribute-row input-group mb-2">
+                <div class="attribute-row input-group input-group-sm mb-2">
                     <input type="text" class="form-control attr-key" placeholder="Attribute (e.g., Size)" />
+                    <span class="input-group-text bg-light">:</span>
                     <input type="text" class="form-control attr-value" placeholder="Value (e.g., Large)" />
                     <button type="button" class="btn btn-outline-danger remove-attribute">
                         <i class="bi bi-trash"></i>
@@ -175,30 +226,58 @@
         $(document).on('click', '.remove-attribute', function() {
             if ($('.attribute-row').length > 1) {
                 $(this).closest('.attribute-row').remove();
+                generateVariantName();
             } else {
-                toastr.warning('You need at least one attribute row');
+                if (window.showToast) {
+                    window.showToast('You need at least one attribute row', 'warning');
+                } else {
+                    toastr.warning('You need at least one attribute row');
+                }
             }
         });
 
-        // Price preview
-        $('#PriceAdjustment').on('input', function() {
+        $('#priceAdjustment').on('input', function() {
             var adjustment = parseFloat($(this).val()) || 0;
             var finalPrice = basePrice + adjustment;
             $('#finalPricePreview').text('$' + finalPrice.toFixed(2));
+
+            if (adjustment > 0) {
+                $('#finalPricePreview').removeClass('text-success text-primary').addClass('text-danger');
+            } else if (adjustment < 0) {
+                $('#finalPricePreview').removeClass('text-danger text-primary').addClass('text-success');
+            } else {
+                $('#finalPricePreview').removeClass('text-danger text-success').addClass('text-primary');
+            }
         });
 
-        // Image upload
+        $('#quantity').on('input', function() {
+            var quantity = parseInt($(this).val()) || 0;
+            if (quantity > 0) {
+                $('#stockStatus').html('<span class="badge bg-success">In Stock</span>');
+            } else {
+                $('#stockStatus').html('<span class="badge bg-danger">Out of Stock</span>');
+            }
+        });
+
         function uploadImage() {
             var fileInput = $('#variantImage')[0];
             var file = fileInput.files[0];
 
             if (!file) {
-                toastr.warning('Please select an image first');
+                if (window.showToast) {
+                    window.showToast('Please select an image first', 'warning');
+                } else {
+                    toastr.warning('Please select an image first');
+                }
                 return;
             }
 
             var formData = new FormData();
             formData.append('image', file);
+
+            var uploadBtn = $(event.target);
+            var originalHtml = uploadBtn.html();
+            uploadBtn.html('<i class="bi bi-hourglass-split"></i> Uploading...').prop('disabled', true);
 
             $.ajax({
                 url: '@Url.Action("UploadVariantImage")',
@@ -211,39 +290,100 @@
                         $('#imageUrl').val(response.imageUrl);
                         $('#previewImg').attr('src', response.imageUrl);
                         $('#imagePreview').show();
-                        toastr.success('Image uploaded successfully');
+                        if (window.showToast) {
+                            window.showToast('Image uploaded successfully', 'success');
+                        } else {
+                            toastr.success('Image uploaded successfully');
+                        }
+                        $('#variantImage').val('');
                     } else {
-                        toastr.error(response.error || 'Upload failed');
+                        if (window.showToast) {
+                            window.showToast(response.error || 'Upload failed', 'error');
+                        } else {
+                            toastr.error(response.error || 'Upload failed');
+                        }
                     }
                 },
                 error: function() {
-                    toastr.error('An error occurred during upload');
+                    if (window.showToast) {
+                        window.showToast('An error occurred during upload', 'error');
+                    } else {
+                        toastr.error('An error occurred during upload');
+                    }
+                },
+                complete: function() {
+                    uploadBtn.html(originalHtml).prop('disabled', false);
                 }
             });
         }
 
-        // Collect attributes before submit
+        function generateVariantName() {
+            var attributes = [];
+            $('.attribute-row').each(function() {
+                var key = $(this).find('.attr-key').val().trim();
+                var value = $(this).find('.attr-value').val().trim();
+                if (key && value) {
+                    attributes.push(value);
+                }
+            });
+
+            if (attributes.length > 0 && !$('#VariantName').val()) {
+                var suggestedName = attributes.join(' / ');
+                $('#VariantName').val(suggestedName);
+            }
+        }
+
+        $(document).on('change', '.attr-key, .attr-value', function() {
+            generateVariantName();
+        });
+
         $('#variantForm').submit(function(e) {
             var attributes = {};
+            var hasAttributes = false;
+
             $('.attribute-row').each(function() {
                 var key = $(this).find('.attr-key').val().trim();
                 var value = $(this).find('.attr-value').val().trim();
                 if (key && value) {
                     attributes[key] = value;
+                    hasAttributes = true;
                 }
             });
 
-            // Add attributes to form data
-            $('<input>').attr({
-                type: 'hidden',
-                name: 'Attributes',
-                value: JSON.stringify(attributes)
-            }).appendTo('#variantForm');
+            $('input[name="Attributes"]').remove();
+
+            if (hasAttributes && Object.keys(attributes).length > 0) {
+                $('<input>').attr({
+                    type: 'hidden',
+                    name: 'Attributes',
+                    value: JSON.stringify(attributes)
+                }).appendTo('#variantForm');
+            }
+
+            if (!hasAttributes) {
+                if (window.showToast) {
+                    window.showToast('Please add at least one attribute', 'warning');
+                } else {
+                    toastr.warning('Please add at least one attribute');
+                }
+                e.preventDefault();
+                return false;
+            }
+
+            var sku = $('#Sku').val().trim();
+            if (!sku) {
+                if (window.showToast) {
+                    window.showToast('SKU is required', 'error');
+                } else {
+                    toastr.error('SKU is required');
+                }
+                e.preventDefault();
+                return false;
+            }
 
             return true;
         });
 
-        // SKU uniqueness check
         $('#Sku').on('blur', function() {
             var sku = $(this).val();
             var productId = $('#ProductId').val();
@@ -251,7 +391,11 @@
                 $.get('@Url.Action("CheckVariantSku")', { sku: sku, productId: productId })
                     .done(function(response) {
                         if (!response.valid) {
-                            toastr.error('Variant SKU already exists for this product');
+                            if (window.showToast) {
+                                window.showToast('Variant SKU already exists for this product', 'error');
+                            } else {
+                                toastr.error('Variant SKU already exists for this product');
+                            }
                             $('#Sku').addClass('is-invalid');
                         } else {
                             $('#Sku').removeClass('is-invalid').addClass('is-valid');

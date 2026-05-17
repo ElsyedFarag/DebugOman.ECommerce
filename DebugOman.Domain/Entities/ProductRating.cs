@@ -6,6 +6,10 @@
         public int Id { get; set; }
 
         [Required]
+        public string UserId { get; set; }
+
+
+        [Required]
         public int ProductId { get; set; }
         public Product Product {get; set; }
 
@@ -17,6 +21,8 @@
 
         [MaxLength(200)]
         public string? ReviewerName { get; set; }
+
+        public bool VerifiedPurchase { get; set; }
 
         [DataType(DataType.DateTime)]
         public DateTime CreatedAt { get; set; } = DateTime.UtcNow;

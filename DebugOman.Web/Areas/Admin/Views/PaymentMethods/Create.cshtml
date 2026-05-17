@@ -3,47 +3,30 @@
     ViewData["Title"] = "Create Payment Method";
 }
 
-<style>
-    .page-header {
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        margin-bottom: 1.5rem;
-        flex-wrap: wrap;
-    }
-
-    .page-title {
-        font-size: 1.75rem;
-        font-weight: 600;
-        margin-bottom: 0.25rem;
-    }
-
-    .page-description {
-        color: #6c757d;
-        margin-bottom: 0;
-    }
-</style>
-
-<div class="container-fluid">
-    <div class="page-header">
+<div class="create-payment-method-page">
+    <!-- Header -->
+    <div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-3 mb-4 pb-2 border-bottom">
         <div>
-            <h1 class="page-title">
-                <i class="bi bi-plus-circle"></i> Create Payment Method
+            <h1 class="h3 fw-bold mb-1">
+                <i class="bi bi-plus-circle text-primary me-2"></i>Create Payment Method
             </h1>
-            <p class="page-description">Add a new payment method</p>
+            <p class="text-muted mb-0 small">Add a new payment method</p>
         </div>
         <div>
-            <a asp-action="Index" class="btn btn-outline-secondary">
-                <i class="bi bi-arrow-left"></i> Back to Methods
+            <a asp-action="Index" class="btn btn-outline-secondary btn-sm rounded-pill px-3">
+                <i class="bi bi-arrow-left me-1"></i>Back to Methods
             </a>
         </div>
     </div>
 
-    <div class="row">
-        <div class="col-md-8">
-            <div class="card shadow-sm">
-                <div class="card-header bg-white">
-                    <h5 class="mb-0"><i class="bi bi-info-circle"></i> Payment Method Information</h5>
+    <div class="row g-4">
+        <!-- Main Form Column -->
+        <div class="col-12 col-lg-8">
+            <div class="card border-0 shadow-sm rounded-3">
+                <div class="card-header bg-transparent border-0 pt-3 pb-0">
+                    <h5 class="mb-0 fw-semibold fs-6 text-dark-mode">
+                        <i class="bi bi-info-circle text-primary me-2"></i>Payment Method Information
+                    </h5>
                 </div>
                 <div class="card-body">
                     <form asp-action="CreateMethod" method="post">
@@ -51,81 +34,102 @@
                         <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
 
                         <div class="mb-3">
-                            <label asp-for="Name" class="form-label fw-bold"></label>
-                            <input asp-for="Name" class="form-control" placeholder="e.g., Cash, Credit Card, Bank Transfer" />
-                            <span asp-validation-for="Name" class="text-danger"></span>
+                            <label asp-for="Name" class="form-label fw-bold small text-dark-mode required-field">
+                                <i class="bi bi-tag me-1"></i> Method Name
+                            </label>
+                            <input asp-for="Name" class="form-control form-control-sm" placeholder="e.g., Cash, Credit Card, Bank Transfer" />
+                            <span asp-validation-for="Name" class="text-danger small"></span>
+                            <div class="form-text small text-dark-mode-muted">Clear and descriptive name for this payment method</div>
                         </div>
 
                         <div class="mb-3">
-                            <label asp-for="Description" class="form-label fw-bold"></label>
-                            <textarea asp-for="Description" class="form-control" rows="2" placeholder="Description of this payment method"></textarea>
-                            <span asp-validation-for="Description" class="text-danger"></span>
+                            <label asp-for="Description" class="form-label fw-bold small text-dark-mode">
+                                <i class="bi bi-file-text me-1"></i> Description
+                            </label>
+                            <textarea asp-for="Description" class="form-control form-control-sm" rows="3" placeholder="Description of this payment method"></textarea>
+                            <span asp-validation-for="Description" class="text-danger small"></span>
+                            <div class="form-text small text-dark-mode-muted">Optional - Provide additional details about this payment method</div>
                         </div>
 
-                        <div class="row">
-                            <div class="col-md-6 mb-3">
-                                <label asp-for="Gateway" class="form-label fw-bold"></label>
-                                <select asp-for="Gateway" class="form-select">
+                        <div class="row g-3">
+                            <div class="col-12 col-md-6">
+                                <label asp-for="Gateway" class="form-label fw-bold small text-dark-mode">
+                                    <i class="bi bi-router me-1"></i> Gateway
+                                </label>
+                                <select asp-for="Gateway" class="form-select form-select-sm">
                                     <option value="Manual">Manual</option>
                                     <option value="Stripe">Stripe</option>
                                     <option value="PayPal">PayPal</option>
                                     <option value="Thawani">Thawani</option>
                                     <option value="Other">Other</option>
                                 </select>
-                                <span asp-validation-for="Gateway" class="text-danger"></span>
+                                <span asp-validation-for="Gateway" class="text-danger small"></span>
+                                <div class="form-text small text-dark-mode-muted">Select the payment gateway for integration</div>
                             </div>
-                            <div class="col-md-6 mb-3">
-                                <label asp-for="DisplayOrder" class="form-label fw-bold"></label>
-                                <input asp-for="DisplayOrder" class="form-control" type="number" min="0" />
-                                <small class="text-muted">Lower numbers appear first</small>
-                                <span asp-validation-for="DisplayOrder" class="text-danger"></span>
+                            <div class="col-12 col-md-6">
+                                <label asp-for="DisplayOrder" class="form-label fw-bold small text-dark-mode">
+                                    <i class="bi bi-sort-numeric-down me-1"></i> Display Order
+                                </label>
+                                <input asp-for="DisplayOrder" class="form-control form-control-sm" type="number" min="0" value="0" />
+                                <span asp-validation-for="DisplayOrder" class="text-danger small"></span>
+                                <div class="form-text small text-dark-mode-muted">Lower numbers appear first in lists</div>
                             </div>
                         </div>
 
-                        <div class="mb-3">
+                        <div class="mb-3 mt-3">
                             <div class="form-check form-switch">
-                                <input asp-for="IsActive" class="form-check-input" type="checkbox" />
-                                <label asp-for="IsActive" class="form-check-label fw-bold"></label>
+                                <input asp-for="IsActive" class="form-check-input" type="checkbox" checked />
+                                <label asp-for="IsActive" class="form-check-label fw-semibold small text-dark-mode">
+                                    <i class="bi bi-check-circle me-1"></i> Active
+                                </label>
                             </div>
-                            <small class="text-muted">Inactive methods won't appear in payment options</small>
+                            <div class="form-text small text-dark-mode-muted">Inactive methods won't appear in payment options</div>
                         </div>
 
-                        <hr />
-                        <button type="submit" class="btn btn-primary">
-                            <i class="bi bi-save"></i> Create Payment Method
-                        </button>
-                        <a asp-action="Index" class="btn btn-secondary">Cancel</a>
+                        <hr class="my-3" />
+
+                        <div class="d-flex flex-wrap gap-2">
+                            <button type="submit" class="btn btn-primary btn-sm rounded-pill px-4">
+                                <i class="bi bi-save me-1"></i> Create Payment Method
+                            </button>
+                            <a asp-action="Index" class="btn btn-secondary btn-sm rounded-pill px-4">
+                                <i class="bi bi-x-circle me-1"></i> Cancel
+                            </a>
+                        </div>
                     </form>
                 </div>
             </div>
         </div>
 
-        <div class="col-md-4">
-            <div class="card shadow-sm">
-                <div class="card-header bg-white">
-                    <h5 class="mb-0"><i class="bi bi-info-circle"></i> Information</h5>
+        <!-- Info Sidebar Column -->
+        <div class="col-12 col-lg-4">
+            <div class="card border-0 shadow-sm rounded-3 mb-3">
+                <div class="card-header bg-transparent border-0 pt-3 pb-0">
+                    <h5 class="mb-0 fw-semibold fs-6 text-dark-mode">
+                        <i class="bi bi-info-circle text-info me-2"></i>Information
+                    </h5>
                 </div>
                 <div class="card-body">
-                    <div class="alert alert-info">
-                        <i class="bi bi-lightbulb"></i>
+                    <div class="alert alert-info small p-3 rounded-3">
+                        <i class="bi bi-lightbulb me-2"></i>
                         <strong>Tips:</strong>
-                        <ul class="mb-0 mt-2">
-                            <li>Method name should be clear and descriptive</li>
-                            <li>Gateway selection is for future integration</li>
-                            <li>Display order determines the sorting in dropdowns</li>
+                        <ul class="mb-0 mt-2 ps-3">
+                            <li class="mb-1">Method name should be clear and descriptive</li>
+                            <li class="mb-1">Gateway selection is for future integration</li>
+                            <li class="mb-1">Display order determines the sorting in dropdowns</li>
                             <li>Deactivate instead of delete when possible</li>
                         </ul>
                     </div>
 
-                    <div class="alert alert-secondary mt-3">
-                        <i class="bi bi-shield-check"></i>
-                        <strong>Common Payment Methods:</strong>
-                        <ul class="mb-0 mt-2">
-                            <li>Cash</li>
-                            <li>Credit Card (Visa, MasterCard)</li>
-                            <li>Debit Card</li>
-                            <li>Bank Transfer</li>
-                            <li>Mobile Wallet (Thawani, etc.)</li>
+                    <div class="tips-box p-3 rounded-3 mt-3">
+                        <i class="bi bi-shield-check text-success me-2"></i>
+                        <strong class="text-dark-mode">Common Payment Methods:</strong>
+                        <ul class="mb-0 mt-2 ps-3">
+                            <li class="mb-1 text-dark-mode-muted">Cash</li>
+                            <li class="mb-1 text-dark-mode-muted">Credit Card (Visa, MasterCard)</li>
+                            <li class="mb-1 text-dark-mode-muted">Debit Card</li>
+                            <li class="mb-1 text-dark-mode-muted">Bank Transfer</li>
+                            <li class="text-dark-mode-muted">Mobile Wallet (Thawani, etc.)</li>
                         </ul>
                     </div>
                 </div>
@@ -133,3 +137,138 @@
         </div>
     </div>
 </div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+
+    <style>
+        /* ========================================
+                   CREATE PAYMENT METHOD - DARK MODE SUPPORT
+                ======================================== */
+        .create-payment-method-page {
+            max-width: 100%;
+            overflow-x: hidden;
+        }
+
+        body.dark-mode .text-dark-mode {
+            color: #f1f5f9 !important;
+        }
+
+        body.dark-mode .text-dark-mode-muted {
+            color: #94a3b8 !important;
+        }
+
+        /* Required field asterisk */
+        .required-field::after {
+            content: "*";
+            color: #ef4444;
+            margin-left: 4px;
+        }
+
+        /* Card dark mode */
+        body.dark-mode .card {
+            background: #1e293b;
+        }
+
+        body.dark-mode .card-header {
+            background: transparent !important;
+        }
+
+        /* Form controls */
+        body.dark-mode .form-control,
+        body.dark-mode .form-select {
+            background: #1e293b;
+            border-color: #475569;
+            color: #e2e8f0;
+        }
+
+            body.dark-mode .form-control:focus,
+            body.dark-mode .form-select:focus {
+                background: #1e293b;
+                border-color: #6366f1;
+                color: #ffffff;
+            }
+
+            body.dark-mode .form-control::placeholder {
+                color: #64748b;
+            }
+
+        /* Form check */
+        body.dark-mode .form-check-input {
+            background-color: #334155;
+            border-color: #475569;
+        }
+
+            body.dark-mode .form-check-input:checked {
+                background-color: #6366f1;
+                border-color: #6366f1;
+            }
+
+        body.dark-mode .form-check-label {
+            color: #e2e8f0;
+        }
+
+        /* Alerts */
+        body.dark-mode .alert-info {
+            background-color: #082f49;
+            border-color: #0369a1;
+            color: #7dd3fc;
+        }
+
+            body.dark-mode .alert-info ul {
+                color: #7dd3fc;
+            }
+
+        /* Tips box */
+        .tips-box {
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+        }
+
+        body.dark-mode .tips-box {
+            background: #0f172a;
+            border-color: #334155;
+        }
+
+        /* Borders */
+        .border-bottom {
+            border-color: #e2e8f0 !important;
+        }
+
+        body.dark-mode .border-bottom {
+            border-color: #334155 !important;
+        }
+
+        hr {
+            border-color: #e2e8f0;
+        }
+
+        body.dark-mode hr {
+            border-color: #334155;
+        }
+
+        /* Buttons */
+        body.dark-mode .btn-outline-secondary {
+            border-color: #475569;
+            color: #cbd5e1;
+        }
+
+            body.dark-mode .btn-outline-secondary:hover {
+                background-color: #334155;
+            }
+
+        /* Responsive */
+        @@media (max-width: 768px) {
+            .card-body {
+                padding: 1rem !important;
+            }
+        }
+    </style>
+
+    <script>
+        // Auto-focus on name field
+        $(document).ready(function() {
+            $('#Name').focus();
+        });
+    </script>
+}

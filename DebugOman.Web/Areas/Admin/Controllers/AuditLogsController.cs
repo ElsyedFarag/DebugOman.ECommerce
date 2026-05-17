@@ -14,53 +14,38 @@ namespace DebugOman.Web.Areas.Admin.Controllers
         }
 
         [HttpGet]
-        public async Task<IActionResult> Index(DateTime? fromDate, DateTime? toDate, string? actionType, string? entity, string? userId)
+        public async Task<IActionResult> Index(
+            DateTime? fromDate,
+            DateTime? toDate,
+            string? actionType,
+            string? entity,
+            string? userId,
+            int page = 1,
+            int pageSize = 20)
         {
-            // Get all logs first
-            var allLogs = await _auditLogService.GetAllAsync(null, null);
+            var pagedResult = await _auditLogService.GetPagedAsync(
+                fromDate, toDate, actionType, entity, userId, page, pageSize);
 
-            // Log for debugging
-            var totalLogsCount = allLogs.Count();
-            System.Diagnostics.Debug.WriteLine($"Total logs in database: {totalLogsCount}");
+            ViewBag.Actions = await _auditLogService.GetDistinctActionsAsync();
+            ViewBag.Entities = await _auditLogService.GetDistinctEntitiesAsync();
 
-            // Apply date filters
-            var logs = allLogs.AsEnumerable();
-
-            if (fromDate.HasValue)
-            {
-                logs = logs.Where(x => x.CreatedAt.Date >= fromDate.Value.Date);
-            }
-            if (toDate.HasValue)
-            {
-                logs = logs.Where(x => x.CreatedAt.Date <= toDate.Value.Date);
-            }
-
-            // Apply other filters - Changed parameter name from 'action' to 'actionType'
-            if (!string.IsNullOrEmpty(actionType))
-                logs = logs.Where(x => x.Action == actionType);
-            if (!string.IsNullOrEmpty(entity))
-                logs = logs.Where(x => x.Entity == entity);
-            if (!string.IsNullOrEmpty(userId))
-                logs = logs.Where(x => x.UserId == userId);
-
-            // Get statistics for filters
-            var actionStats = await _auditLogService.GetActionStatisticsAsync(fromDate, toDate);
-            var entityStats = await _auditLogService.GetEntityStatisticsAsync(fromDate, toDate);
-
-            ViewBag.Actions = actionStats.Keys;
-            ViewBag.Entities = entityStats.Keys;
             ViewBag.FromDate = fromDate?.ToString("yyyy-MM-dd");
             ViewBag.ToDate = toDate?.ToString("yyyy-MM-dd");
-            ViewBag.SelectedAction = actionType; // Changed
+            ViewBag.SelectedAction = actionType;
             ViewBag.SelectedEntity = entity;
-            ViewBag.TotalCount = logs.Count();
-            ViewBag.SuccessCount = logs.Count(x => x.IsSuccess);
-            ViewBag.FailedCount = logs.Count(x => !x.IsSuccess);
+            ViewBag.SelectedUserId = userId;
 
-            // Add debug info to view
-            ViewBag.DebugInfo = $"Total in DB: {totalLogsCount}, Filtered: {logs.Count()}";
+            ViewBag.TotalCount = pagedResult.TotalCount;
+            ViewBag.SuccessCount = pagedResult.SuccessCount;
+            ViewBag.FailedCount = pagedResult.FailedCount;
 
-            return View(logs.OrderByDescending(x => x.CreatedAt));
+            ViewBag.PageIndex = pagedResult.PageIndex;
+            ViewBag.PageSize = pagedResult.PageSize;
+            ViewBag.TotalPages = pagedResult.TotalPages;
+            ViewBag.HasPreviousPage = pagedResult.HasPreviousPage;
+            ViewBag.HasNextPage = pagedResult.HasNextPage;
+
+            return View(pagedResult.Items);
         }
 
         public async Task<IActionResult> Details(long id)

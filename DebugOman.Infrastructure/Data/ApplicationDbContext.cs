@@ -57,13 +57,6 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
     public DbSet<PaymentTransaction> PaymentTransactions { get; set; }
     public DbSet<Invoice> Invoices { get; set; }
     public DbSet<InvoiceItem> InvoiceItems { get; set; }
-    public DbSet<Quotation> Quotations { get; set; }
-    public DbSet<QuotationItem> QuotationItems { get; set; }
-    public DbSet<QuotationHistory> QuotationHistories { get; set; }
-    public DbSet<DeliveryNote> DeliveryNotes { get; set; }
-    public DbSet<DeliveryNoteItem> DeliveryNoteItems { get; set; }
-    public DbSet<CreditNote> CreditNotes { get; set; }
-    public DbSet<CreditNoteItem> CreditNoteItems { get; set; }
     public DbSet<Notification> Notifications { get; set; }
 
     public DbSet<HeroSlide> HeroSlides { get; set; }

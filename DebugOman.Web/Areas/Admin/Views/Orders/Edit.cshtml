@@ -12,310 +12,432 @@
     };
 }
 
-<style>
-    .form-section {
-        background: #f8f9fa;
-        border-radius: 0.5rem;
-        padding: 1.25rem;
-        margin-bottom: 1.5rem;
-    }
-
-    .section-title {
-        font-size: 1rem;
-        font-weight: 600;
-        margin-bottom: 1rem;
-        padding-bottom: 0.5rem;
-        border-bottom: 2px solid #dee2e6;
-    }
-
-    .summary-card {
-        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-        color: white;
-        border-radius: 0.5rem;
-        padding: 1rem;
-        margin-bottom: 1rem;
-    }
-
-    .product-row {
-        background: white;
-        border-radius: 0.5rem;
-        padding: 0.75rem;
-        margin-bottom: 0.5rem;
-        box-shadow: 0 1px 3px rgba(0,0,0,0.1);
-    }
-
-    .btn-add-product {
-        background: #28a745;
-        color: white;
-        border: none;
-        transition: all 0.2s;
-    }
-
-        .btn-add-product:hover {
-            background: #218838;
-            transform: translateY(-1px);
-        }
-
-    .remove-product-btn {
-        background: #dc3545;
-        color: white;
-        border: none;
-        transition: all 0.2s;
-    }
-
-        .remove-product-btn:hover {
-            background: #c82333;
-        }
-
-    .warning-banner {
-        background-color: #fff3cd;
-        border-left: 4px solid #ffc107;
-        padding: 1rem;
-        margin-bottom: 1.5rem;
-        border-radius: 0.5rem;
-    }
-
-    body.dark-mode .form-section {
-        background: #2d2d2d;
-    }
-
-    body.dark-mode .product-row {
-        background: #1e1e1e;
-        border: 1px solid #333;
-    }
-
-    body.dark-mode .warning-banner {
-        background-color: #2d2d1a;
-        border-left-color: #ffc107;
-    }
-</style>
-
-<div class="d-flex flex-wrap justify-content-between align-items-center mb-4 pb-2 border-bottom">
-    <div>
-        <h1 class="h2 mb-1">
-            <i class="bi bi-pencil-square text-warning me-2"></i>Edit Order
-        </h1>
-        <p class="text-muted mb-0">Modify order #@Model.OrderNumber</p>
-    </div>
-    <div>
-        <a asp-action="Details" asp-route-id="@Model.Id" class="btn btn-outline-secondary">
-            <i class="bi bi-arrow-left me-2"></i>Back to Details
-        </a>
-    </div>
-</div>
-
-<div class="warning-banner">
-    <i class="bi bi-info-circle-fill text-warning me-2"></i>
-    <strong>Note:</strong> Only orders in <span class="badge bg-secondary">Draft</span> or <span class="badge bg-warning">Pending</span> status can be edited.
-    Current status: <span class="badge bg-@(Model.Status == OrderStatus.Draft ? "secondary" : "warning")">@Model.Status</span>
-</div>
-
-<form asp-action="Edit" method="post" id="orderForm">
-    @Html.AntiForgeryToken()
-    <input type="hidden" asp-for="Id" />
-    <input type="hidden" asp-for="OrderNumber" />
-
-    <div class="row g-4">
-        <!-- Left Column - Order Information -->
-        <div class="col-lg-4">
-            <div class="form-section">
-                <h6 class="section-title">
-                    <i class="bi bi-info-circle me-2 text-primary"></i>Order Information
-                </h6>
-
-                <div class="mb-3">
-                    <label class="form-label fw-semibold text-muted">Order Number</label>
-                    <div class="form-control-plaintext fw-bold">@Model.OrderNumber</div>
-                </div>
-
-                <div class="mb-3">
-                    <label asp-for="CustomerId" class="form-label fw-semibold">
-                        <i class="bi bi-person me-1"></i> Customer
-                    </label>
-                    <select asp-for="CustomerId" asp-items="Model.Customers" class="form-select">
-                        <option value="">-- Walk-in Customer --</option>
-                    </select>
-                </div>
-
-                <div class="mb-3">
-                    <label asp-for="CashierId" class="form-label fw-semibold">
-                        <i class="bi bi-person-badge me-1"></i> Cashier
-                    </label>
-                    <select asp-for="CashierId" asp-items="Model.Cashiers" class="form-select">
-                        <option value="">-- Select Cashier --</option>
-                    </select>
-                </div>
-
-                <div class="mb-3">
-                    <label asp-for="OrderDate" class="form-label fw-semibold">
-                        <i class="bi bi-calendar me-1"></i> Order Date
-                    </label>
-                    <input asp-for="OrderDate" class="form-control" type="datetime-local" />
-                </div>
-
-                <div class="mb-3">
-                    <label asp-for="Source" class="form-label fw-semibold">
-                        <i class="bi bi-shop me-1"></i> Source
-                    </label>
-                    <select asp-for="Source" asp-items="Html.GetEnumSelectList<OrderSource>()" class="form-select"></select>
-                </div>
-            </div>
-
-            <div class="form-section">
-                <h6 class="section-title">
-                    <i class="bi bi-calculator me-2 text-success"></i>Financial Details
-                </h6>
-
-                <div class="mb-3">
-                    <label asp-for="Discount" class="form-label fw-semibold">
-                        <i class="bi bi-tag me-1"></i> Discount
-                    </label>
-                    <div class="input-group">
-                        <span class="input-group-text">OMR</span>
-                        <input asp-for="Discount" class="form-control" type="number" step="0.01" min="0" />
-                    </div>
-                </div>
-
-                <div class="mb-3">
-                    <label asp-for="Tax" class="form-label fw-semibold">
-                        <i class="bi bi-percent me-1"></i> Tax
-                    </label>
-                    <div class="input-group">
-                        <span class="input-group-text">OMR</span>
-                        <input asp-for="Tax" class="form-control" type="number" step="0.01" min="0" />
-                    </div>
-                </div>
-
-                <div class="mb-3">
-                    <label asp-for="ShippingCost" class="form-label fw-semibold">
-                        <i class="bi bi-truck me-1"></i> Shipping Cost
-                    </label>
-                    <div class="input-group">
-                        <span class="input-group-text">OMR</span>
-                        <input asp-for="ShippingCost" class="form-control" type="number" step="0.01" min="0" />
-                    </div>
-                </div>
-
-                <div class="mb-3">
-                    <label asp-for="Notes" class="form-label fw-semibold">
-                        <i class="bi bi-chat-text me-1"></i> Notes
-                    </label>
-                    <textarea asp-for="Notes" class="form-control" rows="3" placeholder="Additional notes..."></textarea>
-                </div>
-            </div>
+<div class="edit-order-page">
+    <!-- Header -->
+    <div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-3 mb-4 pb-2 border-bottom">
+        <div>
+            <h1 class="h3 fw-bold mb-1">
+                <i class="bi bi-pencil-square text-warning me-2"></i>Edit Order
+            </h1>
+            <p class="text-muted mb-0 small">Modify order #@Model.OrderNumber</p>
         </div>
+        <div>
+            <a asp-action="Details" asp-route-id="@Model.Id" class="btn btn-outline-secondary btn-sm rounded-pill px-3">
+                <i class="bi bi-arrow-left me-1"></i>Back to Details
+            </a>
+        </div>
+    </div>
 
-        <!-- Right Column - Order Items -->
-        <div class="col-lg-8">
-            <div class="form-section">
-                <h6 class="section-title">
-                    <i class="bi bi-cart me-2 text-warning"></i>Order Items
-                </h6>
+    <!-- Warning Banner -->
+    <div class="warning-banner p-3 rounded-3 mb-4">
+        <i class="bi bi-info-circle-fill text-warning me-2"></i>
+        <span class="small"><strong>Note:</strong> Only orders in <span class="badge bg-secondary">Draft</span> or <span class="badge bg-warning">Pending</span> status can be edited.</span>
+        <span class="small ms-2">Current status: <span class="badge bg-@(Model.Status == OrderStatus.Draft ? "secondary" : "warning")">@Model.Status</span></span>
+    </div>
 
-                <div id="productsContainer">
-                    @if (Model.OrderItems != null && Model.OrderItems.Any())
-                    {
-                        for (int i = 0; i < Model.OrderItems.Count; i++)
+    <form asp-action="Edit" method="post" id="orderForm">
+        @Html.AntiForgeryToken()
+        <input type="hidden" asp-for="Id" />
+        <input type="hidden" asp-for="OrderNumber" />
+
+        <div class="row g-4">
+            <!-- Left Column -->
+            <div class="col-12 col-lg-4">
+                <div class="form-section mb-4">
+                    <h6 class="section-title">
+                        <i class="bi bi-info-circle me-2 text-primary"></i>Order Information
+                    </h6>
+
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold small text-muted">Order Number</label>
+                        <div class="fw-bold">@Model.OrderNumber</div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="CustomerId" class="form-label fw-semibold small">
+                            <i class="bi bi-person me-1"></i> Customer
+                        </label>
+                        <select asp-for="CustomerId" asp-items="Model.Customers" class="form-select form-select-sm">
+                            <option value="">-- Walk-in Customer --</option>
+                        </select>
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="CashierId" class="form-label fw-semibold small">
+                            <i class="bi bi-person-badge me-1"></i> Cashier
+                        </label>
+                        <select asp-for="CashierId" asp-items="Model.Cashiers" class="form-select form-select-sm">
+                            <option value="">-- Select Cashier --</option>
+                        </select>
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="OrderDate" class="form-label fw-semibold small">
+                            <i class="bi bi-calendar me-1"></i> Order Date
+                        </label>
+                        <input asp-for="OrderDate" class="form-control form-control-sm" type="datetime-local" />
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="Source" class="form-label fw-semibold small">
+                            <i class="bi bi-shop me-1"></i> Source
+                        </label>
+                        <select asp-for="Source" asp-items="Html.GetEnumSelectList<OrderSource>()" class="form-select form-select-sm"></select>
+                    </div>
+                </div>
+
+                <div class="form-section">
+                    <h6 class="section-title">
+                        <i class="bi bi-calculator me-2 text-success"></i>Financial Details
+                    </h6>
+
+                    <div class="mb-3">
+                        <label asp-for="Discount" class="form-label fw-semibold small">
+                            <i class="bi bi-tag me-1"></i> Discount
+                        </label>
+                        <div class="input-group input-group-sm">
+                            <span class="input-group-text">OMR</span>
+                            <input asp-for="Discount" class="form-control" type="number" step="0.01" min="0" />
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="Tax" class="form-label fw-semibold small">
+                            <i class="bi bi-percent me-1"></i> Tax
+                        </label>
+                        <div class="input-group input-group-sm">
+                            <span class="input-group-text">OMR</span>
+                            <input asp-for="Tax" class="form-control" type="number" step="0.01" min="0" />
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="ShippingCost" class="form-label fw-semibold small">
+                            <i class="bi bi-truck me-1"></i> Shipping Cost
+                        </label>
+                        <div class="input-group input-group-sm">
+                            <span class="input-group-text">OMR</span>
+                            <input asp-for="ShippingCost" class="form-control" type="number" step="0.01" min="0" />
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="Notes" class="form-label fw-semibold small">
+                            <i class="bi bi-chat-text me-1"></i> Notes
+                        </label>
+                        <textarea asp-for="Notes" class="form-control form-control-sm" rows="3" placeholder="Additional notes..."></textarea>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right Column -->
+            <div class="col-12 col-lg-8">
+                <div class="form-section">
+                    <h6 class="section-title">
+                        <i class="bi bi-cart me-2 text-warning"></i>Order Items
+                    </h6>
+
+                    <div id="productsContainer">
+                        @if (Model.OrderItems != null && Model.OrderItems.Any())
                         {
-                            var item = Model.OrderItems[i];
-                            <div class="product-row" data-index="@i">
-                                <div class="row g-3">
-                                    <div class="col-md-6">
-                                        <label class="form-label fw-semibold">Product</label>
-                                        <select name="OrderItems[@i].ProductId" class="form-select product-select" data-index="@i" required>
-                                            <option value="">-- Select Product --</option>
-                                            @foreach (var product in Model.Products)
-                                            {
-                                                @if (product.Value == item.ProductId.ToString())
+                            for (int i = 0; i < Model.OrderItems.Count; i++)
+                            {
+                                var item = Model.OrderItems[i];
+                                <div class="product-row mb-2 p-3 rounded-3" data-index="@i">
+                                    <div class="row g-2">
+                                        <div class="col-12 col-md-6">
+                                            <label class="form-label fw-semibold small">Product</label>
+                                            <select name="OrderItems[@i].ProductId" class="form-select form-select-sm product-select" data-index="@i" required>
+                                                <option value="">-- Select Product --</option>
+                                                @foreach (var product in Model.Products)
                                                 {
-                                                    <option value="@product.Value" selected data-price="@(Model.ProductPrices.ContainsKey(product.Value) ? Model.ProductPrices[product.Value] : 0)">
-                                                        @product.Text
-                                                    </option>
+                                                    if (product.Value == item.ProductId.ToString())
+                                                    {
+                                                        <option value="@product.Value" selected data-price="@(Model.ProductPrices.ContainsKey(product.Value) ? Model.ProductPrices[product.Value] : 0)">
+                                                            @product.Text
+                                                        </option>
+                                                    }
+                                                    else
+                                                    {
+                                                        <option value="@product.Value" data-price="@(Model.ProductPrices.ContainsKey(product.Value) ? Model.ProductPrices[product.Value] : 0)">
+                                                            @product.Text
+                                                        </option>
+                                                    }
                                                 }
-                                                else
-                                                {
-                                                    <option value="@product.Value" data-price="@(Model.ProductPrices.ContainsKey(product.Value) ? Model.ProductPrices[product.Value] : 0)">
-                                                        @product.Text
-                                                    </option>
-                                                }
-                                            }
-                                        </select>
-                                        <input type="hidden" name="OrderItems[@i].ProductName" class="product-name" value="@item.ProductName" />
-                                    </div>
-                                    <div class="col-md-3">
-                                        <label class="form-label fw-semibold">Quantity</label>
-                                        <input type="number" name="OrderItems[@i].Quantity" class="form-control quantity" value="@item.Quantity" min="1" data-index="@i" required />
-                                    </div>
-                                    <div class="col-md-3">
-                                        <label class="form-label fw-semibold">Unit Price</label>
-                                        <div class="input-group">
-                                            <span class="input-group-text">OMR</span>
-                                            <input type="number" name="OrderItems[@i].UnitPrice" class="form-control unit-price" step="0.01" value="@item.UnitPrice.ToString("F3")" data-index="@i" readonly />
+                                            </select>
+                                            <input type="hidden" name="OrderItems[@i].ProductName" class="product-name" value="@item.ProductName" />
+                                        </div>
+                                        <div class="col-6 col-md-3">
+                                            <label class="form-label fw-semibold small">Quantity</label>
+                                            <input type="number" name="OrderItems[@i].Quantity" class="form-control form-control-sm quantity" value="@item.Quantity" min="1" data-index="@i" required />
+                                        </div>
+                                        <div class="col-6 col-md-3">
+                                            <label class="form-label fw-semibold small">Unit Price</label>
+                                            <div class="input-group input-group-sm">
+                                                <span class="input-group-text">OMR</span>
+                                                <input type="number" name="OrderItems[@i].UnitPrice" class="form-control unit-price" step="0.01" value="@item.UnitPrice.ToString("F3")" data-index="@i" readonly />
+                                            </div>
                                         </div>
                                     </div>
+                                    <div class="mt-2 text-end">
+                                        <button type="button" class="btn btn-sm remove-product-btn" @(Model.OrderItems.Count == 1 ? "disabled" : "")>
+                                            <i class="bi bi-trash me-1"></i> Remove
+                                        </button>
+                                    </div>
                                 </div>
-                                <div class="mt-3 text-end">
-                                    <button type="button" class="btn btn-sm remove-product-btn" @(Model.OrderItems.Count == 1 ? "disabled" : "")>
-                                        <i class="bi bi-trash me-1"></i> Remove
-                                    </button>
-                                </div>
+                            }
+                        }
+                        else
+                        {
+                            <div class="alert alert-info text-center small py-2">
+                                <i class="bi bi-info-circle"></i> No products added yet. Click "Add Product" to add items.
                             </div>
                         }
-                    }
-                    else
-                    {
-                        <div class="alert alert-info text-center">
-                            <i class="bi bi-info-circle"></i> No products added yet. Click "Add Product" to add items.
-                        </div>
-                    }
+                    </div>
+
+                    <div class="mt-3">
+                        <button type="button" class="btn btn-add-product" id="addProductBtn">
+                            <i class="bi bi-plus-lg me-1"></i>Add Product
+                        </button>
+                    </div>
                 </div>
 
-                <div class="mt-3">
-                    <button type="button" class="btn btn-add-product" id="addProductBtn">
-                        <i class="bi bi-plus-lg me-2"></i>Add Product
+                <!-- Order Summary -->
+                <div class="summary-card p-3 rounded-3 mt-3">
+                    <div class="row">
+                        <div class="col-6">
+                            <small class="opacity-75">Subtotal</small>
+                            <h4 id="subtotalDisplay" class="mb-0">0.000 OMR</h4>
+                        </div>
+                        <div class="col-6 text-end">
+                            <small class="opacity-75">Total</small>
+                            <h3 id="totalDisplay" class="mb-0">0.000 OMR</h3>
+                        </div>
+                    </div>
+                    <hr class="my-2" />
+                    <div class="row small g-2">
+                        <div class="col-4">Discount: <span id="discountDisplay">0.000</span> OMR</div>
+                        <div class="col-4">Tax: <span id="taxDisplay">0.000</span> OMR</div>
+                        <div class="col-4">Shipping: <span id="shippingDisplay">0.000</span> OMR</div>
+                    </div>
+                </div>
+
+                <!-- Action Buttons -->
+                <div class="d-flex flex-wrap gap-2 justify-content-end mt-4">
+                    <a asp-action="Details" asp-route-id="@Model.Id" class="btn btn-outline-secondary rounded-pill px-4 py-2">
+                        <i class="bi bi-x-circle me-1"></i>Cancel
+                    </a>
+                    <button type="submit" class="btn btn-primary rounded-pill px-4 py-2">
+                        <i class="bi bi-save me-1"></i>Save Changes
                     </button>
                 </div>
             </div>
-
-            <!-- Order Summary -->
-            <div class="summary-card">
-                <div class="row">
-                    <div class="col-6">
-                        <small class="opacity-75">Subtotal</small>
-                        <h4 id="subtotalDisplay" class="mb-0">0.000 OMR</h4>
-                    </div>
-                    <div class="col-6 text-end">
-                        <small class="opacity-75">Total</small>
-                        <h3 id="totalDisplay" class="mb-0">0.000 OMR</h3>
-                    </div>
-                </div>
-                <hr class="border-light my-2" />
-                <div class="row small">
-                    <div class="col-4">Discount: <span id="discountDisplay">0.000</span> OMR</div>
-                    <div class="col-4">Tax: <span id="taxDisplay">0.000</span> OMR</div>
-                    <div class="col-4">Shipping: <span id="shippingDisplay">0.000</span> OMR</div>
-                </div>
-            </div>
-
-            <div class="d-flex justify-content-end gap-2 mt-4">
-                <a asp-action="Details" asp-route-id="@Model.Id" class="btn btn-outline-secondary px-4 py-2">
-                    <i class="bi bi-x-circle me-2"></i>Cancel
-                </a>
-                <button type="submit" class="btn btn-primary px-4 py-2">
-                    <i class="bi bi-save me-2"></i>Save Changes
-                </button>
-            </div>
         </div>
-    </div>
-</form>
+    </form>
+</div>
 
 @section Scripts {
+    <style>
+        /* ========================================
+                   EDIT ORDER PAGE - DARK MODE STYLES
+                ======================================== */
+        .edit-order-page {
+            max-width: 100%;
+            overflow-x: hidden;
+        }
+
+        /* Form Section */
+        .form-section {
+            background: #f8fafc;
+            border-radius: 12px;
+            padding: 1rem;
+            border: 1px solid #e2e8f0;
+        }
+
+        body.dark-mode .form-section {
+            background: #1e293b;
+            border-color: #334155;
+        }
+
+        .section-title {
+            font-size: 0.9rem;
+            font-weight: 600;
+            margin-bottom: 1rem;
+            padding-bottom: 0.5rem;
+            border-bottom: 2px solid #e2e8f0;
+            color: #1e293b;
+        }
+
+        body.dark-mode .section-title {
+            border-bottom-color: #334155;
+            color: #f1f5f9;
+        }
+
+        /* Product Row */
+        .product-row {
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+            transition: all 0.2s;
+        }
+
+        body.dark-mode .product-row {
+            background: #0f172a;
+            border-color: #334155;
+        }
+
+        .product-row:hover {
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+        }
+
+        body.dark-mode .product-row:hover {
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+        }
+
+        /* Warning Banner */
+        .warning-banner {
+            background-color: #fef9e6;
+            border-left: 4px solid #f59e0b;
+        }
+
+        body.dark-mode .warning-banner {
+            background-color: #422800;
+            border-left-color: #f59e0b;
+        }
+
+            body.dark-mode .warning-banner span,
+            body.dark-mode .warning-banner strong {
+                color: #fde047 !important;
+            }
+
+        /* Summary Card */
+        .summary-card {
+            background: linear-gradient(135deg, #6366f1 0%, #4f46e5 100%);
+            color: white;
+        }
+
+        body.dark-mode .summary-card {
+            background: linear-gradient(135deg, #4f46e5 0%, #4338ca 100%);
+        }
+
+        /* Buttons */
+        .btn-add-product {
+            background: #10b981;
+            color: white;
+            border: none;
+            padding: 0.4rem 1rem;
+            border-radius: 30px;
+            font-size: 0.8rem;
+            transition: all 0.2s;
+        }
+
+            .btn-add-product:hover {
+                background: #059669;
+                transform: translateY(-1px);
+            }
+
+        .remove-product-btn {
+            background: #ef4444;
+            color: white;
+            border: none;
+            padding: 0.25rem 0.75rem;
+            border-radius: 30px;
+            font-size: 0.7rem;
+            transition: all 0.2s;
+        }
+
+            .remove-product-btn:hover:not(:disabled) {
+                background: #dc2626;
+            }
+
+            .remove-product-btn:disabled {
+                background: #64748b;
+                cursor: not-allowed;
+                opacity: 0.6;
+            }
+
+        body.dark-mode .remove-product-btn:disabled {
+            background: #475569;
+        }
+
+        /* Form Controls Dark Mode */
+        body.dark-mode .form-control,
+        body.dark-mode .form-select,
+        body.dark-mode .input-group-text {
+            background: #1e293b;
+            border-color: #475569;
+            color: #e2e8f0;
+        }
+
+            body.dark-mode .form-control:focus,
+            body.dark-mode .form-select:focus {
+                background: #1e293b;
+                border-color: #6366f1;
+                color: #ffffff;
+            }
+
+            body.dark-mode .form-control::placeholder {
+                color: #64748b;
+            }
+
+        body.dark-mode .input-group-text {
+            background: #334155;
+            border-color: #475569;
+            color: #cbd5e1;
+        }
+
+        body.dark-mode .form-label {
+            color: #cbd5e1;
+        }
+
+        /* Borders */
+        .border-bottom {
+            border-color: #e2e8f0 !important;
+        }
+
+        body.dark-mode .border-bottom {
+            border-color: #334155 !important;
+        }
+
+        /* Buttons dark mode */
+        body.dark-mode .btn-outline-secondary {
+            border-color: #475569;
+            color: #cbd5e1;
+        }
+
+            body.dark-mode .btn-outline-secondary:hover {
+                background-color: #334155;
+            }
+
+        /* Alert dark mode */
+        body.dark-mode .alert-info {
+            background-color: #082f49;
+            border-color: #0369a1;
+            color: #7dd3fc;
+        }
+
+        /* Responsive */
+        @@media (max-width: 768px) {
+            .form-section
+
+        {
+            padding: 0.75rem;
+        }
+
+        .product-row {
+            padding: 0.75rem !important;
+        }
+
+        .summary-card h3, .summary-card h4 {
+            font-size: 1.2rem !important;
+        }
+
+        }
+    </style>
+
     <script>
-        // استلام بيانات الأسعار من Model
         const productPrices = @Html.Raw(Json.Serialize(Model.ProductPrices ?? new Dictionary<string, decimal>()));
         let productCount = @(Model.OrderItems?.Count ?? 0);
 
-        // دالة تحديث المجاميع
         function updateTotals() {
             let subtotal = 0;
             const productRows = document.querySelectorAll('.product-row');
@@ -338,11 +460,8 @@
             document.getElementById('shippingDisplay').innerText = shipping.toFixed(3);
         }
 
-        // دالة تحديث سعر المنتج
         function updateProductPrice(selectElement) {
             const productId = selectElement.value;
-
-            // الحصول على السعر من قاموس الأسعار
             let price = 0;
             if (productId && productPrices[productId]) {
                 price = productPrices[productId];
@@ -356,7 +475,6 @@
                 unitPriceInput.value = price.toFixed(3);
             }
 
-            // تعيين اسم المنتج
             const selectedOption = selectElement.options[selectElement.selectedIndex];
             if (selectedOption && productNameInput && productId) {
                 let productText = selectedOption.text;
@@ -369,49 +487,49 @@
             updateTotals();
         }
 
-        // دالة إضافة صف منتج جديد
         function addProductRow() {
+            const container = document.getElementById('productsContainer');
             const newRow = document.createElement('div');
-            newRow.className = 'product-row mt-3';
+            newRow.className = 'product-row mb-2 p-3 rounded-3';
             newRow.setAttribute('data-index', productCount);
 
             let optionsHtml = '<option value="">-- Select Product --</option>';
         @foreach (var product in Model.Products)
         {
             <text>
-                        optionsHtml += `<option value="@product.Value" data-price="@(Model.ProductPrices.ContainsKey(product.Value) ? Model.ProductPrices[product.Value] : 0)">@Html.Raw(product.Text)</option>`;
+                            optionsHtml += `<option value="@product.Value" data-price="@(Model.ProductPrices.ContainsKey(product.Value) ? Model.ProductPrices[product.Value] : 0)">@Html.Raw(product.Text)</option>`;
             </text>
         }
 
             newRow.innerHTML = `
-                <div class="row g-3">
-                    <div class="col-md-6">
-                        <label class="form-label fw-semibold">Product</label>
-                        <select name="OrderItems[${productCount}].ProductId" class="form-select product-select" data-index="${productCount}" required>
+                <div class="row g-2">
+                    <div class="col-12 col-md-6">
+                        <label class="form-label fw-semibold small">Product</label>
+                        <select name="OrderItems[${productCount}].ProductId" class="form-select form-select-sm product-select" data-index="${productCount}" required>
                             ${optionsHtml}
                         </select>
                         <input type="hidden" name="OrderItems[${productCount}].ProductName" class="product-name" />
                     </div>
-                    <div class="col-md-3">
-                        <label class="form-label fw-semibold">Quantity</label>
-                        <input type="number" name="OrderItems[${productCount}].Quantity" class="form-control quantity" value="1" min="1" data-index="${productCount}" required />
+                    <div class="col-6 col-md-3">
+                        <label class="form-label fw-semibold small">Quantity</label>
+                        <input type="number" name="OrderItems[${productCount}].Quantity" class="form-control form-control-sm quantity" value="1" min="1" data-index="${productCount}" required />
                     </div>
-                    <div class="col-md-3">
-                        <label class="form-label fw-semibold">Unit Price</label>
-                        <div class="input-group">
+                    <div class="col-6 col-md-3">
+                        <label class="form-label fw-semibold small">Unit Price</label>
+                        <div class="input-group input-group-sm">
                             <span class="input-group-text">OMR</span>
                             <input type="number" name="OrderItems[${productCount}].UnitPrice" class="form-control unit-price" step="0.01" data-index="${productCount}" readonly />
                         </div>
                     </div>
                 </div>
-                <div class="mt-3 text-end">
-                    <button type="button" class="btn btn-sm remove-product-btn">
+                <div class="mt-2 text-end">
+                    <button type="button" class="btn remove-product-btn">
                         <i class="bi bi-trash me-1"></i> Remove
                     </button>
                 </div>
             `;
 
-            document.getElementById('productsContainer').appendChild(newRow);
+            container.appendChild(newRow);
 
             const newSelect = newRow.querySelector('.product-select');
             newSelect.addEventListener('change', function() {
@@ -425,32 +543,26 @@
 
             productCount++;
 
-            // تفعيل جميع أزرار الإزالة
             const removeButtons = document.querySelectorAll('.remove-product-btn');
             removeButtons.forEach(btn => btn.disabled = false);
 
-            // إزالة رسالة "لا توجد منتجات" إذا كانت موجودة
             const alertDiv = document.querySelector('#productsContainer .alert');
             if (alertDiv) {
                 alertDiv.remove();
             }
         }
 
-        // تهيئة الصفحة عند التحميل
         document.addEventListener('DOMContentLoaded', function() {
-            // تهيئة مستمعات الأحداث للمنتجات الموجودة
             const productSelects = document.querySelectorAll('.product-select');
             productSelects.forEach(function(select) {
                 select.addEventListener('change', function() {
                     updateProductPrice(this);
                 });
-                // تحديث السعر للمنتجات الموجودة
                 if (select.value) {
                     updateProductPrice(select);
                 }
             });
 
-            // تهيئة مستمعات الكمية
             const quantities = document.querySelectorAll('.quantity');
             quantities.forEach(function(quantity) {
                 quantity.addEventListener('input', function() {
@@ -458,7 +570,6 @@
                 });
             });
 
-            // إضافة مستمعات للحقول المالية
             const discountInput = document.getElementById('Discount');
             const taxInput = document.getElementById('Tax');
             const shippingInput = document.getElementById('ShippingCost');
@@ -467,7 +578,6 @@
             if (taxInput) taxInput.addEventListener('input', function() { updateTotals(); });
             if (shippingInput) shippingInput.addEventListener('input', function() { updateTotals(); });
 
-            // زر إضافة منتج
             const addBtn = document.getElementById('addProductBtn');
             if (addBtn) {
                 addBtn.addEventListener('click', function() {
@@ -475,7 +585,6 @@
                 });
             }
 
-            // حذف منتج
             document.addEventListener('click', function(e) {
                 const removeBtn = e.target.closest('.remove-product-btn');
                 if (removeBtn) {
@@ -488,22 +597,16 @@
                         }
                         updateTotals();
 
-                        // عرض رسالة إذا لم يبق أي منتج
                         if (document.querySelectorAll('.product-row').length === 0) {
                             const container = document.getElementById('productsContainer');
-                            container.innerHTML = '<div class="alert alert-info text-center"><i class="bi bi-info-circle"></i> No products added yet. Click "Add Product" to add items.</div>';
+                            container.innerHTML = '<div class="alert alert-info text-center small py-2"><i class="bi bi-info-circle"></i> No products added yet. Click "Add Product" to add items.</div>';
                             productCount = 0;
                         }
                     }
                 }
             });
 
-            // حساب أولي للمجموع
             updateTotals();
-
-            // للتصحيح: طباعة المنتجات في الكونسول
-            console.log('Order Items:', @Html.Raw(Json.Serialize(Model.OrderItems)));
-            console.log('Products:', @Html.Raw(Json.Serialize(Model.Products)));
         });
     </script>
 }

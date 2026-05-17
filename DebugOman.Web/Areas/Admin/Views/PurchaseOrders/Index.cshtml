@@ -5,31 +5,34 @@
     var searchTerm = ViewBag.SearchTerm as string;
 }
 
-<div class="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-4">
-    <div>
-        <h1 class="page-title mb-0">Purchase Orders</h1>
-        <p class="page-description mb-0">Manage all purchase orders</p>
+<div class="purchase-orders-page">
+    <!-- Header -->
+    <div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-3 mb-4 pb-2 border-bottom">
+        <div>
+            <h1 class="h3 fw-bold mb-1">
+                <i class="bi bi-cart text-primary me-2"></i>Purchase Orders
+            </h1>
+            <p class="text-muted mb-0 small">Manage all purchase orders</p>
+        </div>
+        <div class="d-flex flex-wrap gap-2">
+            <a asp-action="Create" class="btn btn-primary btn-sm rounded-pill px-3">
+                <i class="bi bi-plus-lg me-1"></i>Create Purchase Order
+            </a>
+            <a asp-action="Reports" class="btn btn-outline-info btn-sm rounded-pill px-3">
+                <i class="bi bi-graph-up me-1"></i>Reports
+            </a>
+        </div>
     </div>
-    <div class="d-flex gap-2 flex-wrap">
-        <a asp-action="Create" class="btn btn-primary">
-            <i class="bi bi-plus-lg"></i> Create Purchase Order
-        </a>
-        <a asp-action="Reports" class="btn btn-outline-info">
-            <i class="bi bi-graph-up"></i> Reports
-        </a>
-    </div>
-</div>
 
-<!-- Search and Filter Card -->
-<div class="card mb-4">
-    <div class="card-body">
-        <form method="get" asp-action="Index" class="row g-3">
-            <div class="col-md-3">
-                <input type="text" name="search" class="form-control" placeholder="Search by PO # or Supplier..." 
+    <!-- Search and Filter Card -->
+    <div class="filter-section p-3 rounded-3 mb-4">
+        <form method="get" asp-action="Index" class="row g-2">
+            <div class="col-12 col-sm-6 col-md-4 col-lg-3">
+                <input type="text" name="search" class="form-control form-control-sm" placeholder="Search by PO # or Supplier..."
                        value="@searchTerm" />
             </div>
-            <div class="col-md-2">
-                <select name="status" class="form-select">
+            <div class="col-6 col-sm-6 col-md-3 col-lg-2">
+                <select name="status" class="form-select form-select-sm">
                     <option value="">All Status</option>
                     @foreach (var status in ViewBag.StatusOptions)
                     {
@@ -37,124 +40,338 @@
                     }
                 </select>
             </div>
-            <div class="col-md-2">
-                <input type="date" name="fromDate" class="form-control" placeholder="From Date" value="@ViewBag.FromDate" />
+            <div class="col-6 col-sm-5 col-md-3 col-lg-2">
+                <input type="date" name="fromDate" class="form-control form-control-sm" placeholder="From Date" value="@ViewBag.FromDate" />
             </div>
-            <div class="col-md-2">
-                <input type="date" name="toDate" class="form-control" placeholder="To Date" value="@ViewBag.ToDate" />
+            <div class="col-6 col-sm-5 col-md-3 col-lg-2">
+                <input type="date" name="toDate" class="form-control form-control-sm" placeholder="To Date" value="@ViewBag.ToDate" />
             </div>
-            <div class="col-md-3">
-                <button type="submit" class="btn btn-primary"><i class="bi bi-search"></i> Search</button>
-                <a asp-action="Index" class="btn btn-outline-secondary">Reset</a>
+            <div class="col-12 col-md-4 col-lg-3">
+                <div class="d-flex gap-2">
+                    <button type="submit" class="btn btn-primary btn-sm flex-grow-1"><i class="bi bi-search me-1"></i> Search</button>
+                    <a asp-action="Index" class="btn btn-outline-secondary btn-sm flex-grow-1"><i class="bi bi-arrow-repeat me-1"></i> Reset</a>
+                </div>
             </div>
         </form>
     </div>
-</div>
 
-<!-- Orders Table -->
-<div class="card">
-    <div class="card-header">
-        <i class="bi bi-cart"></i> All Purchase Orders (@Model.Count())
-    </div>
-    <div class="card-body p-0">
+    <!-- Orders Cards - Mobile View -->
+    <div class="d-block d-md-none">
         @if (Model.Any())
         {
-            <div class="table-responsive">
-                <table class="table table-hover table-striped mb-0">
-                    <thead class="table-light">
-                        <tr>
-                            <th>PO Number</th>
-                            <th>Supplier</th>
-                            <th>Order Date</th>
-                            <th>Expected Date</th>
-                            <th>Total Amount</th>
-                            <th>Status</th>
-                            <th style="width:120px;">Actions</th>
-                        </tr>
-                    </thead>
-
-                    <tbody>
-                        @foreach (var order in Model)
-                        {
-                            <tr>
-
-                                <td>
-                                    <code>@order.PONumber</code>
-                                </td>
-
-                                <td>
-                                    @order.Supplier?.Name
-                                </td>
-
-                                <td>
-                                    @order.OrderDate.ToString("yyyy-MM-dd")
-                                </td>
-
-                                <td>
-                                    @order.ExpectedDeliveryDate.ToString("yyyy-MM-dd")
-                                </td>
-
-                                <td>
-                                    <strong>@order.TotalAmount.ToString("C")</strong>
-                                </td>
-
-                                <td>
-                                    @{
-                                        var statusClass = order.Status switch
-                                        {
-                                            DebugOman.Domain.Enums.PurchaseOrderStatus.Draft => "secondary",
-                                            DebugOman.Domain.Enums.PurchaseOrderStatus.Ordered => "primary",
-                                            DebugOman.Domain.Enums.PurchaseOrderStatus.PartiallyReceived => "warning",
-                                            DebugOman.Domain.Enums.PurchaseOrderStatus.Completed => "success",
-                                            DebugOman.Domain.Enums.PurchaseOrderStatus.Cancelled => "danger",
-                                            _ => "secondary"
-                                        };
-                                    }
-
-                                    <span class="badge bg-@statusClass">
-                                        @order.Status
-                                    </span>
-                                </td>
-
-                                <td>
-                                    <div class="btn-group btn-group-sm" role="group">
-
-                                        <a asp-action="Details"
-                                           asp-route-id="@order.Id"
-                                           class="btn btn-outline-info"
-                                           title="Details">
-                                            <i class="bi bi-eye"></i>
-                                        </a>
-
-                                        @if (order.Status == DebugOman.Domain.Enums.PurchaseOrderStatus.Draft)
-                                        {
-                                            <a asp-action="Edit"
-                                               asp-route-id="@order.Id"
-                                               class="btn btn-outline-primary"
-                                               title="Edit">
-                                                <i class="bi bi-pencil"></i>
-                                            </a>
-                                        }
-
-                                    </div>
-                                </td>
-
-                            </tr>
-                        }
-                    </tbody>
-                </table>
-            </div>
+            foreach (var order in Model)
+            {
+                var statusClass = order.Status switch
+                {
+                    DebugOman.Domain.Enums.PurchaseOrderStatus.Draft => "secondary",
+                    DebugOman.Domain.Enums.PurchaseOrderStatus.Ordered => "primary",
+                    DebugOman.Domain.Enums.PurchaseOrderStatus.PartiallyReceived => "warning",
+                    DebugOman.Domain.Enums.PurchaseOrderStatus.Completed => "success",
+                    DebugOman.Domain.Enums.PurchaseOrderStatus.Cancelled => "danger",
+                    _ => "secondary"
+                };
+                <div class="order-card p-3 mb-3 rounded-3 border">
+                    <div class="d-flex justify-content-between align-items-start mb-2">
+                        <div>
+                            <span class="fw-bold text-dark-mode">PO #</span>
+                            <code class="fw-bold">@order.PONumber</code>
+                        </div>
+                        <span class="badge bg-@statusClass">@order.Status</span>
+                    </div>
+                    <div class="row g-2 small">
+                        <div class="col-12">
+                            <div class="text-muted">Supplier</div>
+                            <div class="text-dark-mode">@order.Supplier?.Name</div>
+                        </div>
+                        <div class="col-6">
+                            <div class="text-muted">Order Date</div>
+                            <div class="text-dark-mode">@order.OrderDate.ToString("yyyy-MM-dd")</div>
+                        </div>
+                        <div class="col-6">
+                            <div class="text-muted">Expected Date</div>
+                            <div class="text-dark-mode">@order.ExpectedDeliveryDate.ToString("yyyy-MM-dd")</div>
+                        </div>
+                        <div class="col-12">
+                            <div class="text-muted">Total Amount</div>
+                            <div class="fw-bold text-success fs-5">@order.TotalAmount.ToString("C")</div>
+                        </div>
+                        <div class="col-12 mt-2">
+                            <div class="btn-group w-100" role="group">
+                                <a asp-action="Details" asp-route-id="@order.Id" class="btn btn-outline-info btn-sm" title="Details">
+                                    <i class="bi bi-eye me-1"></i> View
+                                </a>
+                                @if (order.Status == DebugOman.Domain.Enums.PurchaseOrderStatus.Draft)
+                                {
+                                    <a asp-action="Edit" asp-route-id="@order.Id" class="btn btn-outline-primary btn-sm" title="Edit">
+                                        <i class="bi bi-pencil me-1"></i> Edit
+                                    </a>
+                                }
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            }
         }
         else
         {
             <div class="text-center py-5">
-                <i class="bi bi-cart" style="font-size:48px;color:#dee2e6;"></i>
-                <h5 class="mt-3">No purchase orders found</h5>
-                <p class="text-muted">Start by creating your first purchase order</p>
-                <a asp-action="Create" class="btn btn-primary mt-2">
-                    Create First Order
+                <i class="bi bi-cart fs-1 text-muted"></i>
+                <h5 class="mt-3 text-dark-mode">No purchase orders found</h5>
+                <p class="text-muted text-dark-mode-muted">Start by creating your first purchase order</p>
+                <a asp-action="Create" class="btn btn-primary btn-sm mt-2 rounded-pill">
+                    <i class="bi bi-plus-lg me-1"></i> Create First Order
                 </a>
             </div>
         }
     </div>
+
+    <!-- Orders Table - Desktop View -->
+    <div class="d-none d-md-block card border-0 shadow-sm rounded-3">
+        <div class="card-header bg-transparent border-0 pt-3">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <i class="bi bi-table text-primary me-1"></i>
+                    <span class="fw-semibold text-dark-mode">Purchase Orders List</span>
+                    <span class="badge bg-secondary ms-2">@Model.Count() records</span>
+                </div>
+            </div>
+        </div>
+        <div class="card-body p-0">
+            @if (Model.Any())
+            {
+                <div class="table-responsive">
+                    <table class="table table-hover mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th class="text-dark-mode">PO Number</th>
+                                <th class="text-dark-mode">Supplier</th>
+                                <th class="text-dark-mode">Order Date</th>
+                                <th class="text-dark-mode">Expected Date</th>
+                                <th class="text-dark-mode">Total Amount</th>
+                                <th class="text-dark-mode">Status</th>
+                                <th class="text-dark-mode text-center">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var order in Model)
+                            {
+                                var statusClass = order.Status switch
+                                {
+                                    DebugOman.Domain.Enums.PurchaseOrderStatus.Draft => "secondary",
+                                    DebugOman.Domain.Enums.PurchaseOrderStatus.Ordered => "primary",
+                                    DebugOman.Domain.Enums.PurchaseOrderStatus.PartiallyReceived => "warning",
+                                    DebugOman.Domain.Enums.PurchaseOrderStatus.Completed => "success",
+                                    DebugOman.Domain.Enums.PurchaseOrderStatus.Cancelled => "danger",
+                                    _ => "secondary"
+                                };
+                                <tr>
+                                    <td class="text-dark-mode"><code class="po-number">@order.PONumber</code></td>
+                                    <td class="fw-semibold text-dark-mode">@order.Supplier?.Name</td>
+                                    <td class="text-dark-mode">@order.OrderDate.ToString("yyyy-MM-dd")</td>
+                                    <td class="text-dark-mode">@order.ExpectedDeliveryDate.ToString("yyyy-MM-dd")</td>
+                                    <td class="fw-bold text-success">@order.TotalAmount.ToString("C")</td>
+                                    <td><span class="badge bg-@statusClass">@order.Status</span></td>
+                                    <td class="text-center">
+                                        <div class="btn-group btn-group-sm" role="group">
+                                            <a asp-action="Details" asp-route-id="@order.Id" class="btn btn-outline-info" title="Details">
+                                                <i class="bi bi-eye"></i>
+                                            </a>
+                                            @if (order.Status == DebugOman.Domain.Enums.PurchaseOrderStatus.Draft)
+                                            {
+                                                <a asp-action="Edit" asp-route-id="@order.Id" class="btn btn-outline-primary" title="Edit">
+                                                    <i class="bi bi-pencil"></i>
+                                                </a>
+                                            }
+                                        </div>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+            else
+            {
+                <div class="text-center py-5">
+                    <i class="bi bi-cart fs-1 text-muted"></i>
+                    <h5 class="mt-3 text-dark-mode">No purchase orders found</h5>
+                    <p class="text-muted text-dark-mode-muted">Start by creating your first purchase order</p>
+                    <a asp-action="Create" class="btn btn-primary btn-sm mt-2 rounded-pill">
+                        <i class="bi bi-plus-lg me-1"></i> Create First Order
+                    </a>
+                </div>
+            }
+        </div>
+    </div>
 </div>
+
+@section Scripts {
+    <style>
+        /* ========================================
+                   PURCHASE ORDERS - DARK MODE SUPPORT
+                ======================================== */
+        .purchase-orders-page {
+            max-width: 100%;
+            overflow-x: hidden;
+        }
+
+        body.dark-mode .text-dark-mode {
+            color: #f1f5f9 !important;
+        }
+
+        body.dark-mode .text-dark-mode-muted {
+            color: #94a3b8 !important;
+        }
+
+        /* Filter Section */
+        .filter-section {
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+        }
+
+        body.dark-mode .filter-section {
+            background: #1e293b;
+            border-color: #334155;
+        }
+
+        /* Order Card - Mobile */
+        .order-card {
+            background: #ffffff;
+            transition: all 0.2s ease;
+        }
+
+        body.dark-mode .order-card {
+            background: #1e293b;
+            border-color: #334155 !important;
+        }
+
+        .order-card:hover {
+            background: #f8fafc;
+        }
+
+        body.dark-mode .order-card:hover {
+            background: #0f172a;
+        }
+
+        /* Card dark mode */
+        body.dark-mode .card {
+            background: #1e293b;
+        }
+
+        body.dark-mode .card-header {
+            background: transparent !important;
+        }
+
+        /* Table dark mode */
+        body.dark-mode .table {
+            color: #e2e8f0 !important;
+        }
+
+            body.dark-mode .table td,
+            body.dark-mode .table th {
+                border-color: #334155 !important;
+            }
+
+        body.dark-mode .table-light {
+            background-color: #334155 !important;
+        }
+
+            body.dark-mode .table-light th {
+                color: #f1f5f9 !important;
+            }
+
+        body.dark-mode .table-hover > tbody > tr:hover > * {
+            background-color: rgba(51, 65, 85, 0.6) !important;
+        }
+
+        /* Form controls */
+        body.dark-mode .form-control,
+        body.dark-mode .form-select {
+            background: #1e293b;
+            border-color: #475569;
+            color: #e2e8f0;
+        }
+
+            body.dark-mode .form-control:focus,
+            body.dark-mode .form-select:focus {
+                background: #1e293b;
+                border-color: #6366f1;
+                color: #ffffff;
+            }
+
+        /* Code/PO Number */
+        .po-number {
+            background: #f1f5f9;
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-size: 0.85rem;
+        }
+
+        body.dark-mode .po-number {
+            background: #0f172a;
+            color: #e2e8f0;
+        }
+
+        /* Badges */
+        body.dark-mode .badge.bg-secondary {
+            background-color: #475569 !important;
+        }
+
+        body.dark-mode .badge.bg-primary {
+            background-color: #4f46e5 !important;
+        }
+
+        body.dark-mode .badge.bg-warning {
+            background-color: #713f12 !important;
+            color: #fde047 !important;
+        }
+
+        body.dark-mode .badge.bg-success {
+            background-color: #166534 !important;
+        }
+
+        body.dark-mode .badge.bg-danger {
+            background-color: #7f1a1a !important;
+        }
+
+        /* Buttons */
+        body.dark-mode .btn-outline-secondary {
+            border-color: #475569;
+            color: #cbd5e1;
+        }
+
+            body.dark-mode .btn-outline-secondary:hover {
+                background-color: #334155;
+            }
+
+        body.dark-mode .btn-outline-info {
+            border-color: #0369a1;
+            color: #7dd3fc;
+        }
+
+        body.dark-mode .btn-outline-primary {
+            border-color: #6366f1;
+            color: #a5b4fc;
+        }
+
+        /* Borders */
+        .border-bottom {
+            border-color: #e2e8f0 !important;
+        }
+
+        body.dark-mode .border-bottom {
+            border-color: #334155 !important;
+        }
+
+        /* Responsive */
+        @@media (max-width: 768px) {
+            .order-card .fw-bold.fs-5 {
+                font-size: 1.1rem !important;
+            }
+
+            .filter-section {
+                padding: 1rem !important;
+            }
+        }
+    </style>
+}

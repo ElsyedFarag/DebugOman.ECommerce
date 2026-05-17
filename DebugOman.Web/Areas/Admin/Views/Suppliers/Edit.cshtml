@@ -3,207 +3,216 @@
     ViewData["Title"] = "Edit Supplier - " + Model.Name;
 }
 
-<div class="page-header">
-    <div>
-        <h1 class="page-title">Edit Supplier</h1>
-        <p class="page-description">Modify supplier information</p>
+<div class="edit-supplier-page">
+    <!-- Header -->
+    <div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-3 mb-4 pb-2 border-bottom">
+        <div>
+            <h1 class="h3 fw-bold mb-1">
+                <i class="bi bi-pencil-square text-warning me-2"></i>Edit Supplier
+            </h1>
+            <p class="text-muted mb-0 small">Modify supplier information</p>
+        </div>
+        <div class="d-flex gap-2">
+            <a asp-action="Details" asp-route-id="@Model.Id" class="btn btn-outline-info btn-sm rounded-pill px-3">
+                <i class="bi bi-eye me-1"></i> Details
+            </a>
+            <a asp-action="Index" class="btn btn-outline-secondary btn-sm rounded-pill px-3">
+                <i class="bi bi-arrow-left me-1"></i> Back
+            </a>
+        </div>
     </div>
-    <div>
-        <a asp-action="Details" asp-route-id="@Model.Id" class="btn btn-outline-info">
-            <i class="bi bi-eye"></i> View Details
-        </a>
-        <a asp-action="Index" class="btn btn-outline-secondary">
-            <i class="bi bi-arrow-left"></i> Back to List
-        </a>
-    </div>
-</div>
 
-<div class="row">
-    <div class="col-md-8">
-        <div class="card">
-            <div class="card-header">
-                <i class="bi bi-pencil-square"></i> Edit Supplier Information
-            </div>
-            <div class="card-body">
-                <form asp-action="Edit" method="post" id="editForm">
-                    @Html.AntiForgeryToken()
-                    <input type="hidden" asp-for="Id" />
+    <div class="row g-4">
+        <!-- Main Form Column -->
+        <div class="col-12 col-lg-7">
+            <div class="card border-0 shadow-sm rounded-3">
+                <div class="card-header bg-transparent border-0 pt-3 pb-0">
+                    <h5 class="mb-0 fw-semibold fs-6 text-dark-mode">
+                        <i class="bi bi-pencil-square text-primary me-2"></i>Edit Supplier Information
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <form asp-action="Edit" method="post" id="editForm">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" asp-for="Id" />
 
-                    <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+                        <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
 
-                    <div class="row">
-                        <div class="col-md-8">
-                            <div class="mb-3">
-                                <label asp-for="Name" class="form-label fw-bold">
-                                    <i class="bi bi-building"></i> Supplier Name <span class="text-danger">*</span>
-                                </label>
-                                <input asp-for="Name" class="form-control" />
-                                <span asp-validation-for="Name" class="text-danger"></span>
-                            </div>
-                        </div>
-                        <div class="col-md-4">
-                            <div class="mb-3">
-                                <label asp-for="Rating" class="form-label fw-bold">
-                                    <i class="bi bi-star"></i> Rating
-                                </label>
-                                <input asp-for="Rating" class="form-control" type="number" step="0.1" readonly disabled />
-                                <span asp-validation-for="Rating" class="text-danger"></span>
-                                <div class="form-text text-muted">Rating is automatically calculated</div>
-                            </div>
-                        </div>
-                    </div>
-
-                    <div class="row">
-                        <div class="col-md-6">
-                            <div class="mb-3">
-                                <label asp-for="ContactEmail" class="form-label fw-bold">
-                                    <i class="bi bi-envelope"></i> Email
-                                </label>
-                                <input asp-for="ContactEmail" class="form-control" type="email" />
-                                <span asp-validation-for="ContactEmail" class="text-danger"></span>
-                            </div>
-                        </div>
-                        <div class="col-md-6">
-                            <div class="mb-3">
-                                <label asp-for="ContactPhone" class="form-label fw-bold">
-                                    <i class="bi bi-telephone"></i> Phone
-                                </label>
-                                <input asp-for="ContactPhone" class="form-control" />
-                                <span asp-validation-for="ContactPhone" class="text-danger"></span>
-                            </div>
-                        </div>
-                    </div>
-
-                    <div class="mb-3">
-                        <label asp-for="Address" class="form-label fw-bold">
-                            <i class="bi bi-geo-alt"></i> Address
-                        </label>
-                        <textarea asp-for="Address" class="form-control" rows="3"></textarea>
-                        <span asp-validation-for="Address" class="text-danger"></span>
-                    </div>
-
-                    <div class="row">
-                        <div class="col-md-6">
-                            <div class="mb-3">
-                                <div class="form-check">
-                                    <input asp-for="IsActive" class="form-check-input" />
-                                    <label asp-for="IsActive" class="form-check-label">
-                                        <i class="bi bi-check-circle"></i> Active Supplier
+                        <div class="row g-2">
+                            <div class="col-12 col-md-8">
+                                <div class="mb-3">
+                                    <label asp-for="Name" class="form-label fw-bold small text-dark-mode required-field">
+                                        <i class="bi bi-building me-1"></i> Supplier Name
                                     </label>
+                                    <input asp-for="Name" class="form-control form-control-sm" />
+                                    <span asp-validation-for="Name" class="text-danger small"></span>
+                                </div>
+                            </div>
+                            <div class="col-12 col-md-4">
+                                <div class="mb-3">
+                                    <label asp-for="Rating" class="form-label fw-bold small text-dark-mode">
+                                        <i class="bi bi-star me-1"></i> Rating
+                                    </label>
+                                    <input asp-for="Rating" class="form-control form-control-sm" type="number" step="0.1" readonly disabled />
+                                    <div class="form-text small text-dark-mode-muted">Auto-calculated</div>
                                 </div>
                             </div>
                         </div>
-                        <div class="col-md-6">
-                            <div class="mb-3">
-                                <label class="form-label fw-bold">
-                                    <i class="bi bi-box"></i> Products Supplied
-                                </label>
-                                <div>
-                                    <span class="badge bg-info fs-6">@Model.ProductSuppliersCount</span>
-                                    <a asp-action="Products" asp-route-id="@Model.Id" class="btn btn-link btn-sm">
-                                        View Products <i class="bi bi-arrow-right"></i>
-                                    </a>
+
+                        <div class="row g-2">
+                            <div class="col-12 col-md-6">
+                                <div class="mb-3">
+                                    <label asp-for="ContactEmail" class="form-label fw-bold small text-dark-mode">
+                                        <i class="bi bi-envelope me-1"></i> Email
+                                    </label>
+                                    <input asp-for="ContactEmail" class="form-control form-control-sm" type="email" />
+                                    <span asp-validation-for="ContactEmail" class="text-danger small"></span>
                                 </div>
                             </div>
+                            <div class="col-12 col-md-6">
+                                <div class="mb-3">
+                                    <label asp-for="ContactPhone" class="form-label fw-bold small text-dark-mode">
+                                        <i class="bi bi-telephone me-1"></i> Phone
+                                    </label>
+                                    <input asp-for="ContactPhone" class="form-control form-control-sm" />
+                                    <span asp-validation-for="ContactPhone" class="text-danger small"></span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label asp-for="Address" class="form-label fw-bold small text-dark-mode">
+                                <i class="bi bi-geo-alt me-1"></i> Address
+                            </label>
+                            <textarea asp-for="Address" class="form-control form-control-sm" rows="3"></textarea>
+                            <span asp-validation-for="Address" class="text-danger small"></span>
+                        </div>
+
+                        <div class="row g-2 align-items-center">
+                            <div class="col-12 col-md-6">
+                                <div class="mb-3">
+                                    <div class="form-check">
+                                        <input asp-for="IsActive" class="form-check-input" type="checkbox" />
+                                        <label asp-for="IsActive" class="form-check-label small text-dark-mode">
+                                            <i class="bi bi-check-circle me-1"></i> Active Supplier
+                                        </label>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-12 col-md-6">
+                                <div class="mb-3">
+                                    <label class="form-label fw-bold small text-dark-mode">
+                                        <i class="bi bi-box me-1"></i> Products Supplied
+                                    </label>
+                                    <div>
+                                        <span class="badge bg-info fs-6">@Model.ProductSuppliersCount</span>
+                                        <a asp-action="Products" asp-route-id="@Model.Id" class="btn btn-link btn-sm text-primary">
+                                            View Products <i class="bi bi-arrow-right"></i>
+                                        </a>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        @if (Model.DelayCount > 0)
+                        {
+                            <div class="alert alert-warning small p-2 rounded-3">
+                                <i class="bi bi-exclamation-triangle me-2"></i>
+                                <strong>Note:</strong> This supplier has <strong>@Model.DelayCount</strong> delay@(Model.DelayCount != 1 ? "s" : ""). Consider reviewing their performance.
+                            </div>
+                        }
+
+                        <div class="d-flex flex-wrap gap-2 mt-4 pt-2">
+                            <button type="submit" class="btn btn-primary btn-sm rounded-pill px-3" id="submitBtn">
+                                <i class="bi bi-save me-1"></i> Save Changes
+                            </button>
+                            <a asp-action="Index" class="btn btn-secondary btn-sm rounded-pill px-3">
+                                <i class="bi bi-x-circle me-1"></i> Cancel
+                            </a>
+                            <button type="button" class="btn btn-danger btn-sm rounded-pill px-3 ms-auto" onclick="confirmDelete(@Model.Id, '@Model.Name')">
+                                <i class="bi bi-trash me-1"></i> Delete
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <!-- Performance Sidebar Column -->
+        <div class="col-12 col-lg-5">
+            <!-- Performance Summary Card -->
+            <div class="card border-0 shadow-sm rounded-3 mb-4">
+                <div class="card-header bg-transparent border-0 pt-3 pb-0">
+                    <h5 class="mb-0 fw-semibold fs-6 text-dark-mode">
+                        <i class="bi bi-graph-up text-success me-2"></i>Performance Summary
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="text-center mb-3">
+                        <div class="rating-display mb-2">
+                            @for (int i = 1; i <= 5; i++)
+                            {
+                                if (i <= Math.Floor(Model.Rating))
+                                {
+                                    <i class="bi bi-star-fill text-warning fs-2"></i>
+                                }
+                                else if ((i - 0.5m) <= Model.Rating)
+                                {
+                                    <i class="bi bi-star-half text-warning fs-2"></i>
+                                }
+                                else
+                                {
+                                    <i class="bi bi-star text-muted fs-2"></i>
+                                }
+                            }
+                        </div>
+                        <div class="h3 fw-bold text-dark-mode">@Model.Rating.ToString("0.0") / 5.0</div>
+                    </div>
+
+                    <div class="info-group">
+                        <label class="text-muted small text-dark-mode-muted">Delay Count</label>
+                        <div class="h4 fw-bold @(Model.DelayCount > 0 ? "text-danger" : "text-success")">
+                            @Model.DelayCount
+                            @if (Model.DelayCount == 0)
+                            {
+                                <span class="badge bg-success ms-2">Perfect</span>
+                            }
                         </div>
                     </div>
 
-                    @if (Model.DelayCount > 0)
-                    {
-                        <div class="alert alert-warning">
-                            <i class="bi bi-exclamation-triangle"></i>
-                            <strong>Note:</strong> This supplier has <strong>@Model.DelayCount</strong>
-                            delay@(Model.DelayCount != 1 ? "s" : ""). Consider reviewing their performance.
+                    <div class="info-group mt-3">
+                        <label class="text-muted small text-dark-mode-muted">Performance Score</label>
+                        <div class="progress" style="height: 6px;">
+                            @{
+                                var score = Model.Rating * 20;
+                                var scoreColor = score >= 80 ? "success" : score >= 60 ? "warning" : "danger";
+                            }
+                            <div class="progress-bar bg-@scoreColor" role="progressbar" style="width: @(score)%"></div>
                         </div>
-                    }
+                        <div class="text-end mt-1 small text-dark-mode-muted">@(score.ToString("F0"))%</div>
+                    </div>
+                </div>
+            </div>
 
-                    <div class="mt-4">
-                        <button type="submit" class="btn btn-primary" id="submitBtn">
-                            <i class="bi bi-save"></i> Save Changes
-                        </button>
-                        <a asp-action="Index" class="btn btn-secondary ms-2">
-                            <i class="bi bi-x-circle"></i> Cancel
+            <!-- Quick Actions Card -->
+            <div class="card border-0 shadow-sm rounded-3">
+                <div class="card-header bg-transparent border-0 pt-3 pb-0">
+                    <h5 class="mb-0 fw-semibold fs-6 text-dark-mode">
+                        <i class="bi bi-lightning-charge text-warning me-2"></i>Quick Actions
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="d-grid gap-2">
+                        <a asp-action="Products" asp-route-id="@Model.Id" class="btn btn-outline-info btn-sm rounded-pill">
+                            <i class="bi bi-box me-1"></i> Manage Products
                         </a>
-                        <button type="button" class="btn btn-danger float-end" onclick="confirmDelete(@Model.Id, '@Model.Name')">
-                            <i class="bi bi-trash"></i> Delete Supplier
+                        <button type="button" class="btn btn-outline-danger btn-sm rounded-pill" onclick="incrementDelay(@Model.Id)">
+                            <i class="bi bi-clock-history me-1"></i> Record Delay
+                        </button>
+                        <button type="button" class="btn btn-outline-warning btn-sm rounded-pill" onclick="updateRating(@Model.Id)">
+                            <i class="bi bi-star me-1"></i> Update Rating
                         </button>
                     </div>
-                </form>
-            </div>
-        </div>
-    </div>
-
-    <div class="col-md-4">
-        <!-- Performance Summary Card -->
-        <div class="card">
-            <div class="card-header">
-                <i class="bi bi-graph-up"></i> Performance Summary
-            </div>
-            <div class="card-body">
-                <div class="text-center mb-3">
-                    <div class="rating-display mb-2">
-                        @for (int i = 1; i <= 5; i++)
-                        {
-                            if (i <= Model.Rating)
-                            {
-                                <i class="bi bi-star-fill text-warning fs-2"></i>
-                            }
-                            else if ((i - 0.5m) <= Model.Rating)
-                            {
-                                <i class="bi bi-star-half text-warning fs-2"></i>
-                            }
-                            else
-                            {
-                                <i class="bi bi-star text-muted fs-2"></i>
-                            }
-                        }
-                    </div>
-                    <div class="h3">@Model.Rating.ToString("0.0") / 5.0</div>
-                </div>
-
-                <div class="info-group">
-                    <label>Delay Count</label>
-                    <div class="h4 @(Model.DelayCount > 0 ? "text-danger" : "text-success")">
-                        @Model.DelayCount
-                        @if (Model.DelayCount == 0)
-                        {
-                            <span class="badge bg-success">Perfect</span>
-                        }
-                    </div>
-                </div>
-
-                <div class="info-group mt-3">
-                    <label>Performance Score</label>
-                    <div class="progress" style="height: 25px;">
-                        @{
-                            var score = Model.Rating * 20;
-                            var scoreColor = score >= 80 ? "success" : score >= 60 ? "warning" : "danger";
-                        }
-                        <div class="progress-bar bg-@scoreColor" role="progressbar"
-                             style="width: @(score)%">
-                            @(score.ToString("F0"))%
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <!-- Quick Actions Card -->
-        <div class="card mt-3">
-            <div class="card-header">
-                <i class="bi bi-lightning"></i> Quick Actions
-            </div>
-            <div class="card-body">
-                <div class="d-grid gap-2">
-                    <a asp-action="Products" asp-route-id="@Model.Id" class="btn btn-outline-info">
-                        <i class="bi bi-box"></i> Manage Products
-                    </a>
-                    <button type="button" class="btn btn-outline-danger" onclick="incrementDelay(@Model.Id)">
-                        <i class="bi bi-clock-history"></i> Record Delay
-                    </button>
-                    <button type="button" class="btn btn-outline-warning" onclick="updateRating(@Model.Id)">
-                        <i class="bi bi-star"></i> Update Rating
-                    </button>
                 </div>
             </div>
         </div>
@@ -220,13 +229,133 @@
     @{
         await Html.RenderPartialAsync("_ValidationScriptsPartial");
     }
+
+    <style>
+        .edit-supplier-page {
+            max-width: 100%;
+            overflow-x: hidden;
+        }
+
+        body.dark-mode .text-dark-mode {
+            color: #f1f5f9 !important;
+        }
+
+        body.dark-mode .text-dark-mode-muted {
+            color: #94a3b8 !important;
+        }
+
+        .required-field::after {
+            content: "*";
+            color: #ef4444;
+            margin-left: 4px;
+        }
+
+        body.dark-mode .card {
+            background: #1e293b;
+        }
+
+        body.dark-mode .card-header {
+            background: transparent !important;
+        }
+
+        body.dark-mode .form-control {
+            background: #1e293b;
+            border-color: #475569;
+            color: #e2e8f0;
+        }
+
+            body.dark-mode .form-control:focus {
+                background: #1e293b;
+                border-color: #6366f1;
+                color: #ffffff;
+            }
+
+        body.dark-mode .form-check-input {
+            background-color: #334155;
+            border-color: #475569;
+        }
+
+            body.dark-mode .form-check-input:checked {
+                background-color: #6366f1;
+                border-color: #6366f1;
+            }
+
+        .info-group label {
+            font-weight: 600;
+            margin-bottom: 0.25rem;
+            display: block;
+        }
+
+        .rating-display i {
+            margin: 0 2px;
+        }
+
+        body.dark-mode .alert-warning {
+            background-color: #422800;
+            border-color: #713f12;
+            color: #fde047;
+        }
+
+        body.dark-mode .progress {
+            background-color: #334155;
+        }
+
+        .border-bottom {
+            border-color: #e2e8f0 !important;
+        }
+
+        body.dark-mode .border-bottom {
+            border-color: #334155 !important;
+        }
+
+        body.dark-mode .btn-outline-secondary {
+            border-color: #475569;
+            color: #cbd5e1;
+        }
+
+            body.dark-mode .btn-outline-secondary:hover {
+                background-color: #334155;
+            }
+
+        body.dark-mode .btn-outline-info {
+            border-color: #0369a1;
+            color: #7dd3fc;
+        }
+
+        body.dark-mode .btn-outline-danger {
+            border-color: #7f1a1a;
+            color: #fca5a5;
+        }
+
+        body.dark-mode .btn-outline-warning {
+            border-color: #713f12;
+            color: #fde047;
+        }
+
+        @@media (max-width: 768px) {
+            .card-body
+
+        {
+            padding: 1rem !important;
+        }
+
+        .rating-display i {
+            font-size: 1.2rem !important;
+        }
+
+        .h3 {
+            font-size: 1.3rem !important;
+        }
+
+        }
+    </style>
+
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
     <script>
-        // Prevent double submission
         document.getElementById('editForm')?.addEventListener('submit', function() {
             const btn = document.getElementById('submitBtn');
             btn.disabled = true;
-            btn.innerHTML = '<i class="bi bi-hourglass-split"></i> Saving...';
+            btn.innerHTML = '<i class="bi bi-hourglass-split me-1"></i> Saving...';
         });
 
         function confirmDelete(supplierId, supplierName) {
@@ -238,7 +367,9 @@
                 confirmButtonColor: '#d33',
                 cancelButtonColor: '#6c757d',
                 confirmButtonText: 'Yes, delete it!',
-                cancelButtonText: 'Cancel'
+                cancelButtonText: 'Cancel',
+                background: document.body.classList.contains('dark-mode') ? '#1e293b' : '#ffffff',
+                color: document.body.classList.contains('dark-mode') ? '#f1f5f9' : '#1e293b'
             }).then((result) => {
                 if (result.isConfirmed) {
                     document.getElementById('deleteSupplierId').value = supplierId;
@@ -255,7 +386,9 @@
                 showCancelButton: true,
                 confirmButtonColor: '#d33',
                 confirmButtonText: 'Yes, record delay',
-                cancelButtonText: 'Cancel'
+                cancelButtonText: 'Cancel',
+                background: document.body.classList.contains('dark-mode') ? '#1e293b' : '#ffffff',
+                color: document.body.classList.contains('dark-mode') ? '#f1f5f9' : '#1e293b'
             }).then((result) => {
                 if (result.isConfirmed) {
                     fetch('@Url.Action("IncrementDelay", "Suppliers")', {
@@ -294,6 +427,8 @@
                 showCancelButton: true,
                 confirmButtonText: 'Update',
                 cancelButtonText: 'Cancel',
+                background: document.body.classList.contains('dark-mode') ? '#1e293b' : '#ffffff',
+                color: document.body.classList.contains('dark-mode') ? '#f1f5f9' : '#1e293b',
                 preConfirm: (rating) => {
                     rating = parseFloat(rating);
                     if (isNaN(rating) || rating < 0 || rating > 5) {
@@ -332,48 +467,3 @@
         }
     </script>
 }
-
-<style>
-    .page-header {
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        margin-bottom: 1.5rem;
-        flex-wrap: wrap;
-        gap: 1rem;
-    }
-
-    .page-title {
-        margin: 0;
-        font-size: 1.75rem;
-        font-weight: 600;
-    }
-
-    .page-description {
-        margin: 0;
-        color: #6c757d;
-    }
-
-    .rating-display i {
-        margin: 0 2px;
-    }
-
-    .info-group label {
-        font-weight: 600;
-        color: #6c757d;
-        margin-bottom: 0.25rem;
-        display: block;
-        font-size: 0.875rem;
-    }
-
-    textarea {
-        resize: vertical;
-    }
-
-    @@media (max-width: 768px) {
-        .page-header {
-            flex-direction: column;
-            align-items: flex-start;
-        }
-    }
-</style>

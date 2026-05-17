@@ -6,147 +6,190 @@
     var monthlyStats = ViewBag.MonthlyStats as Dictionary<int, int>;
 }
 
-<div class="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-4">
-    <div>
-        <h1 class="page-title mb-0">Returns Reports</h1>
-        <p class="page-description mb-0">Analyze purchase returns data</p>
+<div class="returns-reports-page">
+    <!-- Header -->
+    <div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-3 mb-4 pb-2 border-bottom">
+        <div>
+            <h1 class="h3 fw-bold mb-1">
+                <i class="bi bi-graph-up text-danger me-2"></i>Returns Reports
+            </h1>
+            <p class="text-muted mb-0 small">Analyze purchase returns data</p>
+        </div>
+        <div class="d-flex flex-wrap gap-2">
+            <a asp-action="Index" class="btn btn-outline-secondary btn-sm rounded-pill px-3">
+                <i class="bi bi-arrow-left me-1"></i>Back to Returns
+            </a>
+            <button class="btn btn-primary btn-sm rounded-pill px-3" onclick="window.print()">
+                <i class="bi bi-printer me-1"></i>Print Report
+            </button>
+        </div>
     </div>
-    <div class="d-flex gap-2 flex-wrap">
-        <a asp-action="Index" class="btn btn-outline-secondary">
-            <i class="bi bi-arrow-left"></i> Back to Returns
-        </a>
-        <button class="btn btn-primary" onclick="window.print()">
-            <i class="bi bi-printer"></i> Print Report
-        </button>
-    </div>
-</div>
-<!-- Filter Card -->
-<div class="card mb-4">
-    <div class="card-body">
-        <form method="get" asp-action="Reports" class="row g-3">
-            <div class="col-md-4">
-                <label class="form-label">From Date</label>
-                <input type="date" name="fromDate" class="form-control" value="@ViewBag.FromDate" />
+
+    <!-- Filter Card -->
+    <div class="filter-section p-3 rounded-3 mb-4">
+        <form method="get" asp-action="Reports" class="row g-2 align-items-end">
+            <div class="col-12 col-sm-5 col-md-4 col-lg-3">
+                <label class="form-label small fw-bold text-dark-mode-muted">From Date</label>
+                <input type="date" name="fromDate" class="form-control form-control-sm" value="@ViewBag.FromDate" />
             </div>
-            <div class="col-md-4">
-                <label class="form-label">To Date</label>
-                <input type="date" name="toDate" class="form-control" value="@ViewBag.ToDate" />
+            <div class="col-12 col-sm-5 col-md-4 col-lg-3">
+                <label class="form-label small fw-bold text-dark-mode-muted">To Date</label>
+                <input type="date" name="toDate" class="form-control form-control-sm" value="@ViewBag.ToDate" />
             </div>
-            <div class="col-md-4">
-                <label class="form-label">&nbsp;</label>
-                <button type="submit" class="btn btn-primary w-100">Apply Filter</button>
+            <div class="col-12 col-sm-2 col-md-4 col-lg-6">
+                <button type="submit" class="btn btn-primary btn-sm w-100 rounded-pill">
+                    <i class="bi bi-funnel me-1"></i> Apply Filter
+                </button>
             </div>
         </form>
     </div>
-</div>
 
-<!-- Summary Cards -->
-<div class="row mb-4">
-    <div class="col-md-4">
-        <div class="card bg-danger text-white">
-            <div class="card-body">
-                <h6>Total Returns Value</h6>
-                <h2>@totalValue.ToString("C")</h2>
+    <!-- Summary Cards -->
+    <div class="row g-3 mb-4">
+        <div class="col-12 col-sm-6 col-md-4">
+            <div class="stats-card bg-danger text-white rounded-3 p-3">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="mb-1 opacity-75 small">Total Returns Value</h6>
+                        <h2 class="mb-0 fs-3 fw-bold">@totalValue.ToString("C")</h2>
+                    </div>
+                    <i class="bi bi-arrow-return-left fs-1 opacity-50"></i>
+                </div>
             </div>
         </div>
-    </div>
-    <div class="col-md-4">
-        <div class="card bg-warning text-dark">
-            <div class="card-body">
-                <h6>Total Return Reasons</h6>
-                <h2>@byReason?.Count ?? 0</h2>
+        <div class="col-12 col-sm-6 col-md-4">
+            <div class="stats-card bg-warning text-dark rounded-3 p-3">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="mb-1 opacity-75 small">Total Return Reasons</h6>
+                        <h2 class="mb-0 fs-3 fw-bold">@byReason?.Count ?? 0</h2>
+                    </div>
+                    <i class="bi bi-list-ul fs-1 opacity-50"></i>
+                </div>
             </div>
         </div>
-    </div>
-    <div class="col-md-4">
-        <div class="card bg-info text-white">
-            <div class="card-body">
-                <h6>Suppliers with Returns</h6>
-                <h2>@bySupplier?.Count ?? 0</h2>
-            </div>
-        </div>
-    </div>
-</div>
-
-<div class="row">
-    <div class="col-md-6">
-        <div class="card">
-            <div class="card-header">Returns by Supplier</div>
-            <div class="card-body">
-                <canvas id="supplierChart" style="height: 300px;"></canvas>
-            </div>
-        </div>
-    </div>
-    <div class="col-md-6">
-        <div class="card">
-            <div class="card-header">Monthly Returns</div>
-            <div class="card-body">
-                <canvas id="monthlyChart" style="height: 300px;"></canvas>
-            </div>
-        </div>
-    </div>
-</div>
-
-<div class="row mt-4">
-    <div class="col-md-6">
-        <div class="card">
-            <div class="card-header">Top Return Reasons</div>
-            <div class="card-body p-0">
-                <div class="table-responsive">
-                    <table class="table table-hover mb-0">
-                        <thead>
-                            <tr><th>Reason</th><th>Count</th></tr>
-                        </thead>
-                        <tbody>
-                            @foreach (var reason in byReason?.OrderByDescending(x => x.Value).Take(10) ?? new Dictionary<string, int>())
-                            {
-                                <tr><td>@reason.Key</td><td>@reason.Value</td></tr>
-                            }
-                        </tbody>
-                    </table>
+        <div class="col-12 col-sm-6 col-md-4">
+            <div class="stats-card bg-info text-white rounded-3 p-3">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="mb-1 opacity-75 small">Suppliers with Returns</h6>
+                        <h2 class="mb-0 fs-3 fw-bold">@bySupplier?.Count ?? 0</h2>
+                    </div>
+                    <i class="bi bi-building fs-1 opacity-50"></i>
                 </div>
             </div>
         </div>
     </div>
-    <div class="col-md-6">
-        <div class="card">
-            <div class="card-header">Return Value by Supplier</div>
-            <div class="card-body p-0">
-                <div class="table-responsive">
-                    <table class="table table-hover mb-0">
-                        <thead class="table-light">
-                            <tr>
-                                <th>Supplier</th>
-                                <th>Return Value</th>
-                            </tr>
-                        </thead>
 
-                        <tbody>
-                            @if (bySupplier != null && bySupplier.Any())
-                            {
-                                foreach (var supplier in bySupplier.OrderByDescending(x => x.Value))
+    <!-- Charts Row -->
+    <div class="row g-4 mb-4">
+        <div class="col-12 col-md-6">
+            <div class="card border-0 shadow-sm rounded-3">
+                <div class="card-header bg-transparent border-0 pt-3 pb-0">
+                    <h5 class="mb-0 fw-semibold fs-6 text-dark-mode">
+                        <i class="bi bi-pie-chart text-primary me-2"></i>Returns by Supplier
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="chart-container" style="height: 280px;">
+                        <canvas id="supplierChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-12 col-md-6">
+            <div class="card border-0 shadow-sm rounded-3">
+                <div class="card-header bg-transparent border-0 pt-3 pb-0">
+                    <h5 class="mb-0 fw-semibold fs-6 text-dark-mode">
+                        <i class="bi bi-bar-chart text-warning me-2"></i>Monthly Returns
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="chart-container" style="height: 280px;">
+                        <canvas id="monthlyChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Tables Row -->
+    <div class="row g-4">
+        <div class="col-12 col-md-6">
+            <div class="card border-0 shadow-sm rounded-3">
+                <div class="card-header bg-transparent border-0 pt-3 pb-0">
+                    <h5 class="mb-0 fw-semibold fs-6 text-dark-mode">
+                        <i class="bi bi-list-ul text-info me-2"></i>Top Return Reasons
+                    </h5>
+                </div>
+                <div class="card-body p-0">
+                    <div class="table-responsive">
+                        <table class="table table-hover mb-0">
+                            <thead class="table-light">
+                                <tr>
+                                    <th class="text-dark-mode">Reason</th>
+                                    <th class="text-dark-mode text-center">Count</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @if (byReason != null && byReason.Any())
+                                {
+                                    @foreach (var reason in byReason.OrderByDescending(x => x.Value).Take(10))
+                                    {
+                                        <tr>
+                                            <td class="text-dark-mode">@reason.Key</td>
+                                            <td class="text-center fw-semibold text-dark-mode">@reason.Value</td>
+                                        </tr>
+                                    }
+                                }
+                                else
                                 {
                                     <tr>
-                                        <td>
-                                            @supplier.Key
-                                        </td>
-
-                                        <td class="text-danger fw-bold">
-                                            @supplier.Value.ToString("C")
-                                        </td>
+                                        <td colspan="2" class="text-center text-muted py-4">No data available</td>
                                     </tr>
                                 }
-                            }
-                            else
-                            {
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-12 col-md-6">
+            <div class="card border-0 shadow-sm rounded-3">
+                <div class="card-header bg-transparent border-0 pt-3 pb-0">
+                    <h5 class="mb-0 fw-semibold fs-6 text-dark-mode">
+                        <i class="bi bi-currency-dollar text-success me-2"></i>Return Value by Supplier
+                    </h5>
+                </div>
+                <div class="card-body p-0">
+                    <div class="table-responsive">
+                        <table class="table table-hover mb-0">
+                            <thead class="table-light">
                                 <tr>
-                                    <td colspan="2" class="text-center text-muted py-4">
-                                        No supplier returns found
-                                    </td>
+                                    <th class="text-dark-mode">Supplier</th>
+                                    <th class="text-dark-mode text-end">Return Value</th>
                                 </tr>
-                            }
-                        </tbody>
-                    </table>
+                            </thead>
+                            <tbody>
+                                @if (bySupplier != null && bySupplier.Any())
+                                {
+                                    @foreach (var supplier in bySupplier.OrderByDescending(x => x.Value))
+                                    {
+                                        <tr>
+                                            <td class="fw-semibold text-dark-mode">@supplier.Key</td>
+                                            <td class="text-end text-danger fw-bold">@supplier.Value.ToString("C")</td>
+                                        </tr>
+                                    }
+                                }
+                                else
+                                {
+                                    <tr>
+                                        <td colspan="2" class="text-center text-muted py-4">No supplier returns found</td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
                 </div>
             </div>
         </div>
@@ -155,31 +198,254 @@
 
 @section Scripts {
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-    <script>
-        // Supplier Chart
-        var supplierData = @Html.Raw(Json.Serialize(bySupplier));
-        new Chart(document.getElementById('supplierChart'), {
-            type: 'pie',
-            data: {
-                labels: Object.keys(supplierData),
-                datasets: [{
-                    data: Object.values(supplierData),
-                    backgroundColor: ['#dc3545', '#fd7e14', '#ffc107', '#198754', '#0dcaf0', '#6f42c1', '#d63384', '#20c997']
-                }]
+
+    <style>
+        /* ========================================
+                   RETURNS REPORTS - DARK MODE SUPPORT
+                ======================================== */
+        .returns-reports-page {
+            max-width: 100%;
+            overflow-x: hidden;
+        }
+
+        body.dark-mode .text-dark-mode {
+            color: #f1f5f9 !important;
+        }
+
+        body.dark-mode .text-dark-mode-muted {
+            color: #94a3b8 !important;
+        }
+
+        /* Filter Section */
+        .filter-section {
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+        }
+
+        body.dark-mode .filter-section {
+            background: #1e293b;
+            border-color: #334155;
+        }
+
+        /* Stats Cards */
+        .stats-card {
+            transition: transform 0.2s;
+            cursor: pointer;
+        }
+
+            .stats-card:hover {
+                transform: translateY(-3px);
             }
-        });
-        
+
+        /* Card dark mode */
+        body.dark-mode .card {
+            background: #1e293b;
+        }
+
+        body.dark-mode .card-header {
+            background: transparent !important;
+        }
+
+        /* Chart container */
+        .chart-container canvas {
+            max-height: 100%;
+            width: 100%;
+        }
+
+        /* Table dark mode */
+        body.dark-mode .table {
+            color: #e2e8f0 !important;
+        }
+
+            body.dark-mode .table td,
+            body.dark-mode .table th {
+                border-color: #334155 !important;
+            }
+
+        body.dark-mode .table-light {
+            background-color: #334155 !important;
+        }
+
+            body.dark-mode .table-light th {
+                color: #f1f5f9 !important;
+            }
+
+        /* Form controls */
+        body.dark-mode .form-control {
+            background: #1e293b;
+            border-color: #475569;
+            color: #e2e8f0;
+        }
+
+            body.dark-mode .form-control:focus {
+                background: #1e293b;
+                border-color: #6366f1;
+                color: #ffffff;
+            }
+
+        /* Borders */
+        .border-bottom {
+            border-color: #e2e8f0 !important;
+        }
+
+        body.dark-mode .border-bottom {
+            border-color: #334155 !important;
+        }
+
+        /* Buttons */
+        body.dark-mode .btn-outline-secondary {
+            border-color: #475569;
+            color: #cbd5e1;
+        }
+
+            body.dark-mode .btn-outline-secondary:hover {
+                background-color: #334155;
+            }
+
+        /* Responsive */
+        @@media (max-width: 768px) {
+            .stats-card h2 {
+                font-size: 1.2rem !important;
+            }
+
+            .stats-card .fs-1 {
+                font-size: 1.5rem !important;
+            }
+
+            .chart-container {
+                height: 220px !important;
+            }
+        }
+    </style>
+
+    <script>
+        // Dark mode detection
+        const isDarkMode = document.body.classList.contains('dark-mode');
+        const textColor = isDarkMode ? '#e2e8f0' : '#1e293b';
+        const gridColor = isDarkMode ? '#334155' : '#e2e8f0';
+        const tooltipBg = isDarkMode ? '#1e293b' : '#ffffff';
+        const tooltipText = isDarkMode ? '#f1f5f9' : '#1e293b';
+
+        // Supplier Chart
+        const supplierData = @Html.Raw(Json.Serialize(bySupplier));
+        const supplierLabels = Object.keys(supplierData);
+        const supplierValues = Object.values(supplierData);
+        const supplierColors = ['#dc3545', '#fd7e14', '#ffc107', '#198754', '#0dcaf0', '#6f42c1', '#d63384', '#20c997'];
+
+        if (supplierLabels.length > 0) {
+            new Chart(document.getElementById('supplierChart'), {
+                type: 'pie',
+                data: {
+                    labels: supplierLabels,
+                    datasets: [{
+                        data: supplierValues,
+                        backgroundColor: supplierColors.slice(0, supplierLabels.length),
+                        borderWidth: 0,
+                        hoverOffset: 10
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: true,
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                            labels: {
+                                font: { size: 11 },
+                                color: textColor,
+                                usePointStyle: true,
+                                padding: 10
+                            }
+                        },
+                        tooltip: {
+                            backgroundColor: tooltipBg,
+                            titleColor: tooltipText,
+                            bodyColor: tooltipText,
+                            borderColor: '#dc3545',
+                            borderWidth: 1,
+                            callbacks: {
+                                label: function(context) {
+                                    const label = context.label || '';
+                                    const value = context.raw || 0;
+                                    const total = context.dataset.data.reduce((a, b) => a + b, 0);
+                                    const percentage = total > 0 ? ((value / total) * 100).toFixed(1) : 0;
+                                    return `${label}: ${value.toFixed(2)} OMR (${percentage}%)`;
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
         // Monthly Chart
-        var monthlyData = @Html.Raw(Json.Serialize(monthlyStats));
+        const monthlyData = @Html.Raw(Json.Serialize(monthlyStats));
+        const monthlyValues = new Array(12).fill(0);
+
+        if (monthlyData) {
+            Object.keys(monthlyData).forEach(month => {
+                const idx = parseInt(month) - 1;
+                if (idx >= 0 && idx < 12) {
+                    monthlyValues[idx] = monthlyData[month];
+                }
+            });
+        }
+
         new Chart(document.getElementById('monthlyChart'), {
             type: 'bar',
             data: {
                 labels: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],
                 datasets: [{
                     label: 'Number of Returns',
-                    data: Object.values(monthlyData),
-                    backgroundColor: '#ffc107'
+                    data: monthlyValues,
+                    backgroundColor: '#ffc107',
+                    borderRadius: 6,
+                    barPercentage: 0.7
                 }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: true,
+                plugins: {
+                    legend: {
+                        labels: { color: textColor, font: { size: 11 } }
+                    },
+                    tooltip: {
+                        backgroundColor: tooltipBg,
+                        titleColor: tooltipText,
+                        bodyColor: tooltipText,
+                        borderColor: '#ffc107',
+                        borderWidth: 1,
+                        callbacks: {
+                            label: function(context) {
+                                return `Returns: ${context.raw}`;
+                            }
+                        }
+                    }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        ticks: { stepSize: 1, color: textColor },
+                        grid: { color: gridColor },
+                        title: {
+                            display: true,
+                            text: 'Number of Returns',
+                            color: textColor,
+                            font: { size: 11 }
+                        }
+                    },
+                    x: {
+                        ticks: { color: textColor, maxRotation: 45, minRotation: 45 },
+                        grid: { color: gridColor },
+                        title: {
+                            display: true,
+                            text: 'Month',
+                            color: textColor,
+                            font: { size: 11 }
+                        }
+                    }
+                }
             }
         });
     </script>

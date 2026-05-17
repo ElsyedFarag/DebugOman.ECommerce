@@ -4,89 +4,111 @@
 
     ViewData["Breadcrumb"] = new List<(string Title, string Url)>
     {
-        ("Home", Url.Action("Index", "Dashboard", new { area = "Admin" })),
-        ("Identity", Url.Action("Index", "Roles", new { area = "Admin" })),
+        ("Dashboard", Url.Action("Index", "Dashboard", new { area = "Admin" })),
         ("Roles", Url.Action("Index", "Roles", new { area = "Admin" })),
-        ("Edit Role", null)
+        ("Edit", null)
     };
 }
 
-<div class="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-4">
-    <div>
-        <h1 class="page-title mb-0">Edit Role</h1>
-        <p class="page-description mb-0">Modify role information</p>
-    </div>
-    <div class="d-flex gap-2 flex-wrap">
-        <a asp-action="Index" class="btn btn-outline-secondary">
-            <i class="bi bi-arrow-left"></i> Back to List
-        </a>
-    </div>
-</div>
-<div class="row">
-    <div class="col-md-6">
-        <div class="card">
-            <div class="card-header">
-                <i class="bi bi-shield-lock"></i> Edit Role
-            </div>
-            <div class="card-body">
-                <form asp-action="Edit" method="post">
-                    @Html.AntiForgeryToken()
-
-                    <input type="hidden" name="id" value="@Model?.Id" />
-
-                    <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
-
-                    <div class="mb-3">
-                        <label class="form-label fw-bold">Role Name</label>
-                        <input type="text" name="roleName" class="form-control" value="@Model?.Name" required />
-                        <small class="text-muted">Role name must be unique</small>
-                    </div>
-
-                    <div class="mb-3">
-                        <label class="form-label fw-bold">Description (Optional)</label>
-                        <textarea name="description" class="form-control" rows="3" placeholder="Enter a description for this role"></textarea>
-                    </div>
-
-                    @if (Model?.Name == "Admin" || Model?.Name == "SuperAdmin")
-                    {
-                        <div class="alert alert-danger">
-                            <i class="bi bi-exclamation-triangle"></i>
-                            <strong>Warning:</strong> This is a system role. Modifying it may affect system functionality.
-                        </div>
-                    }
-
-                    <div class="alert alert-info">
-                        <i class="bi bi-info-circle"></i>
-                        <strong>Note:</strong> To manage permissions for this role, go to the
-                        <a asp-action="Permissions" asp-route-id="@Model?.Id">Permissions</a> page.
-                    </div>
-
-                    <div class="d-grid gap-2 d-md-flex justify-content-md-end">
-                        <button type="submit" class="btn btn-primary">
-                            <i class="bi bi-save"></i> Save Changes
-                        </button>
-                        <a asp-action="Index" class="btn btn-secondary">
-                            Cancel
-                        </a>
-                    </div>
-                </form>
-            </div>
+<div class="edit-role-page">
+    <!-- Header -->
+    <div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-3 mb-4 pb-2 border-bottom">
+        <div>
+            <h1 class="h3 fw-bold mb-1">
+                <i class="bi bi-pencil-square text-warning me-2"></i>Edit Role
+            </h1>
+            <p class="text-muted mb-0 small">Modify role information</p>
+        </div>
+        <div>
+            <a asp-action="Index" class="btn btn-outline-secondary btn-sm rounded-pill px-3">
+                <i class="bi bi-arrow-left me-1"></i>Back to List
+            </a>
         </div>
     </div>
 
-    <div class="col-md-6">
-        <div class="card">
-            <div class="card-header">
-                <i class="bi bi-people"></i> Users in this Role
+    <div class="row g-4">
+        <!-- Main Form Column -->
+        <div class="col-12 col-lg-7">
+            <div class="card border-0 shadow-sm rounded-3">
+                <div class="card-header bg-transparent border-0 pt-3 pb-0">
+                    <h5 class="mb-0 fw-semibold fs-6 text-dark-mode">
+                        <i class="bi bi-shield-lock text-primary me-2"></i>Edit Role
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <form asp-action="Edit" method="post">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="id" value="@Model?.Id" />
+
+                        <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+
+                        <div class="mb-3">
+                            <label class="form-label fw-bold small text-dark-mode required-field">
+                                <i class="bi bi-tag me-1"></i> Role Name
+                            </label>
+                            <div class="input-group input-group-sm">
+                                <span class="input-group-text"><i class="bi bi-shield-lock"></i></span>
+                                <input type="text" name="roleName" class="form-control" value="@Model?.Name" required />
+                            </div>
+                            <div class="form-text small text-dark-mode-muted">Role name must be unique</div>
+                            <span class="text-danger small" id="roleNameError"></span>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label fw-bold small text-dark-mode">
+                                <i class="bi bi-file-text me-1"></i> Description (Optional)
+                            </label>
+                            <textarea name="description" class="form-control form-control-sm" rows="3" placeholder="Enter a description for this role"></textarea>
+                        </div>
+
+                        @if (Model?.Name == "Admin" || Model?.Name == "SuperAdmin")
+                        {
+                            <div class="alert alert-danger small p-3 rounded-3">
+                                <i class="bi bi-exclamation-triangle me-2"></i>
+                                <strong>Warning:</strong> This is a system role. Modifying it may affect system functionality.
+                            </div>
+                        }
+
+                        <div class="alert alert-info small p-3 rounded-3">
+                            <i class="bi bi-info-circle me-2"></i>
+                            <strong>Note:</strong> To manage permissions for this role, go to the
+                            <a asp-action="Permissions" asp-route-id="@Model?.Id" class="alert-link">Permissions</a> page.
+                        </div>
+
+                        <hr class="my-3" />
+
+                        <div class="d-flex flex-wrap gap-2">
+                            <button type="submit" class="btn btn-primary btn-sm rounded-pill px-4" id="submitBtn">
+                                <i class="bi bi-save me-1"></i> Save Changes
+                            </button>
+                            <a asp-action="Index" class="btn btn-secondary btn-sm rounded-pill px-4">
+                                <i class="bi bi-x-circle me-1"></i> Cancel
+                            </a>
+                        </div>
+                    </form>
+                </div>
             </div>
-            <div class="card-body">
-                <p class="text-muted">Click "Manage User Roles" to assign users to this role.</p>
-                <a asp-action="Users" asp-route-roleId="@Model?.Id" class="btn btn-outline-primary">
-                    <i class="bi bi-person-plus"></i> Manage Users
-                </a>
-                <a asp-action="Permissions" asp-route-id="@Model?.Id" class="btn btn-outline-info">
-                    <i class="bi bi-key"></i> Manage Permissions
-                </a>
+        </div>
+
+        <!-- Info Sidebar Column -->
+        <div class="col-12 col-lg-5">
+            <div class="card border-0 shadow-sm rounded-3">
+                <div class="card-header bg-transparent border-0 pt-3 pb-0">
+                    <h5 class="mb-0 fw-semibold fs-6 text-dark-mode">
+                        <i class="bi bi-people text-info me-2"></i>Users in this Role
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <p class="small text-dark-mode-muted">Click "Manage User Roles" to assign users to this role.</p>
+                    <div class="d-flex flex-wrap gap-2">
+                        <a asp-action="Users" asp-route-roleId="@Model?.Id" class="btn btn-outline-primary btn-sm rounded-pill px-3">
+                            <i class="bi bi-person-plus me-1"></i> Manage Users
+                        </a>
+                        <a asp-action="Permissions" asp-route-id="@Model?.Id" class="btn btn-outline-info btn-sm rounded-pill px-3">
+                            <i class="bi bi-key me-1"></i> Manage Permissions
+                        </a>
+                    </div>
+                </div>
             </div>
         </div>
     </div>
@@ -96,4 +118,115 @@
     @{
         await Html.RenderPartialAsync("_ValidationScriptsPartial");
     }
+
+    <style>
+        .edit-role-page {
+            max-width: 100%;
+            overflow-x: hidden;
+        }
+
+        body.dark-mode .text-dark-mode {
+            color: #f1f5f9 !important;
+        }
+
+        body.dark-mode .text-dark-mode-muted {
+            color: #94a3b8 !important;
+        }
+
+        .required-field::after {
+            content: "*";
+            color: #ef4444;
+            margin-left: 4px;
+        }
+
+        body.dark-mode .card {
+            background: #1e293b;
+        }
+
+        body.dark-mode .card-header {
+            background: transparent !important;
+        }
+
+        body.dark-mode .form-control,
+        body.dark-mode .input-group-text {
+            background: #1e293b;
+            border-color: #475569;
+            color: #e2e8f0;
+        }
+
+            body.dark-mode .form-control:focus {
+                background: #1e293b;
+                border-color: #6366f1;
+                color: #ffffff;
+            }
+
+        body.dark-mode .input-group-text {
+            background: #334155;
+        }
+
+        body.dark-mode .alert-info {
+            background-color: #082f49;
+            border-color: #0369a1;
+            color: #7dd3fc;
+        }
+
+        body.dark-mode .alert-danger {
+            background-color: #3b0a0a;
+            border-color: #7f1a1a;
+            color: #fca5a5;
+        }
+
+        .border-bottom {
+            border-color: #e2e8f0 !important;
+        }
+
+        body.dark-mode .border-bottom {
+            border-color: #334155 !important;
+        }
+
+        body.dark-mode .btn-outline-secondary {
+            border-color: #475569;
+            color: #cbd5e1;
+        }
+
+            body.dark-mode .btn-outline-secondary:hover {
+                background-color: #334155;
+            }
+
+        body.dark-mode .btn-outline-primary {
+            border-color: #6366f1;
+            color: #a5b4fc;
+        }
+
+        body.dark-mode .btn-outline-info {
+            border-color: #0369a1;
+            color: #7dd3fc;
+        }
+
+        @@media (max-width: 768px) {
+            .card-body {
+                padding: 1rem !important;
+            }
+        }
+    </style>
+
+    <script>
+        // Role name validation (no spaces)
+        $('input[name="roleName"]').on('blur', function() {
+            const roleName = $(this).val();
+            if (roleName && roleName.includes(' ')) {
+                $('#roleNameError').text('Role name cannot contain spaces');
+                $(this).addClass('is-invalid');
+            } else {
+                $('#roleNameError').text('');
+                $(this).removeClass('is-invalid').addClass('is-valid');
+            }
+        });
+
+        $('#submitBtn').on('click', function() {
+            const btn = $(this);
+            btn.prop('disabled', true);
+            btn.html('<span class="spinner-border spinner-border-sm me-1"></span> Saving...');
+        });
+    </script>
 }

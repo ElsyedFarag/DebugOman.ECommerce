@@ -1,92 +1,127 @@
-﻿@using DebugOman.Web.Areas.Admin.Controllers
-@model List<ReturnItemViewModel>
+﻿@model List<ReturnItemViewModel>
 @{
-    ViewData["Title"] = "Create Purchase Return";
-    var purchaseOrder = ViewBag.PurchaseOrder as DebugOman.Domain.Entities.PurchaseOrder;
+    ViewData["Title"] = "Return Goods";
+    var order = ViewBag.Order as PurchaseOrder;
 }
 
-<div class="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-4">
-    <div>
-        <h1 class="page-title mb-0">Create Purchase Return</h1>
-        <p class="page-description mb-0">Return goods for PO #@purchaseOrder?.PONumber</p>
+<div class="return-goods-page">
+    <!-- Header -->
+    <div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-3 mb-4 pb-2 border-bottom">
+        <div>
+            <h1 class="h3 fw-bold mb-1">
+                <i class="bi bi-arrow-return-left text-warning me-2"></i>Return Goods
+            </h1>
+            <p class="text-muted mb-0 small">Return goods for PO #<strong class="po-number">@order?.PONumber</strong></p>
+        </div>
+        <div>
+            <a asp-action="Details" asp-route-id="@order?.Id" class="btn btn-outline-secondary btn-sm rounded-pill px-3">
+                <i class="bi bi-arrow-left me-1"></i>Back to Order
+            </a>
+        </div>
     </div>
-    <div class="d-flex gap-2 flex-wrap">
-        <a asp-controller="PurchaseOrders" asp-action="Details" asp-route-id="@purchaseOrder?.Id" class="btn btn-outline-secondary">
-            <i class="bi bi-arrow-left"></i> Back to Order
-        </a>
-    </div>
-</div>
 
-<div class="card">
-    <div class="card-header bg-warning">
-        <i class="bi bi-exclamation-triangle"></i> Return Goods Form
-    </div>
-    <div class="card-body">
-        <form method="post">
-            @Html.AntiForgeryToken()
-            <input type="hidden" name="purchaseOrderId" value="@purchaseOrder?.Id" />
-            
-            <div class="mb-3">
-                <label class="form-label fw-bold">Return Reason *</label>
-                <textarea name="reason" class="form-control" rows="3" required placeholder="Please provide a detailed reason for returning these goods..."></textarea>
-                <div class="form-text">Be specific about the reason for return (damaged, wrong item, quality issues, etc.)</div>
-            </div>
-            
-            <div class="table-responsive">
-                <table class="table table-bordered">
-                    <thead class="table-light">
-                        <tr>
-                            <th>Product</th>
-                            <th>Received Quantity</th>
-                            <th>Unit Cost</th>
-                            <th>Previously Returned</th>
-                            <th>Available to Return</th>
-                            <th>Quantity to Return</th>
-                        </thead>
-                        <tbody>
-                            @for (int i = 0; i < Model.Count; i++)
-                            {
+    <div class="card border-0 shadow-sm rounded-3">
+        <div class="card-header bg-warning text-dark rounded-top-3">
+            <h5 class="mb-0 fs-6 fw-bold">
+                <i class="bi bi-exclamation-triangle me-2"></i>Return Goods
+            </h5>
+        </div>
+        <div class="card-body">
+            <form id="returnForm">
+                @Html.AntiForgeryToken()
+
+                <div class="mb-4">
+                    <label class="form-label fw-bold small text-dark-mode required-field">
+                        <i class="bi bi-chat-text me-1"></i> Return Reason
+                    </label>
+                    <textarea id="ReturnReason" class="form-control form-control-sm" rows="3" required
+                              placeholder="Please provide a reason for returning these goods..."></textarea>
+                </div>
+
+                <!-- Mobile Cards View -->
+                <div class="d-block d-md-none">
+                    @for (int i = 0; i < Model.Count; i++)
+                    {
+                        <div class="product-card p-3 mb-3 rounded-3 border" data-product-index="@i">
+                            <div class="d-flex justify-content-between align-items-start mb-2">
+                                <div>
+                                    <h6 class="fw-bold mb-0 text-dark-mode">@Model[i].ProductName</h6>
+                                    <small class="text-muted">Received: @Model[i].ReceivedQuantity units</small>
+                                </div>
+                                <div class="text-end">
+                                    <div class="text-muted small">Unit Cost</div>
+                                    <div class="fw-semibold text-dark-mode">@Model[i].UnitCost.ToString("C")</div>
+                                </div>
+                            </div>
+                            <div class="row g-2 mt-2">
+                                <div class="col-6">
+                                    <div class="text-muted small">Max Return</div>
+                                    <div class="text-warning fw-bold">@Model[i].MaxReturnQuantity</div>
+                                </div>
+                                <div class="col-6">
+                                    <div class="text-muted small">To Return</div>
+                                    <input type="number" class="form-control form-control-sm quantity-input"
+                                           data-product-id="@Model[i].ProductId"
+                                           data-unit-cost="@Model[i].UnitCost.ToString(System.Globalization.CultureInfo.InvariantCulture)"
+                                           data-max="@Model[i].MaxReturnQuantity"
+                                           min="0" max="@Model[i].MaxReturnQuantity" value="0" />
+                                </div>
+                            </div>
+                        </div>
+                    }
+                </div>
+
+                <!-- Desktop Table View -->
+                <div class="d-none d-md-block">
+                    <div class="table-responsive">
+                        <table class="table table-hover mb-0">
+                            <thead class="table-light">
                                 <tr>
-                                    <td>
-                                        @Model[i].ProductName
-                                        <input type="hidden" name="[@i].ProductId" value="@Model[i].ProductId" />
-                                        <input type="hidden" name="[@i].ProductName" value="@Model[i].ProductName" />
-                                    </td
-                                    <td>@Model[i].ReceivedQuantity</td
-                                    <td>@Model[i].UnitCost.ToString("C")
-                                        <input type="hidden" name="[@i].UnitCost" value="@Model[i].UnitCost" />
-                                    </td
-                                    <td>
-                                        @(Model[i].MaxReturnQuantity - Model[i].QuantityToReturn)
-                                    </td
-                                    <td>
-                                        <span class="fw-bold">@Model[i].MaxReturnQuantity</span>
-                                        <input type="hidden" name="[@i].MaxReturnQuantity" value="@Model[i].MaxReturnQuantity" />
-                                    </td
-                                    <td>
-                                        <input type="number" name="[@i].QuantityToReturn" class="form-control quantity-input" 
-                                               data-product-id="@Model[i].ProductId"
-                                               data-max="@Model[i].MaxReturnQuantity"
-                                               min="0" max="@Model[i].MaxReturnQuantity" value="0" />
-                                    </td
+                                    <th class="text-dark-mode">Product</th>
+                                    <th class="text-dark-mode text-center">Received</th>
+                                    <th class="text-dark-mode text-center">Unit Cost</th>
+                                    <th class="text-dark-mode text-center">Max Return</th>
+                                    <th class="text-dark-mode text-center">To Return</th>
                                 </tr>
-                            }
-                        </tbody>
-                    </table>
+                            </thead>
+                            <tbody>
+                                @for (int i = 0; i < Model.Count; i++)
+                                {
+                                    <tr>
+                                        <td class="fw-semibold text-dark-mode">@Model[i].ProductName</td>
+                                        <td class="text-center text-dark-mode">@Model[i].ReceivedQuantity</td>
+                                        <td class="text-center text-dark-mode">@Model[i].UnitCost.ToString("C")</td>
+                                        <td class="text-center text-warning fw-bold">@Model[i].MaxReturnQuantity</td>
+                                        <td class="text-center" style="width: 150px;">
+                                            <input type="number" class="form-control form-control-sm quantity-input text-center"
+                                                   data-product-id="@Model[i].ProductId"
+                                                   data-unit-cost="@Model[i].UnitCost.ToString(System.Globalization.CultureInfo.InvariantCulture)"
+                                                   data-max="@Model[i].MaxReturnQuantity"
+                                                   min="0" max="@Model[i].MaxReturnQuantity" value="0" />
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
                 </div>
-                
-                <div class="alert alert-info mt-3">
-                    <i class="bi bi-info-circle"></i>
-                    <strong>Note:</strong> Returning goods will decrease your inventory automatically.
-                </div>
-                
-                <div class="mt-3">
-                    <button type="submit" class="btn btn-warning btn-lg">
-                        <i class="bi bi-arrow-return-left"></i> Process Return
-                    </button>
-                    <a asp-controller="PurchaseOrders" asp-action="Details" asp-route-id="@purchaseOrder?.Id" class="btn btn-secondary btn-lg ms-2">
-                        Cancel
-                    </a>
+
+                <!-- Summary Card -->
+                <div class="summary-card p-3 rounded-3 mt-4">
+                    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+                        <div class="d-flex align-items-center gap-2">
+                            <i class="bi bi-exclamation-triangle text-warning"></i>
+                            <span class="small text-dark-mode-muted">Enter quantities to return and provide a reason</span>
+                        </div>
+                        <div class="d-flex flex-wrap gap-2">
+                            <button type="button" class="btn btn-warning btn-sm rounded-pill px-4" id="submitBtn">
+                                <i class="bi bi-arrow-return-left me-1"></i> Process Return
+                            </button>
+                            <a asp-action="Details" asp-route-id="@order?.Id" class="btn btn-secondary btn-sm rounded-pill px-4">
+                                <i class="bi bi-x-circle me-1"></i> Cancel
+                            </a>
+                        </div>
+                    </div>
                 </div>
             </form>
         </div>
@@ -94,16 +129,125 @@
 </div>
 
 @section Scripts {
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
     <script>
+        // Validate quantity inputs
         document.querySelectorAll('.quantity-input').forEach(input => {
             input.addEventListener('change', function() {
-                const max = parseInt(this.dataset.max);
-                let value = parseInt(this.value);
-                if (value > max) {
-                    this.value = max;
-                    Swal.fire('Warning', `Maximum return quantity is ${max}`, 'warning');
+                const max = parseInt(this.getAttribute('max')) || 0;
+                let value = parseInt(this.value) || 0;
+
+                if (value < 0) value = 0;
+                if (value > max) value = max;
+
+                this.value = value;
+            });
+        });
+
+        // Submit button click handler
+        $('#submitBtn').on('click', function() {
+            let hasQuantity = false;
+            const reason = $('#ReturnReason').val();
+
+            // Check reason
+            if (!reason || !reason.trim()) {
+                Swal.fire({
+                    title: 'Reason Required',
+                    text: 'Please provide a reason for returning goods.',
+                    icon: 'warning',
+                    confirmButtonText: 'OK'
+                });
+                return;
+            }
+
+            // Collect items
+            const items = [];
+            $('.quantity-input').each(function() {
+                const quantity = parseInt($(this).val()) || 0;
+                if (quantity > 0) {
+                    hasQuantity = true;
+                    items.push({
+                        productId: parseInt($(this).data('product-id')),
+                        quantityToReturn: quantity,
+                        productName: '',
+                        receivedQuantity: 0,
+                        maxReturnQuantity: 0,
+                        unitCost: parseFloat($(this).data('unit-cost'))
+                    });
                 }
-                if (value < 0) this.value = 0;
+            });
+
+            if (!hasQuantity) {
+                Swal.fire({
+                    title: 'No Items Selected',
+                    text: 'Please enter at least one quantity to return.',
+                    icon: 'warning',
+                    confirmButtonText: 'OK'
+                });
+                return;
+            }
+
+            // Confirm return
+            Swal.fire({
+                title: 'Confirm Return',
+                text: 'Are you sure you want to process this return? This action cannot be undone.',
+                icon: 'question',
+                showCancelButton: true,
+                confirmButtonColor: '#d33',
+                confirmButtonText: 'Yes, process return',
+                cancelButtonText: 'Cancel'
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    const btn = $('#submitBtn');
+                    btn.prop('disabled', true).html('<span class="spinner-border spinner-border-sm me-1"></span> Processing...');
+
+                    // Prepare data for AJAX
+                    const requestData = {
+                        id: @order?.Id,
+                        reason: reason,
+                        items: items
+                    };
+
+                    // Send AJAX request
+                    $.ajax({
+                        url: '@Url.Action("Return")',
+                        type: 'POST',
+                        contentType: 'application/json',
+                        data: JSON.stringify(requestData),
+                        headers: {
+                            'RequestVerificationToken': $('input[name="__RequestVerificationToken"]').val()
+                        },
+                        success: function(response) {
+                            if (response.success) {
+                                Swal.fire({
+                                    title: 'Success!',
+                                    text: response.message,
+                                    icon: 'success',
+                                    confirmButtonText: 'OK'
+                                }).then(() => {
+                                    window.location.href = response.redirectUrl;
+                                });
+                            } else {
+                                Swal.fire({
+                                    title: 'Error!',
+                                    text: response.message,
+                                    icon: 'error',
+                                    confirmButtonText: 'OK'
+                                });
+                                btn.prop('disabled', false).html('<i class="bi bi-arrow-return-left me-1"></i> Process Return');
+                            }
+                        },
+                        error: function(xhr, status, error) {
+                            Swal.fire({
+                                title: 'Error!',
+                                text: 'An error occurred while processing the return.',
+                                icon: 'error',
+                                confirmButtonText: 'OK'
+                            });
+                            btn.prop('disabled', false).html('<i class="bi bi-arrow-return-left me-1"></i> Process Return');
+                        }
+                    });
+                }
             });
         });
     </script>

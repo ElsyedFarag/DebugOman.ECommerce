@@ -5,75 +5,76 @@
     ViewData["Breadcrumb"] = new List<(string Title, string Url)>
     {
         ("Dashboard", Url.Action("Index", "Dashboard", new { area = "Admin" })),
-        ("Products", Url.Action("Index", "Products", new { area = "Admin" })),
-        ("Manage Features", Url.Action("ManageFeatures", "Products", new { area = "Admin" })),
+        ("Products", Url.Action("Index", "ProductsCRUD", new { area = "Admin" })),
+        ("Manage Features", Url.Action("ManageFeatures", "ProductFeatures", new { area = "Admin" })),
         ("Create Feature", null)
     };
 }
 
-<div class="container-fluid">
-    <div class="row justify-content-center">
-        <div class="col-md-8">
-            <div class="card shadow-sm">
-                <div class="card-header">
-                    <h4 class="card-title mb-0">
-                        <i class="bi bi-plus-circle"></i> Create New Feature
+<div class="create-feature-page">
+    <div class="row justify-content-center g-3">
+        <div class="col-12 col-lg-8">
+            <div class="card shadow-sm border-0 rounded-3">
+                <div class="card-header bg-transparent border-bottom-0 pt-4 pb-0">
+                    <h4 class="card-title mb-0 fs-5 fw-bold text-dark-mode">
+                        <i class="bi bi-plus-circle text-primary"></i> Create New Feature
                     </h4>
                 </div>
-                <div class="card-body">
+                <div class="card-body p-4">
                     <form asp-action="CreateFeature" method="post">
                         @Html.AntiForgeryToken()
 
                         <div class="mb-3">
-                            <label asp-for="Name" class="form-label fw-bold">
+                            <label asp-for="Name" class="form-label fw-bold small text-dark-mode">
                                 <i class="bi bi-tag"></i> Feature Name <span class="text-danger">*</span>
                             </label>
-                            <input asp-for="Name" class="form-control" placeholder="e.g., Free Shipping, Warranty, Eco-Friendly" />
-                            <span asp-validation-for="Name" class="text-danger"></span>
-                            <small class="text-muted">A short, descriptive name for the feature.</small>
+                            <input asp-for="Name" class="form-control form-control-sm" placeholder="e.g., Free Shipping, Warranty, Eco-Friendly" />
+                            <span asp-validation-for="Name" class="text-danger small"></span>
+                            <small class="text-muted text-dark-mode-muted">A short, descriptive name for the feature.</small>
                         </div>
 
                         <div class="mb-3">
-                            <label asp-for="Icon" class="form-label fw-bold">
+                            <label asp-for="Icon" class="form-label fw-bold small text-dark-mode">
                                 <i class="bi bi-icons"></i> Icon (Bootstrap Icon)
                             </label>
-                            <div class="input-group">
+                            <div class="input-group input-group-sm">
                                 <input asp-for="Icon" class="form-control" placeholder="e.g., bi-truck, bi-shield-check, bi-flower1" />
                                 <span class="input-group-text">
                                     <i class="bi @(Model.Icon ?? "bi-star")" id="iconPreview"></i>
                                 </span>
                             </div>
-                            <span asp-validation-for="Icon" class="text-danger"></span>
-                            <small class="text-muted">
-                                <a href="https://icons.getbootstrap.com/" target="_blank">Browse Bootstrap Icons</a> - Enter icon class name
+                            <span asp-validation-for="Icon" class="text-danger small"></span>
+                            <small class="text-muted text-dark-mode-muted">
+                                <a href="https://icons.getbootstrap.com/" target="_blank" class="text-primary">Browse Bootstrap Icons</a> - Enter icon class name
                             </small>
                         </div>
 
                         <div class="mb-3">
-                            <label asp-for="Description" class="form-label fw-bold">
+                            <label asp-for="Description" class="form-label fw-bold small text-dark-mode">
                                 <i class="bi bi-file-text"></i> Description (Optional)
                             </label>
-                            <textarea asp-for="Description" class="form-control" rows="4"
+                            <textarea asp-for="Description" class="form-control form-control-sm" rows="4"
                                       placeholder="Describe what this feature means for customers..."></textarea>
-                            <span asp-validation-for="Description" class="text-danger"></span>
+                            <span asp-validation-for="Description" class="text-danger small"></span>
                         </div>
 
-                        <div class="alert alert-info">
+                        <!-- Example Features Card -->
+                        <div class="alert alert-info mt-3">
                             <i class="bi bi-lightbulb"></i>
-                            <strong>Example Features:</strong>
+                            <strong class="text-dark-mode">Example Features:</strong>
                             <ul class="mb-0 mt-2">
-                                <li><strong>Free Shipping:</strong> <code>bi-truck</code> - Free delivery on orders over $50</li>
-                                <li><strong>2-Year Warranty:</strong> <code>bi-shield-check</code> - Extended warranty coverage</li>
-                                <li><strong>Eco-Friendly:</strong> <code>bi-flower1</code> - Made from recycled materials</li>
-                                <li><strong>24/7 Support:</strong> <code>bi-headset</code> - Round-the-clock customer service</li>
+                                <li class="text-dark-mode-muted"><strong>Free Shipping:</strong> <code>bi-truck</code> - Free delivery on orders over $50</li>
+                                <li class="text-dark-mode-muted"><strong>2-Year Warranty:</strong> <code>bi-shield-check</code> - Extended warranty coverage</li>
+                                <li class="text-dark-mode-muted"><strong>Eco-Friendly:</strong> <code>bi-flower1</code> - Made from recycled materials</li>
+                                <li class="text-dark-mode-muted"><strong>24/7 Support:</strong> <code>bi-headset</code> - Round-the-clock customer service</li>
                             </ul>
                         </div>
 
-                        <div class="mt-4">
-                            <button type="submit" class="btn btn-primary">
+                        <div class="d-flex flex-column flex-sm-row gap-2 mt-4 pt-3 border-top">
+                            <button type="submit" class="btn btn-primary btn-sm">
                                 <i class="bi bi-save"></i> Create Feature
                             </button>
-                            <a asp-action="ManageFeatures" class="btn btn-secondary">
+                            <a asp-action="ManageFeatures" class="btn btn-secondary btn-sm">
                                 <i class="bi bi-x-circle"></i> Cancel
                             </a>
                         </div>
@@ -86,8 +87,63 @@
 
 @section Scripts {
     <partial name="_ValidationScriptsPartial" />
+    <style>
+        .create-feature-page {
+            max-width: 100%;
+            overflow-x: hidden;
+        }
+
+        body.dark-mode .text-dark-mode {
+            color: #f1f5f9 !important;
+        }
+
+        body.dark-mode .text-dark-mode-muted {
+            color: #94a3b8 !important;
+        }
+
+        body.dark-mode .card {
+            background: #1e293b;
+        }
+
+        body.dark-mode .card-header {
+            background: transparent !important;
+        }
+
+        body.dark-mode .form-control,
+        body.dark-mode .input-group-text {
+            background: #1e293b;
+            border-color: #475569;
+            color: #e2e8f0;
+        }
+
+            body.dark-mode .form-control:focus {
+                background: #1e293b;
+                border-color: #6366f1;
+                color: #ffffff;
+            }
+
+            body.dark-mode .form-control::placeholder {
+                color: #64748b;
+            }
+
+        body.dark-mode .alert-info {
+            background: #082f49;
+            border-color: #0369a1;
+            color: #7dd3fc;
+        }
+
+        body.dark-mode .border-top {
+            border-color: #334155 !important;
+        }
+
+        body.dark-mode code {
+            color: #fde047;
+            background: #422800;
+            padding: 2px 6px;
+            border-radius: 6px;
+        }
+    </style>
     <script>
-        // Preview icon when typing
         $('#Icon').on('input', function() {
             var iconClass = $(this).val();
             if (iconClass) {

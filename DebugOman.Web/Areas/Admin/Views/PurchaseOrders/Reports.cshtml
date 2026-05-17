@@ -5,193 +5,395 @@
     var monthlyStats = ViewBag.MonthlyStats as Dictionary<int, int>;
 }
 
-<div class="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-4">
-    <div>
-        <h1 class="page-title mb-0">Purchase Reports</h1>
-        <p class="page-description mb-0">View purchase order statistics and analytics</p>
+<div class="purchase-reports-page">
+    <!-- Header -->
+    <div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-3 mb-4 pb-2 border-bottom">
+        <div>
+            <h1 class="h3 fw-bold mb-1">
+                <i class="bi bi-graph-up text-primary me-2"></i>Purchase Reports
+            </h1>
+            <p class="text-muted mb-0 small">View purchase order statistics and analytics</p>
+        </div>
+        <div class="d-flex flex-wrap gap-2">
+            <a asp-action="Index" class="btn btn-outline-secondary btn-sm rounded-pill px-3">
+                <i class="bi bi-arrow-left me-1"></i>Back to Orders
+            </a>
+            <button class="btn btn-primary btn-sm rounded-pill px-3" onclick="window.print()">
+                <i class="bi bi-printer me-1"></i>Print Report
+            </button>
+        </div>
     </div>
-    <div class="d-flex gap-2 flex-wrap">
-        <a asp-action="Index" class="btn btn-outline-secondary">
-            <i class="bi bi-arrow-left"></i> Back to Orders
-        </a>
-        <button class="btn btn-primary" onclick="window.print()">
-            <i class="bi bi-printer"></i> Print Report
-        </button>
-    </div>
-</div>
 
-<!-- Filter Card -->
-<div class="card mb-4">
-    <div class="card-body">
-        <form method="get" asp-action="Reports" class="row g-3">
-            <div class="col-md-4">
-                <label class="form-label">From Date</label>
-                <input type="date" name="fromDate" class="form-control" value="@ViewBag.FromDate" />
+    <!-- Filter Card -->
+    <div class="filter-section p-3 rounded-3 mb-4">
+        <form method="get" asp-action="Reports" class="row g-2 align-items-end">
+            <div class="col-12 col-sm-5 col-md-4 col-lg-3">
+                <label class="form-label small fw-bold text-dark-mode-muted">From Date</label>
+                <input type="date" name="fromDate" class="form-control form-control-sm" value="@ViewBag.FromDate" />
             </div>
-            <div class="col-md-4">
-                <label class="form-label">To Date</label>
-                <input type="date" name="toDate" class="form-control" value="@ViewBag.ToDate" />
+            <div class="col-12 col-sm-5 col-md-4 col-lg-3">
+                <label class="form-label small fw-bold text-dark-mode-muted">To Date</label>
+                <input type="date" name="toDate" class="form-control form-control-sm" value="@ViewBag.ToDate" />
             </div>
-            <div class="col-md-4">
-                <label class="form-label">&nbsp;</label>
-                <button type="submit" class="btn btn-primary w-100">Apply Filter</button>
+            <div class="col-12 col-sm-2 col-md-4 col-lg-6">
+                <button type="submit" class="btn btn-primary btn-sm w-100 rounded-pill">
+                    <i class="bi bi-funnel me-1"></i> Apply Filter
+                </button>
             </div>
         </form>
     </div>
-</div>
 
-<div class="row">
     <!-- Summary Cards -->
-    <div class="col-md-3">
-        <div class="card bg-primary text-white">
-            <div class="card-body">
+    <div class="row g-3 mb-4">
+        <div class="col-6 col-sm-6 col-md-3">
+            <div class="stats-card bg-primary text-white rounded-3 p-3">
                 <div class="d-flex justify-content-between align-items-center">
                     <div>
-                        <h6 class="mb-0">Total Purchase Value</h6>
-                        <h2 class="mb-0">@totalValue.ToString("C")</h2>
+                        <h6 class="mb-1 opacity-75 small">Total Purchase Value</h6>
+                        <h2 class="mb-0 fs-3 fw-bold">@totalValue.ToString("C")</h2>
                     </div>
-                    <i class="bi bi-cart fs-1"></i>
+                    <i class="bi bi-cart fs-1 opacity-50"></i>
                 </div>
             </div>
         </div>
-    </div>
-    <div class="col-md-3">
-        <div class="card bg-success text-white">
-            <div class="card-body">
+        <div class="col-6 col-sm-6 col-md-3">
+            <div class="stats-card bg-success text-white rounded-3 p-3">
                 <div class="d-flex justify-content-between align-items-center">
                     <div>
-                        <h6 class="mb-0">Completed Orders</h6>
-                        <h2 class="mb-0">@(statusStats?.GetValueOrDefault("Completed") ?? 0)</h2>
+                        <h6 class="mb-1 opacity-75 small">Completed Orders</h6>
+                        <h2 class="mb-0 fs-3 fw-bold">@(statusStats?.GetValueOrDefault("Completed") ?? 0)</h2>
                     </div>
-                    <i class="bi bi-check-circle fs-1"></i>
+                    <i class="bi bi-check-circle fs-1 opacity-50"></i>
                 </div>
             </div>
         </div>
-    </div>
-    <div class="col-md-3">
-        <div class="card bg-warning text-dark">
-            <div class="card-body">
+        <div class="col-6 col-sm-6 col-md-3">
+            <div class="stats-card bg-warning text-dark rounded-3 p-3">
                 <div class="d-flex justify-content-between align-items-center">
                     <div>
-                        <h6 class="mb-0">Pending Orders</h6>
-                        <h2 class="mb-0">@((statusStats?.GetValueOrDefault("Ordered") ?? 0) + (statusStats?.GetValueOrDefault("PartiallyReceived") ?? 0))</h2>
+                        <h6 class="mb-1 opacity-75 small">Pending Orders</h6>
+                        <h2 class="mb-0 fs-3 fw-bold">@((statusStats?.GetValueOrDefault("Ordered") ?? 0) + (statusStats?.GetValueOrDefault("PartiallyReceived") ?? 0))</h2>
                     </div>
-                    <i class="bi bi-clock-history fs-1"></i>
+                    <i class="bi bi-clock-history fs-1 opacity-50"></i>
                 </div>
             </div>
         </div>
-    </div>
-    <div class="col-md-3">
-        <div class="card bg-danger text-white">
-            <div class="card-body">
+        <div class="col-6 col-sm-6 col-md-3">
+            <div class="stats-card bg-danger text-white rounded-3 p-3">
                 <div class="d-flex justify-content-between align-items-center">
                     <div>
-                        <h6 class="mb-0">Cancelled Orders</h6>
-                        <h2 class="mb-0">@(statusStats?.GetValueOrDefault("Cancelled") ?? 0)</h2>
+                        <h6 class="mb-1 opacity-75 small">Cancelled Orders</h6>
+                        <h2 class="mb-0 fs-3 fw-bold">@(statusStats?.GetValueOrDefault("Cancelled") ?? 0)</h2>
                     </div>
-                    <i class="bi bi-x-circle fs-1"></i>
+                    <i class="bi bi-x-circle fs-1 opacity-50"></i>
                 </div>
-            </div>
-        </div>
-    </div>
-</div>
-
-<div class="row mt-4">
-    <!-- Status Distribution Chart -->
-    <div class="col-md-6">
-        <div class="card">
-            <div class="card-header">
-                <i class="bi bi-pie-chart"></i> Order Status Distribution
-            </div>
-            <div class="card-body">
-                <canvas id="statusChart" style="height: 300px;"></canvas>
             </div>
         </div>
     </div>
 
-    <!-- Monthly Orders Chart -->
-    <div class="col-md-6">
-        <div class="card">
-            <div class="card-header">
-                <i class="bi bi-bar-chart"></i> Monthly Orders (@DateTime.Now.Year)
+    <!-- Charts Row -->
+    <div class="row g-4 mb-4">
+        <div class="col-12 col-md-6">
+            <div class="card border-0 shadow-sm rounded-3">
+                <div class="card-header bg-transparent border-0 pt-3 pb-0">
+                    <h5 class="mb-0 fw-semibold fs-6 text-dark-mode">
+                        <i class="bi bi-pie-chart text-primary me-2"></i>Order Status Distribution
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="chart-container" style="height: 280px;">
+                        <canvas id="statusChart"></canvas>
+                    </div>
+                </div>
             </div>
-            <div class="card-body">
-                <canvas id="monthlyChart" style="height: 300px;"></canvas>
+        </div>
+        <div class="col-12 col-md-6">
+            <div class="card border-0 shadow-sm rounded-3">
+                <div class="card-header bg-transparent border-0 pt-3 pb-0">
+                    <h5 class="mb-0 fw-semibold fs-6 text-dark-mode">
+                        <i class="bi bi-bar-chart text-success me-2"></i>Monthly Orders (@DateTime.Now.Year)
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="chart-container" style="height: 280px;">
+                        <canvas id="monthlyChart"></canvas>
+                    </div>
+                </div>
             </div>
         </div>
     </div>
-</div>
 
-<!-- Status Table -->
-<div class="card mt-4">
-    <div class="card-header">
-        <i class="bi bi-table"></i> Order Status Summary
-    </div>
-    <div class="card-body p-0">
-        <div class="table-responsive">
-            <table class="table table-hover mb-0">
-                <thead class="table-light">
-                    <tr>
-                        <th>Status</th>
-                        <th>Count</th>
-                        <th>Percentage</th>
-                        <th>Total Value</th>
-                </thead>
-                <tbody>
-                    @if (statusStats != null)
-                    {
-                        var total = statusStats.Values.Sum();
-                        @foreach (var stat in statusStats)
+    <!-- Status Table -->
+    <div class="card border-0 shadow-sm rounded-3">
+        <div class="card-header bg-transparent border-0 pt-3 pb-0">
+            <h5 class="mb-0 fw-semibold fs-6 text-dark-mode">
+                <i class="bi bi-table text-primary me-2"></i>Order Status Summary
+            </h5>
+        </div>
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th class="text-dark-mode">Status</th>
+                            <th class="text-dark-mode text-center">Count</th>
+                            <th class="text-dark-mode">Percentage</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @if (statusStats != null)
                         {
-                            var percentage = total > 0 ? (stat.Value * 100 / total) : 0;
-                            var statusClass = stat.Key switch
+                            var total = statusStats.Values.Sum();
+                            @foreach (var stat in statusStats)
                             {
-                                "Draft" => "secondary",
-                                "Ordered" => "primary",
-                                "PartiallyReceived" => "warning",
-                                "Completed" => "success",
-                                "Cancelled" => "danger",
-                                _ => "secondary"
-                            };
+                                var percentage = total > 0 ? (stat.Value * 100 / total) : 0;
+                                var statusClass = stat.Key switch
+                                {
+                                    "Draft" => "secondary",
+                                    "Ordered" => "primary",
+                                    "PartiallyReceived" => "warning",
+                                    "Completed" => "success",
+                                    "Cancelled" => "danger",
+                                    _ => "secondary"
+                                };
 
-                            <tr>
-                                <td><span class="badge bg-@statusClass">@stat.Key</span></td>
-                                <td>@stat.Value</td>
-                                <td>
-                                    <div class="progress" style="height: 20px; width: 150px;">
-                                        <div class="progress-bar bg-@statusClass" role="progressbar"
-                                             style="width: @percentage%"
-                                             aria-valuenow="@percentage" aria-valuemin="0" aria-valuemax="100">
-                                            @percentage%
+                                <tr>
+                                    <td><span class="badge bg-@statusClass">@stat.Key</span></td>
+                                    <td class="text-center fw-semibold text-dark-mode">@stat.Value</td>
+                                    <td>
+                                        <div class="d-flex align-items-center gap-2">
+                                            <div class="progress flex-grow-1" style="height: 20px;">
+                                                <div class="progress-bar bg-@statusClass" role="progressbar"
+                                                     style="width: @percentage%">
+                                                    @percentage%
+                                                </div>
+                                            </div>
                                         </div>
-                                    </div>
-                                </td>
-                                <td>—</td>
+                                    </td>
+                                </tr>
+                            }
+                        }
+                        else
+                        {
+                            <tr>
+                                <td colspan="3" class="text-center py-4 text-muted">No data available</td>
                             </tr>
                         }
-                    }
-                </tbody>
-            </table>
+                    </tbody>
+                </table>
+            </div>
         </div>
     </div>
-</div>
 </div>
 
 @section Scripts {
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-    <script>
-        // Status Chart
-        var statusCtx = document.getElementById('statusChart').getContext('2d');
-        var statusData = @Html.Raw(Json.Serialize(statusStats));
+    
+    <style>
+        /* ========================================
+           PURCHASE REPORTS - DARK MODE SUPPORT
+        ======================================== */
+        .purchase-reports-page {
+            max-width: 100%;
+            overflow-x: hidden;
+        }
 
-        new Chart(statusCtx, {
-            type: 'doughnut',
+        body.dark-mode .text-dark-mode {
+            color: #f1f5f9 !important;
+        }
+
+        body.dark-mode .text-dark-mode-muted {
+            color: #94a3b8 !important;
+        }
+
+        /* Filter Section */
+        .filter-section {
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+        }
+
+        body.dark-mode .filter-section {
+            background: #1e293b;
+            border-color: #334155;
+        }
+
+        /* Stats Cards */
+        .stats-card {
+            transition: transform 0.2s;
+            cursor: pointer;
+        }
+        .stats-card:hover {
+            transform: translateY(-3px);
+        }
+
+        /* Card dark mode */
+        body.dark-mode .card {
+            background: #1e293b;
+        }
+        body.dark-mode .card-header {
+            background: transparent !important;
+        }
+
+        /* Chart container */
+        .chart-container canvas {
+            max-height: 100%;
+            width: 100%;
+        }
+
+        /* Table dark mode */
+        body.dark-mode .table {
+            color: #e2e8f0 !important;
+        }
+        body.dark-mode .table td,
+        body.dark-mode .table th {
+            border-color: #334155 !important;
+        }
+        body.dark-mode .table-light {
+            background-color: #334155 !important;
+        }
+        body.dark-mode .table-light th {
+            color: #f1f5f9 !important;
+        }
+
+        /* Form controls */
+        body.dark-mode .form-control {
+            background: #1e293b;
+            border-color: #475569;
+            color: #e2e8f0;
+        }
+        body.dark-mode .form-control:focus {
+            background: #1e293b;
+            border-color: #6366f1;
+            color: #ffffff;
+        }
+
+        /* Progress bar */
+        .progress {
+            background-color: #e2e8f0;
+        }
+        body.dark-mode .progress {
+            background-color: #334155;
+        }
+
+        /* Borders */
+        .border-bottom {
+            border-color: #e2e8f0 !important;
+        }
+        body.dark-mode .border-bottom {
+            border-color: #334155 !important;
+        }
+
+        /* Buttons */
+        body.dark-mode .btn-outline-secondary {
+            border-color: #475569;
+            color: #cbd5e1;
+        }
+        body.dark-mode .btn-outline-secondary:hover {
+            background-color: #334155;
+        }
+
+        /* Responsive */
+        @@media (max-width: 768px) {
+            .stats-card h2 {
+                font-size: 1.2rem !important;
+            }
+            .stats-card .fs-1 {
+                font-size: 1.5rem !important;
+            }
+            .chart-container {
+                height: 220px !important;
+            }
+            .progress-bar {
+                font-size: 0.7rem;
+            }
+        }
+    </style>
+
+    <script>
+        // Dark mode detection
+        const isDarkMode = document.body.classList.contains('dark-mode');
+        const textColor = isDarkMode ? '#e2e8f0' : '#1e293b';
+        const gridColor = isDarkMode ? '#334155' : '#e2e8f0';
+        const tooltipBg = isDarkMode ? '#1e293b' : '#ffffff';
+        const tooltipText = isDarkMode ? '#f1f5f9' : '#1e293b';
+
+        // Status Chart
+        const statusData = @Html.Raw(Json.Serialize(statusStats));
+        const statusLabels = Object.keys(statusData);
+        const statusValues = Object.values(statusData);
+        const statusColors = ['#6c757d', '#0d6efd', '#ffc107', '#198754', '#dc3545'];
+
+        if (statusLabels.length > 0) {
+            const statusCtx = document.getElementById('statusChart').getContext('2d');
+            new Chart(statusCtx, {
+                type: 'doughnut',
+                data: {
+                    labels: statusLabels,
+                    datasets: [{
+                        data: statusValues,
+                        backgroundColor: statusColors.slice(0, statusLabels.length),
+                        borderWidth: 0,
+                        hoverOffset: 10
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: true,
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                            labels: {
+                                font: { size: 11 },
+                                color: textColor,
+                                usePointStyle: true,
+                                padding: 10
+                            }
+                        },
+                        tooltip: {
+                            backgroundColor: tooltipBg,
+                            titleColor: tooltipText,
+                            bodyColor: tooltipText,
+                            borderColor: '#0d6efd',
+                            borderWidth: 1,
+                            callbacks: {
+                                label: function(context) {
+                                    const label = context.label || '';
+                                    const value = context.raw || 0;
+                                    const total = context.dataset.data.reduce((a, b) => a + b, 0);
+                                    const percentage = total > 0 ? ((value / total) * 100).toFixed(1) : 0;
+                                    return `${label}: ${value} (${percentage}%)`;
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        // Monthly Chart
+        const monthlyData = @Html.Raw(Json.Serialize(monthlyStats));
+        const monthlyValues = new Array(12).fill(0);
+        
+        if (monthlyData) {
+            Object.keys(monthlyData).forEach(month => {
+                const idx = parseInt(month) - 1;
+                if (idx >= 0 && idx < 12) {
+                    monthlyValues[idx] = monthlyData[month];
+                }
+            });
+        }
+
+        const monthlyCtx = document.getElementById('monthlyChart').getContext('2d');
+        new Chart(monthlyCtx, {
+            type: 'bar',
             data: {
-                labels: Object.keys(statusData),
+                labels: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],
                 datasets: [{
-                    data: Object.values(statusData),
-                    backgroundColor: ['#6c757d', '#0d6efd', '#ffc107', '#198754', '#dc3545'],
-                    borderWidth: 1
+                    label: 'Number of Orders',
+                    data: monthlyValues,
+                    backgroundColor: '#0d6efd',
+                    borderRadius: 6,
+                    barPercentage: 0.7
                 }]
             },
             options: {
@@ -199,72 +401,45 @@
                 maintainAspectRatio: true,
                 plugins: {
                     legend: {
-                        position: 'bottom'
+                        labels: { color: textColor, font: { size: 11 } }
+                    },
+                    tooltip: {
+                        backgroundColor: tooltipBg,
+                        titleColor: tooltipText,
+                        bodyColor: tooltipText,
+                        borderColor: '#0d6efd',
+                        borderWidth: 1,
+                        callbacks: {
+                            label: function(context) {
+                                return `Orders: ${context.raw}`;
+                            }
+                        }
                     }
-                }
-            }
-        });
-
-        // Monthly Chart
-        var monthlyCtx = document.getElementById('monthlyChart').getContext('2d');
-        var monthlyData = @Html.Raw(Json.Serialize(monthlyStats));
-
-        new Chart(monthlyCtx, {
-            type: 'bar',
-            data: {
-                labels: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],
-                datasets: [{
-                    label: 'Number of Orders',
-                    data: Object.values(monthlyData),
-                    backgroundColor: '#0d6efd',
-                    borderColor: '#0a58ca',
-                    borderWidth: 1
-                }]
-            },
-            options: {
-                responsive: true,
-                maintainAspectRatio: true,
+                },
                 scales: {
                     y: {
                         beginAtZero: true,
-                        ticks: { stepSize: 1 }
+                        ticks: { stepSize: 1, color: textColor },
+                        grid: { color: gridColor },
+                        title: {
+                            display: true,
+                            text: 'Number of Orders',
+                            color: textColor,
+                            font: { size: 11 }
+                        }
+                    },
+                    x: {
+                        ticks: { color: textColor, maxRotation: 45, minRotation: 45 },
+                        grid: { color: gridColor },
+                        title: {
+                            display: true,
+                            text: 'Month',
+                            color: textColor,
+                            font: { size: 11 }
+                        }
                     }
                 }
             }
         });
     </script>
 }
-
-<style>
-    .page-header {
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        margin-bottom: 1.5rem;
-        flex-wrap: wrap;
-        gap: 1rem;
-    }
-
-    .page-title {
-        margin: 0;
-        font-size: 1.75rem;
-        font-weight: 600;
-    }
-
-    .page-description {
-        margin: 0;
-        color: #6c757d;
-    }
-
-    @@media print {
-        .page-header .btn,
-        .card-header .btn,
-        form {
-            display: none !important;
-        }
-
-        .card {
-            break-inside: avoid;
-        }
-    }
-</style>

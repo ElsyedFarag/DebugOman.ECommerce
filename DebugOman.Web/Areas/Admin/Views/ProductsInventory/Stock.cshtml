@@ -9,155 +9,238 @@
     ViewData["Breadcrumb"] = new List<(string Title, string Url)>
     {
         ("Dashboard", Url.Action("Index", "Dashboard", new { area = "Admin" })),
-        ("Products", Url.Action("Index", "Products", new { area = "Admin" })),
-        (productName, Url.Action("Details", "Products", new { area = "Admin", id = productId })),
+        ("Products", Url.Action("Index", "ProductsCRUD", new { area = "Admin" })),
+        (productName, Url.Action("Details", "ProductsCRUD", new { area = "Admin", id = productId })),
         ("Stock", null)
     };
 }
 
-<div class="container-fluid">
-    <div class="row justify-content-center">
-        <div class="col-md-8">
-            <div class="card shadow-sm">
-                <div class="card-header">
-                    <h4 class="card-title mb-0">
-                        <i class="bi bi-box"></i> Stock Management - @productName
+<div class="stock-management-page">
+    <div class="row justify-content-center g-3">
+        <div class="col-12 col-lg-8 col-xl-6">
+            <div class="card shadow-sm border-0 rounded-3">
+                <div class="card-header bg-transparent border-bottom-0 pt-4 pb-0">
+                    <h4 class="card-title mb-0 fs-5 fw-bold text-dark-mode">
+                        <i class="bi bi-box text-primary"></i> Stock Management
                     </h4>
+                    <p class="text-muted small mt-1 text-dark-mode-muted">@productName</p>
                 </div>
-                <div class="card-body">
+                <div class="card-body p-4">
                     @if (isDigital)
                     {
-                        <div class="alert alert-info">
-                            <i class="bi bi-info-circle"></i> Digital products don't require stock management.
+                        <div class="alert alert-info d-flex align-items-center">
+                            <i class="bi bi-info-circle-fill me-2 fs-5"></i>
+                            <div class="small">Digital products don't require stock management.</div>
+                        </div>
+                        <div class="text-center py-4">
+                            <a asp-controller="ProductsCRUD" asp-action="Details" asp-route-id="@productId" class="btn btn-primary btn-sm">
+                                <i class="bi bi-arrow-left"></i> Back to Product
+                            </a>
                         </div>
                     }
                     else
                     {
-                        <form asp-action="Stock" method="post">
+                        <form asp-action="Stock" method="post" id="stockForm">
                             @Html.AntiForgeryToken()
                             <input type="hidden" name="id" value="@productId" />
 
-                            <div class="row">
-                                <div class="col-md-6 mb-3">
-                                    <label class="form-label fw-bold">
-                                        <i class="bi bi-database"></i> Total Quantity
-                                    </label>
-                                    <input type="number" name="quantity" class="form-control form-control-lg" value="@Model?.Quantity" min="0" />
-                                    <small class="text-muted">Total physical stock available</small>
-                                </div>
-
-                                <div class="col-md-6 mb-3">
-                                    <label class="form-label fw-bold">
-                                        <i class="bi bi-lock"></i> Reserved Quantity
-                                    </label>
-                                    <input type="number" name="reservedQuantity" class="form-control" value="@Model?.ReservedQuantity" min="0" />
-                                    <small class="text-muted">Items in customer carts (pending orders)</small>
-                                </div>
-                            </div>
-
-                            <div class="row">
-                                <div class="col-md-6 mb-3">
-                                    <label class="form-label fw-bold">
-                                        <i class="bi bi-graph-down"></i> Minimum Stock Threshold
-                                    </label>
-                                    <input type="number" name="minimumStockThreshold" class="form-control" value="@(Model?.MinimumStockThreshold ?? 5)" min="0" />
-                                    <small class="text-muted">Alert when stock falls below this level</small>
-                                </div>
-
-                                <div class="col-md-6 mb-3">
-                                    <label class="form-label fw-bold">
-                                        <i class="bi bi-calculator"></i> Available Stock
-                                    </label>
-                                    <div class="form-control-plaintext fw-bold fs-4">
-                                        @(Model?.AvailableQuantity ?? 0) units
+                            <!-- Stock Overview Cards -->
+                            <div class="row g-3 mb-4">
+                                <div class="col-6 col-md-3">
+                                    <div class="stock-card text-center p-3 rounded-3 border">
+                                        <i class="bi bi-database fs-2 text-primary"></i>
+                                        <h3 class="mb-0 mt-2 fs-2 fw-bold text-dark-mode" id="totalQty">@(Model?.Quantity ?? 0)</h3>
+                                        <small class="text-muted text-dark-mode-muted">Total</small>
                                     </div>
-                                    <small class="text-muted">Total - Reserved = Available</small>
+                                </div>
+                                <div class="col-6 col-md-3">
+                                    <div class="stock-card text-center p-3 rounded-3 border">
+                                        <i class="bi bi-lock fs-2 text-warning"></i>
+                                        <h3 class="mb-0 mt-2 fs-2 fw-bold text-dark-mode" id="reservedQty">@(Model?.ReservedQuantity ?? 0)</h3>
+                                        <small class="text-muted text-dark-mode-muted">Reserved</small>
+                                    </div>
+                                </div>
+                                <div class="col-6 col-md-3">
+                                    <div class="stock-card text-center p-3 rounded-3 border">
+                                        <i class="bi bi-calculator fs-2 text-success"></i>
+                                        <h3 class="mb-0 mt-2 fs-2 fw-bold text-dark-mode" id="availableQty">@(Model?.AvailableQuantity ?? 0)</h3>
+                                        <small class="text-muted text-dark-mode-muted">Available</small>
+                                    </div>
+                                </div>
+                                <div class="col-6 col-md-3">
+                                    <div class="stock-card text-center p-3 rounded-3 border">
+                                        <i class="bi bi-graph-up fs-2 text-info"></i>
+                                        <h3 class="mb-0 mt-2 fs-2 fw-bold text-dark-mode">@(Model?.SoldQuantity ?? 0)</h3>
+                                        <small class="text-muted text-dark-mode-muted">Sold</small>
+                                    </div>
                                 </div>
                             </div>
 
                             <!-- Stock Status Indicator -->
                             <div class="mb-4">
-                                <label class="form-label fw-bold">Stock Status</label>
+                                <label class="form-label fw-bold small text-dark-mode">Stock Status</label>
                                 @{
                                     var available = Model?.AvailableQuantity ?? 0;
                                     var threshold = Model?.MinimumStockThreshold ?? 5;
                                     var statusColor = available > threshold ? "success" : available > 0 ? "warning" : "danger";
                                     var statusText = available > threshold ? "In Stock" : available > 0 ? "Low Stock" : "Out of Stock";
+                                    var statusIcon = available > threshold ? "bi-check-circle-fill" : available > 0 ? "bi-exclamation-triangle-fill" : "bi-x-circle-fill";
                                 }
-                                <div class="progress" style="height: 30px;">
+                                <div class="d-flex align-items-center gap-2 mb-2">
+                                    <i class="bi @statusIcon text-@statusColor fs-5"></i>
+                                    <span class="fw-bold text-@statusColor">@statusText</span>
+                                    <span class="text-muted small text-dark-mode-muted">(@available units available)</span>
+                                </div>
+                                <div class="progress" style="height: 8px;">
                                     <div class="progress-bar bg-@statusColor progress-bar-striped"
                                          role="progressbar"
                                          style="width: @(Math.Min(100, (available * 100) / (threshold * 2)))%"
                                          aria-valuenow="@available"
                                          aria-valuemin="0"
                                          aria-valuemax="@(threshold * 2)">
-                                        @statusText - @available units
+                                    </div>
+                                </div>
+                                <small class="text-muted text-dark-mode-muted">Alert when below @threshold units</small>
+                            </div>
+
+                            <!-- Edit Stock Fields -->
+                            <div class="section-title mb-3">
+                                <h5 class="fs-6 fw-bold text-dark-mode"><i class="bi bi-pencil-square"></i> Edit Stock Details</h5>
+                                <hr class="my-2" />
+                            </div>
+
+                            <div class="row g-3">
+                                <div class="col-12 col-sm-6">
+                                    <label class="form-label fw-bold small text-dark-mode">
+                                        <i class="bi bi-database"></i> Total Quantity
+                                    </label>
+                                    <div class="input-group input-group-sm">
+                                        <input type="number" name="quantity" class="form-control" id="totalInput" value="@Model?.Quantity" min="0" step="1" />
+                                        <button type="button" class="btn btn-outline-secondary" onclick="quickSetTotal()" title="Apply">
+                                            <i class="bi bi-check-lg"></i>
+                                        </button>
+                                    </div>
+                                    <small class="text-muted text-dark-mode-muted">Total physical stock available</small>
+                                </div>
+
+                                <div class="col-12 col-sm-6">
+                                    <label class="form-label fw-bold small text-dark-mode">
+                                        <i class="bi bi-lock"></i> Reserved Quantity
+                                    </label>
+                                    <div class="input-group input-group-sm">
+                                        <input type="number" name="reservedQuantity" class="form-control" id="reservedInput" value="@Model?.ReservedQuantity" min="0" step="1" />
+                                        <button type="button" class="btn btn-outline-secondary" onclick="quickSetReserved()" title="Apply">
+                                            <i class="bi bi-check-lg"></i>
+                                        </button>
+                                    </div>
+                                    <small class="text-muted text-dark-mode-muted">Items in customer carts (pending orders)</small>
+                                </div>
+
+                                <div class="col-12">
+                                    <label class="form-label fw-bold small text-dark-mode">
+                                        <i class="bi bi-graph-down"></i> Minimum Stock Threshold
+                                    </label>
+                                    <div class="input-group input-group-sm">
+                                        <input type="number" name="minimumStockThreshold" class="form-control" id="thresholdInput" value="@(Model?.MinimumStockThreshold ?? 5)" min="0" step="1" />
+                                        <button type="button" class="btn btn-outline-secondary" onclick="quickSetThreshold()" title="Apply">
+                                            <i class="bi bi-check-lg"></i>
+                                        </button>
+                                    </div>
+                                    <small class="text-muted text-dark-mode-muted">Alert when stock falls below this level</small>
+                                </div>
+                            </div>
+
+                            <!-- Quick Adjust Buttons - Responsive -->
+                            <div class="section-title mb-3 mt-4">
+                                <h5 class="fs-6 fw-bold text-dark-mode"><i class="bi bi-speedometer2"></i> Quick Adjust</h5>
+                                <hr class="my-2" />
+                            </div>
+
+                            <div class="quick-adjust-grid mb-4">
+                                <div class="row g-2">
+                                    <div class="col-3">
+                                        <button type="button" class="btn btn-outline-danger btn-sm w-100" onclick="adjustStock(-50)">
+                                            <i class="bi bi-dash-circle"></i> -50
+                                        </button>
+                                    </div>
+                                    <div class="col-3">
+                                        <button type="button" class="btn btn-outline-danger btn-sm w-100" onclick="adjustStock(-10)">
+                                            <i class="bi bi-dash-circle"></i> -10
+                                        </button>
+                                    </div>
+                                    <div class="col-3">
+                                        <button type="button" class="btn btn-outline-danger btn-sm w-100" onclick="adjustStock(-1)">
+                                            <i class="bi bi-dash"></i> -1
+                                        </button>
+                                    </div>
+                                    <div class="col-3">
+                                        <button type="button" class="btn btn-outline-warning btn-sm w-100" onclick="openSetStockModal()">
+                                            <i class="bi bi-pencil"></i> Set
+                                        </button>
+                                    </div>
+                                    <div class="col-3">
+                                        <button type="button" class="btn btn-outline-success btn-sm w-100" onclick="adjustStock(1)">
+                                            <i class="bi bi-plus"></i> +1
+                                        </button>
+                                    </div>
+                                    <div class="col-3">
+                                        <button type="button" class="btn btn-outline-success btn-sm w-100" onclick="adjustStock(10)">
+                                            <i class="bi bi-plus-circle"></i> +10
+                                        </button>
+                                    </div>
+                                    <div class="col-3">
+                                        <button type="button" class="btn btn-outline-success btn-sm w-100" onclick="adjustStock(50)">
+                                            <i class="bi bi-plus-circle"></i> +50
+                                        </button>
+                                    </div>
+                                    <div class="col-3">
+                                        <button type="button" class="btn btn-outline-info btn-sm w-100" onclick="adjustStock(100)">
+                                            <i class="bi bi-plus-circle"></i> +100
+                                        </button>
                                     </div>
                                 </div>
                             </div>
 
-                            <!-- Quick Adjust Buttons -->
-                            <div class="mb-4">
-                                <label class="form-label fw-bold">Quick Adjust</label>
-                                <div class="btn-group w-100" role="group">
-                                    <button type="button" class="btn btn-outline-success" onclick="adjustStock(-10)">
-                                        <i class="bi bi-dash-circle"></i> -10
-                                    </button>
-                                    <button type="button" class="btn btn-outline-success" onclick="adjustStock(-1)">
-                                        <i class="bi bi-dash"></i> -1
-                                    </button>
-                                    <button type="button" class="btn btn-outline-warning" onclick="adjustStock(0)" data-bs-toggle="modal" data-bs-target="#setStockModal">
-                                        <i class="bi bi-pencil"></i> Set
-                                    </button>
-                                    <button type="button" class="btn btn-outline-success" onclick="adjustStock(1)">
-                                        <i class="bi bi-plus"></i> +1
-                                    </button>
-                                    <button type="button" class="btn btn-outline-success" onclick="adjustStock(10)">
-                                        <i class="bi bi-plus-circle"></i> +10
-                                    </button>
-                                </div>
+                            <!-- Stock History -->
+                            <div class="section-title mb-3">
+                                <h5 class="fs-6 fw-bold text-dark-mode"><i class="bi bi-clock-history"></i> Stock Activity</h5>
+                                <hr class="my-2" />
                             </div>
 
-                            <!-- Stock History (Optional - would need additional implementation) -->
-                            <div class="mb-4">
-                                <label class="form-label fw-bold">
-                                    <i class="bi bi-clock-history"></i> Recent Activity
-                                </label>
-                                <div class="small text-muted">
-                                    <div class="d-flex justify-content-between">
-                                        <span>Total Sold:</span>
-                                        <span class="fw-bold">@(Model?.SoldQuantity ?? 0) units</span>
+                            <div class="stock-activity-card rounded-3 p-3 mb-4">
+                                <div class="row g-2 small">
+                                    <div class="col-6">
+                                        <div class="d-flex justify-content-between">
+                                            <span class="text-muted text-dark-mode-muted">Total Sold:</span>
+                                            <span class="fw-bold text-dark-mode">@(Model?.SoldQuantity ?? 0) units</span>
+                                        </div>
                                     </div>
-                                    <div class="d-flex justify-content-between mt-1">
-                                        <span>Last Updated:</span>
-                                        <span>@(Model?.UpdatedAt?.ToString("yyyy-MM-dd HH:mm") ?? "Never")</span>
+                                    <div class="col-6">
+                                        <div class="d-flex justify-content-between">
+                                            <span class="text-muted text-dark-mode-muted">Last Updated:</span>
+                                            <span class="fw-bold text-dark-mode">@(Model?.UpdatedAt?.ToString("yyyy-MM-dd HH:mm") ?? "Never")</span>
+                                        </div>
                                     </div>
                                 </div>
                             </div>
 
-                            <div class="alert alert-warning">
+                            <!-- Note Alert -->
+                            <div class="alert alert-warning alert-dismissible fade show small py-2">
                                 <i class="bi bi-exclamation-triangle"></i>
                                 <strong>Note:</strong> Updating stock will automatically adjust the stock status.
+                                <button type="button" class="btn-close btn-sm" data-bs-dismiss="alert"></button>
                             </div>
 
-                            <div class="mt-4">
-                                <button type="submit" class="btn btn-primary">
-                                    <i class="bi bi-save"></i> Save Stock Changes
+                            <!-- Form Buttons -->
+                            <div class="d-flex flex-column flex-sm-row gap-2 mt-4 pt-3 border-top">
+                                <button type="submit" class="btn btn-primary btn-sm">
+                                    <i class="bi bi-save"></i> Save All Changes
                                 </button>
-                                <a asp-action="Details" asp-route-id="@productId" class="btn btn-secondary">
+                                <a asp-controller="ProductsCRUD" asp-action="Details" asp-route-id="@productId" class="btn btn-secondary btn-sm">
                                     <i class="bi bi-arrow-left"></i> Back to Product
                                 </a>
                             </div>
                         </form>
-                    }
-
-                    @if (isDigital)
-                    {
-                        <div class="text-center py-4">
-                            <a asp-action="Details" asp-route-id="@productId" class="btn btn-primary">
-                                <i class="bi bi-arrow-left"></i> Back to Product
-                            </a>
-                        </div>
                     }
                 </div>
             </div>
@@ -167,39 +250,309 @@
 
 <!-- Set Stock Modal -->
 <div class="modal fade" id="setStockModal" tabindex="-1">
-    <div class="modal-dialog modal-sm">
+    <div class="modal-dialog modal-dialog-centered modal-sm">
         <div class="modal-content">
-            <div class="modal-header">
-                <h5 class="modal-title"><i class="bi bi-pencil"></i> Set Stock Quantity</h5>
+            <div class="modal-header border-0 pb-0">
+                <h5 class="modal-title fs-6 fw-bold text-dark-mode">
+                    <i class="bi bi-pencil-square"></i> Set Stock Quantity
+                </h5>
                 <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
             </div>
             <div class="modal-body">
                 <div class="mb-3">
-                    <label class="form-label fw-bold">New Quantity</label>
-                    <input type="number" id="setStockQuantity" class="form-control" value="@Model?.Quantity" min="0" />
+                    <label class="form-label fw-bold small text-dark-mode">New Total Quantity</label>
+                    <input type="number" id="setStockQuantity" class="form-control form-control-sm" value="@Model?.Quantity" min="0" step="1" />
+                    <small class="text-muted text-dark-mode-muted">Current: @(Model?.Quantity ?? 0) units</small>
                 </div>
             </div>
-            <div class="modal-footer">
-                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
-                <button type="button" class="btn btn-primary" onclick="setStock()">Set Quantity</button>
+            <div class="modal-footer border-0 pt-0">
+                <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-primary btn-sm" onclick="setStockFromModal()">Set Quantity</button>
             </div>
         </div>
     </div>
 </div>
 
 @section Scripts {
-    <script>
-        function adjustStock(amount) {
-            if (amount === 0) {
-                $('#setStockModal').modal('show');
-                return;
+    <style>
+        .stock-management-page {
+            max-width: 100%;
+            overflow-x: hidden;
+        }
+
+        /* ========== DARK MODE TEXT COLORS ========== */
+        /* Base text color for dark mode */
+        body.dark-mode .text-dark-mode {
+            color: #f1f5f9 !important;
+        }
+
+        body.dark-mode .text-dark-mode-muted {
+            color: #94a3b8 !important;
+        }
+
+        /* Card header text in dark mode */
+        body.dark-mode .card-header .card-title,
+        body.dark-mode .card-header h4,
+        body.dark-mode .card-header h5,
+        body.dark-mode .card-header h6 {
+            color: #f1f5f9 !important;
+        }
+
+        /* Labels in dark mode */
+        body.dark-mode label.form-label {
+            color: #cbd5e1 !important;
+        }
+
+        /* Small text in dark mode */
+        body.dark-mode small,
+        body.dark-mode .small {
+            color: #94a3b8 !important;
+        }
+
+        /* Card body text */
+        body.dark-mode .card-body,
+        body.dark-mode .card-body p,
+        body.dark-mode .card-body span:not(.badge):not(.text-success):not(.text-warning):not(.text-danger):not(.text-info) {
+            color: #e2e8f0 !important;
+        }
+
+        /* Stock Cards */
+        .stock-card {
+            background: #ffffff;
+            border-color: #e2e8f0 !important;
+            transition: all 0.2s ease;
+        }
+
+        body.dark-mode .stock-card {
+            background: #1e293b;
+            border-color: #334155 !important;
+        }
+
+            body.dark-mode .stock-card small {
+                color: #94a3b8 !important;
             }
 
-            var currentQty = @(Model?.Quantity ?? 0);
+            body.dark-mode .stock-card h3 {
+                color: #f1f5f9 !important;
+            }
+
+        .stock-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+        }
+
+        body.dark-mode .stock-card:hover {
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+        }
+
+        /* Section title */
+        .section-title hr {
+            border-color: #e2e8f0;
+            margin: 0.5rem 0;
+        }
+
+        body.dark-mode .section-title hr {
+            border-color: #334155;
+        }
+
+        .section-title h5,
+        .section-title h6 {
+            color: #1e293b;
+        }
+
+        body.dark-mode .section-title h5,
+        body.dark-mode .section-title h6 {
+            color: #f1f5f9 !important;
+        }
+
+        /* Stock activity card */
+        .stock-activity-card {
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+        }
+
+        body.dark-mode .stock-activity-card {
+            background: #0f172a;
+            border-color: #334155;
+        }
+
+            body.dark-mode .stock-activity-card span:not(.text-muted) {
+                color: #e2e8f0 !important;
+            }
+
+        /* Quick adjust buttons */
+        .quick-adjust-grid .btn {
+            font-size: 0.75rem;
+            padding: 0.35rem 0.5rem;
+        }
+
+        /* Form controls */
+        .form-control, .input-group-text {
+            background: #ffffff;
+            border-color: #e2e8f0;
+            color: #1e293b;
+        }
+
+        body.dark-mode .form-control,
+        body.dark-mode .input-group-text {
+            background: #1e293b;
+            border-color: #475569;
+            color: #e2e8f0;
+        }
+
+            body.dark-mode .form-control:focus {
+                background: #1e293b;
+                border-color: #6366f1;
+                color: #ffffff;
+            }
+
+            body.dark-mode .form-control::placeholder {
+                color: #64748b;
+            }
+
+        /* Progress bar */
+        body.dark-mode .progress {
+            background-color: #334155;
+        }
+
+        /* Modal */
+        body.dark-mode .modal-content {
+            background: #1e293b;
+            border-color: #334155;
+        }
+
+        body.dark-mode .modal-header,
+        body.dark-mode .modal-footer {
+            border-color: #334155;
+        }
+
+        body.dark-mode .modal-title {
+            color: #f1f5f9 !important;
+        }
+
+        body.dark-mode .modal-body label {
+            color: #cbd5e1 !important;
+        }
+
+        body.dark-mode .btn-close {
+            filter: invert(1) grayscale(100%) brightness(200%);
+        }
+
+        /* Alerts */
+        body.dark-mode .alert-warning {
+            background: #422800;
+            border-color: #713f12;
+            color: #fde047;
+        }
+
+        body.dark-mode .alert-info {
+            background: #082f49;
+            border-color: #0369a1;
+            color: #7dd3fc;
+        }
+
+        /* Card dark mode */
+        body.dark-mode .card {
+            background: #1e293b;
+        }
+
+        body.dark-mode .card-header {
+            background: transparent !important;
+        }
+
+        /* Border colors */
+        body.dark-mode .border-top {
+            border-color: #334155 !important;
+        }
+
+        /* Text colors for specific Bootstrap classes */
+        body.dark-mode .text-muted {
+            color: #94a3b8 !important;
+        }
+
+        body.dark-mode .fw-bold:not(.text-success):not(.text-warning):not(.text-danger):not(.text-info) {
+            color: #f1f5f9 !important;
+        }
+
+        /* Responsive */
+        @@media (max-width: 576px) {
+            .stock-card h3 {
+                font-size: 1.5rem !important;
+            }
+
+            .stock-card i {
+                font-size: 1.5rem !important;
+            }
+
+            .quick-adjust-grid .btn {
+                font-size: 0.7rem;
+                padding: 0.3rem 0.4rem;
+            }
+        }
+    </style>
+
+    <script>
+        // Live preview update function
+        function updatePreview() {
+            var total = parseInt($('#totalInput').val()) || 0;
+            var reserved = parseInt($('#reservedInput').val()) || 0;
+            var threshold = parseInt($('#thresholdInput').val()) || 5;
+            var available = Math.max(0, total - reserved);
+
+            $('#totalQty').text(total);
+            $('#reservedQty').text(reserved);
+            $('#availableQty').text(available);
+
+            // Update status indicator
+            var statusColor = available > threshold ? 'success' : available > 0 ? 'warning' : 'danger';
+            var statusText = available > threshold ? 'In Stock' : available > 0 ? 'Low Stock' : 'Out of Stock';
+            var statusIcon = available > threshold ? 'bi-check-circle-fill' : available > 0 ? 'bi-exclamation-triangle-fill' : 'bi-x-circle-fill';
+
+            $('.progress-bar').removeClass('bg-success bg-warning bg-danger').addClass('bg-' + statusColor);
+            $('.progress-bar').css('width', Math.min(100, (available * 100) / (threshold * 2)) + '%');
+
+            $('.text-success, .text-warning, .text-danger').removeClass('text-success text-warning text-danger');
+            $('.bi-check-circle-fill, .bi-exclamation-triangle-fill, .bi-x-circle-fill').removeClass('bi-check-circle-fill bi-exclamation-triangle-fill bi-x-circle-fill');
+
+            $('.d-flex.align-items-center.gap-2 i').addClass('bi ' + statusIcon + ' text-' + statusColor);
+            $('.d-flex.align-items-center.gap-2 span:first').removeClass('text-success text-warning text-danger').addClass('text-' + statusColor).text(statusText);
+            $('.d-flex.align-items-center.gap-2 span:last').text('(' + available + ' units available)');
+        }
+
+        $('#totalInput, #reservedInput, #thresholdInput').on('input', updatePreview);
+
+        function quickSetTotal() {
+            var newValue = $('#totalInput').val();
+            if (window.showToast) {
+                window.showToast('Total quantity set to ' + newValue, 'info');
+            }
+            updatePreview();
+        }
+
+        function quickSetReserved() {
+            var newValue = $('#reservedInput').val();
+            if (window.showToast) {
+                window.showToast('Reserved quantity set to ' + newValue, 'info');
+            }
+            updatePreview();
+        }
+
+        function quickSetThreshold() {
+            var newValue = $('#thresholdInput').val();
+            if (window.showToast) {
+                window.showToast('Minimum threshold set to ' + newValue, 'info');
+            }
+            updatePreview();
+        }
+
+        function adjustStock(amount) {
+            var currentQty = parseInt($('#totalInput').val()) || 0;
             var newQty = currentQty + amount;
 
             if (newQty < 0) {
-                toastr.error('Stock cannot be negative');
+                if (window.showToast) {
+                    window.showToast('Stock cannot be negative', 'error');
+                }
                 return;
             }
 
@@ -209,48 +562,96 @@
                 icon: 'question',
                 showCancelButton: true,
                 confirmButtonColor: '#3085d6',
-                confirmButtonText: 'Yes, update it!'
+                confirmButtonText: 'Yes, update it!',
+                cancelButtonText: 'Cancel'
             }).then((result) => {
                 if (result.isConfirmed) {
+                    $('#totalInput').val(newQty);
+                    updatePreview();
+
                     $.post('@Url.Action("AdjustStock")', { id: @productId, adjustment: amount })
                         .done(function(response) {
                             if (response.success) {
-                                toastr.success('Stock updated successfully');
+                                if (window.showToast) {
+                                    window.showToast('Stock updated successfully', 'success');
+                                }
                                 setTimeout(() => location.reload(), 500);
                             } else {
-                                toastr.error(response.message || 'Failed to update stock');
+                                if (window.showToast) {
+                                    window.showToast(response.message || 'Failed to update stock', 'error');
+                                }
                             }
                         })
                         .fail(function() {
-                            toastr.error('An error occurred');
+                            if (window.showToast) {
+                                window.showToast('An error occurred', 'error');
+                            }
                         });
                 }
             });
         }
 
-        function setStock() {
+        function openSetStockModal() {
+            $('#setStockQuantity').val($('#totalInput').val());
+            $('#setStockModal').modal('show');
+        }
+
+        function setStockFromModal() {
             var newQty = parseInt($('#setStockQuantity').val());
+            var currentQty = parseInt($('#totalInput').val()) || 0;
+
             if (isNaN(newQty) || newQty < 0) {
-                toastr.error('Please enter a valid quantity');
+                if (window.showToast) {
+                    window.showToast('Please enter a valid quantity', 'error');
+                }
                 return;
             }
 
-            var currentQty = @(Model?.Quantity ?? 0);
+            if (newQty === currentQty) {
+                $('#setStockModal').modal('hide');
+                return;
+            }
+
             var adjustment = newQty - currentQty;
 
             $.post('@Url.Action("AdjustStock")', { id: @productId, adjustment: adjustment })
                 .done(function(response) {
                     if (response.success) {
-                        toastr.success('Stock updated successfully');
+                        if (window.showToast) {
+                            window.showToast('Stock updated successfully', 'success');
+                        }
                         $('#setStockModal').modal('hide');
                         setTimeout(() => location.reload(), 500);
                     } else {
-                        toastr.error(response.message || 'Failed to update stock');
+                        if (window.showToast) {
+                            window.showToast(response.message || 'Failed to update stock', 'error');
+                        }
                     }
                 })
                 .fail(function() {
-                    toastr.error('An error occurred');
+                    if (window.showToast) {
+                        window.showToast('An error occurred', 'error');
+                    }
                 });
         }
+
+        // Form submit validation
+        $('#stockForm').on('submit', function(e) {
+            var total = parseInt($('#totalInput').val()) || 0;
+            var reserved = parseInt($('#reservedInput').val()) || 0;
+
+            if (reserved > total) {
+                if (window.showToast) {
+                    window.showToast('Reserved quantity cannot exceed total quantity', 'error');
+                }
+                e.preventDefault();
+                return false;
+            }
+        });
+
+        // Update preview on load to ensure correct display
+        $(document).ready(function() {
+            updatePreview();
+        });
     </script>
 }

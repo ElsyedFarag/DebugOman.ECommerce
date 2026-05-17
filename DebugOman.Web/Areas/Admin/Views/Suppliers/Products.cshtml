@@ -3,202 +3,194 @@
     ViewData["Title"] = "Products Supplied by " + Model.SupplierName;
 }
 
-<div class="page-header">
-    <div>
-        <h1 class="page-title">Products Supplied</h1>
-        <p class="page-description">Products provided by @Model.SupplierName</p>
-    </div>
-    <div>
-        <a asp-action="Details" asp-route-id="@Model.SupplierId" class="btn btn-outline-info">
-            <i class="bi bi-eye"></i> Supplier Details
-        </a>
-        <a asp-action="Edit" asp-route-id="@Model.SupplierId" class="btn btn-outline-primary">
-            <i class="bi bi-pencil"></i> Edit Supplier
-        </a>
-        <a asp-action="Index" class="btn btn-outline-secondary">
-            <i class="bi bi-arrow-left"></i> Back to List
-        </a>
-    </div>
-</div>
-
-<div class="card">
-    <div class="card-header d-flex justify-content-between align-items-center">
-        <span>
-            <i class="bi bi-box"></i> Products (@Model.Products.Count())
-        </span>
+<div class="supplier-products-page">
+    <!-- Header -->
+    <div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-3 mb-4 pb-2 border-bottom">
         <div>
-            <button type="button" class="btn btn-sm btn-success" onclick="exportToExcel()">
-                <i class="bi bi-file-spreadsheet"></i> Export to Excel
-            </button>
-            <button type="button" class="btn btn-sm btn-outline-secondary ms-2" onclick="window.print()">
-                <i class="bi bi-printer"></i> Print
-            </button>
+            <h1 class="h3 fw-bold mb-1">
+                <i class="bi bi-box text-primary me-2"></i>Products Supplied
+            </h1>
+            <p class="text-muted mb-0 small">Products provided by @Model.SupplierName</p>
+        </div>
+        <div class="d-flex flex-wrap gap-2">
+            <a asp-action="Details" asp-route-id="@Model.SupplierId" class="btn btn-outline-info btn-sm rounded-pill px-3">
+                <i class="bi bi-eye me-1"></i> Details
+            </a>
+            <a asp-action="Edit" asp-route-id="@Model.SupplierId" class="btn btn-outline-primary btn-sm rounded-pill px-3">
+                <i class="bi bi-pencil me-1"></i> Edit
+            </a>
+            <a asp-action="Index" class="btn btn-outline-secondary btn-sm rounded-pill px-3">
+                <i class="bi bi-arrow-left me-1"></i> Back
+            </a>
         </div>
     </div>
-    <div class="card-body p-0">
-        @if (Model.Products != null && Model.Products.Any())
-        {
-            <div class="table-responsive">
-                <table class="table table-hover table-striped mb-0" id="productsTable">
-                    <thead class="table-light">
-                        <tr>
-                            <th>#</th>
-                            <th>Product</th>
-                            <th>SKU</th>
-                            <th>Purchase Price</th>
-                            <th>Minimum Order Quantity</th>
-                            <th>Lead Time (Days)</th>
-                            <th>Primary</th>
-                            <th>Added On</th>
-                            <th style="width: 80px;">Actions</th>
-                    </thead>
-                    <tbody>
-                        @{
-                            var index = 1;
-                        }
-                        @foreach (var ps in Model.Products)
-                        {
+
+    <!-- Summary Statistics -->
+    @if (Model.Products.Any())
+    {
+        <div class="row g-3 mb-4">
+            <div class="col-6 col-sm-6 col-md-3">
+                <div class="stat-card bg-primary text-white rounded-3 p-3">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <h6 class="mb-1 opacity-75 small">Total Products</h6>
+                            <h2 class="mb-0 fs-3 fw-bold">@Model.Products.Count()</h2>
+                        </div>
+                        <i class="bi bi-box fs-1 opacity-50"></i>
+                    </div>
+                </div>
+            </div>
+            <div class="col-6 col-sm-6 col-md-3">
+                <div class="stat-card bg-success text-white rounded-3 p-3">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <h6 class="mb-1 opacity-75 small">Primary Suppliers</h6>
+                            <h2 class="mb-0 fs-3 fw-bold">@Model.Products.Count(p => p.IsPrimary)</h2>
+                        </div>
+                        <i class="bi bi-star-fill fs-1 opacity-50"></i>
+                    </div>
+                </div>
+            </div>
+            <div class="col-6 col-sm-6 col-md-3">
+                <div class="stat-card bg-info text-white rounded-3 p-3">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <h6 class="mb-1 opacity-75 small">Total Value</h6>
+                            <h2 class="mb-0 fs-5 fw-bold">@Model.Products.Sum(p => p.PurchasePrice).ToString("C0")</h2>
+                        </div>
+                        <i class="bi bi-currency-dollar fs-1 opacity-50"></i>
+                    </div>
+                </div>
+            </div>
+            <div class="col-6 col-sm-6 col-md-3">
+                <div class="stat-card bg-warning text-dark rounded-3 p-3">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <h6 class="mb-1 opacity-75 small">Avg Lead Time</h6>
+                            <h2 class="mb-0 fs-3 fw-bold">@(Model.Products.Average(p => p.LeadTimeDays).ToString("F0")) days</h2>
+                        </div>
+                        <i class="bi bi-clock-history fs-1 opacity-50"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    }
+
+    <!-- Products Table -->
+    <div class="card border-0 shadow-sm rounded-3">
+        <div class="card-header bg-transparent border-0 pt-3 d-flex flex-wrap justify-content-between align-items-center gap-2">
+            <div>
+                <i class="bi bi-table text-primary me-1"></i>
+                <span class="fw-semibold text-dark-mode">Products List</span>
+                <span class="badge bg-secondary ms-2">@Model.Products.Count() records</span>
+            </div>
+            <div class="d-flex gap-2">
+                <button type="button" class="btn btn-success btn-sm rounded-pill px-3" onclick="exportToExcel()">
+                    <i class="bi bi-file-spreadsheet me-1"></i> Export
+                </button>
+                <button type="button" class="btn btn-outline-secondary btn-sm rounded-pill px-3" onclick="window.print()">
+                    <i class="bi bi-printer me-1"></i> Print
+                </button>
+            </div>
+        </div>
+        <div class="card-body p-0">
+            @if (Model.Products != null && Model.Products.Any())
+            {
+                <div class="table-responsive">
+                    <table class="table table-hover mb-0" id="productsTable">
+                        <thead class="table-light">
                             <tr>
-                                <td class="text-center">@(index++)</td>
-                                <td>
-                                    <a asp-controller="Products"
-                                       asp-action="Details"
-                                       asp-route-id="@ps.ProductId"
-                                       class="fw-bold text-decoration-none">
-                                        @ps.ProductName
-                                    </a>
-                                </td>
-                                <td>
-                                    <code class="small">@ps.Sku</code>
-                                </td>
-                                <td class="fw-bold text-primary">
-                                    @ps.PurchasePrice.ToString("C")
-                                </td>
-                                <td>
-                                    <span class="badge bg-secondary">@ps.MinimumOrderQuantity</span>
-                                </td>
-                                <td>
-                                    <span class="badge bg-info">@ps.LeadTimeDays days</span>
-                                </td>
-                                <td>
-                                    @if (ps.IsPrimary)
-                                    {
-                                        <span class="badge bg-primary">
-                                            <i class="bi bi-star-fill"></i> Primary
-                                        </span>
-                                    }
-                                    else
-                                    {
-                                        <span class="badge bg-secondary">Secondary</span>
-                                    }
-                                </td>
-                                <td>
-                                    <small class="text-muted">@ps.CreatedAt.ToString("yyyy-MM-dd")</small>
-                                </td>
-                                <td>
-                                    <div class="btn-group btn-group-sm">
-                                        <a asp-controller="Products"
-                                           asp-action="Edit"
-                                           asp-route-id="@ps.ProductId"
-                                           class="btn btn-outline-primary"
-                                           title="Edit Product">
-                                            <i class="bi bi-pencil"></i>
-                                        </a>
-                                        <button type="button"
-                                                class="btn btn-outline-danger"
-                                                title="Remove Association"
-                                                onclick="removeAssociation(@Model.SupplierId, @ps.ProductId, '@ps.ProductName')">
-                                            <i class="bi bi-x-lg"></i>
-                                        </button>
-                                    </div>
-                                </td>
+                                <th class="text-dark-mode">#</th>
+                                <th class="text-dark-mode">Product</th>
+                                <th class="text-dark-mode">SKU</th>
+                                <th class="text-dark-mode">Purchase Price</th>
+                                <th class="text-dark-mode">MOQ</th>
+                                <th class="text-dark-mode">Lead Time</th>
+                                <th class="text-dark-mode">Primary</th>
+                                <th class="text-dark-mode d-none d-lg-table-cell">Added On</th>
+                                <th class="text-dark-mode text-center">Actions</th>
                             </tr>
-                        }
-                    </tbody>
-                    <tfoot class="table-light">
-                        <tr class="fw-bold">
-                            <td colspan="3" class="text-end">Totals:</td>
-                            <td>@Model.Products.Sum(p => p.PurchasePrice).ToString("C")</td>
-                            <td>@Model.Products.Sum(p => p.MinimumOrderQuantity)</td>
-                            <td>@(Model.Products.Average(p => p.LeadTimeDays).ToString("F1")) days (avg)</td>
-                            <td colspan="3"></td>
-                        </tr>
-                    </tfoot>
-                </table>
-            </div>
-        }
-        else
-        {
-            <div class="text-center py-5">
-                <i class="bi bi-box" style="font-size: 48px; color: #dee2e6;"></i>
-                <h5 class="mt-3">No products found</h5>
-                <p class="text-muted">This supplier doesn't provide any products yet</p>
-                <a asp-controller="Products" asp-action="Create" class="btn btn-primary mt-2">
-                    <i class="bi bi-plus-lg"></i> Add Product
-                </a>
-            </div>
-        }
+                        </thead>
+                        <tbody>
+                            @{
+                                var index = 1;
+                            }
+                            @foreach (var ps in Model.Products)
+                            {
+                                <tr>
+                                    <td class="text-center text-dark-mode">@(index++)</td>
+                                    <td class="fw-semibold text-dark-mode">
+                                        <a asp-controller="ProductsCRUD" asp-action="Details" asp-route-id="@ps.ProductId" class="text-primary text-decoration-none">
+                                            @ps.ProductName
+                                        </a>
+                                    </td>
+                                    <td class="text-dark-mode-muted"><code>@ps.Sku</code></td>
+                                    <td class="fw-bold text-primary">@ps.PurchasePrice.ToString("C")</td>
+                                    <td><span class="badge bg-secondary">@ps.MinimumOrderQuantity</span></td>
+                                    <td><span class="badge bg-info">@ps.LeadTimeDays days</span></td>
+                                    <td>
+                                        @if (ps.IsPrimary)
+                                        {
+                                            <span class="badge bg-primary"><i class="bi bi-star-fill me-1"></i>Primary</span>
+                                        }
+                                        else
+                                        {
+                                            <span class="badge bg-secondary">Secondary</span>
+                                        }
+                                    </td>
+                                    <td class="d-none d-lg-table-cell text-dark-mode-muted small">@ps.CreatedAt.ToString("yyyy-MM-dd")</td>
+                                    <td>
+                                        <div class="btn-group btn-group-sm">
+                                            <a asp-controller="ProductsCRUD" asp-action="Edit" asp-route-id="@ps.ProductId" class="btn btn-outline-primary" title="Edit Product">
+                                                <i class="bi bi-pencil"></i>
+                                            </a>
+                                            <button type="button" class="btn btn-outline-danger" title="Remove Association" onclick="removeAssociation(@Model.SupplierId, @ps.ProductId, '@ps.ProductName')">
+                                                <i class="bi bi-x-lg"></i>
+                                            </button>
+                                        </div>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                        <tfoot class="table-light">
+                            <tr>
+                                <td colspan="3" class="text-end fw-semibold text-dark-mode">Totals:</td>
+
+                                <td class="fw-bold text-dark-mode">
+                                    @Model.Products.Sum(p => p.PurchasePrice).ToString("C")
+                                </td>
+
+                                <td class="fw-bold text-dark-mode">
+                                    @Model.Products.Sum(p => p.MinimumOrderQuantity)
+                                </td>
+
+                                <td class="text-dark-mode">
+                                    @(Model.Products.Any()
+                                        ? Model.Products.Average(p => p.LeadTimeDays).ToString("F1")
+                                        : "0") days (avg)
+                                </td>
+
+                                <td colspan="3"></td>
+                            </tr>
+                        </tfoot>
+                    </table>
+                </div>
+            }
+            else
+            {
+                <div class="text-center py-5">
+                    <i class="bi bi-box fs-1 text-muted"></i>
+                    <h5 class="mt-3 text-dark-mode">No products found</h5>
+                    <p class="text-muted text-dark-mode-muted mb-0">This supplier doesn't provide any products yet</p>
+                    <a asp-controller="ProductsCRUD" asp-action="Create" class="btn btn-primary btn-sm mt-3 rounded-pill">
+                        <i class="bi bi-plus-lg me-1"></i> Add Product
+                    </a>
+                </div>
+            }
+   
+        </div>
     </div>
 </div>
-
-<!-- Summary Statistics -->
-@if (Model.Products.Any())
-{
-    <div class="row mt-4">
-        <div class="col-md-3">
-            <div class="card bg-primary text-white">
-                <div class="card-body">
-                    <div class="d-flex justify-content-between align-items-center">
-                        <div>
-                            <h6 class="mb-0">Total Products</h6>
-                            <h2 class="mb-0">@Model.Products.Count()</h2>
-                        </div>
-                        <i class="bi bi-box fs-1"></i>
-                    </div>
-                </div>
-            </div>
-        </div>
-        <div class="col-md-3">
-            <div class="card bg-success text-white">
-                <div class="card-body">
-                    <div class="d-flex justify-content-between align-items-center">
-                        <div>
-                            <h6 class="mb-0">Primary Suppliers</h6>
-                            <h2 class="mb-0">@Model.Products.Count(p => p.IsPrimary)</h2>
-                        </div>
-                        <i class="bi bi-star-fill fs-1"></i>
-                    </div>
-                </div>
-            </div>
-        </div>
-        <div class="col-md-3">
-            <div class="card bg-info text-white">
-                <div class="card-body">
-                    <div class="d-flex justify-content-between align-items-center">
-                        <div>
-                            <h6 class="mb-0">Total Value</h6>
-                            <h2 class="mb-0 fs-4">@Model.Products.Sum(p => p.PurchasePrice).ToString("C0")</h2>
-                        </div>
-                        <i class="bi bi-currency-dollar fs-1"></i>
-                    </div>
-                </div>
-            </div>
-        </div>
-        <div class="col-md-3">
-            <div class="card bg-warning text-dark">
-                <div class="card-body">
-                    <div class="d-flex justify-content-between align-items-center">
-                        <div>
-                            <h6 class="mb-0">Avg Lead Time</h6>
-                            <h2 class="mb-0">@(Model.Products.Average(p => p.LeadTimeDays).ToString("F0")) days</h2>
-                        </div>
-                        <i class="bi bi-clock-history fs-1"></i>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </div>
-}
 
 <!-- Remove Association Form -->
 <form id="removeForm" asp-controller="SupplierProducts" asp-action="Remove" method="post" style="display: none;">
@@ -208,6 +200,84 @@
 </form>
 
 @section Scripts {
+    <style>
+        .supplier-products-page {
+            max-width: 100%;
+            overflow-x: hidden;
+        }
+
+        body.dark-mode .text-dark-mode {
+            color: #f1f5f9 !important;
+        }
+        body.dark-mode .text-dark-mode-muted {
+            color: #94a3b8 !important;
+        }
+
+        .stat-card {
+            transition: transform 0.2s;
+            cursor: pointer;
+        }
+        .stat-card:hover {
+            transform: translateY(-3px);
+        }
+
+        body.dark-mode .card {
+            background: #1e293b;
+        }
+        body.dark-mode .card-header {
+            background: transparent !important;
+        }
+
+        body.dark-mode .table {
+            color: #e2e8f0 !important;
+        }
+        body.dark-mode .table td,
+        body.dark-mode .table th {
+            border-color: #334155 !important;
+        }
+        body.dark-mode .table-light {
+            background-color: #334155 !important;
+        }
+        body.dark-mode .table-light th {
+            color: #f1f5f9 !important;
+        }
+
+        body.dark-mode code {
+            background-color: #0f172a;
+            color: #e2e8f0;
+        }
+
+        .border-bottom {
+            border-color: #e2e8f0 !important;
+        }
+        body.dark-mode .border-bottom {
+            border-color: #334155 !important;
+        }
+
+        body.dark-mode .btn-outline-secondary {
+            border-color: #475569;
+            color: #cbd5e1;
+        }
+        body.dark-mode .btn-outline-info {
+            border-color: #0369a1;
+            color: #7dd3fc;
+        }
+        body.dark-mode .btn-outline-primary {
+            border-color: #6366f1;
+            color: #a5b4fc;
+        }
+        body.dark-mode .btn-outline-danger {
+            border-color: #7f1a1a;
+            color: #fca5a5;
+        }
+
+        @@media (max-width: 768px) {
+            .stat-card h2 {
+                font-size: 1.2rem !important;
+            }
+        }
+    </style>
+
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
     <script>
         function exportToExcel() {
@@ -215,18 +285,13 @@
             if (!table) return;
 
             let csv = [];
-
-            // Get headers
             const headers = [];
             const headerCells = table.querySelectorAll('thead th');
-            headerCells.forEach(cell => {
-                if (cell.innerText.trim() !== 'Actions') {
-                    headers.push(cell.innerText.trim());
-                }
-            });
+            for (let i = 0; i < headerCells.length - 1; i++) {
+                headers.push(headerCells[i].innerText.trim());
+            }
             csv.push(headers.join(','));
 
-            // Get rows data
             const rows = table.querySelectorAll('tbody tr');
             rows.forEach(row => {
                 const rowData = [];
@@ -238,12 +303,11 @@
                 csv.push(rowData.join(','));
             });
 
-            // Download CSV
             const blob = new Blob(["\uFEFF" + csv.join('\n')], { type: 'text/csv;charset=utf-8;' });
             const link = document.createElement('a');
             const url = URL.createObjectURL(blob);
             link.href = url;
-            link.setAttribute('download', `supplier_${@Model.SupplierId}_products_${new Date().toISOString().slice(0,19)}.csv`);
+            link.setAttribute('download', `supplier_${@Model.SupplierId}_products.csv`);
             document.body.appendChild(link);
             link.click();
             document.body.removeChild(link);
@@ -253,13 +317,14 @@
         function removeAssociation(supplierId, productId, productName) {
             Swal.fire({
                 title: 'Remove Product Association',
-                html: `Are you sure you want to remove <strong>${escapeHtml(productName)}</strong> from this supplier?<br><br>This action can be undone later by re-associating the product.`,
+                html: `Are you sure you want to remove <strong>${escapeHtml(productName)}</strong> from this supplier?`,
                 icon: 'warning',
                 showCancelButton: true,
                 confirmButtonColor: '#d33',
-                cancelButtonColor: '#6c757d',
                 confirmButtonText: 'Yes, remove it',
-                cancelButtonText: 'Cancel'
+                cancelButtonText: 'Cancel',
+                background: document.body.classList.contains('dark-mode') ? '#1e293b' : '#ffffff',
+                color: document.body.classList.contains('dark-mode') ? '#f1f5f9' : '#1e293b'
             }).then((result) => {
                 if (result.isConfirmed) {
                     document.getElementById('removeSupplierId').value = supplierId;
@@ -276,67 +341,3 @@
         }
     </script>
 }
-
-<style>
-    .page-header {
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        margin-bottom: 1.5rem;
-        flex-wrap: wrap;
-        gap: 1rem;
-    }
-
-    .page-title {
-        margin: 0;
-        font-size: 1.75rem;
-        font-weight: 600;
-    }
-
-    .page-description {
-        margin: 0;
-        color: #6c757d;
-    }
-
-    .table td {
-        vertical-align: middle;
-    }
-
-    code {
-        background-color: #f8f9fa;
-        padding: 2px 4px;
-        border-radius: 4px;
-    }
-
-    @@media (max-width: 768px) {
-        .page-header {
-            flex-direction: column;
-            align-items: flex-start;
-        }
-
-        .table-responsive {
-            font-size: 12px;
-        }
-
-        .btn-group-sm .btn {
-            padding: 0.2rem 0.4rem;
-        }
-    }
-
-    @@media print {
-        .btn-group,
-        .page-header .btn,
-        .row.mt-4,
-        .card-header .btn {
-            display: none !important;
-        }
-
-        .card {
-            border: none !important;
-        }
-
-        .table {
-            font-size: 10pt;
-        }
-    }
-</style>

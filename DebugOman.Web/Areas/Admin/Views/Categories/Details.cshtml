@@ -11,27 +11,27 @@
     };
 }
 
-<div class="container-fluid px-4">
-    <!-- Header -->
-    <div class="d-flex flex-wrap justify-content-between align-items-center mb-4">
+<div class="category-details-page">
+    <!-- Header - Responsive -->
+    <div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-3 mb-4">
         <div class="d-flex align-items-center gap-3">
             <!-- Category Icon -->
             <div class="category-icon rounded-circle d-flex align-items-center justify-content-center"
-                 style="width: 70px; height: 70px; background: @(Model.Color ?? "#3b82f6");">
-                <i class="@(Model.Icon ?? "bi-tag") text-white fs-1"></i>
+                 style="width: 60px; height: 60px; background: @(Model.Color ?? "#6366f1");">
+                <i class="@(Model.Icon ?? "bi-tag") text-white fs-2"></i>
             </div>
             <div>
-                <h1 class="h2 fw-bold mb-1">
+                <h1 class="h2 fw-bold mb-1 text-dark-mode">
                     @Model.Name
                 </h1>
-                <p class="text-muted mb-0">Category information and statistics</p>
+                <p class="text-muted mb-0 text-dark-mode-muted">Category information and statistics</p>
             </div>
         </div>
-        <div class="mt-2 mt-sm-0">
-            <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-warning rounded-pill px-4">
+        <div class="d-flex gap-2">
+            <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-warning rounded-pill px-4 py-2">
                 <i class="bi bi-pencil me-2"></i>Edit
             </a>
-            <a asp-action="Index" class="btn btn-outline-secondary rounded-pill px-4 ms-2">
+            <a asp-action="Index" class="btn btn-outline-secondary rounded-pill px-4 py-2">
                 <i class="bi bi-arrow-left me-2"></i>Back
             </a>
         </div>
@@ -39,56 +39,56 @@
 
     <div class="row g-4">
         <!-- Main Info Card -->
-        <div class="col-lg-7">
-            <div class="card border-0 shadow-sm h-100">
-                <div class="card-header bg-white border-0 py-3">
-                    <h5 class="mb-0 fw-semibold">
+        <div class="col-12 col-lg-7">
+            <div class="card border-0 shadow-sm rounded-3 h-100">
+                <div class="card-header bg-transparent border-0 py-3">
+                    <h5 class="mb-0 fw-semibold text-dark-mode">
                         <i class="bi bi-file-text me-2 text-primary"></i>Basic Information
                     </h5>
                 </div>
                 <div class="card-body">
                     <div class="row g-3">
                         <!-- Category Name with Icon Preview -->
-                        <div class="col-md-6">
-                            <label class="text-muted small text-uppercase fw-semibold mb-1">Category Name</label>
-                            <div class="fs-5 fw-semibold">
+                        <div class="col-12 col-sm-6">
+                            <label class="text-muted small text-uppercase fw-semibold mb-1 text-dark-mode-muted">Category Name</label>
+                            <div class="fs-5 fw-semibold text-dark-mode">
                                 <i class="@(Model.Icon ?? "bi-folder-fill") text-warning me-2"></i>@Model.Name
                             </div>
                         </div>
 
                         <!-- Slug -->
-                        <div class="col-md-6">
-                            <label class="text-muted small text-uppercase fw-semibold mb-1">Slug / URL</label>
+                        <div class="col-12 col-sm-6">
+                            <label class="text-muted small text-uppercase fw-semibold mb-1 text-dark-mode-muted">Slug / URL</label>
                             <div>
-                                <code class="p-2 bg-light rounded d-inline-block w-100">@Model.Slug</code>
+                                <code class="p-2 rounded d-inline-block w-100 category-slug">@Model.Slug</code>
                             </div>
                         </div>
 
                         <!-- Description -->
                         <div class="col-12">
-                            <label class="text-muted small text-uppercase fw-semibold mb-1">Description</label>
-                            <div class="p-3 bg-light rounded">
+                            <label class="text-muted small text-uppercase fw-semibold mb-1 text-dark-mode-muted">Description</label>
+                            <div class="p-3 rounded description-box">
                                 @if (!string.IsNullOrEmpty(Model.Description))
                                 {
-                                    <p class="mb-0">@Model.Description</p>
+                                    <p class="mb-0 text-dark-mode">@Model.Description</p>
                                 }
                                 else
                                 {
-                                    <p class="text-muted mb-0 fst-italic">No description provided</p>
+                                    <p class="text-muted mb-0 fst-italic text-dark-mode-muted">No description provided</p>
                                 }
                             </div>
                         </div>
 
                         <!-- Icon Information -->
-                        <div class="col-md-6">
-                            <label class="text-muted small text-uppercase fw-semibold mb-1">
+                        <div class="col-12 col-sm-6">
+                            <label class="text-muted small text-uppercase fw-semibold mb-1 text-dark-mode-muted">
                                 <i class="bi bi-emoji-smile"></i> Icon
                             </label>
-                            <div class="p-2 bg-light rounded">
+                            <div class="p-2 rounded icon-info-box">
                                 <div class="d-flex align-items-center gap-2">
                                     <div class="rounded-circle d-flex align-items-center justify-content-center"
-                                         style="width: 32px; height: 32px; background: @(Model.Color ?? "#3b82f6");">
-                                        <i class="@(Model.Icon ?? "bi-tag") text-white"></i>
+                                         style="width: 32px; height: 32px; background: @(Model.Color ?? "#6366f1");">
+                                        <i class="@(Model.Icon ?? "bi-tag") text-white small"></i>
                                     </div>
                                     <code class="small">@(Model.Icon ?? "Not specified")</code>
                                 </div>
@@ -96,66 +96,63 @@
                         </div>
 
                         <!-- Color Information -->
-                        <div class="col-md-6">
-                            <label class="text-muted small text-uppercase fw-semibold mb-1">
+                        <div class="col-12 col-sm-6">
+                            <label class="text-muted small text-uppercase fw-semibold mb-1 text-dark-mode-muted">
                                 <i class="bi bi-palette"></i> Color / Gradient
                             </label>
-                            <div class="p-2 bg-light rounded">
+                            <div class="p-2 rounded icon-info-box">
                                 @if (!string.IsNullOrEmpty(Model.Color))
                                 {
                                     <div class="d-flex align-items-center gap-2">
-                                        <div class="rounded" style="width: 40px; height: 40px; background: @Model.Color; border: 1px solid #ddd;"></div>
+                                        <div class="rounded" style="width: 40px; height: 40px; background: @Model.Color; border: 1px solid var(--gray-300);"></div>
                                         <code class="small">@Model.Color</code>
                                     </div>
                                 }
                                 else
                                 {
-                                    <p class="text-muted mb-0 fst-italic">Default color</p>
+                                    <p class="text-muted mb-0 fst-italic text-dark-mode-muted">Default color</p>
                                 }
                             </div>
                         </div>
-
-                        
-
                     </div>
                 </div>
             </div>
         </div>
 
         <!-- Stats Cards -->
-        <div class="col-lg-5">
-            <div class="card border-0 shadow-sm h-100">
-                <div class="card-header bg-white border-0 py-3">
-                    <h5 class="mb-0 fw-semibold">
+        <div class="col-12 col-lg-5">
+            <div class="card border-0 shadow-sm rounded-3 h-100">
+                <div class="card-header bg-transparent border-0 py-3">
+                    <h5 class="mb-0 fw-semibold text-dark-mode">
                         <i class="bi bi-graph-up me-2 text-success"></i>Statistics
                     </h5>
                 </div>
                 <div class="card-body">
                     <div class="row g-3">
                         <!-- Parent Category -->
-                        <div class="col-6">
-                            <div class="bg-primary bg-opacity-10 rounded p-3 text-center">
+                        <div class="col-12 col-sm-6">
+                            <div class="stat-box rounded p-3 text-center">
                                 <i class="bi bi-diagram-3 fs-2 text-primary"></i>
-                                <h3 class="mb-0 fw-bold mt-2">@(Model.ParentCategoryName ?? "Root")</h3>
-                                <small class="text-muted">Parent Category</small>
+                                <h3 class="mb-0 fw-bold mt-2 text-dark-mode">@(Model.ParentCategoryName ?? "Root")</h3>
+                                <small class="text-muted text-dark-mode-muted">Parent Category</small>
                             </div>
                         </div>
 
                         <!-- Subcategories Count -->
-                        <div class="col-6">
-                            <div class="bg-info bg-opacity-10 rounded p-3 text-center">
+                        <div class="col-12 col-sm-6">
+                            <div class="stat-box rounded p-3 text-center">
                                 <i class="bi bi-files fs-2 text-info"></i>
-                                <h3 class="mb-0 fw-bold mt-2">@Model.SubCategories.Count</h3>
-                                <small class="text-muted">Subcategories</small>
+                                <h3 class="mb-0 fw-bold mt-2 text-dark-mode">@Model.SubCategories.Count</h3>
+                                <small class="text-muted text-dark-mode-muted">Subcategories</small>
                             </div>
                         </div>
 
                         <!-- Products Count -->
                         <div class="col-12">
-                            <div class="bg-warning bg-opacity-10 rounded p-3 text-center">
+                            <div class="stat-box rounded p-3 text-center">
                                 <i class="bi bi-box-seam fs-2 text-warning"></i>
-                                <h3 class="mb-0 fw-bold mt-2">@Model.ProductsCount</h3>
-                                <small class="text-muted">Total Products</small>
+                                <h3 class="mb-0 fw-bold mt-2 text-dark-mode">@Model.ProductsCount</h3>
+                                <small class="text-muted text-dark-mode-muted">Total Products</small>
                             </div>
                         </div>
                     </div>
@@ -167,9 +164,9 @@
         @if (Model.SubCategories.Any())
         {
             <div class="col-12">
-                <div class="card border-0 shadow-sm">
-                    <div class="card-header bg-white border-0 py-3">
-                        <h5 class="mb-0 fw-semibold">
+                <div class="card border-0 shadow-sm rounded-3">
+                    <div class="card-header bg-transparent border-0 py-3">
+                        <h5 class="mb-0 fw-semibold text-dark-mode">
                             <i class="bi bi-tree me-2 text-info"></i>Subcategories
                             <span class="badge bg-info ms-2">@Model.SubCategories.Count</span>
                         </h5>
@@ -178,16 +175,16 @@
                         <div class="row g-2">
                             @foreach (var sub in Model.SubCategories)
                             {
-                                <div class="col-md-4 col-lg-3">
-                                    <div class="border rounded p-2 hover-shadow transition">
+                                <div class="col-12 col-sm-6 col-md-4 col-lg-3">
+                                    <div class="subcategory-item border rounded p-2 hover-shadow transition">
                                         <div class="d-flex align-items-center gap-2">
                                             <div class="rounded-circle d-flex align-items-center justify-content-center"
-                                                 style="width: 28px; height: 28px; background: @(sub.Color ?? "#3b82f6");">
+                                                 style="width: 32px; height: 32px; background: @(sub.Color ?? "#6366f1");">
                                                 <i class="@(sub.Icon ?? "bi-folder") text-white small"></i>
                                             </div>
-                                            <div>
-                                                <span class="fw-medium">@sub.Name</span>
-                                                <code class="d-block small text-muted">@sub.Slug</code>
+                                            <div class="flex-grow-1">
+                                                <span class="fw-medium text-dark-mode d-block">@sub.Name</span>
+                                                <code class="small text-dark-mode-muted">@sub.Slug</code>
                                             </div>
                                         </div>
                                     </div>
@@ -201,24 +198,24 @@
 
         <!-- Quick Actions -->
         <div class="col-12">
-            <div class="card border-0 shadow-sm">
-                <div class="card-header bg-white border-0 py-3">
-                    <h5 class="mb-0 fw-semibold">
+            <div class="card border-0 shadow-sm rounded-3">
+                <div class="card-header bg-transparent border-0 py-3">
+                    <h5 class="mb-0 fw-semibold text-dark-mode">
                         <i class="bi bi-lightning-charge me-2 text-warning"></i>Quick Actions
                     </h5>
                 </div>
                 <div class="card-body">
-                    <div class="d-flex gap-3 flex-wrap">
-                        <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-warning">
+                    <div class="d-flex flex-wrap gap-2">
+                        <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-warning btn-sm">
                             <i class="bi bi-pencil me-2"></i>Edit Category
                         </a>
-                        <a asp-action="Create" asp-route-parentId="@Model.Id" class="btn btn-info">
+                        <a asp-action="Create" asp-route-parentId="@Model.Id" class="btn btn-info btn-sm">
                             <i class="bi bi-plus-circle me-2"></i>Add Subcategory
                         </a>
-                        <a asp-controller="Products" asp-action="Create" asp-route-categoryId="@Model.Id" class="btn btn-success">
+                        <a asp-controller="ProductsCRUD" asp-action="Create" asp-route-categoryId="@Model.Id" class="btn btn-success btn-sm">
                             <i class="bi bi-box me-2"></i>Add Product
                         </a>
-                        <a asp-action="Delete" asp-route-id="@Model.Id" class="btn btn-danger" onclick="return confirm('Are you sure you want to delete this category?')">
+                        <a asp-action="Delete" asp-route-id="@Model.Id" class="btn btn-danger btn-sm" onclick="return confirmDelete()">
                             <i class="bi bi-trash me-2"></i>Delete Category
                         </a>
                     </div>
@@ -228,39 +225,191 @@
     </div>
 </div>
 
-<style>
-    .category-icon {
-        transition: transform 0.3s ease, box-shadow 0.3s ease;
-    }
-
-        .category-icon:hover {
-            transform: scale(1.05);
-            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+@section Scripts {
+    <style>
+        .category-details-page {
+            max-width: 100%;
+            overflow-x: hidden;
         }
 
-    .hover-shadow {
-        transition: all 0.2s ease;
-    }
+        /* Dark mode text helpers */
+        body.dark-mode .text-dark-mode {
+            color: #f1f5f9 !important;
+        }
 
-        .hover-shadow:hover {
+        body.dark-mode .text-dark-mode-muted {
+            color: #94a3b8 !important;
+        }
+
+        /* Category Icon */
+        .category-icon {
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+
+            .category-icon:hover {
+                transform: scale(1.05);
+                box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+            }
+
+        /* Card dark mode */
+        body.dark-mode .card {
+            background: #1e293b;
+        }
+
+        body.dark-mode .card-header {
+            background: transparent !important;
+        }
+
+        /* Description box */
+        .description-box {
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+        }
+
+        body.dark-mode .description-box {
+            background: #0f172a;
+            border-color: #334155;
+        }
+
+        /* Icon info box */
+        .icon-info-box {
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+        }
+
+        body.dark-mode .icon-info-box {
+            background: #0f172a;
+            border-color: #334155;
+        }
+
+        /* Stat boxes */
+        .stat-box {
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            transition: all 0.2s ease;
+        }
+
+        body.dark-mode .stat-box {
+            background: #0f172a;
+            border-color: #334155;
+        }
+
+        .stat-box:hover {
             transform: translateY(-2px);
-            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
-            background-color: #f8f9fa;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
         }
 
-    body.dark-mode .hover-shadow:hover {
-        background-color: #2d2d2d;
-    }
+        body.dark-mode .stat-box:hover {
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+        }
 
-    body.dark-mode .bg-light {
-        background-color: #2d2d2d !important;
-    }
+        /* Subcategory items */
+        .subcategory-item {
+            background: #ffffff;
+            border-color: #e2e8f0 !important;
+            transition: all 0.2s ease;
+        }
 
-    body.dark-mode .bg-white {
-        background-color: #1e1e1e !important;
-    }
+        body.dark-mode .subcategory-item {
+            background: #1e293b;
+            border-color: #334155 !important;
+        }
 
-    .transition {
-        transition: all 0.2s ease;
-    }
-</style>
+        .subcategory-item:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+            background-color: #f8fafc;
+        }
+
+        body.dark-mode .subcategory-item:hover {
+            background-color: #0f172a;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+        }
+
+        /* Code and slugs */
+        body.dark-mode code {
+            color: #fde047;
+            background: #422800;
+            padding: 2px 6px;
+            border-radius: 6px;
+        }
+
+        .category-slug {
+            background: #f1f5f9;
+            color: #1e293b;
+        }
+
+        body.dark-mode .category-slug {
+            background: #0f172a;
+            color: #e2e8f0;
+        }
+
+        /* Buttons dark mode */
+        body.dark-mode .btn-outline-secondary {
+            border-color: #475569;
+            color: #cbd5e1;
+        }
+
+            body.dark-mode .btn-outline-secondary:hover {
+                background-color: #334155;
+                border-color: #64748b;
+                color: #ffffff;
+            }
+
+        /* Transitions */
+        .hover-shadow {
+            transition: all 0.2s ease;
+        }
+
+        .transition {
+            transition: all 0.2s ease;
+        }
+
+        /* Responsive */
+        @@media (max-width: 768px) {
+            .category-icon {
+                width: 50px !important;
+                height: 50px !important;
+            }
+
+                .category-icon i {
+                    font-size: 1.5rem !important;
+                }
+
+            .subcategory-item {
+                padding: 0.75rem !important;
+            }
+        }
+
+        @@media (max-width: 576px) {
+            .stat-box {
+                padding: 1rem !important;
+            }
+
+                .stat-box h3 {
+                    font-size: 1.5rem !important;
+                }
+        }
+    </style>
+
+    <script>
+        function confirmDelete() {
+            Swal.fire({
+                title: 'Delete Category?',
+                html: `Are you sure you want to delete <strong>@Model.Name</strong>?<br><small class="text-danger">This will also affect all subcategories and products under it.</small>`,
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonColor: '#d33',
+                confirmButtonText: 'Yes, delete it!',
+                cancelButtonText: 'Cancel',
+                background: document.body.classList.contains('dark-mode') ? '#1e293b' : '#ffffff',
+                color: document.body.classList.contains('dark-mode') ? '#f1f5f9' : '#1e293b'
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    window.location.href = '@Url.Action("Delete", new { id = Model.Id })';
+                }
+            });
+            return false;
+        }
+    </script>
+}
