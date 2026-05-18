@@ -6,129 +6,248 @@
     var breakdown = ViewBag.Breakdown as SalaryBreakdown;
 }
 
-<div class="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-4">
-    <div>
-        <h1 class="page-title mb-0">Salary Details</h1>
-        <p class="page-description mb-0">@employeeName - @Model.MonthName @Model.Year</p>
-    </div>
-    <div class="d-flex gap-2 flex-wrap">
-        <a asp-action="Index" asp-route-employeeId="@Model.EmployeeId" class="btn btn-outline-secondary">
-            <i class="bi bi-arrow-left"></i> Back to List
-        </a>
-        <a asp-action="SalarySlip" asp-route-employeeId="@Model.EmployeeId" asp-route-year="@Model.Year" asp-route-month="@Model.Month" class="btn btn-info">
-            <i class="bi bi-download"></i> Download Slip
-        </a>
-        <button onclick="window.print()" class="btn btn-secondary">
-            <i class="bi bi-printer"></i> Print
-        </button>
-    </div>
-</div>
-
-<div class="row">
-    <div class="col-md-6">
-        <div class="card">
-            <div class="card-header bg-success text-white">
-                <i class="bi bi-plus-circle"></i> Earnings
-            </div>
-            <div class="card-body">
-                <table class="table table-bordered">
-                    <tr><th>Base Salary</th><td class="text-end">@Model.BaseSalary.ToString("C")</td></tr>
-                    <tr><th>Commissions</th><td class="text-end text-success">+@Model.TotalCommissions.ToString("C")</td></tr>
-                    <tr><th>Bonuses</th><td class="text-end text-success">+@Model.TotalBonuses.ToString("C")</td></tr>
-                    <tr><th>Overtime</th><td class="text-end text-success">+@Model.OvertimeAmount.ToString("C")</td></tr>
-                    <tr class="table-info">
-                        <th class="fw-bold">Total Earnings</th>
-                        <td class="text-end fw-bold fs-5">@Model.TotalEarnings.ToString("C")</td>
-                    </tr>
-                </table>
-            </div>
+<div class="salary-details-page">
+    <!-- Header -->
+    <div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-3 mb-4 pb-2 border-bottom">
+        <div>
+            <h1 class="h3 fw-bold mb-1">
+                <i class="bi bi-cash-stack text-success me-2"></i>Salary Details
+            </h1>
+            <p class="text-muted mb-0 small">@employeeName - @Model.MonthName @Model.Year</p>
+        </div>
+        <div class="d-flex flex-wrap gap-2">
+            <a asp-action="Index" asp-route-employeeId="@Model.EmployeeId" class="btn btn-outline-secondary btn-sm rounded-pill px-3">
+                <i class="bi bi-arrow-left me-1"></i> Back to List
+            </a>
+            <a asp-action="SalarySlip" asp-route-employeeId="@Model.EmployeeId" asp-route-year="@Model.Year" asp-route-month="@Model.Month"
+               class="btn btn-info btn-sm rounded-pill px-3">
+                <i class="bi bi-download me-1"></i> Download Slip
+            </a>
+            <button onclick="window.print()" class="btn btn-secondary btn-sm rounded-pill px-3">
+                <i class="bi bi-printer me-1"></i> Print
+            </button>
         </div>
     </div>
 
-    <div class="col-md-6">
-        <div class="card">
-            <div class="card-header bg-danger text-white">
-                <i class="bi bi-dash-circle"></i> Deductions
-            </div>
-            <div class="card-body">
-                <table class="table table-bordered">
-                    <tr><th>Total Deductions</th><td class="text-end text-danger">-@Model.TotalDeductions.ToString("C")</td></tr>
-                    <tr><th>Tax Amount</th><td class="text-end text-danger">-@Model.TaxAmount.ToString("C")</td></tr>
-                    <tr><th>Social Security</th><td class="text-end text-danger">-@Model.SocialSecurity.ToString("C")</td></tr>
-                    <tr><th>Health Insurance</th><td class="text-end text-danger">-@Model.HealthInsurance.ToString("C")</td></tr>
-                    <tr><th>Absence Deduction</th><td class="text-end text-danger">-@Model.AbsenceDeduction.ToString("C")</td></tr>
-                    <tr><th>Late Deduction</th><td class="text-end text-danger">-@Model.LateDeduction.ToString("C")</td></tr>
-                </table>
-            </div>
-        </div>
-    </div>
-</div>
-
-<div class="row mt-4">
-    <div class="col-md-12">
-        <div class="card bg-primary text-white">
-            <div class="card-body">
-                <div class="d-flex justify-content-between align-items-center">
-                    <div>
-                        <h4 class="mb-0">Net Salary</h4>
-                        <small>After all earnings and deductions</small>
+    <div class="row g-4">
+        <div class="col-lg-6">
+            <!-- Earnings Card -->
+            <div class="card border-0 shadow-sm rounded-3">
+                <div class="card-header bg-success bg-opacity-10 border-bottom border-success pt-3 pb-2">
+                    <h5 class="mb-0 fw-semibold text-success">
+                        <i class="bi bi-plus-circle me-2"></i>Earnings
+                    </h5>
+                </div>
+                <div class="card-body p-0">
+                    <div class="table-responsive">
+                        <table class="table detail-table mb-0">
+                            <tbody>
+                                <tr class="table-active">
+                                    <th class="bg-light bg-opacity-50" style="width: 200px;">Base Salary</th>
+                                    <td class="text-end text-dark-mode fw-semibold">@Model.BaseSalary.ToString("C")</td>
+                                </tr>
+                                <tr><th class="bg-light bg-opacity-50">Commissions</th><td class="text-end text-success">+@Model.TotalCommissions.ToString("C")</td></tr>
+                                <tr><th class="bg-light bg-opacity-50">Bonuses</th><td class="text-end text-success">+@Model.TotalBonuses.ToString("C")</td></tr>
+                                <tr><th class="bg-light bg-opacity-50">Overtime</th><td class="text-end text-success">+@Model.OvertimeAmount.ToString("C")</td></tr>
+                                <tr class="table-info">
+                                    <th class="bg-light bg-opacity-50 fw-bold">Total Earnings</th>
+                                    <td class="text-end fw-bold text-primary fs-5">@Model.TotalEarnings.ToString("C")</td>
+                                </tr>
+                            </tbody>
+                        </table>
                     </div>
-                    <h1 class="mb-0">@Model.NetSalary.ToString("C")</h1>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-6">
+            <!-- Deductions Card -->
+            <div class="card border-0 shadow-sm rounded-3">
+                <div class="card-header bg-danger bg-opacity-10 border-bottom border-danger pt-3 pb-2">
+                    <h5 class="mb-0 fw-semibold text-danger">
+                        <i class="bi bi-dash-circle me-2"></i>Deductions
+                    </h5>
+                </div>
+                <div class="card-body p-0">
+                    <div class="table-responsive">
+                        <table class="table detail-table mb-0">
+                            <tbody>
+                                <tr class="table-active">
+                                    <th class="bg-light bg-opacity-50" style="width: 200px;">Total Deductions</th>
+                                    <td class="text-end text-danger fw-bold">-@Model.TotalDeductions.ToString("C")</td>
+                                </tr>
+                                <tr><th class="bg-light bg-opacity-50">Tax Amount</th><td class="text-end text-danger">-@Model.TaxAmount.ToString("C")</td></tr>
+                                <tr><th class="bg-light bg-opacity-50">Social Security</th><td class="text-end text-danger">-@Model.SocialSecurity.ToString("C")</td></tr>
+                                <tr><th class="bg-light bg-opacity-50">Health Insurance</th><td class="text-end text-danger">-@Model.HealthInsurance.ToString("C")</td></tr>
+                                <tr><th class="bg-light bg-opacity-50">Absence Deduction</th><td class="text-end text-danger">-@Model.AbsenceDeduction.ToString("C")</td></tr>
+                                <tr><th class="bg-light bg-opacity-50">Late Deduction</th><td class="text-end text-danger">-@Model.LateDeduction.ToString("C")</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Net Salary Card -->
+    <div class="card border-0 shadow-sm rounded-3 mt-4">
+        <div class="card-body bg-primary bg-opacity-10 rounded-3">
+            <div class="d-flex justify-content-between align-items-center flex-wrap gap-3">
+                <div>
+                    <h5 class="mb-0 text-primary">Net Salary</h5>
+                    <small class="text-dark-mode-muted">After all earnings and deductions</small>
+                </div>
+                <div class="fs-1 fw-bold text-success">@Model.NetSalary.ToString("C")</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-4 mt-2">
+        <div class="col-lg-6">
+            <!-- Attendance Summary Card -->
+            <div class="card border-0 shadow-sm rounded-3">
+                <div class="card-header bg-transparent border-bottom pt-3 pb-2">
+                    <h5 class="mb-0 fw-semibold text-dark-mode">
+                        <i class="bi bi-calendar text-info me-2"></i>Attendance Summary
+                    </h5>
+                </div>
+                <div class="card-body p-0">
+                    <div class="table-responsive">
+                        <table class="table detail-table mb-0">
+                            <tbody>
+                                <tr><th class="bg-light bg-opacity-50">Total Work Days</th><td class="text-end text-dark-mode fw-semibold">@Model.TotalWorkDays</td></tr>
+                                <tr><th class="bg-light bg-opacity-50">Present Days</th><td class="text-end text-success">@Model.TotalPresentDays</td></tr>
+                                <tr><th class="bg-light bg-opacity-50">Absent Days</th><td class="text-end text-danger">@Model.TotalAbsentDays</td></tr>
+                                <tr><th class="bg-light bg-opacity-50">Late Days</th><td class="text-end text-warning">@Model.TotalLateDays</td></tr>
+                                <tr><th class="bg-light bg-opacity-50">Overtime Hours</th><td class="text-end text-info">@Model.TotalOvertimeHours</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-6">
+            <!-- Payment Information Card -->
+            <div class="card border-0 shadow-sm rounded-3">
+                <div class="card-header bg-transparent border-bottom pt-3 pb-2">
+                    <h5 class="mb-0 fw-semibold text-dark-mode">
+                        <i class="bi bi-info-circle text-secondary me-2"></i>Payment Information
+                    </h5>
+                </div>
+                <div class="card-body p-0">
+                    <div class="table-responsive">
+                        <table class="table detail-table mb-0">
+                            <tbody>
+                                <tr>
+                                    <th class="bg-light bg-opacity-50" style="width: 200px;">Status</th>
+                                    <td class="text-end">
+                                        @if (Model.Status == SalaryStatus.Paid)
+                                        {
+                                            <span class="badge bg-success rounded-pill">Paid</span>
+                                        }
+                                        else if (Model.Status == SalaryStatus.Approved)
+                                        {
+                                            <span class="badge bg-info rounded-pill">Approved</span>
+                                        }
+                                        else
+                                        {
+                                            <span class="badge bg-warning rounded-pill">Pending</span>
+                                        }
+                                    </td>
+                                </tr>
+                                <tr><th class="bg-light bg-opacity-50">Payment Date</th><td class="text-end text-dark-mode">@(Model.PaymentDate?.ToString("yyyy-MM-dd") ?? "Not paid")</td></tr>
+                                <tr><th class="bg-light bg-opacity-50">Payment Method</th><td class="text-end text-dark-mode">@(Model.PaymentMethod ?? "—")</td></tr>
+                                <tr><th class="bg-light bg-opacity-50">Payment Reference</th><td class="text-end text-dark-mode">@(Model.PaymentReference ?? "—")</td></tr>
+                                <tr><th class="bg-light bg-opacity-50">Approved By</th><td class="text-end text-dark-mode">@(Model.ApprovedBy ?? "—")</td></tr>
+                                <tr><th class="bg-light bg-opacity-50">Created At</th><td class="text-end text-dark-mode">@Model.CreatedAt.ToString("yyyy-MM-dd HH:mm")</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
                 </div>
             </div>
         </div>
     </div>
 </div>
 
-<div class="row mt-4">
-    <div class="col-md-6">
-        <div class="card">
-            <div class="card-header">
-                <i class="bi bi-calendar"></i> Attendance Summary
-            </div>
-            <div class="card-body">
-                <table class="table table-sm">
-                    <tr><th>Total Work Days</th><td>@Model.TotalWorkDays</td></tr>
-                    <tr><th>Present Days</th><td class="text-success">@Model.TotalPresentDays</td></tr>
-                    <tr><th>Absent Days</th><td class="text-danger">@Model.TotalAbsentDays</td></tr>
-                    <tr><th>Late Days</th><td class="text-warning">@Model.TotalLateDays</td></tr>
-                    <tr><th>Overtime Hours</th><td class="text-info">@Model.TotalOvertimeHours</td></tr>
-                </table>
-            </div>
-        </div>
-    </div>
+<style>
+    .salary-details-page {
+        max-width: 100%;
+        overflow-x: hidden;
+    }
 
-    <div class="col-md-6">
-        <div class="card">
-            <div class="card-header">
-                <i class="bi bi-info-circle"></i> Payment Information
-            </div>
-            <div class="card-body">
-                <table class="table table-sm">
-                    <tr>
-                        <th>Status</th>
-                        <td>
-                            @if (Model.Status == SalaryStatus.Paid)
-                            {
-                                <span class="badge bg-success">Paid</span>
-                            }
-                            else if (Model.Status == SalaryStatus.Approved)
-                            {
-                                <span class="badge bg-info">Approved</span>
-                            }
-                            else
-                            {
-                                <span class="badge bg-warning">Pending</span>
-                            }
-                        </td>
-                    </tr>
-                    <tr><th>Payment Date</th><td>@(Model.PaymentDate?.ToString("yyyy-MM-dd") ?? "Not paid")</td></tr>
-                    <tr><th>Payment Method</th><td>@(Model.PaymentMethod ?? "—")</td></tr>
-                    <tr><th>Payment Reference</th><td>@(Model.PaymentReference ?? "—")</td></tr>
-                    <tr><th>Approved By</th><td>@(Model.ApprovedBy ?? "—")</td></tr>
-                    <tr><th>Created At</th><td>@Model.CreatedAt.ToString("yyyy-MM-dd HH:mm")</td></tr>
-                </table>
-            </div>
-        </div>
-    </div>
-</div>
+    body.dark-mode .text-dark-mode {
+        color: #f1f5f9 !important;
+    }
+
+    body.dark-mode .text-dark-mode-muted {
+        color: #94a3b8 !important;
+    }
+
+    .detail-table td, .detail-table th {
+        padding: 1rem;
+        vertical-align: middle;
+    }
+
+    body.dark-mode .detail-table {
+        color: #e2e8f0 !important;
+    }
+
+        body.dark-mode .detail-table td, body.dark-mode .detail-table th {
+            border-color: #334155 !important;
+        }
+
+    body.dark-mode .bg-light.bg-opacity-50 {
+        background-color: rgba(51, 65, 85, 0.5) !important;
+    }
+
+    body.dark-mode .table-active {
+        background-color: rgba(34, 197, 94, 0.1) !important;
+    }
+
+    body.dark-mode .table-info {
+        background-color: rgba(99, 102, 241, 0.1) !important;
+    }
+
+    body.dark-mode .card {
+        background: #1e293b;
+    }
+
+    body.dark-mode .card-header {
+        background: transparent !important;
+    }
+
+    .border-bottom {
+        border-color: #e2e8f0 !important;
+    }
+
+    body.dark-mode .border-bottom {
+        border-color: #334155 !important;
+    }
+
+    .fs-1 {
+        font-size: 2.5rem !important;
+    }
+
+    @@media print {
+        .btn, .btn-sm, .rounded-pill, .d-flex.gap-2 {
+            display: none !important;
+        }
+
+        .card {
+            border: 1px solid #ddd !important;
+            box-shadow: none !important;
+        }
+    }
+
+    @@media (max-width: 768px) {
+        .detail-table td, .detail-table th {
+            padding: 0.6rem !important;
+            font-size: 0.85rem !important;
+        }
+
+        .fs-1 {
+            font-size: 1.8rem !important;
+        }
+    }
+</style>

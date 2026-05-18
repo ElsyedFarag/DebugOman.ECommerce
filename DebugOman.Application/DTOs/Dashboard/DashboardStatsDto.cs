@@ -116,4 +116,10 @@
         public int CurrentStock { get; set; }
         public int MinimumThreshold { get; set; }
     }
+
+    public class SalesDataPoint
+    {
+        public string Month { get; set; }
+        public decimal Total { get; set; }
+    }
 }

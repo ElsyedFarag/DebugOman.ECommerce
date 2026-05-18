@@ -2,97 +2,162 @@
 @{
     ViewData["Title"] = "Add Bonus";
     var employeeName = ViewBag.EmployeeName;
+    var employeeId = Model.EmployeeId;
 }
 
-<div class="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-4">
-    <div>
-        <h1 class="page-title mb-0">Add Bonus</h1>
-        <p class="page-description mb-0">Add bonus for @employeeName</p>
-    </div>
-    <div class="d-flex gap-2 flex-wrap">
-        <a asp-action="Index" asp-route-employeeId="@Model.EmployeeId" class="btn btn-outline-secondary">
-            <i class="bi bi-arrow-left"></i> Back to List
-        </a>
-    </div>
-</div>
-<div class="row">
-    <div class="col-md-6">
-        <div class="card">
-            <div class="card-header">
-                <i class="bi bi-gift"></i> Bonus Details
-            </div>
-            <div class="card-body">
-                <form asp-action="Create" method="post">
-                    @Html.AntiForgeryToken()
-                    <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
-
-                    <input type="hidden" asp-for="EmployeeId" />
-
-                    <div class="mb-3">
-                        <label asp-for="Type" class="form-label fw-bold">Bonus Type</label>
-                        <select asp-for="Type" class="form-select" asp-items="Html.GetEnumSelectList<BonusType>()"></select>
-                        <span asp-validation-for="Type" class="text-danger"></span>
-                    </div>
-
-                    <div class="mb-3">
-                        <label asp-for="Title" class="form-label fw-bold">Title</label>
-                        <input asp-for="Title" class="form-control" />
-                        <span asp-validation-for="Title" class="text-danger"></span>
-                    </div>
-
-                    <div class="mb-3">
-                        <label asp-for="Amount" class="form-label fw-bold">Amount</label>
-                        <div class="input-group">
-                            <span class="input-group-text">$</span>
-                            <input asp-for="Amount" class="form-control" type="number" step="0.01" />
-                        </div>
-                        <span asp-validation-for="Amount" class="text-danger"></span>
-                    </div>
-
-                    <div class="mb-3">
-                        <label asp-for="Reason" class="form-label">Reason</label>
-                        <textarea asp-for="Reason" class="form-control" rows="3"></textarea>
-                        <span asp-validation-for="Reason" class="text-danger"></span>
-                    </div>
-
-                    <div class="mb-3">
-                        <label asp-for="BonusDate" class="form-label fw-bold">Bonus Date</label>
-                        <input asp-for="BonusDate" class="form-control" type="date" />
-                        <span asp-validation-for="BonusDate" class="text-danger"></span>
-                    </div>
-
-                    <button type="submit" class="btn btn-primary">
-                        <i class="bi bi-save"></i> Add Bonus
-                    </button>
-                    <a asp-action="Index" asp-route-employeeId="@Model.EmployeeId" class="btn btn-secondary ms-2">Cancel</a>
-                </form>
-            </div>
+<div class="bonus-add-page">
+    <!-- Header -->
+    <div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-3 mb-4 pb-2 border-bottom">
+        <div>
+            <h1 class="h3 fw-bold mb-1">
+                <i class="bi bi-gift text-primary me-2"></i>Add Bonus
+            </h1>
+            <p class="text-muted mb-0 small">Add bonus for @employeeName</p>
+        </div>
+        <div>
+            <a asp-action="Index" asp-route-employeeId="@employeeId" class="btn btn-outline-secondary btn-sm rounded-pill px-3">
+                <i class="bi bi-arrow-left me-1"></i> Back to List
+            </a>
         </div>
     </div>
 
-    <div class="col-md-6">
-        <div class="card">
-            <div class="card-header">
-                <i class="bi bi-info-circle"></i> Information
-            </div>
-            <div class="card-body">
-                <h6><i class="bi bi-question-circle"></i> Bonus Types</h6>
-                <ul class="small">
-                    <li><span class="badge bg-success">Performance</span> - Performance-based bonus</li>
-                    <li><span class="badge bg-info">Year End</span> - Annual year-end bonus</li>
-                    <li><span class="badge bg-warning">Holiday</span> - Holiday/occasion bonus</li>
-                    <li><span class="badge bg-primary">Achievement</span> - Special achievement bonus</li>
-                    <li><span class="badge bg-secondary">Referral</span> - Employee referral bonus</li>
-                </ul>
-
-                <div class="alert alert-info mt-3">
-                    <i class="bi bi-lightbulb"></i>
-                    <strong>Tip:</strong> Bonuses are added to the employee's salary calculation for the month.
+    <div class="row g-4">
+        <div class="col-lg-7">
+            <div class="card border-0 shadow-sm rounded-3">
+                <div class="card-header bg-transparent border-bottom pt-3 pb-2">
+                    <h5 class="mb-0 fw-semibold text-dark-mode">
+                        <i class="bi bi-gift text-primary me-2"></i>Bonus Details
+                    </h5>
                 </div>
+                <div class="card-body">
+                    <form asp-action="Create" method="post" id="bonusForm">
+                        @Html.AntiForgeryToken()
+                        <div asp-validation-summary="ModelOnly" class="alert alert-danger rounded-3"></div>
 
-                <div class="alert alert-warning">
-                    <i class="bi bi-shield"></i>
-                    <strong>Note:</strong> All bonuses require approval before payment.
+                        <input type="hidden" asp-for="EmployeeId" />
+
+                        <!-- Bonus Type -->
+                        <div class="form-section mb-4">
+                            <h6 class="section-title"><i class="bi bi-tags me-2 text-primary"></i>Bonus Information</h6>
+                            <div class="row g-3">
+                                <div class="col-12">
+                                    <label asp-for="Type" class="form-label fw-semibold text-dark-mode">Bonus Type <span class="text-danger">*</span></label>
+                                    <select asp-for="Type" class="form-select" id="bonusType" asp-items="Html.GetEnumSelectList<BonusType>()">
+                                        <option value="">Select Bonus Type</option>
+                                    </select>
+                                    <span asp-validation-for="Type" class="text-danger small"></span>
+                                </div>
+                                <div class="col-12">
+                                    <label asp-for="Title" class="form-label fw-semibold text-dark-mode">Title <span class="text-danger">*</span></label>
+                                    <input asp-for="Title" class="form-control" placeholder="e.g., Q1 Performance Bonus" />
+                                    <span asp-validation-for="Title" class="text-danger small"></span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Amount & Date -->
+                        <div class="form-section mb-4">
+                            <h6 class="section-title"><i class="bi bi-calculator me-2 text-success"></i>Financial Details</h6>
+                            <div class="row g-3">
+                                <div class="col-md-6">
+                                    <label asp-for="Amount" class="form-label fw-semibold text-dark-mode">Amount <span class="text-danger">*</span></label>
+                                    <div class="input-group">
+                                        <span class="input-group-text bg-transparent"><i class="bi bi-currency-dollar"></i></span>
+                                        <input asp-for="Amount" class="form-control" type="number" step="0.01" placeholder="0.00" />
+                                    </div>
+                                    <span asp-validation-for="Amount" class="text-danger small"></span>
+                                </div>
+                                <div class="col-md-6">
+                                    <label asp-for="BonusDate" class="form-label fw-semibold text-dark-mode">Bonus Date <span class="text-danger">*</span></label>
+                                    <input asp-for="BonusDate" class="form-control" type="date" />
+                                    <span asp-validation-for="BonusDate" class="text-danger small"></span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Reason -->
+                        <div class="form-section mb-4">
+                            <h6 class="section-title"><i class="bi bi-chat-text me-2 text-warning"></i>Additional Information</h6>
+                            <div class="row">
+                                <div class="col-12">
+                                    <label asp-for="Reason" class="form-label fw-semibold text-dark-mode">Reason</label>
+                                    <textarea asp-for="Reason" class="form-control" rows="3" placeholder="Enter reason for this bonus..."></textarea>
+                                    <span asp-validation-for="Reason" class="text-danger small"></span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Form Actions -->
+                        <hr class="my-4" />
+                        <div class="d-flex gap-2 justify-content-end">
+                            <a asp-action="Index" asp-route-employeeId="@employeeId" class="btn btn-outline-secondary rounded-pill px-4">Cancel</a>
+                            <button type="submit" class="btn btn-primary rounded-pill px-4">
+                                <i class="bi bi-save me-1"></i> Add Bonus
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-5">
+            <!-- Bonus Types Guide Card -->
+            <div class="card border-0 shadow-sm rounded-3 mb-4">
+                <div class="card-header bg-transparent border-bottom pt-3 pb-2">
+                    <h5 class="mb-0 fw-semibold text-dark-mode">
+                        <i class="bi bi-info-circle text-info me-2"></i>Bonus Types Guide
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="bonus-types-list">
+                        <div class="bonus-type-item d-flex align-items-center gap-3 p-2 rounded-3 mb-2">
+                            <span class="badge bg-success rounded-pill px-3 py-2">Performance</span>
+                            <span class="small text-dark-mode-muted">Performance-based bonus</span>
+                        </div>
+                        <div class="bonus-type-item d-flex align-items-center gap-3 p-2 rounded-3 mb-2">
+                            <span class="badge bg-info rounded-pill px-3 py-2">Year End</span>
+                            <span class="small text-dark-mode-muted">Annual year-end bonus</span>
+                        </div>
+                        <div class="bonus-type-item d-flex align-items-center gap-3 p-2 rounded-3 mb-2">
+                            <span class="badge bg-warning rounded-pill px-3 py-2">Holiday</span>
+                            <span class="small text-dark-mode-muted">Holiday/occasion bonus</span>
+                        </div>
+                        <div class="bonus-type-item d-flex align-items-center gap-3 p-2 rounded-3 mb-2">
+                            <span class="badge bg-primary rounded-pill px-3 py-2">Achievement</span>
+                            <span class="small text-dark-mode-muted">Special achievement bonus</span>
+                        </div>
+                        <div class="bonus-type-item d-flex align-items-center gap-3 p-2 rounded-3 mb-2">
+                            <span class="badge bg-secondary rounded-pill px-3 py-2">Referral</span>
+                            <span class="small text-dark-mode-muted">Employee referral bonus</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tips Card -->
+            <div class="card border-0 shadow-sm rounded-3">
+                <div class="card-header bg-transparent border-bottom pt-3 pb-2">
+                    <h5 class="mb-0 fw-semibold text-dark-mode">
+                        <i class="bi bi-lightbulb text-warning me-2"></i>Tips & Information
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="alert alert-info rounded-3 mb-3">
+                        <div class="d-flex align-items-center gap-2">
+                            <i class="bi bi-lightbulb-fill fs-4"></i>
+                            <div>
+                                <strong>Tip:</strong> Bonuses are added to the employee's salary calculation for the month.
+                            </div>
+                        </div>
+                    </div>
+                    <div class="alert alert-warning rounded-3 mb-0">
+                        <div class="d-flex align-items-center gap-2">
+                            <i class="bi bi-shield-shaded fs-4"></i>
+                            <div>
+                                <strong>Note:</strong> All bonuses require approval before payment.
+                            </div>
+                        </div>
+                    </div>
                 </div>
             </div>
         </div>
@@ -103,4 +168,239 @@
     @{
         await Html.RenderPartialAsync("_ValidationScriptsPartial");
     }
+    <script>
+        // Auto-generate title based on bonus type
+        $('#bonusType').on('change', function() {
+            var type = $(this).find('option:selected').text();
+            var title = $('#Title');
+            if (type && !title.val()) {
+                var currentDate = new Date();
+                var month = currentDate.toLocaleString('default', { month: 'long' });
+                var year = currentDate.getFullYear();
+
+                switch(type) {
+                    case 'Performance':
+                        title.val(`${month} ${year} Performance Bonus`);
+                        break;
+                    case 'YearEnd':
+                        title.val(`${year} Year End Bonus`);
+                        break;
+                    case 'Holiday':
+                        title.val(`${month} Holiday Bonus`);
+                        break;
+                    case 'Achievement':
+                        title.val(`${month} ${year} Achievement Bonus`);
+                        break;
+                    case 'Referral':
+                        title.val('Employee Referral Bonus');
+                        break;
+                    default:
+                        break;
+                }
+            }
+        });
+
+        // Set default date to today if not set
+        $(document).ready(function() {
+            if (!$('#BonusDate').val()) {
+                var today = new Date().toISOString().split('T')[0];
+                $('#BonusDate').val(today);
+            }
+        });
+    </script>
 }
+
+<style>
+    /* ========================================
+           ADD BONUS PAGE - SAME STYLE AS EMPLOYEES INDEX
+        ======================================== */
+    .bonus-add-page {
+        max-width: 100%;
+        overflow-x: hidden;
+    }
+
+    body.dark-mode .text-dark-mode {
+        color: #f1f5f9 !important;
+    }
+
+    body.dark-mode .text-dark-mode-muted {
+        color: #94a3b8 !important;
+    }
+
+    /* Form Sections */
+    .form-section {
+        background: #f8fafc;
+        border-radius: 0.75rem;
+        padding: 1rem 1.25rem;
+        transition: all 0.2s;
+    }
+
+    body.dark-mode .form-section {
+        background: #1e293b;
+    }
+
+    .section-title {
+        font-size: 0.9rem;
+        font-weight: 600;
+        margin-bottom: 1rem;
+        padding-bottom: 0.5rem;
+        border-bottom: 2px solid #e2e8f0;
+        color: #1e293b;
+    }
+
+    body.dark-mode .section-title {
+        color: #e2e8f0;
+        border-bottom-color: #334155;
+    }
+
+    /* Bonus Types Items */
+    .bonus-type-item {
+        transition: background-color 0.2s;
+    }
+
+        .bonus-type-item:hover {
+            background-color: rgba(0, 0, 0, 0.05);
+        }
+
+    body.dark-mode .bonus-type-item:hover {
+        background-color: rgba(255, 255, 255, 0.05);
+    }
+
+    /* Cards */
+    body.dark-mode .card {
+        background: #1e293b;
+        border-color: #334155 !important;
+    }
+
+    body.dark-mode .card-header {
+        background: transparent !important;
+        border-color: #334155 !important;
+    }
+
+    /* Form Controls */
+    body.dark-mode .form-control,
+    body.dark-mode .form-select,
+    body.dark-mode .input-group-text {
+        background: #0f172a;
+        border-color: #475569;
+        color: #f1f5f9;
+    }
+
+        body.dark-mode .form-control:focus,
+        body.dark-mode .form-select:focus {
+            background: #0f172a;
+            border-color: #6366f1;
+            color: #ffffff;
+            box-shadow: 0 0 0 0.2rem rgba(99, 102, 241, 0.25);
+        }
+
+        body.dark-mode .form-control::placeholder {
+            color: #64748b;
+        }
+
+    /* Labels */
+    body.dark-mode .form-label {
+        color: #e2e8f0;
+    }
+
+    /* Alerts */
+    body.dark-mode .alert-info {
+        background-color: rgba(6, 182, 212, 0.15);
+        border-color: #0891b2;
+        color: #67e8f9;
+    }
+
+    body.dark-mode .alert-warning {
+        background-color: rgba(245, 158, 11, 0.15);
+        border-color: #b45309;
+        color: #fde047;
+    }
+
+    body.dark-mode .alert-danger {
+        background-color: rgba(185, 28, 28, 0.15);
+        border-color: #991b1b;
+        color: #fca5a5;
+    }
+
+    /* Badges */
+    body.dark-mode .badge.bg-success {
+        background-color: #166534 !important;
+        color: #f1f5f9 !important;
+    }
+
+    body.dark-mode .badge.bg-info {
+        background-color: #0891b2 !important;
+        color: #f1f5f9 !important;
+    }
+
+    body.dark-mode .badge.bg-warning {
+        background-color: #713f12 !important;
+        color: #fde047 !important;
+    }
+
+    body.dark-mode .badge.bg-primary {
+        background-color: #4f46e5 !important;
+        color: #f1f5f9 !important;
+    }
+
+    body.dark-mode .badge.bg-secondary {
+        background-color: #475569 !important;
+        color: #f1f5f9 !important;
+    }
+
+    /* Borders */
+    .border-bottom {
+        border-color: #e2e8f0 !important;
+    }
+
+    body.dark-mode .border-bottom {
+        border-color: #334155 !important;
+    }
+
+    hr {
+        border-color: #e2e8f0 !important;
+    }
+
+    body.dark-mode hr {
+        border-color: #334155 !important;
+    }
+
+    /* Buttons */
+    body.dark-mode .btn-outline-secondary {
+        border-color: #475569;
+        color: #cbd5e1;
+    }
+
+        body.dark-mode .btn-outline-secondary:hover {
+            background-color: #334155;
+            color: #f1f5f9;
+        }
+
+    body.dark-mode .btn-primary {
+        background-color: #6366f1;
+        border-color: #6366f1;
+    }
+
+        body.dark-mode .btn-primary:hover {
+            background-color: #4f46e5;
+            border-color: #4f46e5;
+        }
+
+    /* Responsive */
+    @@media (max-width: 768px) {
+        .form-section
+
+    {
+        padding: 0.75rem 1rem;
+    }
+
+    .section-title {
+        font-size: 0.85rem;
+    }
+
+    .btn-sm {
+        font-size: 0.75rem;
+    }
+
+    }
+</style>

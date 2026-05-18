@@ -6,238 +6,312 @@
     var currentFilter = ViewBag.CurrentFilter;
 }
 
-<div class="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-4">
-    <div>
-        <h1 class="page-title mb-0">Deductions</h1>
-        <p class="page-description mb-0">@employeeName - Deduction Management</p>
+<div class="deductions-page">
+    <!-- Header -->
+    <div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-3 mb-4 pb-2 border-bottom">
+        <div>
+            <h1 class="h3 fw-bold mb-1">
+                <i class="bi bi-dash-circle text-danger me-2"></i>Deductions
+            </h1>
+            <p class="text-muted mb-0 small">@employeeName - Deduction Management</p>
+        </div>
+        <div class="d-flex flex-wrap gap-2">
+            <a asp-action="Summary" class="btn btn-outline-secondary btn-sm rounded-pill px-3">
+                <i class="bi bi-graph-up me-1"></i> Summary
+            </a>
+            <a asp-controller="Employees" asp-action="Details" asp-route-id="@employeeId" class="btn btn-outline-secondary btn-sm rounded-pill px-3">
+                <i class="bi bi-arrow-left me-1"></i> Back
+            </a>
+            <a asp-action="Create" asp-route-employeeId="@employeeId" class="btn btn-primary btn-sm rounded-pill px-3">
+                <i class="bi bi-plus-lg me-1"></i> Add Deduction
+            </a>
+            <a asp-action="Report" asp-route-employeeId="@employeeId" class="btn btn-info btn-sm rounded-pill px-3">
+                <i class="bi bi-file-text me-1"></i> Report
+            </a>
+            <button onclick="autoCalculateDeductions()" class="btn btn-warning btn-sm rounded-pill px-3">
+                <i class="bi bi-calculator me-1"></i> Auto Calc
+            </button>
+            <button onclick="exportDeductions()" class="btn btn-success btn-sm rounded-pill px-3">
+                <i class="bi bi-download me-1"></i> Export
+            </button>
+        </div>
     </div>
-    <div class="d-flex gap-2 flex-wrap">
-        <a asp-action="Index" class="btn btn-outline-secondary">
-            <i class="bi bi-people"></i> All Employees
-        </a>
-        <a asp-controller="Employees" asp-action="Details" asp-route-id="@employeeId" class="btn btn-outline-secondary">
-            <i class="bi bi-arrow-left"></i> Back to Employee
-        </a>
-        <a asp-action="Create" asp-route-employeeId="@employeeId" class="btn btn-primary">
-            <i class="bi bi-plus-lg"></i> Add Deduction
-        </a>
-        <a asp-action="Report" asp-route-employeeId="@employeeId" class="btn btn-info">
-            <i class="bi bi-file-text"></i> Report
-        </a>
-        <button onclick="autoCalculateDeductions()" class="btn btn-warning">
-            <i class="bi bi-calculator"></i> Auto Calculate
-        </button>
-        <button onclick="exportDeductions()" class="btn btn-success">
-            <i class="bi bi-download"></i> Export
-        </button>
-    </div>
-</div>
-<!-- Stats Cards -->
-<div class="row mb-4">
-    <div class="col-md-4">
-        <div class="card bg-danger text-white">
-            <div class="card-body">
+
+    <!-- Stats Cards -->
+    <div class="row g-3 mb-4">
+        <div class="col-6 col-sm-6 col-md-4">
+            <div class="stat-card bg-danger bg-opacity-10 rounded-3 p-3">
                 <div class="d-flex justify-content-between align-items-center">
                     <div>
-                        <h6 class="mb-0">Total Deductions</h6>
-                        <h2 class="mb-0">@ViewBag.TotalDeductions?.ToString("C")</h2>
+                        <h6 class="text-danger mb-1 small fw-semibold">Total Deductions</h6>
+                        <h2 class="mb-0 fs-3 fw-bold text-dark-mode">@ViewBag.TotalDeductions?.ToString("C")</h2>
+                        <small class="text-dark-mode-muted">All deductions</small>
                     </div>
-                    <i class="bi bi-dash-circle fs-1"></i>
+                    <i class="bi bi-dash-circle fs-1 text-danger opacity-50"></i>
                 </div>
             </div>
         </div>
-    </div>
-    <div class="col-md-4">
-        <div class="card bg-warning text-white">
-            <div class="card-body">
+        <div class="col-6 col-sm-6 col-md-4">
+            <div class="stat-card bg-warning bg-opacity-10 rounded-3 p-3">
                 <div class="d-flex justify-content-between align-items-center">
                     <div>
-                        <h6 class="mb-0">Pending</h6>
-                        <h2 class="mb-0">@ViewBag.PendingDeductions?.ToString("C")</h2>
+                        <h6 class="text-warning mb-1 small fw-semibold">Pending</h6>
+                        <h2 class="mb-0 fs-3 fw-bold text-dark-mode">@ViewBag.PendingDeductions?.ToString("C")</h2>
+                        <small class="text-dark-mode-muted">Awaiting deduction</small>
                     </div>
-                    <i class="bi bi-clock fs-1"></i>
+                    <i class="bi bi-clock fs-1 text-warning opacity-50"></i>
                 </div>
             </div>
         </div>
-    </div>
-    <div class="col-md-4">
-        <div class="card bg-success text-white">
-            <div class="card-body">
+        <div class="col-6 col-sm-6 col-md-4">
+            <div class="stat-card bg-success bg-opacity-10 rounded-3 p-3">
                 <div class="d-flex justify-content-between align-items-center">
                     <div>
-                        <h6 class="mb-0">Deducted</h6>
-                        <h2 class="mb-0">@ViewBag.DeductedAmount?.ToString("C")</h2>
+                        <h6 class="text-success mb-1 small fw-semibold">Deducted</h6>
+                        <h2 class="mb-0 fs-3 fw-bold text-dark-mode">@ViewBag.DeductedAmount?.ToString("C")</h2>
+                        <small class="text-dark-mode-muted">Applied deductions</small>
                     </div>
-                    <i class="bi bi-check-circle fs-1"></i>
+                    <i class="bi bi-check-circle fs-1 text-success opacity-50"></i>
                 </div>
             </div>
         </div>
     </div>
-</div>
 
-<!-- Filter Tabs -->
-<ul class="nav nav-tabs mb-4">
-    <li class="nav-item">
-        <a class="nav-link @(currentFilter == null ? "active" : "")" 
-           asp-action="Index" asp-route-employeeId="@employeeId" asp-route-isDeducted="@null">
-            All
-        </a>
-    </li>
-    <li class="nav-item">
-        <a class="nav-link @(currentFilter == false ? "active" : "")" 
-           asp-action="Index" asp-route-employeeId="@employeeId" asp-route-isDeducted="false">
-            Pending
-        </a>
-    </li>
-    <li class="nav-item">
-        <a class="nav-link @(currentFilter == true ? "active" : "")" 
-           asp-action="Index" asp-route-employeeId="@employeeId" asp-route-isDeducted="true">
-            Deducted
-        </a>
-    </li>
-</ul>
+    <!-- Filter Tabs -->
+    <div class="filter-section p-2 rounded-3 mb-4">
+        <ul class="nav nav-pills justify-content-center gap-2">
+            <li class="nav-item">
+                <a class="nav-link @(currentFilter == null ? "active bg-primary text-white" : "text-dark-mode") rounded-pill px-3"
+                   asp-action="Index" asp-route-employeeId="@employeeId" asp-route-isDeducted="@null">
+                    All
+                </a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link @(currentFilter == false ? "active bg-warning text-dark" : "text-dark-mode") rounded-pill px-3"
+                   asp-action="Index" asp-route-employeeId="@employeeId" asp-route-isDeducted="false">
+                    Pending
+                </a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link @(currentFilter == true ? "active bg-success text-white" : "text-dark-mode") rounded-pill px-3"
+                   asp-action="Index" asp-route-employeeId="@employeeId" asp-route-isDeducted="true">
+                    Deducted
+                </a>
+            </li>
+        </ul>
+    </div>
 
-<!-- Quick Add Section -->
-<div class="row mb-4">
-    <div class="col-md-12">
-        <div class="card">
-            <div class="card-body">
-                <h6><i class="bi bi-lightning"></i> Quick Actions</h6>
-                <div class="row">
-                    <div class="col-md-3">
-                        <button class="btn btn-outline-danger w-100" onclick="quickAddLoan()">
-                            <i class="bi bi-bank"></i> Add Loan Deduction
-                        </button>
-                    </div>
-                    <div class="col-md-3">
-                        <button class="btn btn-outline-warning w-100" onclick="quickAddPenalty()">
-                            <i class="bi bi-exclamation-triangle"></i> Add Penalty
-                        </button>
-                    </div>
-                    <div class="col-md-3">
-                        <button class="btn btn-outline-info w-100" onclick="quickAddAdvance()">
-                            <i class="bi bi-cash"></i> Add Salary Advance
-                        </button>
-                    </div>
-                    <div class="col-md-3">
-                        <button class="btn btn-outline-secondary w-100" onclick="quickAddOther()">
-                            <i class="bi bi-plus-circle"></i> Other Deduction
-                        </button>
-                    </div>
+    <!-- Quick Actions -->
+    <div class="card border-0 shadow-sm rounded-3 mb-4">
+        <div class="card-body">
+            <h6 class="fw-semibold text-dark-mode mb-3">
+                <i class="bi bi-lightning text-warning me-2"></i>Quick Actions
+            </h6>
+            <div class="row g-2">
+                <div class="col-6 col-md-3">
+                    <button class="btn btn-outline-danger w-100 rounded-pill btn-sm" onclick="quickAddLoan()">
+                        <i class="bi bi-bank me-1"></i> Loan
+                    </button>
+                </div>
+                <div class="col-6 col-md-3">
+                    <button class="btn btn-outline-warning w-100 rounded-pill btn-sm" onclick="quickAddPenalty()">
+                        <i class="bi bi-exclamation-triangle me-1"></i> Penalty
+                    </button>
+                </div>
+                <div class="col-6 col-md-3">
+                    <button class="btn btn-outline-info w-100 rounded-pill btn-sm" onclick="quickAddAdvance()">
+                        <i class="bi bi-cash me-1"></i> Advance
+                    </button>
+                </div>
+                <div class="col-6 col-md-3">
+                    <button class="btn btn-outline-secondary w-100 rounded-pill btn-sm" onclick="quickAddOther()">
+                        <i class="bi bi-plus-circle me-1"></i> Other
+                    </button>
                 </div>
             </div>
         </div>
     </div>
-</div>
 
-<!-- Deductions Table -->
-<div class="card">
-    <div class="card-header">
-        <i class="bi bi-dash-circle"></i> Deduction Records
-    </div>
-    <div class="card-body p-0">
-        <div class="table-responsive">
-            <table class="table table-hover table-striped mb-0">
-                <thead class="table-light">
-                    <tr>
-                        <th>Date</th>
-                        <th>Type</th>
-                        <th>Title</th>
-                        <th>Amount</th>
-                        <th>Reason</th>
-                        <th>Status</th>
-                        <th>Approved By</th>
-                        <th style="width: 100px;">Actions</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @foreach (var deduction in Model.OrderByDescending(d => d.DeductionDate))
+    <!-- Deductions Cards - Mobile View -->
+    <div class="d-block d-md-none">
+        @foreach (var deduction in Model.OrderByDescending(d => d.DeductionDate))
+        {
+            <div class="deduction-card p-3 mb-3 rounded-3 border @(deduction.IsDeducted ? "" : "border-warning")">
+                <div class="d-flex justify-content-between align-items-start mb-2">
+                    <div>
+                        <div class="fw-semibold text-dark-mode">@deduction.Title</div>
+                        <small class="text-dark-mode-muted">@deduction.DeductionDate.ToString("yyyy-MM-dd")</small>
+                    </div>
+                    <div class="fw-bold text-danger fs-5">-@deduction.Amount.ToString("C")</div>
+                </div>
+                <div class="row g-2 small">
+                    <div class="col-6">
+                        <div class="text-muted">Type</div>
+                        <div>
+                            @switch (deduction.Type)
+                            {
+                                case DeductionType.Absence:
+                                    <span class="badge bg-danger rounded-pill">Absence</span>
+                                    break;
+                                case DeductionType.Late:
+                                    <span class="badge bg-warning rounded-pill">Late</span>
+                                    break;
+                                case DeductionType.Loan:
+                                    <span class="badge bg-info rounded-pill">Loan</span>
+                                    break;
+                                case DeductionType.Advance:
+                                    <span class="badge bg-primary rounded-pill">Advance</span>
+                                    break;
+                                case DeductionType.Penalty:
+                                    <span class="badge bg-dark rounded-pill">Penalty</span>
+                                    break;
+                                default:
+                                    <span class="badge bg-secondary rounded-pill">@deduction.Type</span>
+                                    break;
+                            }
+                        </div>
+                    </div>
+                    <div class="col-6">
+                        <div class="text-muted">Status</div>
+                        <div>
+                            @if (deduction.IsDeducted)
+                            {
+                                <span class="badge bg-success rounded-pill">Deducted</span>
+                            }
+                            else
+                            {
+                                <span class="badge bg-warning rounded-pill">Pending</span>
+                            }
+                        </div>
+                    </div>
+                    @if (!string.IsNullOrEmpty(deduction.Reason))
                     {
-                        <tr>
-                            <td>@deduction.DeductionDate.ToString("yyyy-MM-dd")</td>
-
-                            <td>
-                                @switch (deduction.Type)
-                                {
-                                    case DeductionType.Absence:
-                                        <span class="badge bg-danger">Absence</span>
-                                        break;
-                                    case DeductionType.Late:
-                                        <span class="badge bg-warning">Late</span>
-                                        break;
-                                    case DeductionType.Loan:
-                                        <span class="badge bg-info">Loan</span>
-                                        break;
-                                    case DeductionType.Advance:
-                                        <span class="badge bg-primary">Advance</span>
-                                        break;
-                                    case DeductionType.Penalty:
-                                        <span class="badge bg-dark">Penalty</span>
-                                        break;
-                                    case DeductionType.Tax:
-                                        <span class="badge bg-secondary">Tax</span>
-                                        break;
-                                    default:
-                                        <span class="badge bg-secondary">@deduction.Type</span>
-                                        break;
-                                }
-                            </td>
-
-                            <td>@deduction.Title</td>
-
-                            <td class="fw-bold text-danger">
-                                -@deduction.Amount.ToString("C")
-                            </td>
-
-                            <td>@deduction.Reason</td>
-
-                            <td>
-                                @if (deduction.IsDeducted)
-                                {
-                                    <span class="badge bg-success">Deducted</span>
-                                }
-                                else
-                                {
-                                    <span class="badge bg-warning">Pending</span>
-                                }
-                            </td>
-
-                            <td>@(deduction.ApprovedBy ?? "—")</td>
-
-                            <td>
-                                <div class="btn-group btn-group-sm">
-                                    <a asp-action="Edit" asp-route-id="@deduction.Id" asp-route-empId="@deduction.EmployeeId" class="btn btn-outline-primary" title="Edit">
-                                        <i class="bi bi-pencil"></i>
-                                    </a>
-                                    <a asp-action="Delete" asp-route-id="@deduction.Id" class="btn btn-outline-danger" title="Delete">
-                                        <i class="bi bi-trash"></i>
-                                    </a>
-                                </div>
-                            </td>
-                        </tr>
+                        <div class="col-12">
+                            <div class="text-muted">Reason</div>
+                            <div class="text-dark-mode">@deduction.Reason</div>
+                        </div>
                     }
-                </tbody>
-            </table>
+                    <div class="col-12 mt-2">
+                        <div class="btn-group w-100 gap-2">
+                            <a asp-action="Edit" asp-route-id="@deduction.Id" class="btn btn-outline-primary btn-sm rounded-pill flex-grow-1">
+                                <i class="bi bi-pencil me-1"></i> Edit
+                            </a>
+                            <a asp-action="Delete" asp-route-id="@deduction.Id" class="btn btn-outline-danger btn-sm rounded-pill flex-grow-1">
+                                <i class="bi bi-trash me-1"></i> Delete
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+
+    <!-- Deductions Table - Desktop View -->
+    <div class="d-none d-md-block card border-0 shadow-sm rounded-3">
+        <div class="card-header bg-transparent border-bottom pt-3 pb-2">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <i class="bi bi-table text-primary me-1"></i>
+                    <span class="fw-semibold text-dark-mode">Deduction Records</span>
+                    <span class="badge bg-secondary rounded-pill ms-2">@Model.Count() records</span>
+                </div>
+            </div>
+        </div>
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th class="text-dark-mode">Date</th>
+                            <th class="text-dark-mode">Type</th>
+                            <th class="text-dark-mode">Title</th>
+                            <th class="text-dark-mode text-end">Amount</th>
+                            <th class="text-dark-mode d-none d-lg-table-cell">Reason</th>
+                            <th class="text-dark-mode">Status</th>
+                            <th class="text-dark-mode d-none d-xl-table-cell">Approved By</th>
+                            <th class="text-dark-mode text-center">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var deduction in Model.OrderByDescending(d => d.DeductionDate))
+                        {
+                            <tr>
+                                <td class="align-middle text-dark-mode">@deduction.DeductionDate.ToString("yyyy-MM-dd")</td>
+                                <td class="align-middle">
+                                    @switch (deduction.Type)
+                                    {
+                                        case DeductionType.Absence:
+                                            <span class="badge bg-danger rounded-pill">Absence</span>
+                                            break;
+                                        case DeductionType.Late:
+                                            <span class="badge bg-warning rounded-pill">Late</span>
+                                            break;
+                                        case DeductionType.Loan:
+                                            <span class="badge bg-info rounded-pill">Loan</span>
+                                            break;
+                                        case DeductionType.Advance:
+                                            <span class="badge bg-primary rounded-pill">Advance</span>
+                                            break;
+                                        case DeductionType.Penalty:
+                                            <span class="badge bg-dark rounded-pill">Penalty</span>
+                                            break;
+                                        default:
+                                            <span class="badge bg-secondary rounded-pill">@deduction.Type</span>
+                                            break;
+                                    }
+                                </td>
+                                <td class="align-middle fw-semibold text-dark-mode">@deduction.Title</td>
+                                <td class="align-middle text-end fw-bold text-danger">-@deduction.Amount.ToString("C")</td>
+                                <td class="align-middle text-dark-mode-muted d-none d-lg-table-cell">@(deduction.Reason ?? "—")</td>
+                                <td class="align-middle">
+                                    @if (deduction.IsDeducted)
+                                    {
+                                        <span class="badge bg-success rounded-pill">Deducted</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge bg-warning rounded-pill">Pending</span>
+                                    }
+                                </td>
+                                <td class="align-middle text-dark-mode d-none d-xl-table-cell">@(deduction.ApprovedBy ?? "—")</td>
+                                <td class="align-middle text-center">
+                                    <div class="btn-group btn-group-sm">
+                                        <a asp-action="Edit" asp-route-id="@deduction.Id" class="btn btn-outline-primary" title="Edit">
+                                            <i class="bi bi-pencil"></i>
+                                        </a>
+                                        <a asp-action="Delete" asp-route-id="@deduction.Id" class="btn btn-outline-danger" title="Delete">
+                                            <i class="bi bi-trash"></i>
+                                        </a>
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
         </div>
     </div>
 </div>
+
 <!-- Forms -->
 <form id="quickAddForm" asp-action="AddLoanDeduction" method="post" style="display: none;">
     @Html.AntiForgeryToken()
     <input type="hidden" name="employeeId" value="@employeeId" />
     <input type="hidden" name="amount" id="quickAmount" />
     <input type="hidden" name="reason" id="quickReason" />
+    <input type="hidden" name="title" id="quickTitle" />
 </form>
 
 @section Scripts {
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
     <script>
+        const token = $('input[name="__RequestVerificationToken"]').val();
+
         function autoCalculateDeductions() {
             Swal.fire({
                 title: 'Auto Calculate Deductions',
                 html: `
-                    <p>Calculate deductions for:</p>
-                    <select id="monthSelect" class="swal2-select">
+                    <select id="monthSelect" class="swal2-select" style="margin: 5px auto;">
                         <option value="1">January</option>
                         <option value="2">February</option>
                         <option value="3">March</option>
@@ -251,241 +325,230 @@
                         <option value="11">November</option>
                         <option value="12">December</option>
                     </select>
-                    <input type="number" id="yearInput" class="swal2-input" placeholder="Year" value="@DateTime.Now.Year">
+                    <input type="number" id="yearInput" class="swal2-input" placeholder="Year" value="@DateTime.Now.Year" style="margin: 5px auto;">
                 `,
                 showCancelButton: true,
                 confirmButtonText: 'Calculate Absence',
-                showDenyButton: true,
                 denyButtonText: 'Calculate Late',
+                showDenyButton: true,
+                background: document.body.classList.contains('dark-mode') ? '#1e293b' : '#ffffff',
+                color: document.body.classList.contains('dark-mode') ? '#f1f5f9' : '#1e293b',
                 preConfirm: () => {
-                    return {
-                        month: document.getElementById('monthSelect').value,
-                        year: document.getElementById('yearInput').value,
-                        type: 'absence'
-                    };
+                    return { month: document.getElementById('monthSelect').value, year: document.getElementById('yearInput').value, type: 'absence' };
                 },
                 preDeny: () => {
-                    return {
-                        month: document.getElementById('monthSelect').value,
-                        year: document.getElementById('yearInput').value,
-                        type: 'late'
-                    };
+                    return { month: document.getElementById('monthSelect').value, year: document.getElementById('yearInput').value, type: 'late' };
                 }
             }).then((result) => {
                 if (result.isConfirmed) {
                     $.ajax({
                         url: '@Url.Action("CalculateAbsenceDeduction", "EmployeeDeductions")',
                         type: 'POST',
-                        data: { 
-                            employeeId: @employeeId, 
-                            year: result.value.year, 
-                            month: result.value.month 
-                        },
-                        headers: { 'RequestVerificationToken': $('input[name="__RequestVerificationToken"]').val() },
+                        data: { employeeId: @employeeId, year: result.value.year, month: result.value.month },
+                        headers: { 'RequestVerificationToken': token },
                         success: function(response) {
-                            if (response.success) {
-                                Swal.fire('Success!', response.message, 'success').then(() => {
-                                    location.reload();
-                                });
-                            } else {
-                                Swal.fire('Info', response.message, 'info');
-                            }
-                        },
-                        error: function() {
-                            Swal.fire('Error!', 'Failed to calculate deductions', 'error');
+                            Swal.fire(response.success ? 'Success!' : 'Info', response.message, response.success ? 'success' : 'info').then(() => {
+                                if (response.success) location.reload();
+                            });
                         }
                     });
                 } else if (result.isDenied) {
                     $.ajax({
                         url: '@Url.Action("CalculateLateDeduction", "EmployeeDeductions")',
                         type: 'POST',
-                        data: { 
-                            employeeId: @employeeId, 
-                            year: result.value.year, 
-                            month: result.value.month 
-                        },
-                        headers: { 'RequestVerificationToken': $('input[name="__RequestVerificationToken"]').val() },
+                        data: { employeeId: @employeeId, year: result.value.year, month: result.value.month },
+                        headers: { 'RequestVerificationToken': token },
                         success: function(response) {
-                            if (response.success) {
-                                Swal.fire('Success!', response.message, 'success').then(() => {
-                                    location.reload();
-                                });
-                            } else {
-                                Swal.fire('Info', response.message, 'info');
-                            }
-                        },
-                        error: function() {
-                            Swal.fire('Error!', 'Failed to calculate deductions', 'error');
+                            Swal.fire(response.success ? 'Success!' : 'Info', response.message, response.success ? 'success' : 'info').then(() => {
+                                if (response.success) location.reload();
+                            });
                         }
                     });
                 }
             });
         }
-        
-        function quickAddLoan() {
+
+        function quickAddLoan() { showAmountDialog('Loan Deduction', 'loan', 'Add Loan Deduction', '@Url.Action("AddLoanDeduction", "EmployeeDeductions")'); }
+        function quickAddPenalty() { showAmountDialog('Penalty Deduction', 'penalty', 'Add Penalty Deduction', '@Url.Action("AddLoanDeduction", "EmployeeDeductions")'); }
+        function quickAddAdvance() { showAmountDialog('Salary Advance', 'advance', 'Add Salary Advance', '@Url.Action("AddLoanDeduction", "EmployeeDeductions")'); }
+        function quickAddOther() { showFullDialog(); }
+
+        function showAmountDialog(title, type, confirmText, url) {
             Swal.fire({
-                title: 'Add Loan Deduction',
-                html: `
-                    <input type="number" id="loanAmount" class="swal2-input" placeholder="Loan Amount" step="0.01">
-                    <textarea id="loanReason" class="swal2-textarea" placeholder="Reason for loan"></textarea>
-                `,
+                title: confirmText,
+                html: `<input type="number" id="amountInput" class="swal2-input" placeholder="Amount" step="0.01"><textarea id="reasonInput" class="swal2-textarea" placeholder="Reason (Optional)"></textarea>`,
                 showCancelButton: true,
-                confirmButtonText: 'Add Deduction',
+                confirmButtonText: 'Add',
+                background: document.body.classList.contains('dark-mode') ? '#1e293b' : '#ffffff',
+                color: document.body.classList.contains('dark-mode') ? '#f1f5f9' : '#1e293b',
                 preConfirm: () => {
-                    const amount = document.getElementById('loanAmount').value;
-                    const reason = document.getElementById('loanReason').value;
-                    if (!amount || amount <= 0) {
-                        Swal.showValidationMessage('Please enter a valid amount');
-                    }
-                    return { amount: amount, reason: reason };
+                    const amount = document.getElementById('amountInput').value;
+                    if (!amount || amount <= 0) Swal.showValidationMessage('Please enter a valid amount');
+                    return { amount: amount, reason: document.getElementById('reasonInput').value };
                 }
             }).then((result) => {
                 if (result.isConfirmed) {
                     $.ajax({
-                        url: '@Url.Action("AddLoanDeduction", "EmployeeDeductions")',
+                        url: url,
                         type: 'POST',
-                        data: { 
-                            employeeId: @employeeId, 
-                            amount: result.value.amount,
-                            reason: result.value.reason || 'Loan deduction'
-                        },
-                        headers: { 'RequestVerificationToken': $('input[name="__RequestVerificationToken"]').val() },
+                        data: { employeeId: @employeeId, amount: result.value.amount, reason: result.value.reason || `${title}` },
+                        headers: { 'RequestVerificationToken': token },
                         success: function(response) {
-                            if (response.success) {
-                                Swal.fire('Success!', response.message, 'success').then(() => {
-                                    location.reload();
-                                });
-                            } else {
-                                Swal.fire('Error!', response.message, 'error');
-                            }
-                        },
-                        error: function() {
-                            Swal.fire('Error!', 'Failed to add deduction', 'error');
+                            Swal.fire(response.success ? 'Success!' : 'Error', response.message, response.success ? 'success' : 'error').then(() => {
+                                if (response.success) location.reload();
+                            });
                         }
                     });
                 }
             });
         }
-        
-        function quickAddPenalty() {
-            Swal.fire({
-                title: 'Add Penalty Deduction',
-                html: `
-                    <input type="number" id="penaltyAmount" class="swal2-input" placeholder="Penalty Amount" step="0.01">
-                    <textarea id="penaltyReason" class="swal2-textarea" placeholder="Reason for penalty"></textarea>
-                `,
-                showCancelButton: true,
-                confirmButtonText: 'Add Deduction',
-                preConfirm: () => {
-                    const amount = document.getElementById('penaltyAmount').value;
-                    const reason = document.getElementById('penaltyReason').value;
-                    if (!amount || amount <= 0) {
-                        Swal.showValidationMessage('Please enter a valid amount');
-                    }
-                    return { amount: amount, reason: reason };
-                }
-            }).then((result) => {
-                if (result.isConfirmed) {
-                    $.ajax({
-                        url: '@Url.Action("AddLoanDeduction", "EmployeeDeductions")',
-                        type: 'POST',
-                        data: { 
-                            employeeId: @employeeId, 
-                            amount: result.value.amount,
-                            reason: result.value.reason || 'Penalty deduction'
-                        },
-                        headers: { 'RequestVerificationToken': $('input[name="__RequestVerificationToken"]').val() },
-                        success: function(response) {
-                            if (response.success) {
-                                Swal.fire('Success!', 'Penalty deduction added', 'success').then(() => {
-                                    location.reload();
-                                });
-                            } else {
-                                Swal.fire('Error!', response.message, 'error');
-                            }
-                        }
-                    });
-                }
-            });
-        }
-        
-        function quickAddAdvance() {
-            Swal.fire({
-                title: 'Add Salary Advance',
-                html: `
-                    <input type="number" id="advanceAmount" class="swal2-input" placeholder="Advance Amount" step="0.01">
-                    <textarea id="advanceReason" class="swal2-textarea" placeholder="Reason for advance"></textarea>
-                `,
-                showCancelButton: true,
-                confirmButtonText: 'Add Deduction',
-                preConfirm: () => {
-                    const amount = document.getElementById('advanceAmount').value;
-                    const reason = document.getElementById('advanceReason').value;
-                    if (!amount || amount <= 0) {
-                        Swal.showValidationMessage('Please enter a valid amount');
-                    }
-                    return { amount: amount, reason: reason };
-                }
-            }).then((result) => {
-                if (result.isConfirmed) {
-                    $.ajax({
-                        url: '@Url.Action("AddLoanDeduction", "EmployeeDeductions")',
-                        type: 'POST',
-                        data: { 
-                            employeeId: @employeeId, 
-                            amount: result.value.amount,
-                            reason: result.value.reason || 'Salary advance'
-                        },
-                        headers: { 'RequestVerificationToken': $('input[name="__RequestVerificationToken"]').val() },
-                        success: function(response) {
-                            if (response.success) {
-                                Swal.fire('Success!', 'Salary advance added', 'success').then(() => {
-                                    location.reload();
-                                });
-                            } else {
-                                Swal.fire('Error!', response.message, 'error');
-                            }
-                        }
-                    });
-                }
-            });
-        }
-        
-        function quickAddOther() {
+
+        function showFullDialog() {
             Swal.fire({
                 title: 'Add Deduction',
-                html: `
-                    <input type="text" id="otherTitle" class="swal2-input" placeholder="Deduction Title">
-                    <input type="number" id="otherAmount" class="swal2-input" placeholder="Amount" step="0.01">
-                    <textarea id="otherReason" class="swal2-textarea" placeholder="Reason"></textarea>
-                `,
+                html: `<input type="text" id="titleInput" class="swal2-input" placeholder="Deduction Title"><input type="number" id="amountInput" class="swal2-input" placeholder="Amount" step="0.01"><textarea id="reasonInput" class="swal2-textarea" placeholder="Reason"></textarea>`,
                 showCancelButton: true,
                 confirmButtonText: 'Add Deduction',
+                background: document.body.classList.contains('dark-mode') ? '#1e293b' : '#ffffff',
+                color: document.body.classList.contains('dark-mode') ? '#f1f5f9' : '#1e293b',
                 preConfirm: () => {
-                    const title = document.getElementById('otherTitle').value;
-                    const amount = document.getElementById('otherAmount').value;
-                    const reason = document.getElementById('otherReason').value;
-                    if (!title) {
-                        Swal.showValidationMessage('Please enter a title');
-                    }
-                    if (!amount || amount <= 0) {
-                        Swal.showValidationMessage('Please enter a valid amount');
-                    }
-                    return { title: title, amount: amount, reason: reason };
+                    const title = document.getElementById('titleInput').value;
+                    const amount = document.getElementById('amountInput').value;
+                    if (!title) Swal.showValidationMessage('Please enter a title');
+                    if (!amount || amount <= 0) Swal.showValidationMessage('Please enter a valid amount');
+                    return { title: title, amount: amount, reason: document.getElementById('reasonInput').value };
                 }
             }).then((result) => {
                 if (result.isConfirmed) {
-                    var form = $('#quickAddForm');
-                    $('#quickAmount').val(result.value.amount);
-                    $('#quickReason').val(result.value.reason || result.value.title);
-                    form.attr('action', '@Url.Action("AddLoanDeduction", "EmployeeDeductions")');
-                    form.submit();
+                    $.ajax({
+                        url: '@Url.Action("AddLoanDeduction", "EmployeeDeductions")',
+                        type: 'POST',
+                        data: { employeeId: @employeeId, amount: result.value.amount, reason: result.value.reason || result.value.title },
+                        headers: { 'RequestVerificationToken': token },
+                        success: function(response) {
+                            Swal.fire(response.success ? 'Success!' : 'Error', response.message, response.success ? 'success' : 'error').then(() => {
+                                if (response.success) location.reload();
+                            });
+                        }
+                    });
                 }
             });
         }
-        
-        function exportDeductions() {
-            window.location.href = '@Url.Action("Export", "EmployeeDeductions", new { employeeId = employeeId })';
-        }
+
+        function exportDeductions() { window.location.href = '@Url.Action("Export", "EmployeeDeductions", new { employeeId = employeeId })'; }
     </script>
 }
+
+<style>
+    .deductions-page {
+        max-width: 100%;
+        overflow-x: hidden;
+    }
+
+    body.dark-mode .text-dark-mode {
+        color: #f1f5f9 !important;
+    }
+
+    body.dark-mode .text-dark-mode-muted {
+        color: #94a3b8 !important;
+    }
+
+    .stat-card {
+        transition: transform 0.2s;
+        cursor: pointer;
+    }
+
+        .stat-card:hover {
+            transform: translateY(-3px);
+        }
+
+    body.dark-mode .bg-danger.bg-opacity-10 {
+        background-color: rgba(239, 68, 68, 0.15) !important;
+    }
+
+    body.dark-mode .bg-warning.bg-opacity-10 {
+        background-color: rgba(245, 158, 11, 0.15) !important;
+    }
+
+    body.dark-mode .bg-success.bg-opacity-10 {
+        background-color: rgba(34, 197, 94, 0.15) !important;
+    }
+
+    .filter-section {
+        background: #f8fafc;
+        border: 1px solid #e2e8f0;
+    }
+
+    body.dark-mode .filter-section {
+        background: #1e293b;
+        border-color: #334155;
+    }
+
+    .deduction-card {
+        background: #ffffff;
+        transition: all 0.2s ease;
+    }
+
+    body.dark-mode .deduction-card {
+        background: #1e293b;
+        border-color: #334155 !important;
+    }
+
+    .deduction-card:hover {
+        background: #f8fafc;
+    }
+
+    body.dark-mode .deduction-card:hover {
+        background: #0f172a;
+    }
+
+    body.dark-mode .card {
+        background: #1e293b;
+    }
+
+    body.dark-mode .card-header {
+        background: transparent !important;
+    }
+
+    body.dark-mode .table {
+        color: #e2e8f0 !important;
+    }
+
+        body.dark-mode .table td, body.dark-mode .table th {
+            border-color: #334155 !important;
+        }
+
+    body.dark-mode .table-light {
+        background-color: #334155 !important;
+    }
+
+        body.dark-mode .table-light th {
+            color: #f1f5f9 !important;
+        }
+
+    .border-bottom {
+        border-color: #e2e8f0 !important;
+    }
+
+    body.dark-mode .border-bottom {
+        border-color: #334155 !important;
+    }
+
+    @@media (max-width: 768px) {
+        .stat-card h2 {
+            font-size: 1.2rem !important;
+        }
+
+        .stat-card .fs-1 {
+            font-size: 1.5rem !important;
+        }
+
+        .deduction-card {
+            padding: 0.75rem !important;
+        }
+
+        .fs-5 {
+            font-size: 1rem !important;
+        }
+    }
+</style>

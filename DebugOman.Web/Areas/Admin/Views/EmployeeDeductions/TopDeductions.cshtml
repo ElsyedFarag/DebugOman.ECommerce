@@ -3,141 +3,398 @@
     ViewData["Title"] = "Top Deductions";
 }
 
-<div class="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-4">
-    <div>
-        <h1 class="page-title mb-0">Top Deductions</h1>
-        <p class="page-description mb-0">Employees with highest deductions</p>
+<div class="top-deductions-page">
+    <!-- Header -->
+    <div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-3 mb-4 pb-2 border-bottom">
+        <div>
+            <h1 class="h3 fw-bold mb-1">
+                <i class="bi bi-bar-chart text-danger me-2"></i>Top Deductions
+            </h1>
+            <p class="text-muted mb-0 small">Employees with highest deductions</p>
+        </div>
+        <div class="d-flex flex-wrap gap-2">
+            <a asp-action="Summary" class="btn btn-outline-secondary btn-sm rounded-pill px-3">
+                <i class="bi bi-arrow-left me-1"></i> Back to Summary
+            </a>
+            <button onclick="window.print()" class="btn btn-secondary btn-sm rounded-pill px-3">
+                <i class="bi bi-printer me-1"></i> Print
+            </button>
+        </div>
     </div>
-    <div class="d-flex gap-2 flex-wrap">
-        <a asp-action="Index" class="btn btn-outline-secondary">
-            <i class="bi bi-arrow-left"></i> Back
-        </a>
-        <button onclick="window.print()" class="btn btn-secondary">
-            <i class="bi bi-printer"></i> Print
-        </button>
-    </div>
-</div>
-<div class="card">
-    <div class="card-header">
-        <i class="bi bi-bar-chart"></i> Top 10 Employees by Deductions
-    </div>
-    <div class="card-body">
-        @if (Model.Any())
-        {
-            <div class="table-responsive">
-                <table class="table table-hover">
-                    <thead class="table-light">
-                        <tr>
-                            <th>Rank</th>
-                            <th>Employee Name</th>
-                            <th>Total Deductions</th>
-                            <th>Monthly Average</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        @{
-                            int rank = 1;
-                            foreach (var deduction in Model)
-                            {
-                                <tr>
-                                    <td style="width: 80px;">
-                                        @if (rank == 1)
-                                        {
-                                            <i class="bi bi-exclamation-triangle-fill text-danger fs-2"></i>
-                                        }
-                                        else if (rank == 2)
-                                        {
-                                            <i class="bi bi-exclamation-triangle-fill text-warning fs-2"></i>
-                                        }
-                                        else if (rank == 3)
-                                        {
-                                            <i class="bi bi-exclamation-triangle-fill text-info fs-2"></i>
-                                        }
-                                        else
-                                        {
-                                            <span class="fs-3 fw-bold text-muted">#@rank</span>
-                                        }
-                                    </td>
 
-                                    <td class="fw-bold fs-5">@deduction.Key</td>
-
-                                    <td class="text-danger fw-bold fs-5">
-                                        -@deduction.Value.ToString("C")
-                                    </td>
-
-                                    <td class="text-warning">
-                                        -@((deduction.Value / 12.0m).ToString("C"))
-                                    </td>
-                                </tr>
-
-                                rank++;
-                            }
-                        }
-                    </tbody>
-                </table>
-            </div>
-
-            <!-- Statistics Summary -->
-            <div class="row mt-4">
-                <div class="col-md-4">
-                    <div class="card bg-light">
-                        <div class="card-body text-center">
-                            <h6>Total Deductions</h6>
-                            <h3 class="text-danger">
-                                @Model.Sum(x => x.Value).ToString("C")
-                            </h3>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="col-md-4">
-                    <div class="card bg-light">
-                        <div class="card-body text-center">
-                            <h6>Average per Employee</h6>
-                            <h3 class="text-warning">
-                                @Model.Average(x => x.Value).ToString("C")
-                            </h3>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="col-md-4">
-                    <div class="card bg-light">
-                        <div class="card-body text-center">
-                            <h6>Highest Deduction</h6>
-                            <h3 class="text-danger">
-                                @Model.Max(x => x.Value).ToString("C")
-                            </h3>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        }
-        else
-        {
-            <div class="text-center py-5">
-                <i class="bi bi-check-circle fs-1 text-success"></i>
-                <h5 class="mt-3">No deduction records found</h5>
-                <p class="text-muted">No deductions have been recorded for any employee</p>
-                <a asp-controller="Employees" asp-action="Index" class="btn btn-primary">
-                    <i class="bi bi-plus"></i> View Employees
-                </a>
-            </div>
-        }
-    </div>
-</div>
-<div class="row mt-4">
-    <div class="col-md-12">
-        <div class="card">
-            <div class="card-header">
-                <i class="bi bi-info-circle"></i> Deduction Insights
-            </div>
-            <div class="card-body">
-                <div class="alert alert-info">
-                    <i class="bi bi-lightbulb"></i>
-                    <strong>Tip:</strong> High deduction amounts may indicate attendance issues or loan repayments. Consider reviewing employee attendance records.
+    <div class="card border-0 shadow-sm rounded-3">
+        <div class="card-header bg-transparent border-bottom pt-3 pb-2">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <i class="bi bi-bar-chart text-danger me-1"></i>
+                    <span class="fw-semibold text-dark-mode">Top 10 Employees by Deductions</span>
+                    <span class="badge bg-secondary rounded-pill ms-2">@Model.Count Employees</span>
                 </div>
             </div>
         </div>
+        <div class="card-body">
+            @if (Model.Any())
+            {
+                <!-- Top Deductions Cards - Mobile View -->
+                <div class="d-block d-md-none">
+                    @{
+                        int rank = 1;
+                        foreach (var deduction in Model)
+                        {
+                            <div class="top-card p-3 mb-3 rounded-3 border">
+                                <div class="d-flex align-items-center gap-3 mb-3">
+                                    <div class="rank-badge">
+                                        @if (rank == 1)
+                                        {
+                                            <i class="bi bi-exclamation-triangle-fill text-danger fs-1"></i>
+                                        }
+                                        else if (rank == 2)
+                                        {
+                                            <i class="bi bi-exclamation-triangle-fill text-warning fs-1"></i>
+                                        }
+                                        else if (rank == 3)
+                                        {
+                                            <i class="bi bi-exclamation-triangle-fill text-info fs-1"></i>
+                                        }
+                                        else
+                                        {
+                                            <span class="rank-number">#@rank</span>
+                                        }
+                                    </div>
+                                    <div class="flex-grow-1">
+                                        <div class="fw-bold fs-5 text-dark-mode">@deduction.Key</div>
+                                    </div>
+                                </div>
+                                <div class="text-center">
+                                    <div class="fw-bold text-danger fs-3">-@deduction.Value.ToString("C")</div>
+                                    <div class="text-muted small">Total Deductions</div>
+                                    <div class="text-warning small mt-1">Monthly Avg: -@((deduction.Value / 12.0m).ToString("C"))</div>
+                                </div>
+                            </div>
+                            rank++;
+                        }
+                    }
+                </div>
+
+                <!-- Top Deductions Table - Desktop View -->
+                <div class="d-none d-md-block">
+                    <div class="table-responsive">
+                        <table class="table table-hover mb-0">
+                            <thead class="table-light">
+                                <tr>
+                                    <th class="text-dark-mode" style="width: 100px;">Rank</th>
+                                    <th class="text-dark-mode">Employee Name</th>
+                                    <th class="text-dark-mode text-end">Total Deductions</th>
+                                    <th class="text-dark-mode text-end">Monthly Average</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @{
+                                    foreach (var deduction in Model)
+                                    {
+                                        <tr>
+                                            <td class="align-middle">
+                                                @if (rank == 1)
+                                                {
+                                                    <div class="rank-medal danger">
+                                                        <i class="bi bi-exclamation-triangle-fill"></i>
+                                                        <span>#1</span>
+                                                    </div>
+                                                }
+                                                else if (rank == 2)
+                                                {
+                                                    <div class="rank-medal warning">
+                                                        <i class="bi bi-exclamation-triangle-fill"></i>
+                                                        <span>#2</span>
+                                                    </div>
+                                                }
+                                                else if (rank == 3)
+                                                {
+                                                    <div class="rank-medal info">
+                                                        <i class="bi bi-exclamation-triangle-fill"></i>
+                                                        <span>#3</span>
+                                                    </div>
+                                                }
+                                                else
+                                                {
+                                                    <div class="rank-number-table">#@rank</div>
+                                                }
+                                            </td>
+                                            <td class="align-middle">
+                                                <div class="d-flex align-items-center gap-2">
+                                                    <div class="employee-avatar-sm">
+                                                        <span>@(deduction.Key?.Split(' ').Select(x => x[0]).Aggregate("", (a, b) => a + b).ToUpper() ?? "??")</span>
+                                                    </div>
+                                                    <div class="fw-semibold text-dark-mode">@deduction.Key</div>
+                                                </div>
+                                            </td>
+                                            <td class="align-middle text-end fw-bold text-danger fs-5">-@deduction.Value.ToString("C")</td>
+                                            <td class="align-middle text-end text-warning">-@((deduction.Value / 12.0m).ToString("C"))</td>
+                                        </tr>
+                                        rank++;
+                                    }
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Statistics Summary -->
+                <div class="row g-3 mt-4">
+                    <div class="col-6 col-sm-6 col-md-4">
+                        <div class="stat-card bg-danger bg-opacity-10 rounded-3 p-3 text-center">
+                            <i class="bi bi-dash-circle fs-2 text-danger mb-2 d-block"></i>
+                            <h6 class="text-dark-mode-muted small mb-1">Total Deductions</h6>
+                            <h3 class="text-danger fw-bold mb-0">@Model.Sum(x => x.Value).ToString("C")</h3>
+                        </div>
+                    </div>
+                    <div class="col-6 col-sm-6 col-md-4">
+                        <div class="stat-card bg-warning bg-opacity-10 rounded-3 p-3 text-center">
+                            <i class="bi bi-graph-up fs-2 text-warning mb-2 d-block"></i>
+                            <h6 class="text-dark-mode-muted small mb-1">Average per Employee</h6>
+                            <h3 class="text-warning fw-bold mb-0">@Model.Average(x => x.Value).ToString("C")</h3>
+                        </div>
+                    </div>
+                    <div class="col-6 col-sm-6 col-md-4">
+                        <div class="stat-card bg-info bg-opacity-10 rounded-3 p-3 text-center">
+                            <i class="bi bi-trophy fs-2 text-info mb-2 d-block"></i>
+                            <h6 class="text-dark-mode-muted small mb-1">Highest Deduction</h6>
+                            <h3 class="text-info fw-bold mb-0">@Model.Max(x => x.Value).ToString("C")</h3>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Insights Card -->
+                <div class="card border-0 shadow-sm rounded-3 mt-4">
+                    <div class="card-header bg-transparent border-bottom pt-3 pb-2">
+                        <h5 class="mb-0 fw-semibold text-dark-mode">
+                            <i class="bi bi-info-circle text-info me-2"></i>Deduction Insights
+                        </h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="alert alert-info rounded-3 mb-0">
+                            <div class="d-flex align-items-center gap-3 flex-wrap">
+                                <i class="bi bi-lightbulb-fill fs-2"></i>
+                                <div>
+                                    <strong>Tip:</strong> High deduction amounts may indicate attendance issues or loan repayments.
+                                    Consider reviewing employee attendance records and loan agreements.
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            }
+            else
+            {
+                <div class="text-center py-5">
+                    <i class="bi bi-check-circle fs-1 text-success"></i>
+                    <h5 class="mt-3 text-dark-mode">No deduction records found</h5>
+                    <p class="text-dark-mode-muted">No deductions have been recorded for any employee</p>
+                    <a asp-controller="Employees" asp-action="Index" class="btn btn-primary btn-sm rounded-pill mt-2">
+                        <i class="bi bi-people me-1"></i> View Employees
+                    </a>
+                </div>
+            }
+        </div>
     </div>
 </div>
+
+<style>
+    .top-deductions-page {
+        max-width: 100%;
+        overflow-x: hidden;
+    }
+
+    body.dark-mode .text-dark-mode {
+        color: #f1f5f9 !important;
+    }
+
+    body.dark-mode .text-dark-mode-muted {
+        color: #94a3b8 !important;
+    }
+
+    .stat-card {
+        transition: transform 0.2s;
+        cursor: pointer;
+    }
+
+        .stat-card:hover {
+            transform: translateY(-3px);
+        }
+
+    .top-card {
+        background: #ffffff;
+        transition: all 0.2s ease;
+    }
+
+    body.dark-mode .top-card {
+        background: #1e293b;
+        border-color: #334155 !important;
+    }
+
+    .top-card:hover {
+        background: #f8fafc;
+    }
+
+    body.dark-mode .top-card:hover {
+        background: #0f172a;
+    }
+
+    .rank-badge {
+        width: 60px;
+        height: 60px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: #f8fafc;
+        border-radius: 50%;
+    }
+
+    body.dark-mode .rank-badge {
+        background: #334155;
+    }
+
+    .rank-number {
+        font-size: 1.5rem;
+        font-weight: bold;
+        color: #64748b;
+    }
+
+    body.dark-mode .rank-number {
+        color: #94a3b8;
+    }
+
+    .rank-medal {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 5px 12px;
+        border-radius: 50px;
+        font-weight: bold;
+    }
+
+        .rank-medal.danger {
+            background: linear-gradient(135deg, #fecaca 0%, #ef4444 100%);
+            color: #7f1a1a;
+        }
+
+        .rank-medal.warning {
+            background: linear-gradient(135deg, #fef3c7 0%, #f59e0b 100%);
+            color: #78350f;
+        }
+
+        .rank-medal.info {
+            background: linear-gradient(135deg, #cffafe 0%, #06b6d4 100%);
+            color: #164e63;
+        }
+
+    .rank-number-table {
+        display: inline-block;
+        padding: 5px 12px;
+        border-radius: 50px;
+        background: #f1f5f9;
+        color: #475569;
+        font-weight: bold;
+        font-size: 0.85rem;
+    }
+
+    body.dark-mode .rank-number-table {
+        background: #334155;
+        color: #cbd5e1;
+    }
+
+    .employee-avatar-sm {
+        width: 36px;
+        height: 36px;
+        background: linear-gradient(135deg, #6366f1 0%, #818cf8 100%);
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: white;
+        font-weight: bold;
+        font-size: 0.8rem;
+        flex-shrink: 0;
+    }
+
+    body.dark-mode .employee-avatar-sm {
+        background: linear-gradient(135deg, #4f46e5 0%, #6366f1 100%);
+    }
+
+    body.dark-mode .card {
+        background: #1e293b;
+    }
+
+    body.dark-mode .card-header {
+        background: transparent !important;
+    }
+
+    body.dark-mode .table {
+        color: #e2e8f0 !important;
+    }
+
+        body.dark-mode .table td, body.dark-mode .table th {
+            border-color: #334155 !important;
+        }
+
+    body.dark-mode .table-light {
+        background-color: #334155 !important;
+    }
+
+        body.dark-mode .table-light th {
+            color: #f1f5f9 !important;
+        }
+
+    body.dark-mode .alert-info {
+        background-color: rgba(6, 182, 212, 0.15);
+        border-color: #0891b2;
+        color: #67e8f9;
+    }
+
+    .border-bottom {
+        border-color: #e2e8f0 !important;
+    }
+
+    body.dark-mode .border-bottom {
+        border-color: #334155 !important;
+    }
+
+    @@media print {
+        .btn, .btn-sm, .rounded-pill, .d-flex.gap-2 {
+            display: none !important;
+        }
+
+        .card {
+            border: 1px solid #ddd !important;
+            box-shadow: none !important;
+        }
+
+        .rank-medal.danger, .rank-medal.warning, .rank-medal.info {
+            -webkit-print-color-adjust: exact;
+            print-color-adjust: exact;
+        }
+    }
+
+    @@media (max-width: 768px) {
+        .top-card {
+            padding: 0.75rem !important;
+        }
+
+        .fs-3 {
+            font-size: 1.5rem !important;
+        }
+
+        .rank-badge {
+            width: 50px;
+            height: 50px;
+        }
+
+            .rank-badge .fs-1 {
+                font-size: 1.5rem !important;
+            }
+
+        .stat-card h3 {
+            font-size: 1.2rem !important;
+        }
+    }
+</style>

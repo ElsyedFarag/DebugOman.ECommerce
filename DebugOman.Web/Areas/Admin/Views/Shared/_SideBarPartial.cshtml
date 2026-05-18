@@ -1,6 +1,12 @@
 ﻿@using Microsoft.AspNetCore.Identity
 @inject SignInManager<ApplicationUser> SignInManager
 
+@{
+    var currentController = ViewContext.RouteData.Values["controller"]?.ToString();
+    var currentAction = ViewContext.RouteData.Values["action"]?.ToString();
+    var currentArea = ViewContext.RouteData.Values["area"]?.ToString();
+}
+
 <aside class="app-sidebar" id="appSidebar">
     <div class="sidebar-inner">
         <div class="sidebar-logo">
@@ -18,7 +24,8 @@
         <nav class="sidebar-nav">
             <!-- Dashboard -->
             <div class="nav-group">
-                <a asp-area="Admin" asp-controller="Dashboard" asp-action="Index" class="nav-link">
+                <a asp-area="Admin" asp-controller="Dashboard" asp-action="Index"
+                   class="nav-link @(currentController == "Dashboard" ? "active" : "")">
                     <i class="bi bi-speedometer2"></i>
                     <span>Dashboard</span>
                 </a>
@@ -26,7 +33,8 @@
 
             <!-- POS -->
             <div class="nav-group">
-                <a asp-area="POS" asp-controller="Home" asp-action="Index" class="nav-link">
+                <a asp-area="POS" asp-controller="Home" asp-action="Index"
+                   class="nav-link @(currentArea == "POS" ? "active" : "")">
                     <i class="bi bi-calculator-fill"></i>
                     <span>Point of Sale (POS)</span>
                     <span class="nav-badge danger">Live</span>
@@ -35,242 +43,125 @@
 
             <!-- Store Front -->
             <div class="nav-group">
-                <a asp-area="" asp-controller="Home" asp-action="Index" class="nav-link">
+                <a asp-area="" asp-controller="Home" asp-action="Index"
+                   class="nav-link">
                     <i class="bi bi-eye-fill"></i>
                     <span>Store</span>
                     <span class="nav-badge danger">Live</span>
                 </a>
             </div>
 
-            <!-- ========== STORE MANAGEMENT ========== -->
+            <!-- Store Management -->
             <div class="nav-group">
                 <div class="nav-link-parent" data-dropdown="storeDropdown">
-                    <div class="link-content">
-                        <i class="bi bi-shop"></i>
-                        <span>Store Management</span>
-                    </div>
+                    <div class="link-content"><i class="bi bi-shop"></i><span>Store Management</span></div>
                     <i class="bi bi-chevron-right dropdown-icon"></i>
                 </div>
                 <div class="nav-submenu" id="storeDropdown">
-                    <a asp-area="Admin" asp-controller="ProductsCRUD" asp-action="Index" class="nav-sub-link">
-                        <i class="bi bi-box-seam"></i>
-                        <span>Products</span>
-                    </a>
-                    <a asp-area="Admin" asp-controller="Categories" asp-action="Index" class="nav-sub-link">
-                        <i class="bi bi-collection"></i>
-                        <span>Categories</span>
-                    </a>
-                    <a asp-area="Admin" asp-controller="Brands" asp-action="Index" class="nav-sub-link">
-                        <i class="bi bi-building"></i>
-                        <span>Brands</span>
-                    </a>
-                    <a asp-area="Admin" asp-controller="Quotations" asp-action="Index" class="nav-sub-link">
-                        <i class="bi bi-file-text"></i>
-                        <span>Quotations</span>
-                    </a>
-                    <a asp-area="Admin" asp-controller="Orders" asp-action="Index" class="nav-sub-link">
-                        <i class="bi bi-bag"></i>
-                        <span>Orders</span>
-                        <span class="nav-badge">12</span>
-                    </a>
+                    <a asp-area="Admin" asp-controller="ProductsCRUD" asp-action="Index" class="nav-sub-link @(currentController == "ProductsCRUD" ? "active" : "")"><i class="bi bi-box-seam"></i><span>Products</span></a>
+                    <a asp-area="Admin" asp-controller="Categories" asp-action="Index" class="nav-sub-link @(currentController == "Categories" ? "active" : "")"><i class="bi bi-collection"></i><span>Categories</span></a>
+                    <a asp-area="Admin" asp-controller="Brands" asp-action="Index" class="nav-sub-link @(currentController == "Brands" ? "active" : "")"><i class="bi bi-building"></i><span>Brands</span></a>
+                    <a asp-area="Admin" asp-controller="Quotations" asp-action="Index" class="nav-sub-link @(currentController == "Quotations" ? "active" : "")"><i class="bi bi-file-text"></i><span>Quotations</span></a>
+                    <a asp-area="Admin" asp-controller="Orders" asp-action="Index" class="nav-sub-link @(currentController == "Orders" ? "active" : "")"><i class="bi bi-bag"></i><span>Orders</span><span class="nav-badge">12</span></a>
                 </div>
             </div>
 
-            <!-- ========== INVENTORY & SUPPLIERS ========== -->
+            <!-- Inventory & Suppliers -->
             <div class="nav-group">
                 <div class="nav-link-parent" data-dropdown="inventoryDropdown">
-                    <div class="link-content">
-                        <i class="bi bi-boxes"></i>
-                        <span>Inventory</span>
-                    </div>
+                    <div class="link-content"><i class="bi bi-boxes"></i><span>Inventory</span></div>
                     <i class="bi bi-chevron-right dropdown-icon"></i>
                 </div>
                 <div class="nav-submenu" id="inventoryDropdown">
-                    <a asp-area="Admin" asp-controller="Inventory" asp-action="Index" class="nav-sub-link">
-                        <i class="bi bi-box"></i>
-                        <span>Inventory</span>
-                    </a>
-                    <a asp-area="Admin" asp-controller="Suppliers" asp-action="Index" class="nav-sub-link">
-                        <i class="bi bi-truck"></i>
-                        <span>Suppliers</span>
-                    </a>
-                    <a asp-area="Admin" asp-controller="PurchaseOrders" asp-action="Index" class="nav-sub-link">
-                        <i class="bi bi-cart-check"></i>
-                        <span>Purchase Orders</span>
-                    </a>
-                    <a asp-area="Admin" asp-controller="PurchaseReturns" asp-action="Index" class="nav-sub-link">
-                        <i class="bi bi-arrow-return-left"></i>
-                        <span>Returns</span>
-                    </a>
+                    <a asp-area="Admin" asp-controller="Inventory" asp-action="Index" class="nav-sub-link @(currentController == "Inventory" ? "active" : "")"><i class="bi bi-box"></i><span>Inventory</span></a>
+                    <a asp-area="Admin" asp-controller="Suppliers" asp-action="Index" class="nav-sub-link @(currentController == "Suppliers" ? "active" : "")"><i class="bi bi-truck"></i><span>Suppliers</span></a>
+                    <a asp-area="Admin" asp-controller="PurchaseOrders" asp-action="Index" class="nav-sub-link @(currentController == "PurchaseOrders" ? "active" : "")"><i class="bi bi-cart-check"></i><span>Purchase Orders</span></a>
+                    <a asp-area="Admin" asp-controller="PurchaseReturns" asp-action="Index" class="nav-sub-link @(currentController == "PurchaseReturns" ? "active" : "")"><i class="bi bi-arrow-return-left"></i><span>Returns</span></a>
                 </div>
             </div>
 
-            <!-- ========== FINANCIAL ========== -->
+            <!-- Financial -->
             <div class="nav-group">
                 <div class="nav-link-parent" data-dropdown="financialDropdown">
-                    <div class="link-content">
-                        <i class="bi bi-cash-stack"></i>
-                        <span>Financial</span>
-                    </div>
+                    <div class="link-content"><i class="bi bi-cash-stack"></i><span>Financial</span></div>
                     <i class="bi bi-chevron-right dropdown-icon"></i>
                 </div>
                 <div class="nav-submenu" id="financialDropdown">
-                    <a asp-area="Admin" asp-controller="Invoices" asp-action="Index" class="nav-sub-link">
-                        <i class="bi bi-receipt"></i>
-                        <span>Invoices</span>
-                    </a>
-                    <a asp-area="Admin" asp-controller="Payments" asp-action="Index" class="nav-sub-link">
-                        <i class="bi bi-cash-stack"></i>
-                        <span>Payments</span>
-                    </a>
-                    <a asp-area="Admin" asp-controller="PaymentMethods" asp-action="Index" class="nav-sub-link">
-                        <i class="bi bi-cash-stack"></i>
-                        <span>Payment Methods</span>
-                    </a>
+                    <a asp-area="Admin" asp-controller="Invoices" asp-action="Index" class="nav-sub-link @(currentController == "Invoices" ? "active" : "")"><i class="bi bi-receipt"></i><span>Invoices</span></a>
+                    <a asp-area="Admin" asp-controller="Payments" asp-action="Index" class="nav-sub-link @(currentController == "Payments" ? "active" : "")"><i class="bi bi-cash-stack"></i><span>Payments</span></a>
+                    <a asp-area="Admin" asp-controller="PaymentMethods" asp-action="Index" class="nav-sub-link @(currentController == "PaymentMethods" ? "active" : "")"><i class="bi bi-cash-stack"></i><span>Payment Methods</span></a>
                 </div>
             </div>
 
-            <!-- ========== HR MANAGEMENT ========== -->
+            <!-- HR Management -->
             <div class="nav-group">
                 <div class="nav-link-parent" data-dropdown="hrDropdown">
-                    <div class="link-content">
-                        <i class="bi bi-people"></i>
-                        <span>HR Management</span>
-                    </div>
+                    <div class="link-content"><i class="bi bi-people"></i><span>HR Management</span></div>
                     <i class="bi bi-chevron-right dropdown-icon"></i>
                 </div>
                 <div class="nav-submenu" id="hrDropdown">
-                    <a asp-area="Admin" asp-controller="Employees" asp-action="Index" class="nav-sub-link">
-                        <i class="bi bi-person-badge"></i>
-                        <span>Employees</span>
-                        <span class="nav-badge info">HR</span>
-                    </a>
-                    <a asp-area="Admin" asp-controller="EmployeeAttendance" asp-action="Index" class="nav-sub-link">
-                        <i class="bi bi-calendar-check"></i>
-                        <span>Attendance</span>
-                    </a>
-                    <a asp-area="Admin" asp-controller="EmployeeSalaries" asp-action="Index" class="nav-sub-link">
-                        <i class="bi bi-cash-stack"></i>
-                        <span>Salaries</span>
-                    </a>
-                    <a asp-area="Admin" asp-controller="EmployeeCommissions" asp-action="Index" class="nav-sub-link">
-                        <i class="bi bi-percent"></i>
-                        <span>Commissions</span>
-                    </a>
-                    <a asp-area="Admin" asp-controller="EmployeeBonuses" asp-action="Index" class="nav-sub-link">
-                        <i class="bi bi-gift"></i>
-                        <span>Bonuses</span>
-                    </a>
-                    <a asp-area="Admin" asp-controller="EmployeeDeductions" asp-action="Index" class="nav-sub-link">
-                        <i class="bi bi-dash-circle"></i>
-                        <span>Deductions</span>
-                    </a>
-                    <a asp-area="Admin" asp-controller="EmployeeSalaries" asp-action="Report" class="nav-sub-link">
-                        <i class="bi bi-file-text"></i>
-                        <span>Payroll Report</span>
-                    </a>
-                    <a asp-area="Admin" asp-controller="EmployeeSalaries" asp-action="Statistics" class="nav-sub-link">
-                        <i class="bi bi-graph-up"></i>
-                        <span>Statistics</span>
-                    </a>
+                    <a asp-area="Admin" asp-controller="Employees" asp-action="Index" class="nav-sub-link @(currentController == "Employees" && currentAction == "Index" ? "active" : "")"><i class="bi bi-person-badge"></i><span>Employees</span><span class="nav-badge info">HR</span></a>
+                    <a asp-area="Admin" asp-controller="Employees" asp-action="Statistics" class="nav-sub-link @(currentController == "Employees" && currentAction == "Statistics" ? "active" : "")"><i class="bi bi-graph-up"></i><span>Employee Statistics</span></a>
+                    <a asp-area="Admin" asp-controller="EmployeeAttendance" asp-action="Summary" class="nav-sub-link @(currentController == "EmployeeAttendance" && currentAction == "Summary" ? "active" : "")"><i class="bi bi-calendar-check"></i><span>Attendance Summary</span></a>
+                    <a asp-area="Admin" asp-controller="EmployeeAttendance" asp-action="Index" class="nav-sub-link @(currentController == "EmployeeAttendance" && (currentAction == "Index" || currentAction == "Create" || currentAction == "Edit") ? "active" : "")"><i class="bi bi-calendar"></i><span>Attendance Records</span></a>
+                    <a asp-area="Admin" asp-controller="EmployeeSalaries" asp-action="Index" class="nav-sub-link @(currentController == "EmployeeSalaries" && (currentAction == "Index" || currentAction == "Details" || currentAction == "Create") ? "active" : "")"><i class="bi bi-cash-stack"></i><span>Salaries</span></a>
+                    <a asp-area="Admin" asp-controller="EmployeeSalaries" asp-action="PayrollSummary" class="nav-sub-link @(currentController == "EmployeeSalaries" && currentAction == "PayrollSummary" ? "active" : "")"><i class="bi bi-calculator"></i><span>Payroll Summary</span></a>
+                    <a asp-area="Admin" asp-controller="EmployeeSalaries" asp-action="Statistics" class="nav-sub-link @(currentController == "EmployeeSalaries" && currentAction == "Statistics" ? "active" : "")"><i class="bi bi-graph-up"></i><span>Salary Statistics</span></a>
+                    <a asp-area="Admin" asp-controller="EmployeeCommissions" asp-action="Index" class="nav-sub-link @(currentController == "EmployeeCommissions" && (currentAction == "Index" || currentAction == "Summary") ? "active" : "")"><i class="bi bi-percent"></i><span>Commissions</span></a>
+                    <a asp-area="Admin" asp-controller="EmployeeBonuses" asp-action="Index" class="nav-sub-link @(currentController == "EmployeeBonuses" ? "active" : "")"><i class="bi bi-gift"></i><span>Bonuses</span></a>
+                    <a asp-area="Admin" asp-controller="EmployeeDeductions" asp-action="Index" class="nav-sub-link @(currentController == "EmployeeDeductions" ? "active" : "")"><i class="bi bi-dash-circle"></i><span>Deductions</span></a>
                 </div>
             </div>
 
-            <!-- ========== REPORTS ========== -->
+            <!-- Reports -->
             <div class="nav-group">
                 <div class="nav-link-parent" data-dropdown="reportsDropdown">
-                    <div class="link-content">
-                        <i class="bi bi-graph-up"></i>
-                        <span>Reports</span>
-                    </div>
+                    <div class="link-content"><i class="bi bi-graph-up"></i><span>Reports</span></div>
                     <i class="bi bi-chevron-right dropdown-icon"></i>
                 </div>
                 <div class="nav-submenu" id="reportsDropdown">
-                    <a asp-area="Admin" asp-controller="SalesReport" asp-action="Index" class="nav-sub-link">
-                        <i class="bi bi-graph-up"></i>
-                        <span>Sales Report</span>
-                    </a>
-                    <a asp-area="Admin" asp-controller="CreditNote" asp-action="Index" asp-route-type="Return" class="nav-sub-link">
-                        <i class="bi bi-arrow-return-left"></i>
-                        <span>Returns Report</span>
-                    </a>
-                    <a asp-area="Admin" asp-controller="Inventory" asp-action="Reports" class="nav-sub-link">
-                        <i class="bi bi-boxes"></i>
-                        <span>Inventory Report</span>
-                    </a>
-                    <a asp-area="Admin" asp-controller="FinancialReport" asp-action="Index" class="nav-sub-link">
-                        <i class="bi bi-cash-stack"></i>
-                        <span>Financial Report</span>
-                    </a>
-                    <a asp-area="Admin" asp-controller="SuppliersReport" asp-action="Index" class="nav-sub-link">
-                        <i class="bi bi-truck"></i>
-                        <span>Suppliers Report</span>
-                    </a>
+                    <a asp-area="Admin" asp-controller="SalesReport" asp-action="Index" class="nav-sub-link @(currentController == "SalesReport" ? "active" : "")"><i class="bi bi-graph-up"></i><span>Sales Report</span></a>
+                    <a asp-area="Admin" asp-controller="CreditNote" asp-action="Index" asp-route-type="Return" class="nav-sub-link @(currentController == "CreditNote" ? "active" : "")"><i class="bi bi-arrow-return-left"></i><span>Returns Report</span></a>
+                    <a asp-area="Admin" asp-controller="Inventory" asp-action="Reports" class="nav-sub-link @(currentController == "Inventory" && currentAction == "Reports" ? "active" : "")"><i class="bi bi-boxes"></i><span>Inventory Report</span></a>
+                    <a asp-area="Admin" asp-controller="FinancialReport" asp-action="Index" class="nav-sub-link @(currentController == "FinancialReport" ? "active" : "")"><i class="bi bi-cash-stack"></i><span>Financial Report</span></a>
+                    <a asp-area="Admin" asp-controller="SuppliersReport" asp-action="Index" class="nav-sub-link @(currentController == "SuppliersReport" ? "active" : "")"><i class="bi bi-truck"></i><span>Suppliers Report</span></a>
                 </div>
             </div>
 
-            <!-- ========== CUSTOMERS ========== -->
+            <!-- Customers -->
             <div class="nav-group">
                 <div class="nav-link-parent" data-dropdown="customersDropdown">
-                    <div class="link-content">
-                        <i class="bi bi-people-fill"></i>
-                        <span>Customers</span>
-                    </div>
+                    <div class="link-content"><i class="bi bi-people-fill"></i><span>Customers</span></div>
                     <i class="bi bi-chevron-right dropdown-icon"></i>
                 </div>
                 <div class="nav-submenu" id="customersDropdown">
-                    <a asp-area="Admin" asp-controller="Customers" asp-action="Index" class="nav-sub-link">
-                        <i class="bi bi-person-badge"></i>
-                        <span>All Customers</span>
-                    </a>
+                    <a asp-area="Admin" asp-controller="Customers" asp-action="Index" class="nav-sub-link @(currentController == "Customers" ? "active" : "")"><i class="bi bi-person-badge"></i><span>Customers</span></a>
                 </div>
             </div>
-            <!-- ========== MARKETING ========== -->
+
+            <!-- Marketing -->
             <div class="nav-group">
                 <div class="nav-link-parent" data-dropdown="marketingDropdown">
-                    <div class="link-content">
-                        <i class="bi bi-megaphone"></i>
-                        <span>Marketing</span>
-                    </div>
+                    <div class="link-content"><i class="bi bi-megaphone"></i><span>Marketing</span></div>
                     <i class="bi bi-chevron-right dropdown-icon"></i>
                 </div>
                 <div class="nav-submenu" id="marketingDropdown">
-                    <a asp-area="Admin" asp-controller="HeroSlides" asp-action="Index" class="nav-sub-link">
-                        <i class="bi bi-images"></i>
-                        <span>Hero Slides</span>
-                    </a>
-                    <a asp-area="Admin" asp-controller="Banners" asp-action="Index" class="nav-sub-link">
-                        <i class="bi bi-window"></i>
-                        <span>Banners</span>
-                    </a>
+                    <a asp-area="Admin" asp-controller="HeroSlides" asp-action="Index" class="nav-sub-link @(currentController == "HeroSlides" ? "active" : "")"><i class="bi bi-images"></i><span>Hero Slides</span></a>
+                    <a asp-area="Admin" asp-controller="Banners" asp-action="Index" class="nav-sub-link @(currentController == "Banners" ? "active" : "")"><i class="bi bi-window"></i><span>Banners</span></a>
                 </div>
             </div>
-            <!-- ========== SYSTEM SETTINGS ========== -->
+
+            <!-- System Settings -->
             <div class="nav-group">
                 <div class="nav-link-parent" data-dropdown="systemDropdown">
-                    <div class="link-content">
-                        <i class="bi bi-sliders2"></i>
-                        <span>System Settings</span>
-                    </div>
+                    <div class="link-content"><i class="bi bi-sliders2"></i><span>System Settings</span></div>
                     <i class="bi bi-chevron-right dropdown-icon"></i>
                 </div>
                 <div class="nav-submenu" id="systemDropdown">
-                    <a asp-area="Admin" asp-controller="SystemSettings" asp-action="Index" class="nav-sub-link">
-                        <i class="bi bi-sliders2"></i>
-                        <span>General Settings</span>
-                    </a>
-                    <a asp-area="Admin" asp-controller="Users" asp-action="Index" class="nav-sub-link">
-                        <i class="bi bi-person-gear"></i>
-                        <span>Users</span>
-                    </a>
-                    <a asp-area="Admin" asp-controller="Roles" asp-action="Index" class="nav-sub-link">
-                        <i class="bi bi-shield-lock"></i>
-                        <span>Roles & Permissions</span>
-                    </a>
-                    <a asp-area="Admin" asp-controller="AuditLogs" asp-action="Index" class="nav-sub-link">
-                        <i class="bi bi-journal-bookmark-fill"></i>
-                        <span>Audit Logs</span>
-                    </a>
+                    <a asp-area="Admin" asp-controller="Settings" asp-action="Index" class="nav-sub-link @(currentController == "SystemSettings" ? "active" : "")"><i class="bi bi-sliders2"></i><span>General Settings</span></a>
+                    <a asp-area="Admin" asp-controller="Users" asp-action="Index" class="nav-sub-link @(currentController == "Users" ? "active" : "")"><i class="bi bi-person-gear"></i><span>Users</span></a>
+                    <a asp-area="Admin" asp-controller="Roles" asp-action="Index" class="nav-sub-link @(currentController == "Roles" ? "active" : "")"><i class="bi bi-shield-lock"></i><span>Roles & Permissions</span></a>
+                    <a asp-area="Admin" asp-controller="AuditLogs" asp-action="Index" class="nav-sub-link @(currentController == "AuditLogs" ? "active" : "")"><i class="bi bi-journal-bookmark-fill"></i><span>Audit Logs</span></a>
                 </div>
             </div>
 
@@ -279,7 +170,8 @@
             <!-- Logout -->
             @if (SignInManager.IsSignedIn(User))
             {
-                <form asp-area="Identity" asp-page="/Account/Logout" asp-route-returnUrl="/Identity/Account/Login" method="post" class="nav-link logout-form">
+                <form asp-area="Identity" asp-page="/Account/Logout" asp-route-returnUrl="/Identity/Account/Login" method="post" class="logout-form nav-link">
+                    @Html.AntiForgeryToken()
                     <i class="bi bi-box-arrow-right"></i>
                     <button type="submit" class="logout-btn">Logout</button>
                 </form>
@@ -294,3 +186,34 @@
         </nav>
     </div>
 </aside>
+
+<script>
+    $(document).ready(function() {
+        $('.nav-sub-link.active').each(function() {
+            const parentSubmenu = $(this).closest('.nav-submenu');
+            if (parentSubmenu.length) {
+                parentSubmenu.addClass('show');
+                const parentId = parentSubmenu.attr('id');
+                if (parentId) {
+                    $(`.nav-link-parent[data-dropdown="${parentId}"]`).addClass('open');
+                }
+            }
+        });
+
+        $('.nav-link-parent').off('click').on('click', function(e) {
+            e.preventDefault();
+            e.stopPropagation();
+            const dropdownId = $(this).data('dropdown');
+            const submenu = $(`#${dropdownId}`);
+            if (submenu.length) {
+                const isOpen = $(this).hasClass('open');
+                if (!isOpen) {
+                    $('.nav-link-parent').not(this).removeClass('open');
+                    $('.nav-submenu').removeClass('show');
+                }
+                $(this).toggleClass('open');
+                submenu.toggleClass('show');
+            }
+        });
+    });
+</script>

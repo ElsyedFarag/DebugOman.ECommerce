@@ -7,155 +7,407 @@
     var totalAmount = ViewBag.TotalAmount;
     var paidAmount = ViewBag.PaidAmount;
     var pendingAmount = ViewBag.PendingAmount;
+    var employeeId = Model.FirstOrDefault()?.EmployeeId;
 }
 
-<div class="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-4">
-    <div>
-        <h1 class="page-title mb-0">Bonus Report</h1>
-        <p class="page-description mb-0">@employeeName - @fromDate to @toDate</p>
+<div class="bonus-report-page">
+    <!-- Header -->
+    <div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-3 mb-4 pb-2 border-bottom">
+        <div>
+            <h1 class="h3 fw-bold mb-1">
+                <i class="bi bi-file-text text-primary me-2"></i>Bonus Report
+            </h1>
+            <p class="text-muted mb-0 small">@employeeName - @fromDate to @toDate</p>
+        </div>
+        <div class="d-flex flex-wrap gap-2">
+            <a asp-action="Index" asp-route-employeeId="@employeeId" class="btn btn-outline-secondary btn-sm rounded-pill px-3">
+                <i class="bi bi-arrow-left me-1"></i> Back
+            </a>
+            <button onclick="window.print()" class="btn btn-secondary btn-sm rounded-pill px-3">
+                <i class="bi bi-printer me-1"></i> Print
+            </button>
+            <a asp-action="Export" asp-route-employeeId="@employeeId" asp-route-fromDate="@fromDate" asp-route-toDate="@toDate" 
+               class="btn btn-success btn-sm rounded-pill px-3">
+                <i class="bi bi-download me-1"></i> Export CSV
+            </a>
+        </div>
     </div>
-    <div class="d-flex gap-2 flex-wrap">
-        <a asp-action="Index"
-           asp-route-employeeId="@Model.FirstOrDefault()?.EmployeeId"
-           class="btn btn-outline-secondary">
-            <i class="bi bi-arrow-left"></i> Back
-        </a>
 
-        <button onclick="window.print()" class="btn btn-secondary">
-            <i class="bi bi-printer"></i> Print
-        </button>
-
-        <a asp-action="Export"
-           asp-route-employeeId="@Model.FirstOrDefault()?.EmployeeId"
-           asp-route-fromDate="@fromDate"
-           asp-route-toDate="@toDate"
-           class="btn btn-success">
-            <i class="bi bi-download"></i> Export CSV
-        </a>
-    </div>
-</div>
-<!-- Stats Cards -->
-<div class="row mb-4">
-
-    <div class="col-md-4">
-        <div class="card bg-primary text-white">
-            <div class="card-body d-flex justify-content-between align-items-center">
-                <div>
-                    <h6 class="mb-0">Total Bonuses</h6>
-                    <h3 class="mb-0">@totalAmount.ToString("C")</h3>
+    <!-- Stats Cards -->
+    <div class="row g-3 mb-4">
+        <div class="col-6 col-sm-6 col-md-4">
+            <div class="stat-card bg-primary bg-opacity-10 rounded-3 p-3">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="text-primary mb-1 small fw-semibold">Total Bonuses</h6>
+                        <h2 class="mb-0 fs-3 fw-bold text-dark-mode">@totalAmount.ToString("C")</h2>
+                        <small class="text-dark-mode-muted">All bonuses</small>
+                    </div>
+                    <i class="bi bi-gift fs-1 text-primary opacity-50"></i>
                 </div>
-                <i class="bi bi-gift fs-1"></i>
+            </div>
+        </div>
+        <div class="col-6 col-sm-6 col-md-4">
+            <div class="stat-card bg-success bg-opacity-10 rounded-3 p-3">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="text-success mb-1 small fw-semibold">Paid</h6>
+                        <h2 class="mb-0 fs-3 fw-bold text-dark-mode">@paidAmount.ToString("C")</h2>
+                        <small class="text-dark-mode-muted">Completed payments</small>
+                    </div>
+                    <i class="bi bi-check-circle fs-1 text-success opacity-50"></i>
+                </div>
+            </div>
+        </div>
+        <div class="col-6 col-sm-6 col-md-4">
+            <div class="stat-card bg-warning bg-opacity-10 rounded-3 p-3">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="text-warning mb-1 small fw-semibold">Pending</h6>
+                        <h2 class="mb-0 fs-3 fw-bold text-dark-mode">@pendingAmount.ToString("C")</h2>
+                        <small class="text-dark-mode-muted">Awaiting payment</small>
+                    </div>
+                    <i class="bi bi-clock fs-1 text-warning opacity-50"></i>
+                </div>
             </div>
         </div>
     </div>
 
-    <div class="col-md-4">
-        <div class="card bg-success text-white">
-            <div class="card-body d-flex justify-content-between align-items-center">
-                <div>
-                    <h6 class="mb-0">Paid</h6>
-                    <h3 class="mb-0">@paidAmount.ToString("C")</h3>
-                </div>
-                <i class="bi bi-check-circle fs-1"></i>
-            </div>
-        </div>
-    </div>
-
-    <div class="col-md-4">
-        <div class="card bg-warning text-white">
-            <div class="card-body d-flex justify-content-between align-items-center">
-                <div>
-                    <h6 class="mb-0">Pending</h6>
-                    <h3 class="mb-0">@pendingAmount.ToString("C")</h3>
-                </div>
-                <i class="bi bi-clock fs-1"></i>
-            </div>
-        </div>
-    </div>
-
-</div>
-
-<!-- Table -->
-<div class="card">
-    <div class="card-header">
-        <i class="bi bi-table"></i> Bonus Details
-    </div>
-
-    <div class="card-body p-0">
-        <div class="table-responsive">
-            <table class="table table-hover table-striped mb-0">
-
-                <thead class="table-light">
-                    <tr>
-                        <th>Date</th>
-                        <th>Type</th>
-                        <th>Title</th>
-                        <th>Amount</th>
-                        <th>Reason</th>
-                        <th>Status</th>
-                    </tr>
-                </thead>
-
-                <tbody>
-                    @foreach (var bonus in Model)
-                    {
-                        <tr>
-                            <td>@bonus.BonusDate.ToString("yyyy-MM-dd")</td>
-
-                            <td>
+    <!-- Bonus Cards - Mobile View -->
+    <div class="d-block d-md-none">
+        @if (Model.Any())
+        {
+            @foreach (var bonus in Model.OrderByDescending(b => b.BonusDate))
+            {
+                <div class="report-card p-3 mb-3 rounded-3 border @(bonus.IsPaid ? "" : "border-warning")">
+                    <div class="d-flex justify-content-between align-items-start mb-2">
+                        <div>
+                            <div class="fw-semibold text-dark-mode">@bonus.Title</div>
+                            <small class="text-dark-mode-muted">@bonus.BonusDate.ToString("yyyy-MM-dd")</small>
+                        </div>
+                        <div class="fw-bold text-success fs-5">@bonus.Amount.ToString("C")</div>
+                    </div>
+                    <div class="row g-2 small">
+                        <div class="col-6">
+                            <div class="text-muted">Type</div>
+                            <div>
                                 @switch (bonus.Type)
                                 {
                                     case BonusType.Performance:
-                                        <span class="badge bg-success">Performance</span>
+                                        <span class="badge bg-success rounded-pill">Performance</span>
                                         break;
                                     case BonusType.YearEnd:
-                                        <span class="badge bg-info">Year End</span>
+                                        <span class="badge bg-info rounded-pill">Year End</span>
                                         break;
                                     case BonusType.Holiday:
-                                        <span class="badge bg-warning">Holiday</span>
+                                        <span class="badge bg-warning rounded-pill">Holiday</span>
                                         break;
                                     case BonusType.Achievement:
-                                        <span class="badge bg-primary">Achievement</span>
+                                        <span class="badge bg-primary rounded-pill">Achievement</span>
                                         break;
                                     default:
-                                        <span class="badge bg-secondary">@bonus.Type</span>
+                                        <span class="badge bg-secondary rounded-pill">@bonus.Type</span>
                                         break;
                                 }
-                            </td>
-
-                            <td>@bonus.Title</td>
-
-                            <td class="fw-bold text-success">
-                                @bonus.Amount.ToString("C")
-                            </td>
-
-                            <td>@bonus.Reason</td>
-
-                            <td>
+                            </div>
+                        </div>
+                        <div class="col-6">
+                            <div class="text-muted">Status</div>
+                            <div>
                                 @if (bonus.IsPaid)
                                 {
-                                    <span class="badge bg-success">
-                                        Paid on @bonus.PaidDate?.ToString("yyyy-MM-dd")
-                                    </span>
+                                    <span class="badge bg-success rounded-pill">Paid</span>
                                 }
                                 else
                                 {
-                                    <span class="badge bg-warning">Pending</span>
+                                    <span class="badge bg-warning rounded-pill">Pending</span>
                                 }
-                            </td>
-                        </tr>
-                    }
-                </tbody>
+                            </div>
+                        </div>
+                        @if (!string.IsNullOrEmpty(bonus.Reason))
+                        {
+                            <div class="col-12">
+                                <div class="text-muted">Reason</div>
+                                <div class="text-dark-mode small">@bonus.Reason</div>
+                            </div>
+                        }
+                        @if (bonus.IsPaid && bonus.PaidDate.HasValue)
+                        {
+                            <div class="col-12">
+                                <div class="text-muted">Paid Date</div>
+                                <div class="text-dark-mode">@bonus.PaidDate.Value.ToString("yyyy-MM-dd")</div>
+                            </div>
+                        }
+                    </div>
+                </div>
+            }
+        }
+        else
+        {
+            <div class="text-center py-5">
+                <i class="bi bi-gift fs-1 text-muted"></i>
+                <h5 class="mt-3 text-dark-mode">No bonus records found</h5>
+                <p class="text-muted text-dark-mode-muted">No bonuses in the selected period</p>
+            </div>
+        }
+    </div>
 
-                <tfoot class="table-light">
-                    <tr class="fw-bold">
-                        <td colspan="3" class="text-end">Total:</td>
-                        <td class="text-success">@totalAmount.ToString("C")</td>
-                        <td colspan="2"></td>
-                    </tr>
-                </tfoot>
-
-            </table>
+    <!-- Bonus Table - Desktop View -->
+    <div class="d-none d-md-block card border-0 shadow-sm rounded-3">
+        <div class="card-header bg-transparent border-bottom pt-3 pb-2">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <i class="bi bi-table text-primary me-1"></i>
+                    <span class="fw-semibold text-dark-mode">Bonus Details</span>
+                    <span class="badge bg-secondary rounded-pill ms-2">@Model.Count() records</span>
+                </div>
+            </div>
+        </div>
+        <div class="card-body p-0">
+            @if (Model.Any())
+            {
+                <div class="table-responsive">
+                    <table class="table table-hover mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th class="text-dark-mode">Date</th>
+                                <th class="text-dark-mode">Type</th>
+                                <th class="text-dark-mode">Title</th>
+                                <th class="text-dark-mode text-end">Amount</th>
+                                <th class="text-dark-mode d-none d-lg-table-cell">Reason</th>
+                                <th class="text-dark-mode">Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var bonus in Model.OrderByDescending(b => b.BonusDate))
+                            {
+                                <tr>
+                                    <td class="align-middle text-dark-mode">@bonus.BonusDate.ToString("yyyy-MM-dd")</td>
+                                    <td class="align-middle">
+                                        @switch (bonus.Type)
+                                        {
+                                            case BonusType.Performance:
+                                                <span class="badge bg-success rounded-pill">Performance</span>
+                                                break;
+                                            case BonusType.YearEnd:
+                                                <span class="badge bg-info rounded-pill">Year End</span>
+                                                break;
+                                            case BonusType.Holiday:
+                                                <span class="badge bg-warning rounded-pill">Holiday</span>
+                                                break;
+                                            case BonusType.Achievement:
+                                                <span class="badge bg-primary rounded-pill">Achievement</span>
+                                                break;
+                                            default:
+                                                <span class="badge bg-secondary rounded-pill">@bonus.Type</span>
+                                                break;
+                                        }
+                                    </td>
+                                    <td class="align-middle fw-semibold text-dark-mode">@bonus.Title</td>
+                                    <td class="align-middle text-end fw-bold text-success">@bonus.Amount.ToString("C")</td>
+                                    <td class="align-middle text-dark-mode-muted d-none d-lg-table-cell">@(bonus.Reason ?? "—")</td>
+                                    <td class="align-middle">
+                                        @if (bonus.IsPaid)
+                                        {
+                                            <span class="badge bg-success rounded-pill">
+                                                Paid on @bonus.PaidDate?.ToString("yyyy-MM-dd")
+                                            </span>
+                                        }
+                                        else
+                                        {
+                                            <span class="badge bg-warning rounded-pill">Pending</span>
+                                        }
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                        <tfoot class="table-light">
+                            <tr class="fw-bold">
+                                <td colspan="3" class="text-end text-dark-mode">Total:</td>
+                                <td class="text-end text-success fs-5">@totalAmount.ToString("C")</td>
+                                <td colspan="2"></td>
+                            </tr>
+                        </tfoot>
+                    </table>
+                </div>
+            }
+            else
+            {
+                <div class="text-center py-5">
+                    <i class="bi bi-gift fs-1 text-muted"></i>
+                    <h5 class="mt-3 text-dark-mode">No bonus records found</h5>
+                    <p class="text-muted text-dark-mode-muted">No bonuses in the selected period</p>
+                </div>
+            }
         </div>
     </div>
 </div>
+
+<style>
+    /* ========================================
+       BONUS REPORT PAGE - SAME STYLE AS EMPLOYEES INDEX
+    ======================================== */
+    .bonus-report-page {
+        max-width: 100%;
+        overflow-x: hidden;
+    }
+
+    body.dark-mode .text-dark-mode {
+        color: #f1f5f9 !important;
+    }
+    body.dark-mode .text-dark-mode-muted {
+        color: #94a3b8 !important;
+    }
+
+    /* Stat Cards */
+    .stat-card {
+        transition: transform 0.2s;
+        cursor: pointer;
+    }
+    .stat-card:hover {
+        transform: translateY(-3px);
+    }
+    body.dark-mode .bg-primary.bg-opacity-10 {
+        background-color: rgba(99, 102, 241, 0.15) !important;
+    }
+    body.dark-mode .bg-success.bg-opacity-10 {
+        background-color: rgba(34, 197, 94, 0.15) !important;
+    }
+    body.dark-mode .bg-warning.bg-opacity-10 {
+        background-color: rgba(245, 158, 11, 0.15) !important;
+    }
+
+    /* Report Card - Mobile */
+    .report-card {
+        background: #ffffff;
+        transition: all 0.2s ease;
+    }
+    body.dark-mode .report-card {
+        background: #1e293b;
+        border-color: #334155 !important;
+    }
+    .report-card:hover {
+        background: #f8fafc;
+    }
+    body.dark-mode .report-card:hover {
+        background: #0f172a;
+    }
+
+    /* Cards */
+    body.dark-mode .card {
+        background: #1e293b;
+    }
+    body.dark-mode .card-header {
+        background: transparent !important;
+    }
+
+    /* Tables */
+    body.dark-mode .table {
+        color: #e2e8f0 !important;
+    }
+    body.dark-mode .table td,
+    body.dark-mode .table th {
+        border-color: #334155 !important;
+    }
+    body.dark-mode .table-light {
+        background-color: #334155 !important;
+    }
+    body.dark-mode .table-light th,
+    body.dark-mode .table-light td {
+        color: #f1f5f9 !important;
+    }
+    body.dark-mode .table-hover > tbody > tr:hover > * {
+        background-color: rgba(51, 65, 85, 0.6) !important;
+    }
+
+    /* Badges */
+    body.dark-mode .badge.bg-success {
+        background-color: #166534 !important;
+        color: #f1f5f9 !important;
+    }
+    body.dark-mode .badge.bg-info {
+        background-color: #0891b2 !important;
+        color: #f1f5f9 !important;
+    }
+    body.dark-mode .badge.bg-warning {
+        background-color: #713f12 !important;
+        color: #fde047 !important;
+    }
+    body.dark-mode .badge.bg-primary {
+        background-color: #4f46e5 !important;
+        color: #f1f5f9 !important;
+    }
+    body.dark-mode .badge.bg-secondary {
+        background-color: #475569 !important;
+        color: #f1f5f9 !important;
+    }
+
+    /* Borders */
+    .border-bottom {
+        border-color: #e2e8f0 !important;
+    }
+    body.dark-mode .border-bottom {
+        border-color: #334155 !important;
+    }
+
+    /* Buttons */
+    body.dark-mode .btn-outline-secondary {
+        border-color: #475569;
+        color: #cbd5e1;
+    }
+    body.dark-mode .btn-outline-secondary:hover {
+        background-color: #334155;
+    }
+    body.dark-mode .btn-secondary {
+        background-color: #475569;
+        border-color: #475569;
+    }
+    body.dark-mode .btn-success {
+        background-color: #166534;
+        border-color: #166534;
+    }
+
+    /* Print Styles */
+    @@media print {
+        .btn,
+        .btn-sm,
+        .rounded-pill,
+        .d-flex.gap-2 {
+            display: none !important;
+        }
+        .card {
+            border: 1px solid #ddd !important;
+            box-shadow: none !important;
+        }
+        body.dark-mode .card {
+            background: white !important;
+            color: black !important;
+        }
+        body.dark-mode .text-dark-mode {
+            color: black !important;
+        }
+        body.dark-mode .badge.bg-success,
+        body.dark-mode .badge.bg-warning,
+        body.dark-mode .badge.bg-info,
+        body.dark-mode .badge.bg-primary {
+            -webkit-print-color-adjust: exact;
+            print-color-adjust: exact;
+        }
+    }
+
+    /* Responsive */
+    @@media (max-width: 768px) {
+        .stat-card h2 {
+            font-size: 1.2rem !important;
+        }
+        .stat-card .fs-1 {
+            font-size: 1.5rem !important;
+        }
+        .report-card {
+            padding: 0.75rem !important;
+        }
+        .fs-5 {
+            font-size: 1rem !important;
+        }
+    }
+</style>

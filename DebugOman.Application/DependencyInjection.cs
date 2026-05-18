@@ -52,6 +52,7 @@ namespace DebugOman.Application
 
             services.AddScoped<IAccountService, AccountService>();
             services.AddScoped<ICacheService, CacheService>();
+            services.AddScoped<ISettingsService, SettingsService>();
 
 
             return services;

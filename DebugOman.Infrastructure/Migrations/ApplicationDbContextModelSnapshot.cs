@@ -3055,46 +3055,55 @@ namespace DebugOman.Infrastructure.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
-                    b.Property<bool>("AllowGuestCheckout")
-                        .HasColumnType("bit");
-
-                    b.Property<int>("BestSellersLimit")
-                        .HasColumnType("int");
-
-                    b.Property<string>("CancellationPolicy")
-                        .IsRequired()
-                        .HasColumnType("nvarchar(max)");
-
-                    b.Property<decimal>("CodExtraFee")
-                        .HasPrecision(18, 2)
-                        .HasColumnType("decimal(18,2)");
-
-                    b.Property<string>("ContactAddress")
+                    b.Property<string>("AdminNotificationEmails")
                         .IsRequired()
                         .HasMaxLength(500)
                         .HasColumnType("nvarchar(500)");
 
-                    b.Property<string>("ContactEmail")
-                        .IsRequired()
-                        .HasMaxLength(200)
-                        .HasColumnType("nvarchar(200)");
+                    b.Property<bool>("AllowGuestCheckout")
+                        .HasColumnType("bit");
 
-                    b.Property<string>("ContactPhone")
+                    b.Property<string>("AllowedImageExtensions")
                         .IsRequired()
                         .HasMaxLength(50)
                         .HasColumnType("nvarchar(50)");
 
-                    b.Property<string>("CurrencyCode")
+                    b.Property<int>("AutoCancelOrderDays")
+                        .HasColumnType("int");
+
+                    b.Property<int>("AutoCompleteOrderDays")
+                        .HasColumnType("int");
+
+                    b.Property<string>("BankTransferDetails")
                         .IsRequired()
-                        .HasMaxLength(10)
-                        .HasColumnType("nvarchar(10)");
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<int>("CacheDurationMinutes")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
 
                     b.Property<string>("CurrencySymbol")
                         .IsRequired()
                         .HasMaxLength(10)
                         .HasColumnType("nvarchar(10)");
 
-                    b.Property<string>("DefaultPaymentGateway")
+                    b.Property<string>("CustomSettings")
+                        .IsRequired()
+                        .HasMaxLength(4000)
+                        .HasColumnType("nvarchar(4000)");
+
+                    b.Property<int>("DecimalPlaces")
+                        .HasColumnType("int");
+
+                    b.Property<string>("DecimalSeparator")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<string>("DefaultCurrency")
                         .IsRequired()
                         .HasMaxLength(50)
                         .HasColumnType("nvarchar(50)");
@@ -3103,236 +3112,228 @@ namespace DebugOman.Infrastructure.Migrations
                         .HasPrecision(18, 2)
                         .HasColumnType("decimal(18,2)");
 
-                    b.Property<int>("DeliveryEstimatedDays")
-                        .HasColumnType("int");
-
-                    b.Property<decimal>("DeliveryShippingCost")
+                    b.Property<decimal>("DefaultTaxRate")
                         .HasPrecision(18, 2)
                         .HasColumnType("decimal(18,2)");
+
+                    b.Property<bool>("EnableBankTransfer")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("EnableCaching")
+                        .HasColumnType("bit");
 
                     b.Property<bool>("EnableCashOnDelivery")
                         .HasColumnType("bit");
 
-                    b.Property<bool>("EnableCompare")
+                    b.Property<bool>("EnableCompareProducts")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("EnableCreditCard")
                         .HasColumnType("bit");
 
                     b.Property<bool>("EnableFreeShipping")
                         .HasColumnType("bit");
 
-                    b.Property<bool>("EnableInternationalShipping")
+                    b.Property<bool>("EnableHttps")
                         .HasColumnType("bit");
 
-                    b.Property<bool>("EnableOnlinePayment")
+                    b.Property<bool>("EnableLocalPickup")
                         .HasColumnType("bit");
 
-                    b.Property<bool>("EnableReviews")
+                    b.Property<bool>("EnableLowStockNotification")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("EnableOrderTracking")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("EnableProductReviews")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("EnableRTL")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("EnableRegistration")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("EnableSocialLogin")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("EnableTax")
                         .HasColumnType("bit");
 
                     b.Property<bool>("EnableWishlist")
                         .HasColumnType("bit");
 
-                    b.Property<int>("EstimatedDeliveryDays")
-                        .HasColumnType("int");
+                    b.Property<string>("FacebookAppId")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
 
                     b.Property<string>("FacebookPixelId")
                         .IsRequired()
-                        .HasMaxLength(200)
-                        .HasColumnType("nvarchar(200)");
-
-                    b.Property<string>("FacebookUrl")
-                        .IsRequired()
                         .HasMaxLength(500)
                         .HasColumnType("nvarchar(500)");
 
-                    b.Property<string>("FaviconUrl")
-                        .IsRequired()
-                        .HasMaxLength(500)
-                        .HasColumnType("nvarchar(500)");
-
-                    b.Property<int>("FeaturedProductsLimit")
-                        .HasColumnType("int");
-
-                    b.Property<string>("FooterLogoUrl")
-                        .IsRequired()
-                        .HasMaxLength(500)
-                        .HasColumnType("nvarchar(500)");
-
-                    b.Property<decimal>("FreeShippingThreshold")
+                    b.Property<decimal>("FreeShippingMinimumAmount")
                         .HasPrecision(18, 2)
                         .HasColumnType("decimal(18,2)");
 
                     b.Property<string>("GoogleAnalyticsId")
                         .IsRequired()
-                        .HasMaxLength(200)
-                        .HasColumnType("nvarchar(200)");
-
-                    b.Property<string>("GoogleMapsUrl")
-                        .IsRequired()
                         .HasMaxLength(500)
                         .HasColumnType("nvarchar(500)");
 
-                    b.Property<string>("GoogleTagManagerId")
-                        .IsRequired()
-                        .HasMaxLength(200)
-                        .HasColumnType("nvarchar(200)");
-
-                    b.Property<string>("HeroBackgroundImage")
+                    b.Property<string>("GoogleClientId")
                         .IsRequired()
                         .HasMaxLength(500)
                         .HasColumnType("nvarchar(500)");
-
-                    b.Property<string>("HeroButtonLink")
-                        .IsRequired()
-                        .HasMaxLength(500)
-                        .HasColumnType("nvarchar(500)");
-
-                    b.Property<string>("HeroButtonText")
-                        .IsRequired()
-                        .HasMaxLength(100)
-                        .HasColumnType("nvarchar(100)");
-
-                    b.Property<string>("HeroSubtitle")
-                        .IsRequired()
-                        .HasColumnType("nvarchar(max)");
-
-                    b.Property<string>("HeroTitle")
-                        .IsRequired()
-                        .HasColumnType("nvarchar(max)");
-
-                    b.Property<string>("InstagramUrl")
-                        .IsRequired()
-                        .HasMaxLength(500)
-                        .HasColumnType("nvarchar(500)");
-
-                    b.Property<int>("InternationalDeliveryDays")
-                        .HasColumnType("int");
-
-                    b.Property<decimal>("InternationalShippingCost")
-                        .HasPrecision(18, 2)
-                        .HasColumnType("decimal(18,2)");
 
                     b.Property<bool>("IsMaintenanceMode")
                         .HasColumnType("bit");
 
-                    b.Property<string>("LinkedInUrl")
-                        .IsRequired()
-                        .HasMaxLength(500)
-                        .HasColumnType("nvarchar(500)");
+                    b.Property<bool>("IsStoreEnabled")
+                        .HasColumnType("bit");
 
-                    b.Property<string>("LogoUrl")
-                        .IsRequired()
-                        .HasMaxLength(500)
-                        .HasColumnType("nvarchar(500)");
+                    b.Property<DateTime?>("LastUpdated")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("LowStockThreshold")
+                        .HasColumnType("int");
 
                     b.Property<string>("MaintenanceMessage")
                         .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
 
-                    b.Property<decimal>("MaximumOrderAmount")
-                        .HasPrecision(18, 2)
-                        .HasColumnType("decimal(18,2)");
+                    b.Property<int>("MaxImageSizeMB")
+                        .HasColumnType("int");
 
-                    b.Property<string>("MetaVerificationCode")
+                    b.Property<string>("MetaDescription")
                         .IsRequired()
                         .HasMaxLength(500)
                         .HasColumnType("nvarchar(500)");
 
-                    b.Property<decimal>("MinimumOrderAmount")
-                        .HasPrecision(18, 2)
-                        .HasColumnType("decimal(18,2)");
-
-                    b.Property<int>("NewArrivalsLimit")
-                        .HasColumnType("int");
-
-                    b.Property<int>("PickupEstimatedDays")
-                        .HasColumnType("int");
-
-                    b.Property<decimal>("PickupShippingCost")
-                        .HasPrecision(18, 2)
-                        .HasColumnType("decimal(18,2)");
-
-                    b.Property<string>("PrivacyPolicy")
+                    b.Property<string>("MetaKeywords")
                         .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<string>("MetaTitle")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<string>("PrimaryColor")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<int>("ProductImageHeight")
+                        .HasColumnType("int");
+
+                    b.Property<int>("ProductImageWidth")
+                        .HasColumnType("int");
 
                     b.Property<int>("ProductsPerPage")
                         .HasColumnType("int");
 
-                    b.Property<string>("RefundPolicy")
-                        .IsRequired()
-                        .HasColumnType("nvarchar(max)");
-
-                    b.Property<int>("RelatedProductsLimit")
-                        .HasColumnType("int");
-
-                    b.Property<bool>("RequireAccountToCheckout")
+                    b.Property<bool>("RequireEmailConfirmation")
                         .HasColumnType("bit");
 
-                    b.Property<string>("ReturnPolicy")
-                        .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+                    b.Property<bool>("RequireLoginForCheckout")
+                        .HasColumnType("bit");
 
-                    b.Property<string>("ShippingPolicy")
+                    b.Property<string>("SecondaryColor")
                         .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<bool>("SendAdminNewOrderNotification")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("SendLowStockNotification")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("SendOrderConfirmationEmail")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("SendOrderStatusUpdateEmail")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("SiteAddress")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
 
                     b.Property<string>("SiteDescription")
                         .IsRequired()
                         .HasMaxLength(500)
                         .HasColumnType("nvarchar(500)");
 
-                    b.Property<string>("SiteKeywords")
+                    b.Property<string>("SiteEmail")
                         .IsRequired()
-                        .HasMaxLength(500)
-                        .HasColumnType("nvarchar(500)");
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<string>("SiteFavicon")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<string>("SiteLogo")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
 
                     b.Property<string>("SiteName")
                         .IsRequired()
                         .HasMaxLength(200)
                         .HasColumnType("nvarchar(200)");
 
-                    b.Property<string>("SnapchatUrl")
+                    b.Property<string>("SitePhone")
                         .IsRequired()
-                        .HasMaxLength(500)
-                        .HasColumnType("nvarchar(500)");
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
 
-                    b.Property<string>("StorePickupAddress")
+                    b.Property<string>("SitePhone2")
                         .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
 
-                    b.Property<decimal>("TaxRate")
-                        .HasPrecision(18, 2)
-                        .HasColumnType("decimal(18,2)");
-
-                    b.Property<string>("TermsOfService")
+                    b.Property<string>("StripePublicKey")
                         .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
 
-                    b.Property<string>("TikTokUrl")
+                    b.Property<string>("StripeSecretKey")
                         .IsRequired()
-                        .HasMaxLength(500)
-                        .HasColumnType("nvarchar(500)");
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
 
-                    b.Property<string>("TwitterUrl")
-                        .IsRequired()
-                        .HasMaxLength(500)
-                        .HasColumnType("nvarchar(500)");
-
-                    b.Property<DateTime>("UpdatedAt")
-                        .HasColumnType("datetime2");
-
-                    b.Property<string>("UpdatedBy")
-                        .HasColumnType("nvarchar(max)");
-
-                    b.Property<string>("WhatsAppNumber")
+                    b.Property<string>("TaxLabel")
                         .IsRequired()
                         .HasMaxLength(50)
                         .HasColumnType("nvarchar(50)");
 
-                    b.Property<string>("YouTubeUrl")
+                    b.Property<string>("ThemeName")
                         .IsRequired()
-                        .HasMaxLength(500)
-                        .HasColumnType("nvarchar(500)");
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<string>("ThousandSeparator")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<int>("ThumbnailHeight")
+                        .HasColumnType("int");
+
+                    b.Property<int>("ThumbnailWidth")
+                        .HasColumnType("int");
+
+                    b.Property<string>("UpdatedBy")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
 
                     b.HasKey("Id");
 

@@ -15,7 +15,7 @@
     <style>
         /* ========================================
                    CSS VARIABLES & RESET
-                        ======================================== */
+                ======================================== */
         :root {
             --sidebar-width: 280px;
             --header-height: 70px;
@@ -49,6 +49,7 @@
             --transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
         }
 
+        /* Dark Mode Variables */
         body.dark-mode {
             --gray-50: #0f172a;
             --gray-100: #1e293b;
@@ -60,7 +61,7 @@
             --gray-700: #e2e8f0;
             --gray-800: #f1f5f9;
             --gray-900: #f8fafc;
-            --primary-bg: #1e1b4b;
+            --primary-bg: #1e1b4f;
         }
 
         * {
@@ -76,6 +77,7 @@
             font-size: 14px;
             line-height: 1.5;
             transition: background 0.3s ease, color 0.3s ease;
+            overflow-x: hidden;
         }
 
         /* ========================================
@@ -263,12 +265,16 @@
         .nav-badge {
             background: var(--danger);
             color: white;
-            padding: 2px 6px;
+            padding: 2px 8px;
             border-radius: 20px;
             font-size: 10px;
             font-weight: 600;
             margin-left: auto;
         }
+
+            .nav-badge.info {
+                background: var(--info);
+            }
 
         .nav-divider {
             height: 1px;
@@ -347,172 +353,6 @@
             gap: 16px;
         }
 
-        /* Search */
-        .header-search {
-            position: relative;
-        }
-
-            .header-search input {
-                padding: 8px 12px 8px 36px;
-                border: 1px solid var(--gray-200);
-                border-radius: 10px;
-                font-size: 13px;
-                width: 260px;
-                background: var(--gray-50);
-                transition: all 0.15s ease;
-            }
-
-                .header-search input:focus {
-                    outline: none;
-                    border-color: var(--primary);
-                    background: white;
-                    width: 300px;
-                }
-
-            .header-search i {
-                position: absolute;
-                left: 12px;
-                top: 50%;
-                transform: translateY(-50%);
-                color: var(--gray-400);
-            }
-
-            .header-search kbd {
-                position: absolute;
-                right: 8px;
-                top: 50%;
-                transform: translateY(-50%);
-                font-size: 11px;
-                color: var(--gray-400);
-                background: var(--gray-100);
-                padding: 2px 6px;
-                border-radius: 6px;
-            }
-
-        /* Language Switcher */
-        .lang-toggle-btn {
-            background: var(--gray-50);
-            border: 1px solid var(--gray-200);
-            padding: 6px 12px;
-            border-radius: 12px;
-            cursor: pointer;
-            transition: all 0.2s ease;
-        }
-
-            .lang-toggle-btn:hover {
-                background: var(--gray-100);
-                border-color: var(--primary);
-            }
-
-        .current-flag-img {
-            width: 24px;
-            height: 24px;
-            border-radius: 4px;
-            object-fit: cover;
-        }
-
-        /* Notifications */
-        .btn-notify {
-            background: transparent;
-            border: none;
-            position: relative;
-            padding: 8px;
-            border-radius: 10px;
-            color: var(--gray-600);
-        }
-
-            .btn-notify:hover {
-                background: var(--gray-100);
-            }
-
-            .btn-notify i {
-                font-size: 20px;
-            }
-
-        .notification-badge {
-            position: absolute;
-            top: 0;
-            right: 0;
-            min-width: 16px;
-            height: 16px;
-            padding: 2px 4px;
-            font-size: 10px;
-            font-weight: 600;
-            color: white;
-            background: var(--danger);
-            border-radius: 999px;
-            display: none;
-        }
-
-        .notification-dropdown {
-            width: 360px;
-            padding: 0;
-            border-radius: 14px;
-            border: 1px solid var(--gray-200);
-            box-shadow: var(--shadow-lg);
-            overflow: hidden;
-        }
-
-        .notification-list {
-            max-height: 400px;
-            overflow-y: auto;
-        }
-
-        .notification-item {
-            display: flex;
-            gap: 12px;
-            padding: 12px 16px;
-            text-decoration: none;
-            color: var(--gray-800);
-            cursor: pointer;
-            transition: background 0.15s;
-            border-bottom: 1px solid var(--gray-100);
-        }
-
-            .notification-item:hover {
-                background: var(--gray-50);
-            }
-
-        /* User */
-        .user-trigger {
-            display: flex;
-            align-items: center;
-            gap: 12px;
-            cursor: pointer;
-            padding: 6px 12px;
-            border-radius: 12px;
-            background: transparent;
-            border: none;
-        }
-
-            .user-trigger:hover {
-                background: var(--gray-100);
-            }
-
-            .user-trigger img {
-                width: 38px;
-                height: 38px;
-                border-radius: 10px;
-                object-fit: cover;
-            }
-
-        .user-info {
-            display: flex;
-            flex-direction: column;
-            line-height: 1.2;
-        }
-
-        .user-name {
-            font-size: 13px;
-            font-weight: 600;
-            color: var(--gray-900);
-        }
-
-        .user-role {
-            font-size: 11px;
-            color: var(--gray-500);
-        }
-
         /* Breadcrumb */
         .app-breadcrumb {
             padding: 16px 32px;
@@ -526,6 +366,7 @@
             align-items: center;
             gap: 8px;
             font-size: 14px;
+            flex-wrap: wrap;
         }
 
             .breadcrumb-wrapper a {
@@ -542,10 +383,14 @@
                 font-weight: 600;
             }
 
-            .breadcrumb-wrapper i {
-                font-size: 10px;
-                color: var(--gray-400);
-            }
+        body.dark-mode .breadcrumb-wrapper span.current-page {
+            color: var(--gray-200);
+        }
+
+        .breadcrumb-wrapper i {
+            font-size: 10px;
+            color: var(--gray-400);
+        }
 
         /* Content & Footer */
         .app-content {
@@ -568,6 +413,10 @@
             align-items: center;
             font-size: 12px;
             color: var(--gray-500);
+        }
+
+        body.dark-mode .app-footer {
+            background: var(--gray-100);
         }
 
         .footer-links {
@@ -615,29 +464,100 @@
             }
 
         /* Toast */
-        .toast-notification {
+        .custom-toast-notification {
             position: fixed;
             bottom: 20px;
             right: 20px;
             background: white;
-            padding: 12px 20px;
             border-radius: 12px;
+            padding: 12px 16px;
             display: flex;
             align-items: center;
             gap: 12px;
-            box-shadow: var(--shadow-lg);
-            z-index: 1100;
+            box-shadow: 0 10px 25px -5px rgba(0,0,0,0.1);
+            z-index: 9999;
             transform: translateX(400px);
             transition: transform 0.3s ease;
             border-left: 4px solid var(--primary);
+            min-width: 300px;
+            max-width: 400px;
         }
 
-        body.dark-mode .toast-notification {
+        body.dark-mode .custom-toast-notification {
             background: var(--gray-100);
+            color: white;
         }
 
-        .toast-notification.show {
+        .custom-toast-notification.show {
             transform: translateX(0);
+        }
+
+        .custom-toast-notification .toast-icon i {
+            font-size: 24px;
+        }
+
+        .custom-toast-notification .toast-content {
+            flex: 1;
+        }
+
+        .custom-toast-notification .toast-title {
+            font-weight: 600;
+            font-size: 14px;
+            margin-bottom: 4px;
+        }
+
+        .custom-toast-notification .toast-message {
+            font-size: 12px;
+            color: var(--gray-500);
+        }
+
+        body.dark-mode .custom-toast-notification .toast-message {
+            color: var(--gray-400);
+        }
+
+        .custom-toast-notification .toast-close {
+            background: none;
+            border: none;
+            font-size: 20px;
+            cursor: pointer;
+            color: var(--gray-400);
+            padding: 0 4px;
+        }
+        @@media (max-width: 480px) {
+            .custom-toast-notification
+
+        {
+            left: 20px;
+            right: 20px;
+            min-width: auto;
+        }
+
+        }
+
+        /* Animations */
+        @@keyframes shakeBell {
+            0%, 100%
+
+        {
+            transform: rotate(0);
+        }
+
+        25% {
+            transform: rotate(15deg);
+        }
+
+        50% {
+            transform: rotate(-15deg);
+        }
+
+        75% {
+            transform: rotate(10deg);
+        }
+
+        }
+
+        .shake {
+            animation: shakeBell 0.5s ease-in-out;
         }
 
         /* Responsive */
@@ -672,14 +592,6 @@
             padding: 0 16px;
         }
 
-        .user-info {
-            display: none;
-        }
-
-        .header-search input {
-            width: 180px;
-        }
-
         .app-content {
             padding: 20px;
         }
@@ -690,44 +602,6 @@
             text-align: center;
         }
 
-        .breadcrumb-wrapper {
-            flex-wrap: wrap;
-        }
-
-        }
-        @@media (max-width: 576px) {
-            .header-search
-
-        {
-            display: none;
-        }
-
-        }
-
-        /* Animations */
-        @@keyframes shakeBell {
-            0%, 100%
-
-        {
-            transform: rotate(0);
-        }
-
-        25% {
-            transform: rotate(15deg);
-        }
-
-        50% {
-            transform: rotate(-15deg);
-        }
-
-        75% {
-            transform: rotate(10deg);
-        }
-
-        }
-
-        .shake {
-            animation: shakeBell 0.5s ease-in-out;
         }
     </style>
 
@@ -738,7 +612,7 @@
         <div class="sidebar-overlay" id="sidebarOverlay"></div>
 
         <!-- Sidebar Partial -->
-        @await Html.PartialAsync("_SideBarPartial")
+        @await Html.PartialAsync("_SidebarPartial")
 
         <!-- Main Content -->
         <main class="app-main">
@@ -751,26 +625,17 @@
 
                 <div class="header-right">
                     <!-- Search -->
-                    <div class="header-search">
-                        <i class="bi bi-search"></i>
-                        <input type="text" placeholder="Search..." id="globalSearch">
-                        <kbd>⌘K</kbd>
-                    </div>
+                    @await Html.PartialAsync("_SearchPartial")
 
                     <!-- Language Switcher -->
-                    <div class="language-switcher">
-                        <button class="lang-toggle-btn" id="langToggleBtn">
-                            <img src="https://flagcdn.com/w40/us.png" alt="English" class="current-flag-img" id="currentFlagImg" width="24" height="24">
-                        </button>
-                    </div>
+                    @await Html.PartialAsync("_LanguageSwitcherPartial")
 
                     <!-- Notifications -->
                     @await Html.PartialAsync("_NotificationsPartial")
 
                     <!-- Theme Toggle -->
-                    <button class="btn-notify" id="themeToggle">
-                        <i class="bi bi-moon-stars"></i>
-                    </button>
+                    @await Html.PartialAsync("_ThemeTogglePartial")
+
 
                     <!-- User Login Partial -->
                     @await Html.PartialAsync("_LoginPartial")
@@ -895,8 +760,11 @@
                         $(this).addClass('active');
                         const parentSub = $(this).closest('.nav-submenu');
                         if (parentSub.length) {
-                            $('.nav-link-parent[data-dropdown="' + parentSub.attr('id') + '"]').addClass('open');
-                            parentSub.addClass('show');
+                            const parentId = parentSub.attr('id');
+                            if (parentId) {
+                                $('.nav-link-parent[data-dropdown="' + parentId + '"]').addClass('open');
+                                parentSub.addClass('show');
+                            }
                         }
                     }
                 });
@@ -907,8 +775,9 @@
             function setTheme(theme) {
                 const isDark = theme === 'dark';
                 $('body').toggleClass('dark-mode', isDark);
-                $('#themeToggle i').toggleClass('bi-moon-stars', !isDark).toggleClass('bi-brightness-high', isDark);
+                $('#themeToggle i').toggleClass('bi-moon-stars', !isDark).toggleClass('bi-sun-fill', isDark);
                 localStorage.setItem('theme', theme);
+                $(document).trigger('themeChanged');
             }
 
             $('#themeToggle').on('click', function() {
@@ -917,7 +786,11 @@
                 showToast(isDark ? 'Light mode activated ☀️' : 'Dark mode activated 🌙', 'success');
             });
 
-            if (localStorage.getItem('theme') === 'dark') setTheme('dark');
+            if (localStorage.getItem('theme') === 'dark') {
+                setTheme('dark');
+            } else {
+                setTheme('light');
+            }
 
             // ---------- LANGUAGE (RTL) ----------
             function applyLanguage(lang) {
@@ -927,9 +800,15 @@
                 localStorage.setItem('language', lang);
 
                 var flagImg = $('#currentFlagImg');
+                var langText = $('#langText');
+
                 if (flagImg.length) {
                     var flagPath = isArabic ? 'https://flagcdn.com/w40/sa.png' : 'https://flagcdn.com/w40/us.png';
                     flagImg.attr('src', flagPath);
+                }
+
+                if (langText.length) {
+                    langText.text(isArabic ? 'عربي' : 'English');
                 }
             }
 
@@ -940,7 +819,11 @@
                 showToast(newLang === 'ar' ? '🇸🇦 اللغة العربية' : '🇺🇸 English', 'success');
             });
 
-            if (localStorage.getItem('language') === 'ar') applyLanguage('ar');
+            if (localStorage.getItem('language') === 'ar') {
+                applyLanguage('ar');
+            } else {
+                applyLanguage('en');
+            }
 
             // ---------- TOAST SYSTEM ----------
             window.showToast = function(message, type = 'success') {
@@ -948,19 +831,27 @@
                           type === 'error' ? 'bi-x-circle-fill text-danger' :
                           'bi-info-circle-fill text-info';
 
-                var toast = $(`<div class="toast-notification">
-                    <i class="bi ${icon}"></i>
-                    <span>${message}</span>
+                var toast = $(`<div class="custom-toast-notification">
+                    <div class="toast-icon"><i class="bi ${icon}"></i></div>
+                    <div class="toast-content">
+                        <div class="toast-title">${type === 'success' ? 'Success' : type === 'error' ? 'Error' : 'Info'}</div>
+                        <div class="toast-message">${message}</div>
+                    </div>
+                    <button class="toast-close">&times;</button>
                 </div>`);
 
                 $('body').append(toast);
-
                 setTimeout(function() { toast.addClass('show'); }, 10);
+
+                toast.find('.toast-close').on('click', function() {
+                    toast.removeClass('show');
+                    setTimeout(function() { toast.remove(); }, 300);
+                });
 
                 setTimeout(function() {
                     toast.removeClass('show');
                     setTimeout(function() { toast.remove(); }, 300);
-                }, 3000);
+                }, 4000);
             };
 
             // ---------- SEARCH ----------
@@ -969,8 +860,6 @@
                     let query = $(this).val();
                     if (query.trim()) {
                         showToast('Searching for: ' + query, 'info');
-                        // يمكن توجيه إلى صفحة البحث المخصصة
-                        // window.location.href = '/Admin/Search?q=' + encodeURIComponent(query);
                     }
                 }
             });

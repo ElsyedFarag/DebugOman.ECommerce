@@ -9,130 +9,233 @@
     var employeeId = ViewBag.EmployeeId;
 }
 
-<div class="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-4">
-    <div>
-        <h1 class="page-title mb-0">Salary Calculation Preview</h1>
-        <p class="page-description mb-0">@employeeName - @monthName @year</p>
-    </div>
-    <div class="d-flex gap-2 flex-wrap">
-        <a asp-action="Index" asp-route-employeeId="@employeeId" class="btn btn-outline-secondary">
-            <i class="bi bi-arrow-left"></i> Back
-        </a>
-        <a asp-action="Generate" asp-route-employeeId="@employeeId" asp-route-year="@year" asp-route-month="@month" class="btn btn-primary" onclick="return confirm('Generate salary for this month?')">
-            <i class="bi bi-save"></i> Generate Salary
-        </a>
-    </div>
-</div>
-
-<div class="row">
-    <div class="col-md-6">
-        <div class="card">
-            <div class="card-header bg-success text-white">
-                <i class="bi bi-plus-circle"></i> Earnings Breakdown
-            </div>
-            <div class="card-body">
-                <table class="table table-bordered">
-                    <tr>
-                        <th>Base Salary</th>
-                        <td class="text-end">@Model.BaseSalary.ToString("C")</td>
-                    </tr>
-                    <tr>
-                        <th>Commissions</th>
-                        <td class="text-end text-success">+@Model.Commissions.ToString("C")</td>
-                    </tr>
-                    <tr>
-                        <th>Bonuses</th>
-                        <td class="text-end text-success">+@Model.Bonuses.ToString("C")</td>
-                    </tr>
-                    <tr>
-                        <th>Overtime</th>
-                        <td class="text-end text-success">+@Model.Overtime.ToString("C")</td>
-                    </tr>
-                    <tr class="table-info">
-                        <th class="fw-bold">Total Earnings</th>
-                        <td class="text-end fw-bold fs-5">@Model.TotalEarnings.ToString("C")</td>
-                    </tr>
-                </table>
-            </div>
+<div class="salary-preview-page">
+    <!-- Header -->
+    <div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-3 mb-4 pb-2 border-bottom">
+        <div>
+            <h1 class="h3 fw-bold mb-1">
+                <i class="bi bi-calculator text-primary me-2"></i>Salary Calculation Preview
+            </h1>
+            <p class="text-muted mb-0 small">@employeeName - @monthName @year</p>
+        </div>
+        <div class="d-flex flex-wrap gap-2">
+            <a asp-action="Index" asp-route-employeeId="@employeeId" class="btn btn-outline-secondary btn-sm rounded-pill px-3">
+                <i class="bi bi-arrow-left me-1"></i> Back
+            </a>
+            <a asp-action="Generate" asp-route-employeeId="@employeeId" asp-route-year="@year" asp-route-month="@month"
+               class="btn btn-primary btn-sm rounded-pill px-3" onclick="return confirm('Generate salary for this month?')">
+                <i class="bi bi-save me-1"></i> Generate Salary
+            </a>
         </div>
     </div>
 
-    <div class="col-md-6">
-        <div class="card">
-            <div class="card-header bg-danger text-white">
-                <i class="bi bi-dash-circle"></i> Deductions Breakdown
-            </div>
-            <div class="card-body">
-                <table class="table table-bordered">
-                    <tr>
-                        <th>Tax (10%)</th>
-                        <td class="text-end text-danger">-@Model.Tax.ToString("C")</td>
-                    </tr>
-                    <tr>
-                        <th>Social Security (5%)</th>
-                        <td class="text-end text-danger">-@Model.SocialSecurity.ToString("C")</td>
-                    </tr>
-                    <tr>
-                        <th>Health Insurance (3%)</th>
-                        <td class="text-end text-danger">-@Model.HealthInsurance.ToString("C")</td>
-                    </tr>
-                    <tr>
-                        <th>Other Deductions</th>
-                        <td class="text-end text-danger">
-                            -@((Model.Deductions - Model.Tax - Model.SocialSecurity - Model.HealthInsurance).ToString("C"))
-                        </td>
-                    </tr>
-                    <tr class="table-info">
-                        <th class="fw-bold">Total Deductions</th>
-                        <td class="text-end fw-bold text-danger">
-                            -@Model.Deductions.ToString("C")
-                        </td>
-                    </tr>
-                </table>
-            </div>
-        </div>
-    </div>
-</div>
-
-<div class="row mt-4">
-    <div class="col-md-12">
-        <div class="card bg-primary text-white">
-            <div class="card-body">
-                <div class="d-flex justify-content-between align-items-center">
-                    <div>
-                        <h3 class="mb-0">Net Payable Salary</h3>
-                        <small>After all calculations</small>
-                    </div>
-                    <h1 class="mb-0">@Model.NetSalary.ToString("C")</h1>
+    <div class="row g-4">
+        <div class="col-lg-6">
+            <!-- Earnings Card -->
+            <div class="card border-0 shadow-sm rounded-3">
+                <div class="card-header bg-success bg-opacity-10 border-bottom border-success pt-3 pb-2">
+                    <h5 class="mb-0 fw-semibold text-success">
+                        <i class="bi bi-plus-circle me-2"></i>Earnings Breakdown
+                    </h5>
                 </div>
-            </div>
-        </div>
-    </div>
-</div>
-
-<div class="row mt-4">
-    <div class="col-md-12">
-        <div class="card">
-            <div class="card-header">
-                <i class="bi bi-percent"></i> Deduction Percentages
-            </div>
-            <div class="card-body">
-                @{
-                    var netPercentage = Model.TotalEarnings > 0 ? (Model.NetSalary / Model.TotalEarnings * 100) : 0;
-                    var deductionPercentage = Model.TotalEarnings > 0 ? (Model.Deductions / Model.TotalEarnings * 100) : 0;
-                }
-                <div class="progress mb-3" style="height: 30px;">
-                    <div class="progress-bar bg-success" style="width: @netPercentage%">
-                        Net: @netPercentage.ToString("F1")%
-                    </div>
-                    <div class="progress-bar bg-danger" style="width: @deductionPercentage%">
-                        Deductions: @deductionPercentage.ToString("F1")%
+                <div class="card-body p-0">
+                    <div class="table-responsive">
+                        <table class="table detail-table mb-0">
+                            <tbody>
+                                <tr class="table-active">
+                                    <th class="bg-light bg-opacity-50" style="width: 200px;">Base Salary</th>
+                                    <td class="text-end text-dark-mode fw-semibold">@Model.BaseSalary.ToString("C")</td>
+                                </tr>
+                                <tr>
+                                    <th class="bg-light bg-opacity-50">Commissions</th>
+                                    <td class="text-end text-success">+@Model.Commissions.ToString("C")</td>
+                                </tr>
+                                <tr>
+                                    <th class="bg-light bg-opacity-50">Bonuses</th>
+                                    <td class="text-end text-success">+@Model.Bonuses.ToString("C")</td>
+                                </tr>
+                                <tr>
+                                    <th class="bg-light bg-opacity-50">Overtime</th>
+                                    <td class="text-end text-success">+@Model.Overtime.ToString("C")</td>
+                                </tr>
+                                <tr class="table-info">
+                                    <th class="bg-light bg-opacity-50 fw-bold">Total Earnings</th>
+                                    <td class="text-end fw-bold text-primary fs-5">@Model.TotalEarnings.ToString("C")</td>
+                                </tr>
+                            </tbody>
+                        </table>
                     </div>
                 </div>
-                <div class="text-center">
-                    <small class="text-muted">Net salary represents @netPercentage.ToString("F1")% of total earnings</small>
+            </div>
+        </div>
+
+        <div class="col-lg-6">
+            <!-- Deductions Card -->
+            <div class="card border-0 shadow-sm rounded-3">
+                <div class="card-header bg-danger bg-opacity-10 border-bottom border-danger pt-3 pb-2">
+                    <h5 class="mb-0 fw-semibold text-danger">
+                        <i class="bi bi-dash-circle me-2"></i>Deductions Breakdown
+                    </h5>
+                </div>
+                <div class="card-body p-0">
+                    <div class="table-responsive">
+                        <table class="table detail-table mb-0">
+                            <tbody>
+                                <tr>
+                                    <th class="bg-light bg-opacity-50" style="width: 200px;">Tax (10%)</th>
+                                    <td class="text-end text-danger">-@Model.Tax.ToString("C")</td>
+                                </tr>
+                                <tr>
+                                    <th class="bg-light bg-opacity-50">Social Security (5%)</th>
+                                    <td class="text-end text-danger">-@Model.SocialSecurity.ToString("C")</td>
+                                </tr>
+                                <tr>
+                                    <th class="bg-light bg-opacity-50">Health Insurance (3%)</th>
+                                    <td class="text-end text-danger">-@Model.HealthInsurance.ToString("C")</td>
+                                </tr>
+                                <tr>
+                                    <th class="bg-light bg-opacity-50">Other Deductions</th>
+                                    <td class="text-end text-danger">
+                                        -@((Model.Deductions - Model.Tax - Model.SocialSecurity - Model.HealthInsurance).ToString("C"))
+                                    </td>
+                                </tr>
+                                <tr class="table-info">
+                                    <th class="bg-light bg-opacity-50 fw-bold">Total Deductions</th>
+                                    <td class="text-end fw-bold text-danger">-@Model.Deductions.ToString("C")</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
                 </div>
             </div>
         </div>
     </div>
+
+    <!-- Net Payable Card -->
+    <div class="card border-0 shadow-sm rounded-3 mt-4">
+        <div class="card-body bg-primary bg-opacity-10 rounded-3">
+            <div class="d-flex justify-content-between align-items-center flex-wrap gap-3">
+                <div>
+                    <h5 class="mb-0 text-primary">Net Payable Salary</h5>
+                    <small class="text-dark-mode-muted">After all calculations</small>
+                </div>
+                <div class="fs-1 fw-bold text-success">@Model.NetSalary.ToString("C")</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Deduction Percentages Card -->
+    <div class="card border-0 shadow-sm rounded-3 mt-4">
+        <div class="card-header bg-transparent border-bottom pt-3 pb-2">
+            <h5 class="mb-0 fw-semibold text-dark-mode">
+                <i class="bi bi-percent text-info me-2"></i>Deduction Percentages
+            </h5>
+        </div>
+        <div class="card-body">
+            @{
+                var netPercentage = Model.TotalEarnings > 0 ? (Model.NetSalary / Model.TotalEarnings * 100) : 0;
+                var deductionPercentage = Model.TotalEarnings > 0 ? (Model.Deductions / Model.TotalEarnings * 100) : 0;
+            }
+            <div class="progress mb-3" style="height: 30px; border-radius: 8px;">
+                <div class="progress-bar bg-success rounded-start" style="width: @netPercentage%">
+                    Net: @netPercentage.ToString("F1")%
+                </div>
+                <div class="progress-bar bg-danger rounded-end" style="width: @deductionPercentage%">
+                    Deductions: @deductionPercentage.ToString("F1")%
+                </div>
+            </div>
+            <div class="text-center">
+                <small class="text-dark-mode-muted">Net salary represents @netPercentage.ToString("F1")% of total earnings</small>
+            </div>
+        </div>
+    </div>
 </div>
+
+<style>
+    .salary-preview-page {
+        max-width: 100%;
+        overflow-x: hidden;
+    }
+
+    body.dark-mode .text-dark-mode {
+        color: #f1f5f9 !important;
+    }
+
+    body.dark-mode .text-dark-mode-muted {
+        color: #94a3b8 !important;
+    }
+
+    .detail-table td, .detail-table th {
+        padding: 1rem;
+        vertical-align: middle;
+    }
+
+    body.dark-mode .detail-table {
+        color: #e2e8f0 !important;
+    }
+
+        body.dark-mode .detail-table td, body.dark-mode .detail-table th {
+            border-color: #334155 !important;
+        }
+
+    body.dark-mode .bg-light.bg-opacity-50 {
+        background-color: rgba(51, 65, 85, 0.5) !important;
+    }
+
+    body.dark-mode .table-active {
+        background-color: rgba(34, 197, 94, 0.1) !important;
+    }
+
+    body.dark-mode .table-info {
+        background-color: rgba(239, 68, 68, 0.1) !important;
+    }
+
+    body.dark-mode .card {
+        background: #1e293b;
+    }
+
+    body.dark-mode .card-header {
+        background: transparent !important;
+    }
+
+    .progress {
+        background-color: #e2e8f0;
+    }
+
+    body.dark-mode .progress {
+        background-color: #334155;
+    }
+
+    .progress-bar {
+        font-size: 0.75rem;
+        font-weight: 600;
+        line-height: 30px;
+    }
+
+    .border-bottom {
+        border-color: #e2e8f0 !important;
+    }
+
+    body.dark-mode .border-bottom {
+        border-color: #334155 !important;
+    }
+
+    .fs-1 {
+        font-size: 2.5rem !important;
+    }
+
+    @@media (max-width: 768px) {
+        .detail-table td, .detail-table th {
+            padding: 0.6rem !important;
+            font-size: 0.85rem !important;
+        }
+
+        .fs-1 {
+            font-size: 1.8rem !important;
+        }
+
+        .progress-bar {
+            font-size: 0.65rem;
+        }
+    }
+</style>

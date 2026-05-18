@@ -14,5 +14,11 @@ namespace DebugOman.Application.ViewModels.Dashboard
         public InventoryAlertDto InventoryAlerts { get; set; } = new();
         public List<AuditLog> RecentActivities { get; set; } = new();
         public ActivityFeedStats ActivityStats { get; set; } = new();
+
+        public List<SalesDataPoint> SalesData => MonthlySales?.Select(m => new SalesDataPoint
+        {
+            Month = m.MonthName,
+            Total = m.TotalSales
+        }).ToList() ?? new List<SalesDataPoint>();
     }
 }

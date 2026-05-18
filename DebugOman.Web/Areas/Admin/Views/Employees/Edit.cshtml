@@ -3,329 +3,291 @@
     ViewData["Title"] = "Edit Employee";
 }
 
-<style>
-    .nav-tabs .nav-link {
-        color: #6c757d;
-        border: none;
-        border-bottom: 2px solid transparent;
-        padding: 0.75rem 1.25rem;
-        font-weight: 500;
-        transition: all 0.2s;
-    }
-
-        .nav-tabs .nav-link:hover {
-            border-color: transparent;
-            color: #0d6efd;
-        }
-
-        .nav-tabs .nav-link.active {
-            color: #0d6efd;
-            background: transparent;
-            border-bottom: 2px solid #0d6efd;
-        }
-
-        .nav-tabs .nav-link i {
-            margin-right: 0.5rem;
-        }
-
-    .info-card {
-        transition: transform 0.2s;
-    }
-
-        .info-card:hover {
-            transform: translateY(-3px);
-        }
-</style>
-
-<!-- Header -->
-<div class="d-flex flex-wrap justify-content-between align-items-center mb-4 pb-2 border-bottom">
-    <div>
-        <h1 class="h2 mb-1">
-            <i class="bi bi-pencil-square text-warning me-2"></i>Edit Employee
-        </h1>
-        <p class="text-muted mb-0">Update employee information and details</p>
-    </div>
-    <div>
-        <a asp-action="Index" class="btn btn-outline-secondary">
-            <i class="bi bi-arrow-left me-2"></i>Back to List
-        </a>
-    </div>
-</div>
-
-<div class="row g-4">
-    <div class="col-lg-8">
-        <div class="card shadow-sm">
-            <div class="card-header bg-white">
-                <h5 class="mb-0 fw-semibold">
-                    <i class="bi bi-person-badge me-2 text-primary"></i>Employee Information
-                </h5>
-            </div>
-            <div class="card-body">
-                <form asp-action="Edit" method="post" id="editEmployeeForm">
-                    @Html.AntiForgeryToken()
-                    <input type="hidden" asp-for="Id" />
-                    <input type="hidden" asp-for="CreatedAt" />
-                    <input type="hidden" asp-for="IdentityUserId" />
-                    <input type="hidden" asp-for="EmployeeCode" />
-
-                    <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
-
-                    <!-- Tabs Navigation -->
-                    <ul class="nav nav-tabs mb-4" id="employeeTabs" role="tablist">
-                        <li class="nav-item">
-                            <button class="nav-link active" data-bs-toggle="tab" data-bs-target="#personal" type="button">
-                                <i class="bi bi-person"></i> Personal
-                            </button>
-                        </li>
-                        <li class="nav-item">
-                            <button class="nav-link" data-bs-toggle="tab" data-bs-target="#contact" type="button">
-                                <i class="bi bi-envelope"></i> Contact
-                            </button>
-                        </li>
-                        <li class="nav-item">
-                            <button class="nav-link" data-bs-toggle="tab" data-bs-target="#employment" type="button">
-                                <i class="bi bi-briefcase"></i> Employment
-                            </button>
-                        </li>
-                        <li class="nav-item">
-                            <button class="nav-link" data-bs-toggle="tab" data-bs-target="#bank" type="button">
-                                <i class="bi bi-bank"></i> Bank Info
-                            </button>
-                        </li>
-                    </ul>
-
-                    <!-- Tabs Content -->
-                    <div class="tab-content">
-                        <!-- Personal Tab -->
-                        <div class="tab-pane fade show active" id="personal" role="tabpanel">
-                            <div class="row g-3">
-                                <div class="col-md-6">
-                                    <label asp-for="FirstName" class="form-label fw-semibold">
-                                        First Name <span class="text-danger">*</span>
-                                    </label>
-                                    <input asp-for="FirstName" class="form-control" />
-                                    <span asp-validation-for="FirstName" class="text-danger small"></span>
-                                </div>
-                                <div class="col-md-6">
-                                    <label asp-for="LastName" class="form-label fw-semibold">
-                                        Last Name <span class="text-danger">*</span>
-                                    </label>
-                                    <input asp-for="LastName" class="form-control" />
-                                    <span asp-validation-for="LastName" class="text-danger small"></span>
-                                </div>
-                            </div>
-                            <div class="row g-3 mt-2">
-                                <div class="col-md-6">
-                                    <label asp-for="DateOfBirth" class="form-label">Date of Birth</label>
-                                    <input asp-for="DateOfBirth" class="form-control" type="date" />
-                                    <span asp-validation-for="DateOfBirth" class="text-danger small"></span>
-                                </div>
-                                <div class="col-md-6">
-                                    <label asp-for="Gender" class="form-label">Gender</label>
-                                    <select asp-for="Gender" class="form-select">
-                                        <option value="">Select Gender</option>
-                                        <option value="Male">Male</option>
-                                        <option value="Female">Female</option>
-                                        <option value="Other">Other</option>
-                                    </select>
-                                    <span asp-validation-for="Gender" class="text-danger small"></span>
-                                </div>
-                            </div>
-                        </div>
-
-                        <!-- Contact Tab -->
-                        <div class="tab-pane fade" id="contact" role="tabpanel">
-                            <div class="row g-3">
-                                <div class="col-md-6">
-                                    <label asp-for="Email" class="form-label">Email</label>
-                                    <input asp-for="Email" class="form-control" type="email" />
-                                    <span asp-validation-for="Email" class="text-danger small"></span>
-                                </div>
-                                <div class="col-md-6">
-                                    <label asp-for="PhoneNumber" class="form-label">Phone Number</label>
-                                    <input asp-for="PhoneNumber" class="form-control" />
-                                    <span asp-validation-for="PhoneNumber" class="text-danger small"></span>
-                                </div>
-                            </div>
-                            <div class="mb-3 mt-3">
-                                <label asp-for="Address" class="form-label">Address</label>
-                                <input asp-for="Address" class="form-control" />
-                                <span asp-validation-for="Address" class="text-danger small"></span>
-                            </div>
-                            <div class="row g-3">
-                                <div class="col-md-3">
-                                    <label asp-for="City" class="form-label">City</label>
-                                    <input asp-for="City" class="form-control" />
-                                </div>
-                                <div class="col-md-3">
-                                    <label asp-for="State" class="form-label">State</label>
-                                    <input asp-for="State" class="form-control" />
-                                </div>
-                                <div class="col-md-3">
-                                    <label asp-for="ZipCode" class="form-label">Zip Code</label>
-                                    <input asp-for="ZipCode" class="form-control" />
-                                </div>
-                                <div class="col-md-3">
-                                    <label asp-for="Country" class="form-label">Country</label>
-                                    <input asp-for="Country" class="form-control" />
-                                </div>
-                            </div>
-                        </div>
-
-                        <!-- Employment Tab -->
-                        <div class="tab-pane fade" id="employment" role="tabpanel">
-                            <div class="row g-3">
-                                <div class="col-md-6">
-                                    <label asp-for="Department" class="form-label">Department</label>
-                                    <input asp-for="Department" class="form-control" />
-                                    <span asp-validation-for="Department" class="text-danger small"></span>
-                                </div>
-                                <div class="col-md-6">
-                                    <label asp-for="Position" class="form-label">Position</label>
-                                    <input asp-for="Position" class="form-control" />
-                                    <span asp-validation-for="Position" class="text-danger small"></span>
-                                </div>
-                            </div>
-                            <div class="row g-3 mt-2">
-                                <div class="col-md-6">
-                                    <label asp-for="BaseSalary" class="form-label">Base Salary</label>
-                                    <input asp-for="BaseSalary" class="form-control" type="number" step="0.01" />
-                                    <span asp-validation-for="BaseSalary" class="text-danger small"></span>
-                                </div>
-                                <div class="col-md-6">
-                                    <label asp-for="CommissionRate" class="form-label">Commission Rate (%)</label>
-                                    <input asp-for="CommissionRate" class="form-control" type="number" step="0.01" />
-                                    <span asp-validation-for="CommissionRate" class="text-danger small"></span>
-                                </div>
-                            </div>
-                            <div class="row g-3 mt-2">
-                                <div class="col-md-6">
-                                    <label asp-for="HireDate" class="form-label">Hire Date</label>
-                                    <input asp-for="HireDate" class="form-control" type="date" />
-                                    <span asp-validation-for="HireDate" class="text-danger small"></span>
-                                </div>
-                                <div class="col-md-6">
-                                    <label asp-for="HourlyRate" class="form-label">Hourly Rate</label>
-                                    <input asp-for="HourlyRate" class="form-control" type="number" step="0.01" />
-                                    <span asp-validation-for="HourlyRate" class="text-danger small"></span>
-                                </div>
-                            </div>
-                            <div class="row g-3 mt-3">
-                                <div class="col-md-6">
-                                    <div class="form-check">
-                                        <input asp-for="IsActive" class="form-check-input" />
-                                        <label asp-for="IsActive" class="form-check-label">Active Employee</label>
-                                    </div>
-                                </div>
-                                <div class="col-md-6">
-                                    <div class="form-check">
-                                        <input asp-for="IsVerified" class="form-check-input" />
-                                        <label asp-for="IsVerified" class="form-check-label">Verified Employee</label>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-
-                        <!-- Bank Info Tab -->
-                        <div class="tab-pane fade" id="bank" role="tabpanel">
-                            <div class="mb-3">
-                                <label asp-for="BankName" class="form-label">Bank Name</label>
-                                <input asp-for="BankName" class="form-control" />
-                                <span asp-validation-for="BankName" class="text-danger small"></span>
-                            </div>
-                            <div class="mb-3">
-                                <label asp-for="BankAccountNumber" class="form-label">Bank Account Number</label>
-                                <input asp-for="BankAccountNumber" class="form-control" />
-                                <span asp-validation-for="BankAccountNumber" class="text-danger small"></span>
-                            </div>
-                            <div class="mb-3">
-                                <label asp-for="TaxNumber" class="form-label">Tax Number</label>
-                                <input asp-for="TaxNumber" class="form-control" />
-                                <span asp-validation-for="TaxNumber" class="text-danger small"></span>
-                            </div>
-                        </div>
-                    </div>
-
-                    <hr class="my-4" />
-                    <div class="d-flex gap-2 justify-content-end">
-                        <a asp-action="Index" class="btn btn-outline-secondary px-4">Cancel</a>
-                        <button type="submit" class="btn btn-primary px-4">Update Employee</button>
-                    </div>
-                </form>
-            </div>
+<div class="employees-page">
+    <!-- Header -->
+    <div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-3 mb-4 pb-2 border-bottom">
+        <div>
+            <h1 class="h3 fw-bold mb-1">
+                <i class="bi bi-pencil-square text-warning me-2"></i>Edit Employee
+            </h1>
+            <p class="text-muted mb-0 small">Update employee information and details</p>
+        </div>
+        <div>
+            <a asp-action="Index" class="btn btn-outline-secondary btn-sm rounded-pill px-3">
+                <i class="bi bi-arrow-left me-1"></i>Back to List
+            </a>
         </div>
     </div>
 
-    <div class="col-lg-4">
-        <!-- Employee History -->
-        <div class="card shadow-sm info-card">
-            <div class="card-header bg-white">
-                <h5 class="mb-0 fw-semibold">
-                    <i class="bi bi-clock-history me-2 text-info"></i>Employee History
-                </h5>
-            </div>
-            <div class="card-body">
-                <table class="table table-sm table-borderless">
-                    <tr>
-                        <th class="text-muted">Employee Code:</th>
-                        <td><span class="badge bg-secondary">@Model.EmployeeCode</span></td>
-                    </tr>
-                    <tr>
-                        <th class="text-muted">Created At:</th>
-                        <td>@Model.CreatedAt.ToString("yyyy-MM-dd HH:mm:ss")</td>
-                    </tr>
-                    <tr>
-                        <th class="text-muted">Last Updated:</th>
-                        <td>@(Model.UpdatedAt?.ToString("yyyy-MM-dd HH:mm:ss") ?? "Never")</td>
-                    </tr>
-                    <tr>
-                        <th class="text-muted">Last Login:</th>
-                        <td>@(Model.LastLoginAt?.ToString("yyyy-MM-dd HH:mm:ss") ?? "Never")</td>
-                    </tr>
-                </table>
-            </div>
-        </div>
+    <div class="row g-4">
+        <div class="col-lg-8">
+            <div class="card border-0 shadow-sm rounded-3">
+                <div class="card-header bg-transparent border-bottom pt-3 pb-2">
+                    <h5 class="mb-0 fw-semibold text-dark-mode">
+                        <i class="bi bi-person-badge me-2 text-primary"></i>Employee Information
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <form asp-action="Edit" method="post" id="editEmployeeForm">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" asp-for="Id" />
+                        <input type="hidden" asp-for="CreatedAt" />
+                        <input type="hidden" asp-for="IdentityUserId" />
+                        <input type="hidden" asp-for="EmployeeCode" />
 
-        <!-- Quick Actions -->
-        <div class="card shadow-sm mt-4 info-card">
-            <div class="card-header bg-white">
-                <h5 class="mb-0 fw-semibold">
-                    <i class="bi bi-lightning-charge me-2 text-warning"></i>Quick Actions
-                </h5>
-            </div>
-            <div class="card-body">
-                <div class="d-grid gap-2">
-                    <a asp-controller="EmployeeAttendance" asp-action="Index" asp-route-employeeId="@Model.Id"
-                       class="btn btn-outline-success">
-                        <i class="bi bi-calendar-check me-2"></i>View Attendance
-                    </a>
-                    <a asp-controller="EmployeeSalaries" asp-action="Index" asp-route-employeeId="@Model.Id"
-                       class="btn btn-outline-primary">
-                        <i class="bi bi-cash-stack me-2"></i>View Salaries
-                    </a>
+                        <div asp-validation-summary="ModelOnly" class="alert alert-danger rounded-3"></div>
+
+                        <!-- Tabs Navigation -->
+                        <ul class="nav nav-tabs mb-4" id="employeeTabs" role="tablist">
+                            <li class="nav-item">
+                                <button class="nav-link active" data-bs-toggle="tab" data-bs-target="#personal" type="button">
+                                    <i class="bi bi-person"></i> Personal
+                                </button>
+                            </li>
+                            <li class="nav-item">
+                                <button class="nav-link" data-bs-toggle="tab" data-bs-target="#contact" type="button">
+                                    <i class="bi bi-envelope"></i> Contact
+                                </button>
+                            </li>
+                            <li class="nav-item">
+                                <button class="nav-link" data-bs-toggle="tab" data-bs-target="#employment" type="button">
+                                    <i class="bi bi-briefcase"></i> Employment
+                                </button>
+                            </li>
+                            <li class="nav-item">
+                                <button class="nav-link" data-bs-toggle="tab" data-bs-target="#bank" type="button">
+                                    <i class="bi bi-bank"></i> Bank Info
+                                </button>
+                            </li>
+                        </ul>
+
+                        <!-- Tabs Content -->
+                        <div class="tab-content">
+                            <!-- Personal Tab -->
+                            <div class="tab-pane fade show active" id="personal" role="tabpanel">
+                                <div class="row g-3">
+                                    <div class="col-md-6">
+                                        <label asp-for="FirstName" class="form-label fw-semibold text-dark-mode">First Name <span class="text-danger">*</span></label>
+                                        <input asp-for="FirstName" class="form-control" />
+                                        <span asp-validation-for="FirstName" class="text-danger small"></span>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label asp-for="LastName" class="form-label fw-semibold text-dark-mode">Last Name <span class="text-danger">*</span></label>
+                                        <input asp-for="LastName" class="form-control" />
+                                        <span asp-validation-for="LastName" class="text-danger small"></span>
+                                    </div>
+                                </div>
+                                <div class="row g-3 mt-2">
+                                    <div class="col-md-6">
+                                        <label asp-for="DateOfBirth" class="form-label text-dark-mode">Date of Birth</label>
+                                        <input asp-for="DateOfBirth" class="form-control" type="date" />
+                                        <span asp-validation-for="DateOfBirth" class="text-danger small"></span>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label asp-for="Gender" class="form-label text-dark-mode">Gender</label>
+                                        <select asp-for="Gender" class="form-select">
+                                            <option value="">Select Gender</option>
+                                            <option value="Male">Male</option>
+                                            <option value="Female">Female</option>
+                                            <option value="Other">Other</option>
+                                        </select>
+                                        <span asp-validation-for="Gender" class="text-danger small"></span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Contact Tab -->
+                            <div class="tab-pane fade" id="contact" role="tabpanel">
+                                <div class="row g-3">
+                                    <div class="col-md-6">
+                                        <label asp-for="Email" class="form-label text-dark-mode">Email</label>
+                                        <input asp-for="Email" class="form-control" type="email" />
+                                        <span asp-validation-for="Email" class="text-danger small"></span>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label asp-for="PhoneNumber" class="form-label text-dark-mode">Phone Number</label>
+                                        <input asp-for="PhoneNumber" class="form-control" />
+                                        <span asp-validation-for="PhoneNumber" class="text-danger small"></span>
+                                    </div>
+                                </div>
+                                <div class="mb-3 mt-3">
+                                    <label asp-for="Address" class="form-label text-dark-mode">Address</label>
+                                    <input asp-for="Address" class="form-control" />
+                                    <span asp-validation-for="Address" class="text-danger small"></span>
+                                </div>
+                                <div class="row g-3">
+                                    <div class="col-md-3">
+                                        <label asp-for="City" class="form-label text-dark-mode">City</label>
+                                        <input asp-for="City" class="form-control" />
+                                    </div>
+                                    <div class="col-md-3">
+                                        <label asp-for="State" class="form-label text-dark-mode">State</label>
+                                        <input asp-for="State" class="form-control" />
+                                    </div>
+                                    <div class="col-md-3">
+                                        <label asp-for="ZipCode" class="form-label text-dark-mode">Zip Code</label>
+                                        <input asp-for="ZipCode" class="form-control" />
+                                    </div>
+                                    <div class="col-md-3">
+                                        <label asp-for="Country" class="form-label text-dark-mode">Country</label>
+                                        <input asp-for="Country" class="form-control" />
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Employment Tab -->
+                            <div class="tab-pane fade" id="employment" role="tabpanel">
+                                <div class="row g-3">
+                                    <div class="col-md-6">
+                                        <label asp-for="Department" class="form-label text-dark-mode">Department</label>
+                                        <input asp-for="Department" class="form-control" />
+                                        <span asp-validation-for="Department" class="text-danger small"></span>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label asp-for="Position" class="form-label text-dark-mode">Position</label>
+                                        <input asp-for="Position" class="form-control" />
+                                        <span asp-validation-for="Position" class="text-danger small"></span>
+                                    </div>
+                                </div>
+                                <div class="row g-3 mt-2">
+                                    <div class="col-md-6">
+                                        <label asp-for="BaseSalary" class="form-label text-dark-mode">Base Salary</label>
+                                        <input asp-for="BaseSalary" class="form-control" type="number" step="0.01" />
+                                        <span asp-validation-for="BaseSalary" class="text-danger small"></span>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label asp-for="CommissionRate" class="form-label text-dark-mode">Commission Rate (%)</label>
+                                        <input asp-for="CommissionRate" class="form-control" type="number" step="0.01" />
+                                        <span asp-validation-for="CommissionRate" class="text-danger small"></span>
+                                    </div>
+                                </div>
+                                <div class="row g-3 mt-2">
+                                    <div class="col-md-6">
+                                        <label asp-for="HireDate" class="form-label text-dark-mode">Hire Date</label>
+                                        <input asp-for="HireDate" class="form-control" type="date" />
+                                        <span asp-validation-for="HireDate" class="text-danger small"></span>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label asp-for="HourlyRate" class="form-label text-dark-mode">Hourly Rate</label>
+                                        <input asp-for="HourlyRate" class="form-control" type="number" step="0.01" />
+                                        <span asp-validation-for="HourlyRate" class="text-danger small"></span>
+                                    </div>
+                                </div>
+                                <div class="row g-3 mt-3">
+                                    <div class="col-md-6">
+                                        <div class="form-check">
+                                            <input asp-for="IsActive" class="form-check-input" />
+                                            <label asp-for="IsActive" class="form-check-label text-dark-mode">Active Employee</label>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <div class="form-check">
+                                            <input asp-for="IsVerified" class="form-check-input" />
+                                            <label asp-for="IsVerified" class="form-check-label text-dark-mode">Verified Employee</label>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Bank Info Tab -->
+                            <div class="tab-pane fade" id="bank" role="tabpanel">
+                                <div class="mb-3">
+                                    <label asp-for="BankName" class="form-label text-dark-mode">Bank Name</label>
+                                    <input asp-for="BankName" class="form-control" />
+                                    <span asp-validation-for="BankName" class="text-danger small"></span>
+                                </div>
+                                <div class="mb-3">
+                                    <label asp-for="BankAccountNumber" class="form-label text-dark-mode">Bank Account Number</label>
+                                    <input asp-for="BankAccountNumber" class="form-control" />
+                                    <span asp-validation-for="BankAccountNumber" class="text-danger small"></span>
+                                </div>
+                                <div class="mb-3">
+                                    <label asp-for="TaxNumber" class="form-label text-dark-mode">Tax Number</label>
+                                    <input asp-for="TaxNumber" class="form-control" />
+                                    <span asp-validation-for="TaxNumber" class="text-danger small"></span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <hr class="my-4" />
+                        <div class="d-flex gap-2 justify-content-end">
+                            <a asp-action="Index" class="btn btn-outline-secondary rounded-pill px-4">Cancel</a>
+                            <button type="submit" class="btn btn-primary rounded-pill px-4">Update Employee</button>
+                        </div>
+                    </form>
                 </div>
             </div>
         </div>
 
-        <!-- Account Status -->
-        <div class="card shadow-sm mt-4">
-            <div class="card-header bg-white">
-                <h5 class="mb-0 fw-semibold">
-                    <i class="bi bi-shield me-2 text-danger"></i>Account Status
-                </h5>
-            </div>
-            <div class="card-body">
-                <div class="d-flex justify-content-between align-items-center mb-2">
-                    <span>Identity User:</span>
-                    <span class="badge @(!string.IsNullOrEmpty(Model.IdentityUserId) ? "bg-success" : "bg-danger")">
-                        @(!string.IsNullOrEmpty(Model.IdentityUserId) ? "Linked" : "Not Linked")
-                    </span>
+        <div class="col-lg-4">
+            <!-- Employee History -->
+            <div class="card border-0 shadow-sm rounded-3 info-card">
+                <div class="card-header bg-transparent border-bottom pt-3 pb-2">
+                    <h5 class="mb-0 fw-semibold text-dark-mode">
+                        <i class="bi bi-clock-history me-2 text-info"></i>Employee History
+                    </h5>
                 </div>
-                <div class="d-flex justify-content-between align-items-center">
-                    <span>Account Status:</span>
-                    <span class="badge @(Model.IsActive ? "bg-success" : "bg-danger")">
-                        @(Model.IsActive ? "Active" : "Inactive")
-                    </span>
+                <div class="card-body">
+                    <div class="mb-2 d-flex justify-content-between">
+                        <span class="text-dark-mode-muted">Employee Code:</span>
+                        <span class="badge bg-secondary rounded-pill">@Model.EmployeeCode</span>
+                    </div>
+                    <div class="mb-2 d-flex justify-content-between">
+                        <span class="text-dark-mode-muted">Created At:</span>
+                        <span class="text-dark-mode">@Model.CreatedAt.ToString("yyyy-MM-dd HH:mm:ss")</span>
+                    </div>
+                    <div class="mb-2 d-flex justify-content-between">
+                        <span class="text-dark-mode-muted">Last Updated:</span>
+                        <span class="text-dark-mode">@(Model.UpdatedAt?.ToString("yyyy-MM-dd HH:mm:ss") ?? "Never")</span>
+                    </div>
+                    <div class="mb-2 d-flex justify-content-between">
+                        <span class="text-dark-mode-muted">Last Login:</span>
+                        <span class="text-dark-mode">@(Model.LastLoginAt?.ToString("yyyy-MM-dd HH:mm:ss") ?? "Never")</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Quick Actions -->
+            <div class="card border-0 shadow-sm rounded-3 mt-4 info-card">
+                <div class="card-header bg-transparent border-bottom pt-3 pb-2">
+                    <h5 class="mb-0 fw-semibold text-dark-mode">
+                        <i class="bi bi-lightning-charge me-2 text-warning"></i>Quick Actions
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="d-grid gap-2">
+                        <a asp-controller="EmployeeAttendance" asp-action="Index" asp-route-employeeId="@Model.Id"
+                           class="btn btn-outline-success btn-sm rounded-pill">
+                            <i class="bi bi-calendar-check me-2"></i>View Attendance
+                        </a>
+                        <a asp-controller="EmployeeSalaries" asp-action="Index" asp-route-employeeId="@Model.Id"
+                           class="btn btn-outline-primary btn-sm rounded-pill">
+                            <i class="bi bi-cash-stack me-2"></i>View Salaries
+                        </a>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Account Status -->
+            <div class="card border-0 shadow-sm rounded-3 mt-4">
+                <div class="card-header bg-transparent border-bottom pt-3 pb-2">
+                    <h5 class="mb-0 fw-semibold text-dark-mode">
+                        <i class="bi bi-shield me-2 text-danger"></i>Account Status
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="mb-2 d-flex justify-content-between align-items-center">
+                        <span class="text-dark-mode-muted">Identity User:</span>
+                        <span class="badge @(!string.IsNullOrEmpty(Model.IdentityUserId) ? "bg-success" : "bg-danger") rounded-pill">
+                            @(!string.IsNullOrEmpty(Model.IdentityUserId) ? "Linked" : "Not Linked")
+                        </span>
+                    </div>
+                    <div class="d-flex justify-content-between align-items-center">
+                        <span class="text-dark-mode-muted">Account Status:</span>
+                        <span class="badge @(Model.IsActive ? "bg-success" : "bg-danger") rounded-pill">
+                            @(Model.IsActive ? "Active" : "Inactive")
+                        </span>
+                    </div>
                 </div>
             </div>
         </div>
@@ -337,3 +299,174 @@
         await Html.RenderPartialAsync("_ValidationScriptsPartial");
     }
 }
+
+<style>
+    /* ========================================
+           EDIT EMPLOYEE - DARK MODE SUPPORT
+        ======================================== */
+    .employees-page {
+        max-width: 100%;
+        overflow-x: hidden;
+    }
+
+    body.dark-mode .text-dark-mode {
+        color: #f1f5f9 !important;
+    }
+
+    body.dark-mode .text-dark-mode-muted {
+        color: #94a3b8 !important;
+    }
+
+    /* Tabs */
+    .nav-tabs {
+        border-bottom-color: #e2e8f0;
+    }
+
+    body.dark-mode .nav-tabs {
+        border-bottom-color: #334155;
+    }
+
+    .nav-tabs .nav-link {
+        color: #64748b;
+        border: none;
+        border-bottom: 2px solid transparent;
+        padding: 0.75rem 1.25rem;
+        font-weight: 500;
+        transition: all 0.2s;
+    }
+
+    body.dark-mode .nav-tabs .nav-link {
+        color: #94a3b8;
+    }
+
+    .nav-tabs .nav-link:hover {
+        border-color: transparent;
+        color: #6366f1;
+    }
+
+    .nav-tabs .nav-link.active {
+        color: #6366f1;
+        background: transparent;
+        border-bottom: 2px solid #6366f1;
+    }
+
+    .nav-tabs .nav-link i {
+        margin-right: 0.5rem;
+    }
+
+    /* Info Cards */
+    .info-card {
+        transition: transform 0.2s;
+    }
+
+        .info-card:hover {
+            transform: translateY(-3px);
+        }
+
+    /* Form Controls */
+    body.dark-mode .form-control,
+    body.dark-mode .form-select {
+        background: #0f172a;
+        border-color: #475569;
+        color: #f1f5f9;
+    }
+
+        body.dark-mode .form-control:focus,
+        body.dark-mode .form-select:focus {
+            background: #0f172a;
+            border-color: #6366f1;
+            color: #ffffff;
+            box-shadow: 0 0 0 0.2rem rgba(99, 102, 241, 0.25);
+        }
+
+    /* Checkboxes */
+    body.dark-mode .form-check-input {
+        background-color: #334155;
+        border-color: #475569;
+    }
+
+        body.dark-mode .form-check-input:checked {
+            background-color: #6366f1;
+            border-color: #6366f1;
+        }
+
+    /* Cards */
+    body.dark-mode .card {
+        background: #1e293b;
+        border-color: #334155 !important;
+    }
+
+    body.dark-mode .card-header {
+        background: transparent !important;
+        border-color: #334155 !important;
+    }
+
+    /* Buttons */
+    body.dark-mode .btn-outline-secondary {
+        border-color: #475569;
+        color: #cbd5e1;
+    }
+
+        body.dark-mode .btn-outline-secondary:hover {
+            background-color: #334155;
+            color: #f1f5f9;
+        }
+
+    body.dark-mode .btn-outline-success {
+        border-color: #166534;
+        color: #86efac;
+    }
+
+        body.dark-mode .btn-outline-success:hover {
+            background-color: #166534;
+            color: #f1f5f9;
+        }
+
+    body.dark-mode .btn-outline-primary {
+        border-color: #6366f1;
+        color: #a5b4fc;
+    }
+
+        body.dark-mode .btn-outline-primary:hover {
+            background-color: #6366f1;
+            color: #f1f5f9;
+        }
+
+    /* Badges */
+    body.dark-mode .badge.bg-secondary {
+        background-color: #475569 !important;
+        color: #f1f5f9 !important;
+    }
+
+    body.dark-mode .badge.bg-success {
+        background-color: #166534 !important;
+        color: #f1f5f9 !important;
+    }
+
+    body.dark-mode .badge.bg-danger {
+        background-color: #7f1a1a !important;
+        color: #f1f5f9 !important;
+    }
+
+    /* Borders */
+    .border-bottom, hr {
+        border-color: #e2e8f0 !important;
+    }
+
+    body.dark-mode .border-bottom,
+    body.dark-mode hr {
+        border-color: #334155 !important;
+    }
+
+    /* Alerts */
+    body.dark-mode .alert-danger {
+        background-color: rgba(185, 28, 28, 0.2);
+        border-color: #991b1b;
+        color: #fca5a5;
+    }
+
+    /* Validation */
+    body.dark-mode .text-danger {
+        color: #f87171 !important;
+    }
+</style>

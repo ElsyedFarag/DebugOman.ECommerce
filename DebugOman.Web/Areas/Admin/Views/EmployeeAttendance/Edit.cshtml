@@ -2,112 +2,255 @@
 @{
     ViewData["Title"] = "Edit Attendance Record";
     var employeeName = ViewBag.EmployeeName;
+    var employeeId = Model.EmployeeId;
 }
 
-<div class="page-header">
-    <div>
-        <h1 class="page-title">Edit Attendance Record</h1>
-        <p class="page-description">@employeeName - @Model.Date.ToString("yyyy-MM-dd")</p>
-    </div>
-    <div>
-        <a asp-action="Index" asp-route-employeeId="@Model.EmployeeId" class="btn btn-outline-secondary">
-            <i class="bi bi-arrow-left"></i> Back to List
-        </a>
-    </div>
-</div>
-
-<div class="row">
-    <div class="col-md-6">
-        <div class="card">
-            <div class="card-header">
-                <i class="bi bi-calendar-edit"></i> Edit Attendance
-            </div>
-            <div class="card-body">
-                <form asp-action="Edit" method="post">
-                    @Html.AntiForgeryToken()
-                    <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
-
-                    <input type="hidden" asp-for="Id" />
-                    <input type="hidden" asp-for="EmployeeId" />
-                    <input type="hidden" asp-for="CreatedAt" />
-
-                    <div class="mb-3">
-                        <label asp-for="Date" class="form-label fw-bold">Date</label>
-                        <input asp-for="Date" class="form-control" type="date" />
-                        <span asp-validation-for="Date" class="text-danger"></span>
-                    </div>
-
-                    <div class="row">
-                        <div class="col-md-6 mb-3">
-                            <label asp-for="CheckInTime" class="form-label">Check In Time</label>
-                            <input asp-for="CheckInTime" class="form-control" type="time" id="checkInTime" />
-                        </div>
-                        <div class="col-md-6 mb-3">
-                            <label asp-for="CheckOutTime" class="form-label">Check Out Time</label>
-                            <input asp-for="CheckOutTime" class="form-control" type="time" id="checkOutTime" />
-                        </div>
-                    </div>
-
-                    <div class="row">
-                        <div class="col-md-6 mb-3">
-                            <label asp-for="TotalHours" class="form-label">Total Hours</label>
-                            <input asp-for="TotalHours" class="form-control" type="number" step="0.5" id="totalHours" readonly />
-                        </div>
-                        <div class="col-md-6 mb-3">
-                            <label asp-for="OvertimeHours" class="form-label">Overtime Hours</label>
-                            <input asp-for="OvertimeHours" class="form-control" type="number" step="0.5" id="overtimeHours" readonly />
-                        </div>
-                    </div>
-
-                    <div class="row">
-                        <div class="col-md-6 mb-3">
-                            <label asp-for="LateMinutes" class="form-label">Late Minutes</label>
-                            <input asp-for="LateMinutes" class="form-control" type="number" step="1" />
-                        </div>
-                        <div class="col-md-6 mb-3">
-                            <label asp-for="EarlyLeaveMinutes" class="form-label">Early Leave Minutes</label>
-                            <input asp-for="EarlyLeaveMinutes" class="form-control" type="number" step="1" />
-                        </div>
-                    </div>
-
-                    <div class="mb-3">
-                        <label asp-for="Status" class="form-label fw-bold">Status</label>
-                        <select asp-for="Status" class="form-select" asp-items="Html.GetEnumSelectList<AttendanceStatus>()"></select>
-                    </div>
-
-                    <div class="mb-3">
-                        <label asp-for="Notes" class="form-label">Notes</label>
-                        <textarea asp-for="Notes" class="form-control" rows="3"></textarea>
-                    </div>
-
-                    <div class="alert alert-info">
-                        <i class="bi bi-info-circle"></i>
-                        <strong>Note:</strong> Changes to attendance records will affect salary calculations.
-                    </div>
-
-                    <button type="submit" class="btn btn-primary">
-                        <i class="bi bi-save"></i> Save Changes
-                    </button>
-                    <a asp-action="Index" asp-route-employeeId="@Model.EmployeeId" class="btn btn-secondary ms-2">Cancel</a>
-                </form>
-            </div>
+<div class="attendance-edit-page">
+    <!-- Header -->
+    <div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-3 mb-4 pb-2 border-bottom">
+        <div>
+            <h1 class="h3 fw-bold mb-1">
+                <i class="bi bi-calendar-edit text-warning me-2"></i>Edit Attendance Record
+            </h1>
+            <p class="text-muted mb-0 small">@employeeName - @Model.Date.ToString("yyyy-MM-dd")</p>
+        </div>
+        <div>
+            <a asp-action="Index" asp-route-employeeId="@employeeId" class="btn btn-outline-secondary btn-sm rounded-pill px-3">
+                <i class="bi bi-arrow-left me-1"></i> Back to List
+            </a>
         </div>
     </div>
 
-    <div class="col-md-6">
-        <div class="card">
-            <div class="card-header">
-                <i class="bi bi-clock-history"></i> Working Hours Policy
+    <div class="row g-4">
+        <div class="col-lg-7">
+            <div class="card border-0 shadow-sm rounded-3">
+                <div class="card-header bg-transparent border-bottom pt-3 pb-2">
+                    <h5 class="mb-0 fw-semibold text-dark-mode">
+                        <i class="bi bi-pencil-square text-warning me-2"></i>Edit Attendance
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <form asp-action="Edit" method="post" id="attendanceForm">
+                        @Html.AntiForgeryToken()
+                        <div asp-validation-summary="ModelOnly" class="alert alert-danger rounded-3"></div>
+
+                        <input type="hidden" asp-for="Id" />
+                        <input type="hidden" asp-for="EmployeeId" />
+                        <input type="hidden" asp-for="CreatedAt" />
+
+                        <!-- Date Information -->
+                        <div class="form-section mb-4">
+                            <h6 class="section-title"><i class="bi bi-calendar-date me-2 text-primary"></i>Date Information</h6>
+                            <div class="row">
+                                <div class="col-12">
+                                    <label asp-for="Date" class="form-label fw-semibold text-dark-mode">Date <span class="text-danger">*</span></label>
+                                    <input asp-for="Date" class="form-control" type="date" id="attendanceDate" />
+                                    <span asp-validation-for="Date" class="text-danger small"></span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Time Information -->
+                        <div class="form-section mb-4">
+                            <h6 class="section-title"><i class="bi bi-clock me-2 text-success"></i>Time Information</h6>
+                            <div class="row g-3">
+                                <div class="col-md-6">
+                                    <label asp-for="CheckInTime" class="form-label fw-semibold text-dark-mode">Check In Time</label>
+                                    <input asp-for="CheckInTime" class="form-control" type="time" id="checkInTime" />
+                                    <span asp-validation-for="CheckInTime" class="text-danger small"></span>
+                                </div>
+                                <div class="col-md-6">
+                                    <label asp-for="CheckOutTime" class="form-label fw-semibold text-dark-mode">Check Out Time</label>
+                                    <input asp-for="CheckOutTime" class="form-control" type="time" id="checkOutTime" />
+                                    <span asp-validation-for="CheckOutTime" class="text-danger small"></span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Calculated Fields -->
+                        <div class="form-section mb-4">
+                            <h6 class="section-title"><i class="bi bi-calculator me-2 text-warning"></i>Calculated Fields</h6>
+                            <div class="row g-3">
+                                <div class="col-md-6">
+                                    <label asp-for="TotalHours" class="form-label fw-semibold text-dark-mode">Total Hours</label>
+                                    <div class="input-group">
+                                        <span class="input-group-text bg-transparent"><i class="bi bi-hourglass-split"></i></span>
+                                        <input asp-for="TotalHours" class="form-control bg-light" type="number" step="0.5" id="totalHours" readonly />
+                                        <span class="input-group-text">hrs</span>
+                                    </div>
+                                </div>
+                                <div class="col-md-6">
+                                    <label asp-for="OvertimeHours" class="form-label fw-semibold text-dark-mode">Overtime Hours</label>
+                                    <div class="input-group">
+                                        <span class="input-group-text bg-transparent"><i class="bi bi-clock-history"></i></span>
+                                        <input asp-for="OvertimeHours" class="form-control bg-light" type="number" step="0.5" id="overtimeHours" readonly />
+                                        <span class="input-group-text">hrs</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Manual Adjustment -->
+                        <div class="form-section mb-4">
+                            <h6 class="section-title"><i class="bi bi-sliders2 me-2 text-info"></i>Manual Adjustment</h6>
+                            <div class="row g-3">
+                                <div class="col-md-6">
+                                    <label asp-for="LateMinutes" class="form-label fw-semibold text-dark-mode">Late Minutes</label>
+                                    <input asp-for="LateMinutes" class="form-control" type="number" step="1" min="0" id="lateMinutes" />
+                                    <span asp-validation-for="LateMinutes" class="text-danger small"></span>
+                                </div>
+                                <div class="col-md-6">
+                                    <label asp-for="EarlyLeaveMinutes" class="form-label fw-semibold text-dark-mode">Early Leave Minutes</label>
+                                    <input asp-for="EarlyLeaveMinutes" class="form-control" type="number" step="1" min="0" />
+                                    <span asp-validation-for="EarlyLeaveMinutes" class="text-danger small"></span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Status & Notes -->
+                        <div class="form-section mb-4">
+                            <h6 class="section-title"><i class="bi bi-tags me-2 text-secondary"></i>Status & Notes</h6>
+                            <div class="row g-3">
+                                <div class="col-12">
+                                    <label asp-for="Status" class="form-label fw-semibold text-dark-mode">Status <span class="text-danger">*</span></label>
+                                    <select asp-for="Status" class="form-select" id="statusSelect" asp-items="Html.GetEnumSelectList<AttendanceStatus>()"></select>
+                                    <span asp-validation-for="Status" class="text-danger small"></span>
+                                </div>
+                                <div class="col-12">
+                                    <label asp-for="Notes" class="form-label fw-semibold text-dark-mode">Notes</label>
+                                    <textarea asp-for="Notes" class="form-control" rows="3" placeholder="Enter any additional notes..."></textarea>
+                                    <span asp-validation-for="Notes" class="text-danger small"></span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Warning Alert -->
+                        <div class="alert alert-warning rounded-3 mb-4">
+                            <div class="d-flex align-items-center gap-2">
+                                <i class="bi bi-exclamation-triangle-fill fs-4"></i>
+                                <div>
+                                    <strong>Note:</strong> Changes to attendance records will affect salary calculations.
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Form Actions -->
+                        <hr class="my-4" />
+                        <div class="d-flex gap-2 justify-content-end">
+                            <a asp-action="Index" asp-route-employeeId="@employeeId" class="btn btn-outline-secondary rounded-pill px-4">Cancel</a>
+                            <button type="submit" class="btn btn-primary rounded-pill px-4">
+                                <i class="bi bi-save me-1"></i> Save Changes
+                            </button>
+                        </div>
+                    </form>
+                </div>
             </div>
-            <div class="card-body">
-                <ul class="small">
-                    <li>Standard working hours: 9:00 AM - 5:00 PM</li>
-                    <li>Lunch break: 1 hour (not counted)</li>
-                    <li>Overtime: After 5:00 PM (1.5x rate)</li>
-                    <li>Late arrival: After 9:00 AM</li>
-                    <li>Working days: Sunday - Thursday</li>
-                    <li>Weekend: Friday - Saturday</li>
-                </ul>
+        </div>
+
+        <div class="col-lg-5">
+            <!-- Working Hours Policy Card -->
+            <div class="card border-0 shadow-sm rounded-3 mb-4">
+                <div class="card-header bg-transparent border-bottom pt-3 pb-2">
+                    <h5 class="mb-0 fw-semibold text-dark-mode">
+                        <i class="bi bi-clock-history me-2 text-info"></i>Working Hours Policy
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="policy-list">
+                        <div class="policy-item d-flex align-items-center gap-3 p-2 rounded-3 mb-2">
+                            <i class="bi bi-briefcase-fill text-primary fs-5"></i>
+                            <div>
+                                <div class="fw-semibold text-dark-mode">Standard Hours</div>
+                                <small class="text-dark-mode-muted">9:00 AM - 5:00 PM (8 hours)</small>
+                            </div>
+                        </div>
+                        <div class="policy-item d-flex align-items-center gap-3 p-2 rounded-3 mb-2">
+                            <i class="bi bi-cup-straw text-success fs-5"></i>
+                            <div>
+                                <div class="fw-semibold text-dark-mode">Lunch Break</div>
+                                <small class="text-dark-mode-muted">1 hour (not counted)</small>
+                            </div>
+                        </div>
+                        <div class="policy-item d-flex align-items-center gap-3 p-2 rounded-3 mb-2">
+                            <i class="bi bi-stars text-warning fs-5"></i>
+                            <div>
+                                <div class="fw-semibold text-dark-mode">Overtime</div>
+                                <small class="text-dark-mode-muted">After 5:00 PM (1.5x rate)</small>
+                            </div>
+                        </div>
+                        <div class="policy-item d-flex align-items-center gap-3 p-2 rounded-3 mb-2">
+                            <i class="bi bi-exclamation-triangle-fill text-danger fs-5"></i>
+                            <div>
+                                <div class="fw-semibold text-dark-mode">Late Arrival</div>
+                                <small class="text-dark-mode-muted">After 9:00 AM</small>
+                            </div>
+                        </div>
+                        <div class="policy-item d-flex align-items-center gap-3 p-2 rounded-3 mb-2">
+                            <i class="bi bi-calendar-week text-info fs-5"></i>
+                            <div>
+                                <div class="fw-semibold text-dark-mode">Working Days</div>
+                                <small class="text-dark-mode-muted">Sunday - Thursday</small>
+                            </div>
+                        </div>
+                        <div class="policy-item d-flex align-items-center gap-3 p-2 rounded-3">
+                            <i class="bi bi-calendar-x text-secondary fs-5"></i>
+                            <div>
+                                <div class="fw-semibold text-dark-mode">Weekend</div>
+                                <small class="text-dark-mode-muted">Friday - Saturday</small>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Current Record Info Card -->
+            <div class="card border-0 shadow-sm rounded-3">
+                <div class="card-header bg-transparent border-bottom pt-3 pb-2">
+                    <h5 class="mb-0 fw-semibold text-dark-mode">
+                        <i class="bi bi-info-circle me-2 text-primary"></i>Record Information
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="info-item d-flex justify-content-between align-items-center py-2">
+                        <span class="text-dark-mode-muted">Record ID</span>
+                        <span class="badge bg-secondary rounded-pill">#@Model.Id</span>
+                    </div>
+                    <div class="info-item d-flex justify-content-between align-items-center py-2">
+                        <span class="text-dark-mode-muted">Created At</span>
+                        <span class="text-dark-mode">@Model.CreatedAt.ToString("yyyy-MM-dd HH:mm")</span>
+                    </div>
+                    <div class="info-item d-flex justify-content-between align-items-center py-2">
+                        <span class="text-dark-mode-muted">Last Updated</span>
+                        <span class="text-dark-mode">@(Model.UpdatedAt?.ToString("yyyy-MM-dd HH:mm") ?? "Never")</span>
+                    </div>
+                    <div class="info-item d-flex justify-content-between align-items-center py-2">
+                        <span class="text-dark-mode-muted">Current Status</span>
+                        @switch (Model.Status)
+                        {
+                            case AttendanceStatus.Present:
+                                <span class="badge bg-success rounded-pill">Present</span>
+                                break;
+                            case AttendanceStatus.Late:
+                                <span class="badge bg-warning rounded-pill">Late</span>
+                                break;
+                            case AttendanceStatus.Absent:
+                                <span class="badge bg-danger rounded-pill">Absent</span>
+                                break;
+                            case AttendanceStatus.Vacation:
+                                <span class="badge bg-info rounded-pill">Vacation</span>
+                                break;
+                            case AttendanceStatus.Sick:
+                                <span class="badge bg-secondary rounded-pill">Sick</span>
+                                break;
+                            case AttendanceStatus.HalfDay:
+                                <span class="badge bg-primary rounded-pill">Half Day</span>
+                                break;
+                            default:
+                                <span class="badge bg-secondary rounded-pill">@Model.Status</span>
+                                break;
+                        }
+                    </div>
+                </div>
             </div>
         </div>
     </div>
@@ -118,6 +261,9 @@
         await Html.RenderPartialAsync("_ValidationScriptsPartial");
     }
     <script>
+        // Standard working hours
+        const STANDARD_HOURS = 8;
+
         function calculateHours() {
             var checkIn = $('#checkInTime').val();
             var checkOut = $('#checkOutTime').val();
@@ -127,22 +273,261 @@
                 var checkOutParts = checkOut.split(':');
 
                 var checkInDate = new Date();
-                checkInDate.setHours(parseInt(checkInParts[0]), parseInt(checkInParts[1]));
+                checkInDate.setHours(parseInt(checkInParts[0]), parseInt(checkInParts[1]), 0);
 
                 var checkOutDate = new Date();
-                checkOutDate.setHours(parseInt(checkOutParts[0]), parseInt(checkOutParts[1]));
+                checkOutDate.setHours(parseInt(checkOutParts[0]), parseInt(checkOutParts[1]), 0);
 
                 var diffHours = (checkOutDate - checkInDate) / (1000 * 60 * 60);
+
                 if (diffHours > 0) {
+                    // Total Hours
                     $('#totalHours').val(diffHours.toFixed(1));
 
-                    if (diffHours > 8) {
-                        $('#overtimeHours').val((diffHours - 8).toFixed(1));
+                    // Overtime Hours (after 8 hours)
+                    var overtime = diffHours > STANDARD_HOURS ? (diffHours - STANDARD_HOURS).toFixed(1) : 0;
+                    $('#overtimeHours').val(overtime);
+
+                    // Auto-set late minutes if not manually set
+                    var lateThreshold = new Date();
+                    lateThreshold.setHours(9, 0);
+                    if (checkInDate > lateThreshold) {
+                        var lateMinutes = Math.round((checkInDate - lateThreshold) / (1000 * 60));
+                        if ($('#lateMinutes').val() == 0 || $('#lateMinutes').val() == '') {
+                            $('#lateMinutes').val(lateMinutes);
+                        }
                     }
                 }
             }
         }
 
         $('#checkInTime, #checkOutTime').on('change', calculateHours);
+
+        // Trigger calculation on page load if times exist
+        $(document).ready(function() {
+            if ($('#checkInTime').val() && $('#checkOutTime').val()) {
+                calculateHours();
+            }
+        });
     </script>
 }
+
+<style>
+    /* ========================================
+           EDIT ATTENDANCE PAGE - SAME STYLE AS EMPLOYEES INDEX
+        ======================================== */
+    .attendance-edit-page {
+        max-width: 100%;
+        overflow-x: hidden;
+    }
+
+    body.dark-mode .text-dark-mode {
+        color: #f1f5f9 !important;
+    }
+
+    body.dark-mode .text-dark-mode-muted {
+        color: #94a3b8 !important;
+    }
+
+    /* Form Sections */
+    .form-section {
+        background: #f8fafc;
+        border-radius: 0.75rem;
+        padding: 1rem 1.25rem;
+        transition: all 0.2s;
+    }
+
+    body.dark-mode .form-section {
+        background: #1e293b;
+    }
+
+    .section-title {
+        font-size: 0.9rem;
+        font-weight: 600;
+        margin-bottom: 1rem;
+        padding-bottom: 0.5rem;
+        border-bottom: 2px solid #e2e8f0;
+        color: #1e293b;
+    }
+
+    body.dark-mode .section-title {
+        color: #e2e8f0;
+        border-bottom-color: #334155;
+    }
+
+    /* Policy Items */
+    .policy-item {
+        transition: background-color 0.2s;
+    }
+
+        .policy-item:hover {
+            background-color: rgba(0, 0, 0, 0.05);
+        }
+
+    body.dark-mode .policy-item:hover {
+        background-color: rgba(255, 255, 255, 0.05);
+    }
+
+    /* Info Items */
+    .info-item {
+        border-bottom: 1px solid #e2e8f0;
+    }
+
+    body.dark-mode .info-item {
+        border-bottom-color: #334155;
+    }
+
+    .info-item:last-child {
+        border-bottom: none;
+    }
+
+    /* Cards */
+    body.dark-mode .card {
+        background: #1e293b;
+        border-color: #334155 !important;
+    }
+
+    body.dark-mode .card-header {
+        background: transparent !important;
+        border-color: #334155 !important;
+    }
+
+    /* Form Controls */
+    body.dark-mode .form-control,
+    body.dark-mode .form-select,
+    body.dark-mode .input-group-text {
+        background: #0f172a;
+        border-color: #475569;
+        color: #f1f5f9;
+    }
+
+        body.dark-mode .form-control:focus,
+        body.dark-mode .form-select:focus {
+            background: #0f172a;
+            border-color: #6366f1;
+            color: #ffffff;
+            box-shadow: 0 0 0 0.2rem rgba(99, 102, 241, 0.25);
+        }
+
+        body.dark-mode .form-control[readonly] {
+            background: #1e293b;
+            color: #94a3b8;
+        }
+
+    body.dark-mode .bg-light {
+        background-color: #1e293b !important;
+    }
+
+    /* Labels */
+    body.dark-mode .form-label {
+        color: #e2e8f0;
+    }
+
+    /* Alerts */
+    body.dark-mode .alert-warning {
+        background-color: rgba(245, 158, 11, 0.15);
+        border-color: #b45309;
+        color: #fde047;
+    }
+
+    body.dark-mode .alert-danger {
+        background-color: rgba(185, 28, 28, 0.15);
+        border-color: #991b1b;
+        color: #fca5a5;
+    }
+
+    /* Badges */
+    body.dark-mode .badge.bg-success {
+        background-color: #166534 !important;
+        color: #f1f5f9 !important;
+    }
+
+    body.dark-mode .badge.bg-warning {
+        background-color: #713f12 !important;
+        color: #fde047 !important;
+    }
+
+    body.dark-mode .badge.bg-danger {
+        background-color: #7f1a1a !important;
+        color: #f1f5f9 !important;
+    }
+
+    body.dark-mode .badge.bg-info {
+        background-color: #0891b2 !important;
+        color: #f1f5f9 !important;
+    }
+
+    body.dark-mode .badge.bg-secondary {
+        background-color: #475569 !important;
+        color: #f1f5f9 !important;
+    }
+
+    body.dark-mode .badge.bg-primary {
+        background-color: #4f46e5 !important;
+        color: #f1f5f9 !important;
+    }
+
+    /* Borders */
+    .border-bottom {
+        border-color: #e2e8f0 !important;
+    }
+
+    body.dark-mode .border-bottom {
+        border-color: #334155 !important;
+    }
+
+    hr {
+        border-color: #e2e8f0 !important;
+    }
+
+    body.dark-mode hr {
+        border-color: #334155 !important;
+    }
+
+    /* Buttons */
+    body.dark-mode .btn-outline-secondary {
+        border-color: #475569;
+        color: #cbd5e1;
+    }
+
+        body.dark-mode .btn-outline-secondary:hover {
+            background-color: #334155;
+            color: #f1f5f9;
+        }
+
+    body.dark-mode .btn-primary {
+        background-color: #6366f1;
+        border-color: #6366f1;
+    }
+
+        body.dark-mode .btn-primary:hover {
+            background-color: #4f46e5;
+            border-color: #4f46e5;
+        }
+
+    /* Responsive */
+    @@media (max-width: 768px) {
+        .form-section
+
+    {
+        padding: 0.75rem 1rem;
+    }
+
+    .section-title {
+        font-size: 0.85rem;
+    }
+
+    .btn-sm {
+        font-size: 0.75rem;
+    }
+
+    .policy-item {
+        padding: 0.5rem !important;
+    }
+
+        .policy-item .fs-5 {
+            font-size: 1rem !important;
+        }
+
+    }
+</style>

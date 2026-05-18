@@ -5,146 +5,278 @@
     var employeeCode = ViewBag.EmployeeCode;
     var department = ViewBag.Department;
     var position = ViewBag.Position;
+    var employeeId = ViewBag.EmployeeId;
 }
-<div class="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-4">
-    <div>
-        <h1 class="page-title mb-0">Salary Slip</h1>
-        <p class="page-description mb-0">@employeeName - @salary?.MonthName @salary?.Year</p>
+
+<div class="salary-slip-page">
+    <!-- Header -->
+    <div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-3 mb-4 pb-2 border-bottom">
+        <div>
+            <h1 class="h3 fw-bold mb-1">
+                <i class="bi bi-receipt text-primary me-2"></i>Salary Slip
+            </h1>
+            <p class="text-muted mb-0 small">@employeeName - @salary?.MonthName @salary?.Year</p>
+        </div>
+        <div class="d-flex flex-wrap gap-2">
+            <a asp-action="Index" asp-route-employeeId="@employeeId" class="btn btn-outline-secondary btn-sm rounded-pill px-3">
+                <i class="bi bi-arrow-left me-1"></i> Back
+            </a>
+            <button onclick="window.print()" class="btn btn-secondary btn-sm rounded-pill px-3">
+                <i class="bi bi-printer me-1"></i> Print
+            </button>
+        </div>
     </div>
-    <div class="d-flex gap-2 flex-wrap">
-        <a asp-action="Index" asp-route-employeeId="@ViewBag.EmployeeId" class="btn btn-outline-secondary">
-            <i class="bi bi-arrow-left"></i> Back
-        </a>
-        <button onclick="window.print()" class="btn btn-secondary">
-            <i class="bi bi-printer"></i> Print
-        </button>
-    </div>
-</div>
-<div class="row">
-    <div class="col-md-8 mx-auto">
-        <div class="card">
-            <div class="card-header text-center bg-primary text-white">
-                <h3 class="mb-0">SALARY SLIP</h3>
-                <small>@DateTime.Now.Year</small>
-            </div>
 
-            <div class="card-body">
-
-                <div class="row mb-4">
-                    <div class="col-md-6">
-                        <h5>Employee Information</h5>
-                        <hr />
-                        <p><strong>Name:</strong> @employeeName</p>
-                        <p><strong>Employee Code:</strong> @employeeCode</p>
-                        <p><strong>Department:</strong> @department</p>
-                        <p><strong>Position:</strong> @position</p>
-                    </div>
-
-                    <div class="col-md-6">
-                        <h5>Payment Information</h5>
-                        <hr />
-                        <p><strong>Period:</strong> @salary?.MonthName @salary?.Year</p>
-                        <p><strong>Payment Date:</strong> @salary?.PaymentDate?.ToString("yyyy-MM-dd")</p>
-                        <p><strong>Payment Method:</strong> @salary?.PaymentMethod</p>
-                        <p><strong>Reference:</strong> @salary?.PaymentReference</p>
-                    </div>
+    <div class="row justify-content-center">
+        <div class="col-lg-10">
+            <div class="card border-0 shadow-sm rounded-3">
+                <!-- Header -->
+                <div class="card-header text-center bg-primary bg-opacity-10 border-bottom pt-4 pb-3">
+                    <h2 class="mb-0 fw-bold text-primary">SALARY SLIP</h2>
+                    <small class="text-dark-mode-muted">@DateTime.Now.Year</small>
                 </div>
 
-                <div class="row">
-
-                    <!-- Earnings -->
-                    <div class="col-md-6">
-                        <h5 class="text-success">Earnings</h5>
-                        <table class="table table-sm">
-                            <tr>
-                                <th>Base Salary</th>
-                                <td class="text-end">@salary?.BaseSalary.ToString("C")</td>
-                            </tr>
-                            <tr>
-                                <th>Commissions</th>
-                                <td class="text-end">+@salary?.TotalCommissions.ToString("C")</td>
-                            </tr>
-                            <tr>
-                                <th>Bonuses</th>
-                                <td class="text-end">+@salary?.TotalBonuses.ToString("C")</td>
-                            </tr>
-                            <tr>
-                                <th>Overtime</th>
-                                <td class="text-end">+@salary?.OvertimeAmount.ToString("C")</td>
-                            </tr>
-                            <tr class="table-info">
-                                <th>Total Earnings</th>
-                                <th class="text-end">@salary?.TotalEarnings.ToString("C")</th>
-                            </tr>
-                        </table>
+                <div class="card-body">
+                    <!-- Employee & Payment Info -->
+                    <div class="row g-4 mb-4">
+                        <div class="col-md-6">
+                            <div class="info-section p-3 rounded-3">
+                                <h5 class="fw-semibold text-dark-mode mb-3">
+                                    <i class="bi bi-person-badge text-primary me-2"></i>Employee Information
+                                </h5>
+                                <hr class="my-2" />
+                                <div class="info-row d-flex justify-content-between py-2">
+                                    <span class="text-dark-mode-muted">Name:</span>
+                                    <span class="fw-semibold text-dark-mode">@employeeName</span>
+                                </div>
+                                <div class="info-row d-flex justify-content-between py-2">
+                                    <span class="text-dark-mode-muted">Employee Code:</span>
+                                    <span class="fw-semibold text-dark-mode">@employeeCode</span>
+                                </div>
+                                <div class="info-row d-flex justify-content-between py-2">
+                                    <span class="text-dark-mode-muted">Department:</span>
+                                    <span class="text-dark-mode">@department</span>
+                                </div>
+                                <div class="info-row d-flex justify-content-between py-2">
+                                    <span class="text-dark-mode-muted">Position:</span>
+                                    <span class="text-dark-mode">@position</span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="info-section p-3 rounded-3">
+                                <h5 class="fw-semibold text-dark-mode mb-3">
+                                    <i class="bi bi-credit-card text-info me-2"></i>Payment Information
+                                </h5>
+                                <hr class="my-2" />
+                                <div class="info-row d-flex justify-content-between py-2">
+                                    <span class="text-dark-mode-muted">Period:</span>
+                                    <span class="fw-semibold text-dark-mode">@salary?.MonthName @salary?.Year</span>
+                                </div>
+                                <div class="info-row d-flex justify-content-between py-2">
+                                    <span class="text-dark-mode-muted">Payment Date:</span>
+                                    <span class="text-dark-mode">@salary?.PaymentDate?.ToString("yyyy-MM-dd")</span>
+                                </div>
+                                <div class="info-row d-flex justify-content-between py-2">
+                                    <span class="text-dark-mode-muted">Payment Method:</span>
+                                    <span class="text-dark-mode">@salary?.PaymentMethod</span>
+                                </div>
+                                <div class="info-row d-flex justify-content-between py-2">
+                                    <span class="text-dark-mode-muted">Reference:</span>
+                                    <span class="text-dark-mode">@salary?.PaymentReference</span>
+                                </div>
+                            </div>
+                        </div>
                     </div>
 
-                    <!-- Deductions -->
-                    <div class="col-md-6">
-                        <h5 class="text-danger">Deductions</h5>
-                        <table class="table table-sm">
-                            <tr>
-                                <th>Tax</th>
-                                <td class="text-end">-@salary?.TaxAmount.ToString("C")</td>
-                            </tr>
-                            <tr>
-                                <th>Social Security</th>
-                                <td class="text-end">-@salary?.SocialSecurity.ToString("C")</td>
-                            </tr>
-                            <tr>
-                                <th>Health Insurance</th>
-                                <td class="text-end">-@salary?.HealthInsurance.ToString("C")</td>
-                            </tr>
-                            <tr>
-                                <th>Absence</th>
-                                <td class="text-end">-@salary?.AbsenceDeduction.ToString("C")</td>
-                            </tr>
-                            <tr>
-                                <th>Late</th>
-                                <td class="text-end">-@salary?.LateDeduction.ToString("C")</td>
-                            </tr>
-                            <tr class="table-info">
-                                <th>Total Deductions</th>
-                                <th class="text-end">-@salary?.TotalDeductions.ToString("C")</th>
-                            </tr>
-                        </table>
+                    <!-- Earnings & Deductions -->
+                    <div class="row g-4">
+                        <div class="col-md-6">
+                            <div class="card border-0 shadow-sm rounded-3">
+                                <div class="card-header bg-success bg-opacity-10 border-bottom border-success pt-2 pb-2">
+                                    <h5 class="mb-0 fw-semibold text-success">
+                                        <i class="bi bi-plus-circle me-2"></i>Earnings
+                                    </h5>
+                                </div>
+                                <div class="card-body p-0">
+                                    <table class="table table-sm mb-0">
+                                        <tbody>
+                                            <tr><th style="width: 60%;">Base Salary</th><td class="text-end">@salary?.BaseSalary.ToString("C")</td></tr>
+                                            <tr><th>Commissions</th><td class="text-end text-success">+@salary?.TotalCommissions.ToString("C")</td></tr>
+                                            <tr><th>Bonuses</th><td class="text-end text-success">+@salary?.TotalBonuses.ToString("C")</td></tr>
+                                            <tr><th>Overtime</th><td class="text-end text-success">+@salary?.OvertimeAmount.ToString("C")</td></tr>
+                                            <tr class="table-info">
+                                                <th class="fw-bold">Total Earnings</th>
+                                                <th class="text-end">@salary?.TotalEarnings.ToString("C")</th>
+                                            </tr>
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="card border-0 shadow-sm rounded-3">
+                                <div class="card-header bg-danger bg-opacity-10 border-bottom border-danger pt-2 pb-2">
+                                    <h5 class="mb-0 fw-semibold text-danger">
+                                        <i class="bi bi-dash-circle me-2"></i>Deductions
+                                    </h5>
+                                </div>
+                                <div class="card-body p-0">
+                                    <table class="table table-sm mb-0">
+                                        <tbody>
+                                            <tr><th style="width: 60%;">Tax</th><td class="text-end text-danger">-@salary?.TaxAmount.ToString("C")</td></tr>
+                                            <tr><th>Social Security</th><td class="text-end text-danger">-@salary?.SocialSecurity.ToString("C")</td></tr>
+                                            <tr><th>Health Insurance</th><td class="text-end text-danger">-@salary?.HealthInsurance.ToString("C")</td></tr>
+                                            <tr><th>Absence</th><td class="text-end text-danger">-@salary?.AbsenceDeduction.ToString("C")</td></tr>
+                                            <tr><th>Late</th><td class="text-end text-danger">-@salary?.LateDeduction.ToString("C")</td></tr>
+                                            <tr class="table-info">
+                                                <th class="fw-bold">Total Deductions</th>
+                                                <th class="text-end text-danger">-@salary?.TotalDeductions.ToString("C")</th>
+                                            </tr>
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
                     </div>
 
-                </div>
+                    <!-- Net Salary -->
+                    <div class="row mt-4">
+                        <div class="col-12">
+                            <div class="alert alert-success text-center rounded-3 mb-0">
+                                <h4 class="mb-0 fw-bold">NET SALARY: @salary?.NetSalary.ToString("C")</h4>
+                            </div>
+                        </div>
+                    </div>
 
-                <!-- Net Salary -->
-                <div class="row mt-4">
-                    <div class="col-md-12">
-                        <div class="alert alert-success text-center">
-                            <h4>NET SALARY: @salary?.NetSalary.ToString("C")</h4>
+                    <!-- Footer -->
+                    <div class="row mt-4">
+                        <div class="col-12 text-center">
+                            <hr class="my-3" />
+                            <p class="text-dark-mode-muted small mb-0">
+                                This is a computer-generated document. No signature required.
+                            </p>
                         </div>
                     </div>
                 </div>
-
-                <!-- Footer -->
-                <div class="row mt-4">
-                    <div class="col-md-12 text-center">
-                        <hr />
-                        <p class="text-muted">
-                            This is a computer-generated document. No signature required.
-                        </p>
-                    </div>
-                </div>
-
             </div>
         </div>
     </div>
 </div>
+
 <style>
+    .salary-slip-page {
+        max-width: 100%;
+        overflow-x: hidden;
+    }
+
+    body.dark-mode .text-dark-mode {
+        color: #f1f5f9 !important;
+    }
+
+    body.dark-mode .text-dark-mode-muted {
+        color: #94a3b8 !important;
+    }
+
+    .info-section {
+        background: #f8fafc;
+        border: 1px solid #e2e8f0;
+    }
+
+    body.dark-mode .info-section {
+        background: #1e293b;
+        border-color: #334155;
+    }
+
+    .info-row {
+        border-bottom: 1px solid #e2e8f0;
+    }
+
+    body.dark-mode .info-row {
+        border-bottom-color: #334155;
+    }
+
+    .info-row:last-child {
+        border-bottom: none;
+    }
+
+    body.dark-mode .card {
+        background: #1e293b;
+    }
+
+    body.dark-mode .card-header {
+        background: transparent !important;
+    }
+
+    body.dark-mode .table {
+        color: #e2e8f0 !important;
+    }
+
+        body.dark-mode .table td, body.dark-mode .table th {
+            border-color: #334155 !important;
+        }
+
+    body.dark-mode .table-info {
+        background-color: rgba(99, 102, 241, 0.1) !important;
+    }
+
+    .border-bottom {
+        border-color: #e2e8f0 !important;
+    }
+
+    body.dark-mode .border-bottom {
+        border-color: #334155 !important;
+    }
+
+    body.dark-mode .alert-success {
+        background-color: rgba(34, 197, 94, 0.15);
+        border-color: #166534;
+        color: #86efac;
+    }
+
     @@media print {
-        .page-header, .btn, .sidebar, .navbar {
+        .btn, .btn-sm, .rounded-pill, .d-flex.gap-2, .border-bottom {
             display: none !important;
         }
+
         .card {
             border: none !important;
+            box-shadow: none !important;
         }
-        .col-md-8 {
+
+        .col-lg-10 {
             width: 100% !important;
+        }
+
+        body.dark-mode .card {
+            background: white !important;
+            color: black !important;
+        }
+
+        body.dark-mode .text-dark-mode {
+            color: black !important;
+        }
+
+        body.dark-mode .info-section {
+            background: #f8fafc !important;
+            border: 1px solid #ddd !important;
+        }
+
+        .alert-success {
+            background-color: #d4edda !important;
+            color: #155724 !important;
+            border: 1px solid #c3e6cb !important;
+        }
+    }
+
+    @@media (max-width: 768px) {
+        .info-section {
+            padding: 0.75rem !important;
+        }
+
+        .table-sm td, .table-sm th {
+            padding: 0.5rem !important;
+            font-size: 0.85rem !important;
         }
     }
 </style>

@@ -2,99 +2,149 @@
 @{
     ViewData["Title"] = "Add Deduction";
     var employeeName = ViewBag.EmployeeName;
+    var employeeId = Model.EmployeeId;
 }
 
-<div class="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-4">
-    <div>
-        <h1 class="page-title mb-0">Add Deduction</h1>
-        <p class="page-description mb-0">Add deduction for @employeeName</p>
-    </div>
-    <div class="d-flex gap-2 flex-wrap">
-        <a asp-action="Index" asp-route-employeeId="@Model.EmployeeId" class="btn btn-outline-secondary">
-            <i class="bi bi-arrow-left"></i> Back to List
-        </a>
-    </div>
-</div>
-
-<div class="row">
-    <div class="col-md-6">
-        <div class="card">
-            <div class="card-header">
-                <i class="bi bi-dash-circle"></i> Deduction Details
-            </div>
-            <div class="card-body">
-                <form asp-action="Create" method="post">
-                    @Html.AntiForgeryToken()
-                    <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
-
-                    <input type="hidden" asp-for="EmployeeId" />
-
-                    <div class="mb-3">
-                        <label asp-for="Type" class="form-label fw-bold">Deduction Type</label>
-                        <select asp-for="Type" class="form-select" asp-items="Html.GetEnumSelectList<DeductionType>()"></select>
-                        <span asp-validation-for="Type" class="text-danger"></span>
-                    </div>
-
-                    <div class="mb-3">
-                        <label asp-for="Title" class="form-label fw-bold">Title</label>
-                        <input asp-for="Title" class="form-control" />
-                        <span asp-validation-for="Title" class="text-danger"></span>
-                    </div>
-
-                    <div class="mb-3">
-                        <label asp-for="Amount" class="form-label fw-bold">Amount</label>
-                        <div class="input-group">
-                            <span class="input-group-text">$</span>
-                            <input asp-for="Amount" class="form-control" type="number" step="0.01" />
-                        </div>
-                        <span asp-validation-for="Amount" class="text-danger"></span>
-                    </div>
-
-                    <div class="mb-3">
-                        <label asp-for="Reason" class="form-label">Reason</label>
-                        <textarea asp-for="Reason" class="form-control" rows="3"></textarea>
-                        <span asp-validation-for="Reason" class="text-danger"></span>
-                    </div>
-
-                    <div class="mb-3">
-                        <label asp-for="DeductionDate" class="form-label fw-bold">Deduction Date</label>
-                        <input asp-for="DeductionDate" class="form-control" type="date" />
-                        <span asp-validation-for="DeductionDate" class="text-danger"></span>
-                    </div>
-
-                    <button type="submit" class="btn btn-primary">
-                        <i class="bi bi-save"></i> Add Deduction
-                    </button>
-                    <a asp-action="Index" asp-route-employeeId="@Model.EmployeeId" class="btn btn-secondary ms-2">Cancel</a>
-                </form>
-            </div>
+<div class="deduction-add-page">
+    <div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-3 mb-4 pb-2 border-bottom">
+        <div>
+            <h1 class="h3 fw-bold mb-1">
+                <i class="bi bi-dash-circle text-danger me-2"></i>Add Deduction
+            </h1>
+            <p class="text-muted mb-0 small">Add deduction for @employeeName</p>
+        </div>
+        <div>
+            <a asp-action="Index" asp-route-employeeId="@employeeId" class="btn btn-outline-secondary btn-sm rounded-pill px-3">
+                <i class="bi bi-arrow-left me-1"></i> Back to List
+            </a>
         </div>
     </div>
 
-    <div class="col-md-6">
-        <div class="card">
-            <div class="card-header">
-                <i class="bi bi-info-circle"></i> Information
-            </div>
-            <div class="card-body">
-                <h6><i class="bi bi-question-circle"></i> Deduction Types</h6>
-                <ul class="small">
-                    <li><span class="badge bg-danger">Absence</span> - Deduction for absent days</li>
-                    <li><span class="badge bg-warning">Late</span> - Deduction for late arrival</li>
-                    <li><span class="badge bg-info">Loan</span> - Loan repayment deduction</li>
-                    <li><span class="badge bg-primary">Advance</span> - Salary advance deduction</li>
-                    <li><span class="badge bg-dark">Penalty</span> - Penalty deduction</li>
-                    <li><span class="badge bg-secondary">Tax</span> - Tax deduction</li>
-                </ul>
-
-                <div class="alert alert-info mt-3">
-                    <i class="bi bi-lightbulb"></i>
-                    <strong>Tip:</strong> Use "Auto Calculate" to automatically add absence/late deductions.
+    <div class="row g-4">
+        <div class="col-lg-7">
+            <div class="card border-0 shadow-sm rounded-3">
+                <div class="card-header bg-transparent border-bottom pt-3 pb-2">
+                    <h5 class="mb-0 fw-semibold text-dark-mode">
+                        <i class="bi bi-dash-circle text-danger me-2"></i>Deduction Details
+                    </h5>
                 </div>
+                <div class="card-body">
+                    <form asp-action="Create" method="post">
+                        @Html.AntiForgeryToken()
+                        <div asp-validation-summary="ModelOnly" class="alert alert-danger rounded-3"></div>
 
-                <div class="alert alert-warning">
-                    <i class="bi bi-shield"></i>
-                    <strong>Note:</strong> Deductions will affect the employee's monthly salary calculation.
+                        <input type="hidden" asp-for="EmployeeId" />
+
+                        <div class="form-section mb-4">
+                            <h6 class="section-title"><i class="bi bi-tags me-2 text-primary"></i>Deduction Information</h6>
+                            <div class="row g-3">
+                                <div class="col-12">
+                                    <label asp-for="Type" class="form-label fw-semibold text-dark-mode">Deduction Type <span class="text-danger">*</span></label>
+                                    <select asp-for="Type" class="form-select" asp-items="Html.GetEnumSelectList<DeductionType>()">
+                                        <option value="">Select Type</option>
+                                    </select>
+                                    <span asp-validation-for="Type" class="text-danger small"></span>
+                                </div>
+                                <div class="col-12">
+                                    <label asp-for="Title" class="form-label fw-semibold text-dark-mode">Title <span class="text-danger">*</span></label>
+                                    <input asp-for="Title" class="form-control" placeholder="e.g., Loan Deduction - January" />
+                                    <span asp-validation-for="Title" class="text-danger small"></span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="form-section mb-4">
+                            <h6 class="section-title"><i class="bi bi-calculator me-2 text-success"></i>Financial Details</h6>
+                            <div class="row g-3">
+                                <div class="col-md-6">
+                                    <label asp-for="Amount" class="form-label fw-semibold text-dark-mode">Amount <span class="text-danger">*</span></label>
+                                    <div class="input-group">
+                                        <span class="input-group-text bg-transparent"><i class="bi bi-currency-dollar"></i></span>
+                                        <input asp-for="Amount" class="form-control" type="number" step="0.01" />
+                                    </div>
+                                    <span asp-validation-for="Amount" class="text-danger small"></span>
+                                </div>
+                                <div class="col-md-6">
+                                    <label asp-for="DeductionDate" class="form-label fw-semibold text-dark-mode">Deduction Date <span class="text-danger">*</span></label>
+                                    <input asp-for="DeductionDate" class="form-control" type="date" />
+                                    <span asp-validation-for="DeductionDate" class="text-danger small"></span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="form-section mb-4">
+                            <h6 class="section-title"><i class="bi bi-chat-text me-2 text-warning"></i>Additional Information</h6>
+                            <div class="row">
+                                <div class="col-12">
+                                    <label asp-for="Reason" class="form-label fw-semibold text-dark-mode">Reason</label>
+                                    <textarea asp-for="Reason" class="form-control" rows="3" placeholder="Enter reason for this deduction..."></textarea>
+                                    <span asp-validation-for="Reason" class="text-danger small"></span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <hr class="my-4" />
+                        <div class="d-flex gap-2 justify-content-end">
+                            <a asp-action="Index" asp-route-employeeId="@employeeId" class="btn btn-outline-secondary rounded-pill px-4">Cancel</a>
+                            <button type="submit" class="btn btn-primary rounded-pill px-4">
+                                <i class="bi bi-save me-1"></i> Add Deduction
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-5">
+            <div class="card border-0 shadow-sm rounded-3 mb-4">
+                <div class="card-header bg-transparent border-bottom pt-3 pb-2">
+                    <h5 class="mb-0 fw-semibold text-dark-mode">
+                        <i class="bi bi-question-circle text-info me-2"></i>Deduction Types
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="deduction-type-item d-flex align-items-center gap-3 p-2 rounded-3 mb-2">
+                        <span class="badge bg-danger rounded-pill px-3 py-2">Absence</span>
+                        <span class="small text-dark-mode-muted">Deduction for absent days</span>
+                    </div>
+                    <div class="deduction-type-item d-flex align-items-center gap-3 p-2 rounded-3 mb-2">
+                        <span class="badge bg-warning rounded-pill px-3 py-2">Late</span>
+                        <span class="small text-dark-mode-muted">Deduction for late arrival</span>
+                    </div>
+                    <div class="deduction-type-item d-flex align-items-center gap-3 p-2 rounded-3 mb-2">
+                        <span class="badge bg-info rounded-pill px-3 py-2">Loan</span>
+                        <span class="small text-dark-mode-muted">Loan repayment deduction</span>
+                    </div>
+                    <div class="deduction-type-item d-flex align-items-center gap-3 p-2 rounded-3 mb-2">
+                        <span class="badge bg-primary rounded-pill px-3 py-2">Advance</span>
+                        <span class="small text-dark-mode-muted">Salary advance deduction</span>
+                    </div>
+                    <div class="deduction-type-item d-flex align-items-center gap-3 p-2 rounded-3 mb-2">
+                        <span class="badge bg-dark rounded-pill px-3 py-2">Penalty</span>
+                        <span class="small text-dark-mode-muted">Penalty deduction</span>
+                    </div>
+                    <div class="deduction-type-item d-flex align-items-center gap-3 p-2 rounded-3">
+                        <span class="badge bg-secondary rounded-pill px-3 py-2">Tax</span>
+                        <span class="small text-dark-mode-muted">Tax deduction</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card border-0 shadow-sm rounded-3">
+                <div class="card-header bg-transparent border-bottom pt-3 pb-2">
+                    <h5 class="mb-0 fw-semibold text-dark-mode">
+                        <i class="bi bi-lightbulb text-warning me-2"></i>Tips & Information
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="alert alert-info rounded-3 mb-3">
+                        <i class="bi bi-lightbulb-fill me-2"></i>
+                        <strong>Tip:</strong> Use "Auto Calculate" to automatically add absence/late deductions based on attendance records.
+                    </div>
+                    <div class="alert alert-warning rounded-3 mb-0">
+                        <i class="bi bi-shield-shaded me-2"></i>
+                        <strong>Note:</strong> Deductions will affect the employee's monthly salary calculation.
+                    </div>
                 </div>
             </div>
         </div>
@@ -102,7 +152,94 @@
 </div>
 
 @section Scripts {
-    @{
-        await Html.RenderPartialAsync("_ValidationScriptsPartial");
-    }
+    <script>
+        $(document).ready(function() {
+            if (!$('#DeductionDate').val()) {
+                var today = new Date().toISOString().split('T')[0];
+                $('#DeductionDate').val(today);
+            }
+        });
+    </script>
 }
+
+<style>
+    .deduction-add-page {
+        max-width: 100%;
+        overflow-x: hidden;
+    }
+
+    body.dark-mode .text-dark-mode {
+        color: #f1f5f9 !important;
+    }
+
+    body.dark-mode .text-dark-mode-muted {
+        color: #94a3b8 !important;
+    }
+
+    .form-section {
+        background: #f8fafc;
+        border-radius: 0.75rem;
+        padding: 1rem 1.25rem;
+    }
+
+    body.dark-mode .form-section {
+        background: #1e293b;
+    }
+
+    .section-title {
+        font-size: 0.9rem;
+        font-weight: 600;
+        margin-bottom: 1rem;
+        padding-bottom: 0.5rem;
+        border-bottom: 2px solid #e2e8f0;
+        color: #1e293b;
+    }
+
+    body.dark-mode .section-title {
+        color: #e2e8f0;
+        border-bottom-color: #334155;
+    }
+
+    body.dark-mode .card {
+        background: #1e293b;
+    }
+
+    body.dark-mode .card-header {
+        background: transparent !important;
+    }
+
+    body.dark-mode .form-control, body.dark-mode .form-select, body.dark-mode .input-group-text {
+        background: #0f172a;
+        border-color: #475569;
+        color: #f1f5f9;
+    }
+
+        body.dark-mode .form-control:focus {
+            background: #0f172a;
+            border-color: #6366f1;
+        }
+
+    body.dark-mode .form-label {
+        color: #e2e8f0;
+    }
+
+    .border-bottom {
+        border-color: #e2e8f0 !important;
+    }
+
+    body.dark-mode .border-bottom {
+        border-color: #334155 !important;
+    }
+    @@media (max-width: 768px) {
+        .form-section
+
+    {
+        padding: 0.75rem 1rem;
+    }
+
+    .section-title {
+        font-size: 0.85rem;
+    }
+
+    }
+</style>

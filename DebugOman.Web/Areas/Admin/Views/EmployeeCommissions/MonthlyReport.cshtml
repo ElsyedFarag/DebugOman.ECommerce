@@ -7,100 +7,117 @@
     var totalYearly = ViewBag.TotalYearly;
 }
 
-<div class="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-4">
-    <div>
-        <h1 class="page-title mb-0">Monthly Commission Report</h1>
-        <p class="page-description mb-0">@employeeName - @year</p>
-    </div>
-    <div class="d-flex gap-2 flex-wrap align-items-center">
-        <a asp-action="Index" asp-route-employeeId="@employeeId" class="btn btn-outline-secondary">
-            <i class="bi bi-arrow-left"></i> Back
-        </a>
-        <select id="yearSelect" class="form-select w-auto" onchange="changeYear()">
-            <option value="2022" selected="@(year == 2022)">2022</option>
-            <option value="2023" selected="@(year == 2023)">2023</option>
-            <option value="2024" selected="@(year == 2024)">2024</option>
-            <option value="2025" selected="@(year == 2025)">2025</option>
-        </select>
-        <button onclick="window.print()" class="btn btn-secondary">
-            <i class="bi bi-printer"></i> Print
-        </button>
-    </div>
-</div>
-
-<div class="row">
-    <div class="col-md-8">
-        <div class="card">
-            <div class="card-header">
-                <i class="bi bi-graph-up"></i> Monthly Commission Trend
-            </div>
-            <div class="card-body">
-                <canvas id="commissionChart" height="300"></canvas>
-            </div>
+<div class="monthly-report-page">
+    <!-- Header -->
+    <div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-3 mb-4 pb-2 border-bottom">
+        <div>
+            <h1 class="h3 fw-bold mb-1">
+                <i class="bi bi-graph-up text-primary me-2"></i>Monthly Commission Report
+            </h1>
+            <p class="text-muted mb-0 small">@employeeName - @year</p>
+        </div>
+        <div class="d-flex flex-wrap gap-2 align-items-center">
+            <a asp-action="Index" asp-route-employeeId="@employeeId" class="btn btn-outline-secondary btn-sm rounded-pill px-3">
+                <i class="bi bi-arrow-left me-1"></i> Back
+            </a>
+            <select id="yearSelect" class="form-select form-select-sm w-auto rounded-pill" onchange="changeYear()">
+                <option value="2022" selected="@(year == 2022)">2022</option>
+                <option value="2023" selected="@(year == 2023)">2023</option>
+                <option value="2024" selected="@(year == 2024)">2024</option>
+                <option value="2025" selected="@(year == 2025)">2025</option>
+                <option value="2026" selected="@(year == 2026)">2026</option>
+            </select>
+            <button onclick="window.print()" class="btn btn-secondary btn-sm rounded-pill px-3">
+                <i class="bi bi-printer me-1"></i> Print
+            </button>
         </div>
     </div>
-    <div class="col-md-4">
-        <div class="card">
-            <div class="card-header">
-                <i class="bi bi-pie-chart"></i> Summary
-            </div>
-            <div class="card-body">
-                <div class="text-center">
-                    <h5>Total Yearly Commission</h5>
-                    <h2 class="text-success">@totalYearly.ToString("C")</h2>
-                    <hr />
-                    <h6>Monthly Average</h6>
-                    <h4 class="text-info">@((totalYearly / 12).ToString("C"))</h4>
-                    <hr />
-                    <h6>Best Month</h6>
-                    @{
-                        var bestMonth = Model.OrderByDescending(x => x.Value).FirstOrDefault();
-                    }
-                    @if (bestMonth.Value > 0)
-                    {
-                        <h4 class="text-warning">@bestMonth.Key: @bestMonth.Value.ToString("C")</h4>
-                    }
-                    else
-                    {
-                        <p class="text-muted">No data available</p>
-                    }
+
+    <div class="row g-4">
+        <div class="col-lg-8">
+            <div class="card border-0 shadow-sm rounded-3">
+                <div class="card-header bg-transparent border-bottom pt-3 pb-2">
+                    <h5 class="mb-0 fw-semibold text-dark-mode">
+                        <i class="bi bi-graph-up text-primary me-2"></i>Monthly Commission Trend
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="chart-container">
+                        <canvas id="commissionChart" height="300"></canvas>
+                    </div>
                 </div>
             </div>
         </div>
-        
-        <div class="card mt-3">
-            <div class="card-header">
-                <i class="bi bi-table"></i> Monthly Data
+        <div class="col-lg-4">
+            <!-- Summary Card -->
+            <div class="card border-0 shadow-sm rounded-3 mb-4">
+                <div class="card-header bg-transparent border-bottom pt-3 pb-2">
+                    <h5 class="mb-0 fw-semibold text-dark-mode">
+                        <i class="bi bi-pie-chart text-success me-2"></i>Summary
+                    </h5>
+                </div>
+                <div class="card-body text-center">
+                    <div class="summary-item mb-3">
+                        <div class="text-muted small">Total Yearly Commission</div>
+                        <div class="fs-2 fw-bold text-success">@totalYearly.ToString("C")</div>
+                    </div>
+                    <hr />
+                    <div class="summary-item mb-3">
+                        <div class="text-muted small">Monthly Average</div>
+                        <div class="fs-4 fw-bold text-info">@((totalYearly / 12).ToString("C"))</div>
+                    </div>
+                    <hr />
+                    <div class="summary-item">
+                        <div class="text-muted small">Best Month</div>
+                        @{
+                            var bestMonth = Model.OrderByDescending(x => x.Value).FirstOrDefault();
+                        }
+                        @if (bestMonth.Value > 0)
+                        {
+                            <div class="fs-4 fw-bold text-warning">@bestMonth.Key</div>
+                            <div class="text-success">@bestMonth.Value.ToString("C")</div>
+                        }
+                        else
+                        {
+                            <p class="text-muted">No data available</p>
+                        }
+                    </div>
+                </div>
             </div>
-            <div class="card-body p-0">
-                <div class="table-responsive">
-                    <table class="table table-sm mb-0">
-                        <thead class="table-light">
-                            <tr>
-                                <th>Month</th>
-                                <th class="text-end">Commission</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            @foreach (var item in Model)
-                            {
+
+            <!-- Monthly Data Table Card -->
+            <div class="card border-0 shadow-sm rounded-3">
+                <div class="card-header bg-transparent border-bottom pt-3 pb-2">
+                    <h5 class="mb-0 fw-semibold text-dark-mode">
+                        <i class="bi bi-table text-primary me-2"></i>Monthly Data
+                    </h5>
+                </div>
+                <div class="card-body p-0">
+                    <div class="table-responsive">
+                        <table class="table table-hover mb-0">
+                            <thead class="table-light">
                                 <tr>
-                                    <td><strong>@item.Key</strong></td>
-                                    <td class="text-end text-success">
-                                        @item.Value.ToString("C")
-                                    </td>
+                                    <th class="text-dark-mode">Month</th>
+                                    <th class="text-dark-mode text-end">Commission</th>
                                 </tr>
-                            }
-                        </tbody>
-                        <tfoot class="table-light">
-                            <tr class="fw-bold">
-                                <td>Total</td>
-                                <td class="text-end text-success">
-                                    @totalYearly.ToString("C")
-                                </td>
-                            </tr>
-                        </tfoot>
-                    </table>
+                            </thead>
+                            <tbody>
+                                @foreach (var item in Model)
+                                {
+                                    <tr>
+                                        <td class="text-dark-mode fw-semibold">@item.Key</td>
+                                        <td class="text-end text-success fw-bold">@item.Value.ToString("C")</td>
+                                    </tr>
+                                }
+                            </tbody>
+                            <tfoot class="table-light">
+                                <tr class="fw-bold">
+                                    <td class="text-dark-mode">Total</td>
+                                    <td class="text-end text-success fs-5">@totalYearly.ToString("C")</td>
+                                </tr>
+                            </tfoot>
+                        </table>
+                    </div>
                 </div>
             </div>
         </div>
@@ -115,55 +132,204 @@
             window.location.href = '@Url.Action("MonthlyReport", "EmployeeCommissions")?employeeId=@employeeId&year=' + year;
         }
 
-        const ctx = document.getElementById('commissionChart').getContext('2d');
-        const monthlyData = @Html.Raw(Json.Serialize(Model));
-        
-        new Chart(ctx, {
-            type: 'bar',
-            data: {
-                labels: Object.keys(monthlyData),
-                datasets: [{
-                    label: 'Commission Earned',
-                    data: Object.values(monthlyData),
-                    backgroundColor: 'rgba(40, 167, 69, 0.5)',
-                    borderColor: 'rgba(40, 167, 69, 1)',
-                    borderWidth: 2,
-                    borderRadius: 5
-                }]
-            },
-            options: {
-                responsive: true,
-                maintainAspectRatio: true,
-                scales: {
-                    y: {
-                        beginAtZero: true,
-                        title: {
-                            display: true,
-                            text: 'Commission Amount ($)'
+        function getChartColors() {
+            const isDarkMode = document.body.classList.contains('dark-mode');
+            return {
+                barBackground: isDarkMode ? 'rgba(99, 102, 241, 0.7)' : 'rgba(34, 197, 94, 0.5)',
+                barBorder: isDarkMode ? 'rgba(99, 102, 241, 1)' : 'rgba(34, 197, 94, 1)',
+                gridColor: isDarkMode ? 'rgba(71, 85, 105, 0.5)' : 'rgba(0, 0, 0, 0.1)',
+                textColor: isDarkMode ? '#f1f5f9' : '#1e293b'
+            };
+        }
+
+        let commissionChart = null;
+
+        function initChart() {
+            const colors = getChartColors();
+            const ctx = document.getElementById('commissionChart').getContext('2d');
+            const monthlyData = @Html.Raw(Json.Serialize(Model));
+
+            if (commissionChart) commissionChart.destroy();
+
+            commissionChart = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: Object.keys(monthlyData),
+                    datasets: [{
+                        label: 'Commission Earned',
+                        data: Object.values(monthlyData),
+                        backgroundColor: colors.barBackground,
+                        borderColor: colors.barBorder,
+                        borderWidth: 2,
+                        borderRadius: 8,
+                        barPercentage: 0.65
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: true,
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            title: {
+                                display: true,
+                                text: 'Commission Amount ($)',
+                                color: colors.textColor
+                            },
+                            ticks: {
+                                color: colors.textColor,
+                                callback: function(value) {
+                                    return '$' + value.toLocaleString();
+                                }
+                            },
+                            grid: {
+                                color: colors.gridColor
+                            }
                         },
-                        ticks: {
-                            callback: function(value) {
-                                return '$' + value.toLocaleString();
+                        x: {
+                            title: {
+                                display: true,
+                                text: 'Month',
+                                color: colors.textColor
+                            },
+                            ticks: {
+                                color: colors.textColor
+                            },
+                            grid: {
+                                display: false
                             }
                         }
                     },
-                    x: {
-                        title: {
-                            display: true,
-                            text: 'Month'
-                        }
-                    }
-                },
-                plugins: {
-                    tooltip: {
-                        callbacks: {
-                            label: function(context) {
-                                return `Commission: ${context.parsed.y.toLocaleString('en-US', { style: 'currency', currency: 'USD' })}`;
+                    plugins: {
+                        legend: {
+                            labels: {
+                                color: colors.textColor
+                            }
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    return `Commission: ${context.parsed.y.toLocaleString('en-US', { style: 'currency', currency: 'USD' })}`;
+                                }
                             }
                         }
                     }
                 }
-            }
+            });
+        }
+
+        $(document).ready(function() {
+            initChart();
         });
+
+        const observer = new MutationObserver(function(mutations) {
+            mutations.forEach(function(mutation) {
+                if (mutation.attributeName === 'class') {
+                    initChart();
+                }
+            });
+        });
+        observer.observe(document.body, { attributes: true });
     </script>
 }
+
+<style>
+    .monthly-report-page {
+        max-width: 100%;
+        overflow-x: hidden;
+    }
+
+    body.dark-mode .text-dark-mode {
+        color: #f1f5f9 !important;
+    }
+
+    body.dark-mode .text-dark-mode-muted {
+        color: #94a3b8 !important;
+    }
+
+    .chart-container {
+        min-height: 300px;
+        position: relative;
+    }
+
+    body.dark-mode .card {
+        background: #1e293b;
+    }
+
+    body.dark-mode .card-header {
+        background: transparent !important;
+    }
+
+    body.dark-mode .table {
+        color: #e2e8f0 !important;
+    }
+
+        body.dark-mode .table td, body.dark-mode .table th {
+            border-color: #334155 !important;
+        }
+
+    body.dark-mode .table-light {
+        background-color: #334155 !important;
+    }
+
+        body.dark-mode .table-light th {
+            color: #f1f5f9 !important;
+        }
+
+    .summary-item {
+        margin-bottom: 1rem;
+    }
+
+    .fs-2 {
+        font-size: 2rem !important;
+    }
+
+    .fs-4 {
+        font-size: 1.5rem !important;
+    }
+
+    .border-bottom {
+        border-color: #e2e8f0 !important;
+    }
+
+    body.dark-mode .border-bottom {
+        border-color: #334155 !important;
+    }
+
+    body.dark-mode .form-select {
+        background-color: #1e293b;
+        border-color: #475569;
+        color: #f1f5f9;
+    }
+
+    @@media (max-width: 768px) {
+        .fs-2
+
+    {
+        font-size: 1.5rem !important;
+    }
+
+    .fs-4 {
+        font-size: 1.2rem !important;
+    }
+
+    .chart-container {
+        min-height: 250px;
+    }
+
+    }
+
+    @@media print {
+        .btn, .btn-sm, .rounded-pill, .d-flex.gap-2, .form-select
+
+    {
+        display: none !important;
+    }
+
+    .card {
+        border: 1px solid #ddd !important;
+        box-shadow: none !important;
+    }
+
+    }
+</style>

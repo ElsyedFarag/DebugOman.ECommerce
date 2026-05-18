@@ -2,111 +2,191 @@
 @{
     ViewData["Title"] = "Delete Deduction";
     var employeeName = ViewBag.EmployeeName;
+    var employeeId = Model.EmployeeId;
 }
 
-<div class="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-4">
-    <div>
-        <h1 class="page-title mb-0">Delete Deduction</h1>
-        <p class="page-description mb-0">@employeeName</p>
+<div class="deduction-delete-page">
+    <div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-3 mb-4 pb-2 border-bottom">
+        <div>
+            <h1 class="h3 fw-bold mb-1">
+                <i class="bi bi-trash text-danger me-2"></i>Delete Deduction
+            </h1>
+            <p class="text-muted mb-0 small">@employeeName</p>
+        </div>
+        <div>
+            <a asp-action="Index" asp-route-employeeId="@employeeId" class="btn btn-outline-secondary btn-sm rounded-pill px-3">
+                <i class="bi bi-arrow-left me-1"></i> Back to List
+            </a>
+        </div>
     </div>
-    <div class="d-flex gap-2 flex-wrap">
-        <a asp-action="Index" asp-route-employeeId="@Model.EmployeeId" class="btn btn-outline-secondary">
-            <i class="bi bi-arrow-left"></i> Back to List
-        </a>
-    </div>
-</div>
-<div class="row">
-    <div class="col-md-6 mx-auto">
-        <div class="card border-danger">
-            <div class="card-header bg-danger text-white">
-                <i class="bi bi-exclamation-triangle-fill"></i> Confirm Deletion
-            </div>
-            <div class="card-body">
-                <div class="alert alert-warning">
-                    <i class="bi bi-exclamation-triangle"></i>
-                    <strong>Warning!</strong> Are you sure you want to delete this deduction record? This action cannot be undone.
+
+    <div class="row justify-content-center">
+        <div class="col-lg-8">
+            <div class="card border-0 shadow-sm rounded-3 border-danger">
+                <div class="card-header bg-danger bg-opacity-10 border-bottom border-danger pt-3 pb-2">
+                    <h5 class="mb-0 fw-semibold text-danger">
+                        <i class="bi bi-exclamation-triangle-fill me-2"></i>Confirm Deletion
+                    </h5>
                 </div>
-
-                <div class="card mb-3">
-                    <div class="card-body">
-                        <table class="table table-bordered mb-0">
-                            <tr>
-                                <th>Title</th>
-                                <td>@Model.Title</td>
-                            </tr>
-
-                            <tr>
-                                <th>Type</th>
-                                <td>@Model.Type</td>
-                            </tr>
-
-                            <tr>
-                                <th>Amount</th>
-                                <td class="text-danger fw-bold">
-                                    -@Model.Amount.ToString("C")
-                                </td>
-                            </tr>
-
-                            <tr>
-                                <th>Reason</th>
-                                <td>@Model.Reason</td>
-                            </tr>
-
-                            <tr>
-                                <th>Date</th>
-                                <td>@Model.DeductionDate.ToString("yyyy-MM-dd")</td>
-                            </tr>
-
-                            <tr>
-                                <th>Status</th>
-                                <td>
-                                    @if (Model.IsDeducted)
-                                    {
-                                        <span class="badge bg-success">Deducted</span>
-                                    }
-                                    else
-                                    {
-                                        <span class="badge bg-warning">Pending</span>
-                                    }
-                                </td>
-                            </tr>
-
-                            @if (Model.IsDeducted)
-                            {
-                                <tr>
-                                    <th>Approved By</th>
-                                    <td>@Model.ApprovedBy</td>
-                                </tr>
-
-                                <tr>
-                                    <th>Approved At</th>
-                                    <td>@Model.ApprovedAt?.ToString("yyyy-MM-dd")</td>
-                                </tr>
-                            }
-                        </table>
+                <div class="card-body">
+                    <div class="alert alert-warning rounded-3 mb-4">
+                        <div class="d-flex align-items-center gap-3 flex-wrap">
+                            <i class="bi bi-exclamation-triangle-fill fs-1 text-warning"></i>
+                            <div class="flex-grow-1">
+                                <h5 class="alert-heading mb-1">Warning!</h5>
+                                <p class="mb-0">Are you sure you want to delete this deduction record? This action cannot be undone.</p>
+                            </div>
+                        </div>
                     </div>
+
+                    <div class="card border-0 shadow-sm rounded-3 mb-4">
+                        <div class="card-header bg-transparent border-bottom pt-3 pb-2">
+                            <h6 class="mb-0 fw-semibold text-dark-mode">
+                                <i class="bi bi-dash-circle text-danger me-2"></i>Deduction Details
+                            </h6>
+                        </div>
+                        <div class="card-body p-0">
+                            <div class="table-responsive">
+                                <table class="table detail-table mb-0">
+                                    <tbody>
+                                        <tr><th class="bg-light bg-opacity-50">Title</th><td class="fw-semibold text-dark-mode">@Model.Title</td></tr>
+                                        <tr>
+                                            <th class="bg-light bg-opacity-50">Type</th>
+                                            <td>>@switch (Model.Type)
+                                                {
+                                                    case DeductionType.Absence:
+                                                        <span class="badge bg-danger rounded-pill">Absence</span>
+                                                        break;
+                                                    case DeductionType.Late:
+                                                        <span class="badge bg-warning rounded-pill">Late</span>
+                                                        break;
+                                                    case DeductionType.Loan:
+                                                        <span class="badge bg-info rounded-pill">Loan</span>
+                                                        break;
+                                                    case DeductionType.Advance:
+                                                        <span class="badge bg-primary rounded-pill">Advance</span>
+                                                        break;
+                                                    case DeductionType.Penalty:
+                                                        <span class="badge bg-dark rounded-pill">Penalty</span>
+                                                        break;
+                                                    default:
+                                                        <span class="badge bg-secondary rounded-pill">@Model.Type</span>
+                                                        break;
+                                                }</td>
+                                        </tr>
+                                        <tr class="table-active"><th class="bg-light bg-opacity-50">Amount</th><td class="fw-bold text-danger fs-5">-@Model.Amount.ToString("C")</td></tr>
+                                        <tr><th class="bg-light bg-opacity-50">Reason</th><td class="text-dark-mode">@(Model.Reason ?? "—")</td></tr>
+                                        <tr><th class="bg-light bg-opacity-50">Date</th><td class="text-dark-mode">@Model.DeductionDate.ToString("yyyy-MM-dd")</td></tr>
+                                        <tr><th class="bg-light bg-opacity-50">Status</th><td>@if (Model.IsDeducted)
+                                                {
+                                                    <span class="badge bg-success rounded-pill">Deducted</span>
+                                                }
+                                                else
+                                                {
+                                                    <span class="badge bg-warning rounded-pill">Pending</span>
+                                                }</td></tr>
+                                        @if (Model.IsDeducted)
+                                        {
+                                            <tr><th class="bg-light bg-opacity-50">Approved By</th><td class="text-dark-mode">@Model.ApprovedBy</td></tr>
+                                            <tr><th class="bg-light bg-opacity-50">Approved At</th><td class="text-dark-mode">@Model.ApprovedAt?.ToString("yyyy-MM-dd")</td></tr>
+                                        }
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+
+                    @if (Model.IsDeducted)
+                    {
+                        <div class="alert alert-danger rounded-3 mb-4">
+                            <i class="bi bi-exclamation-octagon-fill me-2"></i>
+                            <strong>Warning:</strong> This deduction has already been applied. Deleting it will affect financial records!
+                        </div>
+                    }
+
+                    <form asp-action="Delete" method="post">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" asp-for="Id" />
+                        <div class="d-flex flex-wrap gap-3 justify-content-center mt-4">
+                            <a asp-action="Index" asp-route-employeeId="@employeeId" class="btn btn-outline-secondary rounded-pill px-4">
+                                <i class="bi bi-x-circle me-1"></i> Cancel
+                            </a>
+                            <button type="submit" class="btn btn-danger rounded-pill px-4">
+                                <i class="bi bi-trash me-1"></i> Yes, Delete Deduction
+                            </button>
+                        </div>
+                    </form>
                 </div>
-                @if (Model.IsDeducted)
-                {
-                    <div class="alert alert-danger">
-                        <i class="bi bi-exclamation-octagon"></i>
-                        <strong>Warning:</strong> This deduction has already been applied. Deleting it will affect financial records!
-                    </div>
-                }
-                
-                <form asp-action="Delete" method="post">
-                    @Html.AntiForgeryToken()
-                    <input type="hidden" asp-for="Id" />
-                    <div class="d-grid gap-2">
-                        <button type="submit" class="btn btn-danger">
-                            <i class="bi bi-trash"></i> Yes, Delete Deduction
-                        </button>
-                        <a asp-action="Index" asp-route-employeeId="@Model.EmployeeId" class="btn btn-outline-secondary">
-                            <i class="bi bi-x-circle"></i> No, Cancel
-                        </a>
-                    </div>
-                </form>
             </div>
         </div>
     </div>
 </div>
+
+<style>
+    .deduction-delete-page {
+        max-width: 100%;
+        overflow-x: hidden;
+    }
+
+    body.dark-mode .text-dark-mode {
+        color: #f1f5f9 !important;
+    }
+
+    .detail-table td, .detail-table th {
+        padding: 1rem;
+        vertical-align: middle;
+    }
+
+    body.dark-mode .detail-table {
+        color: #e2e8f0 !important;
+    }
+
+        body.dark-mode .detail-table td, body.dark-mode .detail-table th {
+            border-color: #334155 !important;
+        }
+
+    body.dark-mode .bg-light.bg-opacity-50 {
+        background-color: rgba(51, 65, 85, 0.5) !important;
+    }
+
+    body.dark-mode .table-active {
+        background-color: rgba(239, 68, 68, 0.1) !important;
+    }
+
+    body.dark-mode .card {
+        background: #1e293b;
+    }
+
+    body.dark-mode .alert-warning {
+        background-color: rgba(245, 158, 11, 0.15);
+        border-color: #b45309;
+        color: #fde047;
+    }
+
+    body.dark-mode .alert-danger {
+        background-color: rgba(185, 28, 28, 0.15);
+        border-color: #991b1b;
+        color: #fca5a5;
+    }
+
+    .border-bottom {
+        border-color: #e2e8f0 !important;
+    }
+
+    body.dark-mode .border-bottom {
+        border-color: #334155 !important;
+    }
+    @@media (max-width: 768px) {
+        .detail-table td, .detail-table th
+
+    {
+        padding: 0.6rem !important;
+        font-size: 0.85rem !important;
+    }
+
+    .fs-5 {
+        font-size: 1rem !important;
+    }
+
+    }
+</style>

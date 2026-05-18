@@ -15,202 +15,299 @@
     };
 }
 
-
-<div class="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-4">
-    <div>
-        <h1 class="page-title mb-0">Attendance</h1>
-        <p class="page-description mb-0">@employeeName - @monthName @year</p>
-    </div>
-    <div class="d-flex gap-2 flex-wrap">
-        <a asp-action="Index" class="btn btn-outline-secondary">
-            <i class="bi bi-people"></i> All Employees
-        </a>
-        <a asp-controller="Employees" asp-action="Details" asp-route-id="@employeeId" class="btn btn-outline-secondary">
-            <i class="bi bi-arrow-left"></i> Back to Employee
-        </a>
-        <button onclick="checkIn()" id="checkInBtn" class="btn btn-success">
-            <i class="bi bi-box-arrow-in-right"></i> Check In
-        </button>
-        <button onclick="checkOut()" id="checkOutBtn" class="btn btn-danger">
-            <i class="bi bi-box-arrow-right"></i> Check Out
-        </button>
-        <a asp-action="Create" asp-route-employeeId="@employeeId" class="btn btn-primary">
-            <i class="bi bi-plus-lg"></i> Manual Entry
-        </a>
-    </div>
-</div>
-<!-- Stats Cards -->
-<div class="row mb-4">
-    <div class="col-md-3">
-        <div class="card bg-info text-white">
-            <div class="card-body">
-                <div class="d-flex justify-content-between align-items-center">
-                    <div>
-                        <h6 class="mb-0">Total Work Hours</h6>
-                        <h2 class="mb-0">@ViewBag.TotalWorkHours.ToString("F1")</h2>
-                    </div>
-                    <i class="bi bi-clock fs-1"></i>
-                </div>
-            </div>
+<div class="attendance-page">
+    <!-- Header -->
+    <div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-3 mb-4 pb-2 border-bottom">
+        <div>
+            <h1 class="h3 fw-bold mb-1">
+                <i class="bi bi-calendar-check text-primary me-2"></i>Attendance
+            </h1>
+            <p class="text-muted mb-0 small">@employeeName - @monthName @year</p>
         </div>
-    </div>
-    <div class="col-md-3">
-        <div class="card bg-success text-white">
-            <div class="card-body">
-                <div class="d-flex justify-content-between align-items-center">
-                    <div>
-                        <h6 class="mb-0">Present Days</h6>
-                        <h2 class="mb-0">@(DateTime.DaysInMonth(year, month) - ViewBag.AbsentDays)</h2>
-                    </div>
-                    <i class="bi bi-check-circle fs-1"></i>
-                </div>
-            </div>
-        </div>
-    </div>
-    <div class="col-md-3">
-        <div class="card bg-warning text-white">
-            <div class="card-body">
-                <div class="d-flex justify-content-between align-items-center">
-                    <div>
-                        <h6 class="mb-0">Late Days</h6>
-                        <h2 class="mb-0">@ViewBag.LateDays</h2>
-                    </div>
-                    <i class="bi bi-exclamation-triangle fs-1"></i>
-                </div>
-            </div>
-        </div>
-    </div>
-    <div class="col-md-3">
-        <div class="card bg-danger text-white">
-            <div class="card-body">
-                <div class="d-flex justify-content-between align-items-center">
-                    <div>
-                        <h6 class="mb-0">Absent Days</h6>
-                        <h2 class="mb-0">@ViewBag.AbsentDays</h2>
-                    </div>
-                    <i class="bi bi-x-circle fs-1"></i>
-                </div>
-            </div>
-        </div>
-    </div>
-</div>
-
-<!-- Month Navigation -->
-<div class="card mb-4">
-    <div class="card-body">
-        <div class="d-flex justify-content-between align-items-center">
-            <a asp-action="Index" asp-route-employeeId="@employeeId" asp-route-year="@(year)" asp-route-month="@(month - 1)" class="btn btn-outline-secondary">
-                <i class="bi bi-chevron-left"></i> Previous Month
+        <div class="d-flex flex-wrap gap-2">
+            <a asp-action="Index" class="btn btn-outline-secondary btn-sm rounded-pill px-3">
+                <i class="bi bi-people me-1"></i> All Employees
             </a>
-            <h5 class="mb-0">@monthName @year</h5>
-            <a asp-action="Index" asp-route-employeeId="@employeeId" asp-route-year="@(year)" asp-route-month="@(month + 1)" class="btn btn-outline-secondary">
-                Next Month <i class="bi bi-chevron-right"></i>
+            <a asp-controller="Employees" asp-action="Details" asp-route-id="@employeeId" class="btn btn-outline-secondary btn-sm rounded-pill px-3">
+                <i class="bi bi-arrow-left me-1"></i> Back
+            </a>
+            <button onclick="checkIn()" id="checkInBtn" class="btn btn-success btn-sm rounded-pill px-3">
+                <i class="bi bi-box-arrow-in-right me-1"></i> Check In
+            </button>
+            <button onclick="checkOut()" id="checkOutBtn" class="btn btn-danger btn-sm rounded-pill px-3">
+                <i class="bi bi-box-arrow-right me-1"></i> Check Out
+            </button>
+            <a asp-action="Create" asp-route-employeeId="@employeeId" class="btn btn-primary btn-sm rounded-pill px-3">
+                <i class="bi bi-plus-lg me-1"></i> Manual Entry
             </a>
         </div>
     </div>
-</div>
 
-<!-- Attendance Table -->
-<div class="card">
-    <div class="card-header">
-        <i class="bi bi-calendar"></i> Daily Attendance Records
-        <button class="btn btn-sm btn-outline-secondary float-end" onclick="exportAttendance()">
-            <i class="bi bi-download"></i> Export
-        </button>
+    <!-- Stats Cards -->
+    <div class="row g-3 mb-4">
+        <div class="col-6 col-sm-6 col-md-3">
+            <div class="stat-card bg-info bg-opacity-10 rounded-3 p-3">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="text-info mb-1 small fw-semibold">Total Work Hours</h6>
+                        <h2 class="mb-0 fs-3 fw-bold text-dark-mode">@ViewBag.TotalWorkHours.ToString("F1")</h2>
+                        <small class="text-dark-mode-muted">This month</small>
+                    </div>
+                    <i class="bi bi-clock fs-1 text-info opacity-50"></i>
+                </div>
+            </div>
+        </div>
+        <div class="col-6 col-sm-6 col-md-3">
+            <div class="stat-card bg-success bg-opacity-10 rounded-3 p-3">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="text-success mb-1 small fw-semibold">Present Days</h6>
+                        <h2 class="mb-0 fs-3 fw-bold text-dark-mode">@(DateTime.DaysInMonth(year, month) - ViewBag.AbsentDays)</h2>
+                        <small class="text-dark-mode-muted">Out of @DateTime.DaysInMonth(year, month) days</small>
+                    </div>
+                    <i class="bi bi-check-circle fs-1 text-success opacity-50"></i>
+                </div>
+            </div>
+        </div>
+        <div class="col-6 col-sm-6 col-md-3">
+            <div class="stat-card bg-warning bg-opacity-10 rounded-3 p-3">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="text-warning mb-1 small fw-semibold">Late Days</h6>
+                        <h2 class="mb-0 fs-3 fw-bold text-dark-mode">@ViewBag.LateDays</h2>
+                        <small class="text-dark-mode-muted">Arrived late</small>
+                    </div>
+                    <i class="bi bi-exclamation-triangle fs-1 text-warning opacity-50"></i>
+                </div>
+            </div>
+        </div>
+        <div class="col-6 col-sm-6 col-md-3">
+            <div class="stat-card bg-danger bg-opacity-10 rounded-3 p-3">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="text-danger mb-1 small fw-semibold">Absent Days</h6>
+                        <h2 class="mb-0 fs-3 fw-bold text-dark-mode">@ViewBag.AbsentDays</h2>
+                        <small class="text-dark-mode-muted">Missing work</small>
+                    </div>
+                    <i class="bi bi-x-circle fs-1 text-danger opacity-50"></i>
+                </div>
+            </div>
+        </div>
     </div>
-    <div class="card-body p-0">
-        <div class="table-responsive">
-            <table class="table table-hover table-striped mb-0">
-                <thead class="table-light">
-                    <tr>
-                        <th>Date</th>
-                        <th>Day</th>
-                        <th>Check In</th>
-                        <th>Check Out</th>
-                        <th>Total Hours</th>
-                        <th>Overtime</th>
-                        <th>Status</th>
-                        <th>Notes</th>
-                        <th style="width: 100px;">Actions</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @foreach (var attendance in Model.OrderByDescending(a => a.Date))
-                    {
-                        <tr class="@(attendance.Status == AttendanceStatus.Absent ? "table-danger" : "")">
-                            <td>@attendance.Date.ToString("yyyy-MM-dd")</td>
-                            <td>@attendance.Date.ToString("dddd")</td>
-                            <td>@(attendance.CheckInTime?.ToString(@"hh\:mm") ?? "—")</td>
-                            <td>@(attendance.CheckOutTime?.ToString(@"hh\:mm") ?? "—")</td>
-                            <td class="fw-bold">@attendance.TotalHours.ToString("F1")</td>
-                            <td>@attendance.OvertimeHours.ToString("F1")</td>
 
-                            <td>
+    <!-- Month Navigation -->
+    <div class="filter-section p-3 rounded-3 mb-4">
+        <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+            <a asp-action="Index" asp-route-employeeId="@employeeId" asp-route-year="@(year)" asp-route-month="@(month - 1)"
+               class="btn btn-outline-secondary btn-sm rounded-pill px-3">
+                <i class="bi bi-chevron-left me-1"></i> Previous Month
+            </a>
+            <h5 class="mb-0 fw-semibold text-dark-mode">@monthName @year</h5>
+            <a asp-action="Index" asp-route-employeeId="@employeeId" asp-route-year="@(year)" asp-route-month="@(month + 1)"
+               class="btn btn-outline-secondary btn-sm rounded-pill px-3">
+                Next Month <i class="bi bi-chevron-right ms-1"></i>
+            </a>
+        </div>
+    </div>
+
+    <!-- Attendance Cards - Mobile View -->
+    <div class="d-block d-md-none">
+        @if (Model.Any())
+        {
+            @foreach (var attendance in Model.OrderByDescending(a => a.Date))
+            {
+                <div class="attendance-card p-3 mb-3 rounded-3 border">
+                    <div class="d-flex justify-content-between align-items-start mb-2">
+                        <div>
+                            <div class="fw-bold text-dark-mode">@attendance.Date.ToString("dddd, MMM d, yyyy")</div>
+                            <small class="text-dark-mode-muted">@attendance.Date.ToString("yyyy-MM-dd")</small>
+                        </div>
+                        <div class="d-flex gap-2">
+                            <a asp-action="Edit" asp-route-id="@attendance.Id" class="btn btn-outline-primary btn-sm" title="Edit">
+                                <i class="bi bi-pencil"></i>
+                            </a>
+                            <a asp-action="Delete" asp-route-id="@attendance.Id" class="btn btn-outline-danger btn-sm" title="Delete">
+                                <i class="bi bi-trash"></i>
+                            </a>
+                        </div>
+                    </div>
+                    <div class="row g-2 small">
+                        <div class="col-6">
+                            <div class="text-muted">Check In</div>
+                            <div class="fw-semibold text-dark-mode">@(attendance.CheckInTime?.ToString(@"hh\:mm") ?? "—")</div>
+                        </div>
+                        <div class="col-6">
+                            <div class="text-muted">Check Out</div>
+                            <div class="fw-semibold text-dark-mode">@(attendance.CheckOutTime?.ToString(@"hh\:mm") ?? "—")</div>
+                        </div>
+                        <div class="col-6">
+                            <div class="text-muted">Total Hours</div>
+                            <div class="fw-bold text-success">@attendance.TotalHours.ToString("F1") h</div>
+                        </div>
+                        <div class="col-6">
+                            <div class="text-muted">Overtime</div>
+                            <div class="text-dark-mode">@attendance.OvertimeHours.ToString("F1") h</div>
+                        </div>
+                        <div class="col-12">
+                            <div class="text-muted">Status</div>
+                            <div>
                                 @switch (attendance.Status)
                                 {
                                     case AttendanceStatus.Present:
-                                        <span class="badge bg-success">Present</span>
+                                        <span class="badge bg-success rounded-pill">Present</span>
                                         break;
-
                                     case AttendanceStatus.Late:
-                                        <span class="badge bg-warning">
-                                            Late (@attendance.LateMinutes.ToString("F0") min)
-                                        </span>
+                                        <span class="badge bg-warning rounded-pill">Late (@attendance.LateMinutes.ToString("F0") min)</span>
                                         break;
-
                                     case AttendanceStatus.Absent:
-                                        <span class="badge bg-danger">Absent</span>
+                                        <span class="badge bg-danger rounded-pill">Absent</span>
                                         break;
-
                                     case AttendanceStatus.Vacation:
-                                        <span class="badge bg-info">Vacation</span>
+                                        <span class="badge bg-info rounded-pill">Vacation</span>
                                         break;
-
                                     case AttendanceStatus.Sick:
-                                        <span class="badge bg-secondary">Sick</span>
+                                        <span class="badge bg-secondary rounded-pill">Sick</span>
                                         break;
-
                                     case AttendanceStatus.HalfDay:
-                                        <span class="badge bg-primary">Half Day</span>
+                                        <span class="badge bg-primary rounded-pill">Half Day</span>
                                         break;
-
                                     default:
-                                        <span class="badge bg-secondary">@attendance.Status</span>
+                                        <span class="badge bg-secondary rounded-pill">@attendance.Status</span>
                                         break;
                                 }
-                            </td>
+                            </div>
+                        </div>
+                        @if (!string.IsNullOrEmpty(attendance.Notes))
+                        {
+                            <div class="col-12">
+                                <div class="text-muted">Notes</div>
+                                <div class="text-dark-mode">@attendance.Notes</div>
+                            </div>
+                        }
+                    </div>
+                </div>
+            }
+        }
+        else
+        {
+            <div class="text-center py-5">
+                <i class="bi bi-calendar-x fs-1 text-muted"></i>
+                <h5 class="mt-3 text-dark-mode">No attendance records found</h5>
+                <p class="text-muted text-dark-mode-muted">No records for @monthName @year</p>
+                <button onclick="checkIn()" class="btn btn-primary btn-sm mt-2 rounded-pill">
+                    <i class="bi bi-box-arrow-in-right me-1"></i> Check In Now
+                </button>
+            </div>
+        }
+    </div>
 
-                            <td>@(attendance.Notes ?? "—")</td>
-
-                            <td>
-                                <div class="btn-group btn-group-sm">
-                                    <a asp-action="Edit" asp-route-id="@attendance.Id"
-                                       class="btn btn-outline-primary" title="Edit">
-                                        <i class="bi bi-pencil"></i>
-                                    </a>
-
-                                    <a asp-action="Delete" asp-route-id="@attendance.Id"
-                                       class="btn btn-outline-danger" title="Delete">
-                                        <i class="bi bi-trash"></i>
-                                    </a>
-                                </div>
-                            </td>
-                        </tr>
-                    }
-                </tbody>
-            </table>
+    <!-- Attendance Table - Desktop View -->
+    <div class="d-none d-md-block card border-0 shadow-sm rounded-3">
+        <div class="card-header bg-transparent border-bottom pt-3 pb-2">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <i class="bi bi-calendar text-primary me-1"></i>
+                    <span class="fw-semibold text-dark-mode">Daily Attendance Records</span>
+                    <span class="badge bg-secondary rounded-pill ms-2">@Model.Count() records</span>
+                </div>
+                <button class="btn btn-outline-secondary btn-sm rounded-pill px-3" onclick="exportAttendance()">
+                    <i class="bi bi-download me-1"></i> Export
+                </button>
+            </div>
+        </div>
+        <div class="card-body p-0">
+            @if (Model.Any())
+            {
+                <div class="table-responsive">
+                    <table class="table table-hover mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th class="text-dark-mode">Date</th>
+                                <th class="text-dark-mode">Day</th>
+                                <th class="text-dark-mode">Check In</th>
+                                <th class="text-dark-mode">Check Out</th>
+                                <th class="text-dark-mode">Total Hours</th>
+                                <th class="text-dark-mode">Overtime</th>
+                                <th class="text-dark-mode">Status</th>
+                                <th class="text-dark-mode d-none d-lg-table-cell">Notes</th>
+                                <th class="text-dark-mode text-center">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var attendance in Model.OrderByDescending(a => a.Date))
+                            {
+                                <tr class="@(attendance.Status == AttendanceStatus.Absent ? "table-danger-row" : "")">
+                                    <td class="align-middle text-dark-mode">@attendance.Date.ToString("yyyy-MM-dd")</td>
+                                    <td class="align-middle text-dark-mode">@attendance.Date.ToString("dddd")</td>
+                                    <td class="align-middle text-dark-mode">@(attendance.CheckInTime?.ToString(@"hh\:mm") ?? "—")</td>
+                                    <td class="align-middle text-dark-mode">@(attendance.CheckOutTime?.ToString(@"hh\:mm") ?? "—")</td>
+                                    <td class="align-middle fw-bold text-dark-mode">@attendance.TotalHours.ToString("F1")</td>
+                                    <td class="align-middle text-dark-mode">@attendance.OvertimeHours.ToString("F1")</td>
+                                    <td class="align-middle">
+                                        @switch (attendance.Status)
+                                        {
+                                            case AttendanceStatus.Present:
+                                                <span class="badge bg-success rounded-pill">Present</span>
+                                                break;
+                                            case AttendanceStatus.Late:
+                                                <span class="badge bg-warning rounded-pill">Late (@attendance.LateMinutes.ToString("F0") min)</span>
+                                                break;
+                                            case AttendanceStatus.Absent:
+                                                <span class="badge bg-danger rounded-pill">Absent</span>
+                                                break;
+                                            case AttendanceStatus.Vacation:
+                                                <span class="badge bg-info rounded-pill">Vacation</span>
+                                                break;
+                                            case AttendanceStatus.Sick:
+                                                <span class="badge bg-secondary rounded-pill">Sick</span>
+                                                break;
+                                            case AttendanceStatus.HalfDay:
+                                                <span class="badge bg-primary rounded-pill">Half Day</span>
+                                                break;
+                                            default:
+                                                <span class="badge bg-secondary rounded-pill">@attendance.Status</span>
+                                                break;
+                                        }
+                                    </td>
+                                    <td class="align-middle text-dark-mode-muted d-none d-lg-table-cell">@(attendance.Notes ?? "—")</td>
+                                    <td class="align-middle text-center">
+                                        <div class="btn-group btn-group-sm">
+                                            <a asp-action="Edit" asp-route-id="@attendance.Id" class="btn btn-outline-primary" title="Edit">
+                                                <i class="bi bi-pencil"></i>
+                                            </a>
+                                            <a asp-action="Delete" asp-route-id="@attendance.Id" class="btn btn-outline-danger" title="Delete">
+                                                <i class="bi bi-trash"></i>
+                                            </a>
+                                        </div>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+            else
+            {
+                <div class="text-center py-5">
+                    <i class="bi bi-calendar-x fs-1 text-muted"></i>
+                    <h5 class="mt-3 text-dark-mode">No attendance records found</h5>
+                    <p class="text-muted text-dark-mode-muted">No records for @monthName @year</p>
+                    <button onclick="checkIn()" class="btn btn-primary btn-sm mt-2 rounded-pill">
+                        <i class="bi bi-box-arrow-in-right me-1"></i> Check In Now
+                    </button>
+                </div>
+            }
         </div>
     </div>
-</div>
 
-<!-- Today Status Card -->
-<div class="card mt-3" id="todayStatusCard">
-    <div class="card-header">
-        <i class="bi bi-calendar-today"></i> Today's Status
-    </div>
-    <div class="card-body">
-        <div id="todayStatusContent">
-            <div class="text-center">
+    <!-- Today Status Card -->
+    <div class="card border-0 shadow-sm rounded-3 mt-4" id="todayStatusCard">
+        <div class="card-header bg-transparent border-bottom pt-3 pb-2">
+            <i class="bi bi-calendar-today text-primary me-1"></i>
+            <span class="fw-semibold text-dark-mode">Today's Status</span>
+        </div>
+        <div class="card-body" id="todayStatusContent">
+            <div class="text-center py-4">
                 <div class="spinner-border text-primary" role="status">
                     <span class="visually-hidden">Loading...</span>
                 </div>
@@ -222,7 +319,8 @@
 @section Scripts {
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
     <script>
-        // Check today's status on page load
+        const token = $('input[name="__RequestVerificationToken"]').val();
+
         $(document).ready(function() {
             checkTodayStatus();
         });
@@ -237,7 +335,7 @@
                     updateTodayStatusCard(data);
                 },
                 error: function() {
-                    $('#todayStatusContent').html('<div class="alert alert-danger">Failed to load today\'s status</div>');
+                    $('#todayStatusContent').html('<div class="alert alert-danger rounded-3 mb-0">Failed to load today\'s status</div>');
                 }
             });
         }
@@ -265,33 +363,49 @@
             var html = '';
             if (data.hasCheckedOut) {
                 html = `
-                    <div class="alert alert-success">
-                        <h5><i class="bi bi-check-circle-fill"></i> Completed</h5>
-                        <p>Check In: ${data.checkInTime || '—'}</p>
-                        <p>Check Out: ${data.checkOutTime || '—'}</p>
-                        <p>Total Hours: ${data.totalHours?.toFixed(1) || '0'} hours</p>
-                        <p>Status: <span class="badge bg-success">${data.status}</span></p>
+                    <div class="alert alert-success rounded-3 mb-0">
+                        <div class="d-flex align-items-center gap-3 flex-wrap">
+                            <i class="bi bi-check-circle-fill fs-2"></i>
+                            <div>
+                                <h5 class="mb-1 fw-semibold">Completed</h5>
+                                <div class="row g-2 mt-2">
+                                    <div class="col-auto"><small><strong>Check In:</strong> ${data.checkInTime || '—'}</small></div>
+                                    <div class="col-auto"><small><strong>Check Out:</strong> ${data.checkOutTime || '—'}</small></div>
+                                    <div class="col-auto"><small><strong>Total Hours:</strong> ${data.totalHours?.toFixed(1) || '0'} hrs</small></div>
+                                    <div class="col-auto"><span class="badge bg-success rounded-pill">${data.status}</span></div>
+                                </div>
+                            </div>
+                        </div>
                     </div>
                 `;
             } else if (data.hasCheckedIn) {
                 html = `
-                    <div class="alert alert-warning">
-                        <h5><i class="bi bi-clock-history"></i> In Progress</h5>
-                        <p>Check In: ${data.checkInTime || '—'}</p>
-                        <p>Status: <span class="badge bg-warning">${data.status}</span></p>
-                        <button class="btn btn-danger btn-sm mt-2" onclick="checkOut()">
-                            <i class="bi bi-box-arrow-right"></i> Check Out Now
-                        </button>
+                    <div class="alert alert-warning rounded-3 mb-0">
+                        <div class="d-flex align-items-center gap-3 flex-wrap">
+                            <i class="bi bi-clock-history fs-2"></i>
+                            <div class="flex-grow-1">
+                                <h5 class="mb-1 fw-semibold">In Progress</h5>
+                                <p class="mb-2"><strong>Check In:</strong> ${data.checkInTime || '—'} &nbsp;|&nbsp; <span class="badge bg-warning rounded-pill">${data.status}</span></p>
+                                <button class="btn btn-danger btn-sm rounded-pill" onclick="checkOut()">
+                                    <i class="bi bi-box-arrow-right me-1"></i> Check Out Now
+                                </button>
+                            </div>
+                        </div>
                     </div>
                 `;
             } else {
                 html = `
-                    <div class="alert alert-info">
-                        <h5><i class="bi bi-clock"></i> Not Started</h5>
-                        <p>You haven't checked in today.</p>
-                        <button class="btn btn-success btn-sm mt-2" onclick="checkIn()">
-                            <i class="bi bi-box-arrow-in-right"></i> Check In Now
-                        </button>
+                    <div class="alert alert-info rounded-3 mb-0">
+                        <div class="d-flex align-items-center gap-3 flex-wrap">
+                            <i class="bi bi-clock fs-2"></i>
+                            <div class="flex-grow-1">
+                                <h5 class="mb-1 fw-semibold">Not Started</h5>
+                                <p class="mb-2">You haven't checked in today.</p>
+                                <button class="btn btn-success btn-sm rounded-pill" onclick="checkIn()">
+                                    <i class="bi bi-box-arrow-in-right me-1"></i> Check In Now
+                                </button>
+                            </div>
+                        </div>
                     </div>
                 `;
             }
@@ -305,13 +419,17 @@
                 icon: 'question',
                 showCancelButton: true,
                 confirmButtonText: 'Yes, check in',
+                cancelButtonText: 'Cancel',
+                confirmButtonColor: '#198754',
+                background: document.body.classList.contains('dark-mode') ? '#1e293b' : '#ffffff',
+                color: document.body.classList.contains('dark-mode') ? '#f1f5f9' : '#1e293b',
                 showLoaderOnConfirm: true,
                 preConfirm: () => {
                     return $.ajax({
                         url: '@Url.Action("CheckIn", "EmployeeAttendance")',
                         type: 'POST',
                         data: { employeeId: @employeeId },
-                        headers: { 'RequestVerificationToken': $('input[name="__RequestVerificationToken"]').val() }
+                        headers: { 'RequestVerificationToken': token }
                     });
                 }
             }).then((result) => {
@@ -331,13 +449,17 @@
                 icon: 'question',
                 showCancelButton: true,
                 confirmButtonText: 'Yes, check out',
+                cancelButtonText: 'Cancel',
+                confirmButtonColor: '#dc3545',
+                background: document.body.classList.contains('dark-mode') ? '#1e293b' : '#ffffff',
+                color: document.body.classList.contains('dark-mode') ? '#f1f5f9' : '#1e293b',
                 showLoaderOnConfirm: true,
                 preConfirm: () => {
                     return $.ajax({
                         url: '@Url.Action("CheckOut", "EmployeeAttendance")',
                         type: 'POST',
                         data: { employeeId: @employeeId },
-                        headers: { 'RequestVerificationToken': $('input[name="__RequestVerificationToken"]').val() }
+                        headers: { 'RequestVerificationToken': token }
                     });
                 }
             }).then((result) => {
@@ -359,3 +481,231 @@
         }
     </script>
 }
+
+<style>
+    /* ========================================
+           ATTENDANCE RECORDS - SAME STYLE AS EMPLOYEES INDEX
+        ======================================== */
+    .attendance-page {
+        max-width: 100%;
+        overflow-x: hidden;
+    }
+
+    body.dark-mode .text-dark-mode {
+        color: #f1f5f9 !important;
+    }
+
+    body.dark-mode .text-dark-mode-muted {
+        color: #94a3b8 !important;
+    }
+
+    /* Stat Cards */
+    .stat-card {
+        transition: transform 0.2s;
+        cursor: pointer;
+    }
+
+        .stat-card:hover {
+            transform: translateY(-3px);
+        }
+
+    body.dark-mode .bg-info.bg-opacity-10 {
+        background-color: rgba(6, 182, 212, 0.15) !important;
+    }
+
+    body.dark-mode .bg-success.bg-opacity-10 {
+        background-color: rgba(34, 197, 94, 0.15) !important;
+    }
+
+    body.dark-mode .bg-warning.bg-opacity-10 {
+        background-color: rgba(245, 158, 11, 0.15) !important;
+    }
+
+    body.dark-mode .bg-danger.bg-opacity-10 {
+        background-color: rgba(239, 68, 68, 0.15) !important;
+    }
+
+    /* Filter Section */
+    .filter-section {
+        background: #f8fafc;
+        border: 1px solid #e2e8f0;
+    }
+
+    body.dark-mode .filter-section {
+        background: #1e293b;
+        border-color: #334155;
+    }
+
+    /* Attendance Card - Mobile */
+    .attendance-card {
+        background: #ffffff;
+        transition: all 0.2s ease;
+    }
+
+    body.dark-mode .attendance-card {
+        background: #1e293b;
+        border-color: #334155 !important;
+    }
+
+    .attendance-card:hover {
+        background: #f8fafc;
+    }
+
+    body.dark-mode .attendance-card:hover {
+        background: #0f172a;
+    }
+
+    /* Cards */
+    body.dark-mode .card {
+        background: #1e293b;
+    }
+
+    body.dark-mode .card-header {
+        background: transparent !important;
+    }
+
+    /* Tables */
+    body.dark-mode .table {
+        color: #e2e8f0 !important;
+    }
+
+        body.dark-mode .table td,
+        body.dark-mode .table th {
+            border-color: #334155 !important;
+        }
+
+    body.dark-mode .table-light {
+        background-color: #334155 !important;
+    }
+
+        body.dark-mode .table-light th {
+            color: #f1f5f9 !important;
+        }
+
+    body.dark-mode .table-hover > tbody > tr:hover > * {
+        background-color: rgba(51, 65, 85, 0.6) !important;
+    }
+
+    body.dark-mode .table-danger-row {
+        background-color: rgba(239, 68, 68, 0.1) !important;
+    }
+
+    /* Badges */
+    body.dark-mode .badge.bg-success {
+        background-color: #166534 !important;
+        color: #f1f5f9 !important;
+    }
+
+    body.dark-mode .badge.bg-warning {
+        background-color: #713f12 !important;
+        color: #fde047 !important;
+    }
+
+    body.dark-mode .badge.bg-danger {
+        background-color: #7f1a1a !important;
+        color: #f1f5f9 !important;
+    }
+
+    body.dark-mode .badge.bg-info {
+        background-color: #0891b2 !important;
+        color: #f1f5f9 !important;
+    }
+
+    body.dark-mode .badge.bg-secondary {
+        background-color: #475569 !important;
+        color: #f1f5f9 !important;
+    }
+
+    body.dark-mode .badge.bg-primary {
+        background-color: #4f46e5 !important;
+        color: #f1f5f9 !important;
+    }
+
+    /* Alerts */
+    body.dark-mode .alert-success {
+        background-color: rgba(21, 128, 61, 0.15);
+        border-color: #166534;
+        color: #86efac;
+    }
+
+    body.dark-mode .alert-warning {
+        background-color: rgba(245, 158, 11, 0.15);
+        border-color: #b45309;
+        color: #fde047;
+    }
+
+    body.dark-mode .alert-info {
+        background-color: rgba(6, 182, 212, 0.15);
+        border-color: #0891b2;
+        color: #67e8f9;
+    }
+
+    /* Borders */
+    .border-bottom {
+        border-color: #e2e8f0 !important;
+    }
+
+    body.dark-mode .border-bottom {
+        border-color: #334155 !important;
+    }
+
+    /* Buttons */
+    body.dark-mode .btn-outline-secondary {
+        border-color: #475569;
+        color: #cbd5e1;
+    }
+
+        body.dark-mode .btn-outline-secondary:hover {
+            background-color: #334155;
+        }
+
+    body.dark-mode .btn-outline-primary {
+        border-color: #6366f1;
+        color: #a5b4fc;
+    }
+
+        body.dark-mode .btn-outline-primary:hover {
+            background-color: #6366f1;
+            color: #f1f5f9;
+        }
+
+    body.dark-mode .btn-outline-danger {
+        border-color: #7f1a1a;
+        color: #fca5a5;
+    }
+
+        body.dark-mode .btn-outline-danger:hover {
+            background-color: #7f1a1a;
+            color: #f1f5f9;
+        }
+
+    body.dark-mode .btn-success {
+        background-color: #166534;
+        border-color: #166534;
+    }
+
+    body.dark-mode .btn-danger {
+        background-color: #7f1a1a;
+        border-color: #7f1a1a;
+    }
+
+    body.dark-mode .btn-primary {
+        background-color: #6366f1;
+        border-color: #6366f1;
+    }
+
+    /* Responsive */
+    @@media (max-width: 768px) {
+        .stat-card h2 {
+            font-size: 1.2rem !important;
+        }
+
+        .stat-card .fs-1 {
+            font-size: 1.5rem !important;
+        }
+
+        .attendance-card {
+            padding: 0.75rem !important;
+        }
+    }
+</style>

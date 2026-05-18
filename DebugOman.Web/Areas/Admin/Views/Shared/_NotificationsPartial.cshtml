@@ -1,4 +1,9 @@
-﻿<div class="dropdown">
+﻿@Html.AntiForgeryToken()
+<audio id="notificationSound" preload="auto" style="display: none;">
+    <source src="@Url.Content("~/audio/notification.mp3")" type="audio/mpeg" />
+</audio>
+
+<div class="dropdown">
     <button class="btn-notify dropdown-toggle" data-bs-toggle="dropdown" id="notificationBell">
         <i class="bi bi-bell"></i>
         <span class="notification-badge" style="display: none;"></span>
@@ -32,10 +37,222 @@
     </div>
 </div>
 
-@Html.AntiForgeryToken()
-<audio id="notificationSound" preload="auto" style="display: none;">
-    <source src="@Url.Content("~/audio/notification.mp3")" type="audio/mpeg" />
-</audio>
+<style>
+    /* ========================================
+           NOTIFICATIONS - DARK MODE SUPPORT
+        ======================================== */
+
+    /* Base Button Styles */
+    .btn-notify {
+        background: transparent;
+        border: none;
+        position: relative;
+        padding: 8px;
+        border-radius: 10px;
+        color: #475569;
+        transition: all 0.2s;
+        cursor: pointer;
+    }
+
+    body.dark-mode .btn-notify {
+        color: #cbd5e1;
+    }
+
+    .btn-notify:hover {
+        background: #f1f5f9;
+    }
+
+    body.dark-mode .btn-notify:hover {
+        background: #334155;
+    }
+
+    .btn-notify i {
+        font-size: 20px;
+    }
+
+    /* Notification Badge */
+    .notification-badge {
+        position: absolute;
+        top: 0;
+        right: 0;
+        min-width: 16px;
+        height: 16px;
+        padding: 2px 4px;
+        font-size: 10px;
+        font-weight: 600;
+        color: white;
+        background: #ef4444;
+        border-radius: 999px;
+        display: none;
+    }
+
+        .notification-badge.active {
+            display: inline-block;
+            animation: pulse 1.5s infinite;
+        }
+
+    @@keyframes pulse {
+        0%
+
+    {
+        transform: scale(1);
+        opacity: 1;
+    }
+
+    50% {
+        transform: scale(1.3);
+        opacity: 0.7;
+    }
+
+    100% {
+        transform: scale(1);
+        opacity: 1;
+    }
+
+    }
+
+    .shake {
+        animation: shakeBell 0.5s ease-in-out;
+    }
+
+    @@keyframes shakeBell {
+        0%, 100%
+
+    {
+        transform: rotate(0);
+    }
+
+    25% {
+        transform: rotate(15deg);
+    }
+
+    50% {
+        transform: rotate(-15deg);
+    }
+
+    75% {
+        transform: rotate(10deg);
+    }
+
+    }
+
+    /* Dropdown Styles */
+    .notification-dropdown {
+        border-radius: 12px;
+        overflow: hidden;
+        background: #ffffff;
+        border: 1px solid #e2e8f0;
+    }
+
+    body.dark-mode .notification-dropdown {
+        background: #1e293b;
+        border-color: #334155;
+    }
+
+    .notification-dropdown .dropdown-header {
+        background: #ffffff;
+        border-bottom: 1px solid #e2e8f0;
+        color: #1e293b;
+        padding: 12px 16px;
+    }
+
+    body.dark-mode .notification-dropdown .dropdown-header {
+        background: #1e293b;
+        border-bottom-color: #334155;
+        color: #f1f5f9;
+    }
+
+    .notification-item {
+        transition: background 0.15s ease;
+        border-bottom: 1px solid #e2e8f0;
+        cursor: pointer;
+    }
+
+    body.dark-mode .notification-item {
+        border-bottom-color: #334155;
+    }
+
+    .notification-item:hover {
+        background: #f8fafc;
+    }
+
+    body.dark-mode .notification-item:hover {
+        background: #0f172a;
+    }
+
+    .notification-item .text-muted {
+        color: #64748b !important;
+    }
+
+    body.dark-mode .notification-item .text-muted {
+        color: #94a3b8 !important;
+    }
+
+    .notification-item .fw-semibold {
+        color: #1e293b;
+    }
+
+    body.dark-mode .notification-item .fw-semibold {
+        color: #f1f5f9;
+    }
+
+    .notification-item.bg-light {
+        background-color: #f1f5f9 !important;
+    }
+
+    body.dark-mode .notification-item.bg-light {
+        background-color: #334155 !important;
+    }
+
+    /* Dropdown Footer */
+    .dropdown-footer {
+        border-top: 1px solid #e2e8f0;
+        background: #ffffff;
+        padding: 10px;
+        text-align: center;
+    }
+
+    body.dark-mode .dropdown-footer {
+        border-top-color: #334155;
+        background: #1e293b;
+    }
+
+    .dropdown-footer a {
+        color: #6366f1;
+        text-decoration: none;
+        font-size: 12px;
+    }
+
+        .dropdown-footer a:hover {
+            color: #4f46e5;
+        }
+
+    body.dark-mode .dropdown-footer a {
+        color: #818cf8;
+    }
+
+        body.dark-mode .dropdown-footer a:hover {
+            color: #a5b4fc;
+        }
+
+    /* Link Buttons */
+    .btn-link {
+        color: #6366f1;
+        text-decoration: none;
+    }
+
+        .btn-link:hover {
+            color: #4f46e5;
+        }
+
+    body.dark-mode .btn-link {
+        color: #818cf8;
+    }
+
+        body.dark-mode .btn-link:hover {
+            color: #a5b4fc;
+        }
+</style>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/microsoft-signalr/7.0.5/signalr.min.js"></script>
 
@@ -48,13 +265,11 @@
         var soundEnabled = localStorage.getItem('notificationSoundEnabled') !== 'false';
         var audioElement = null;
         var lastSoundPlayTime = 0;
-        var SOUND_COOLDOWN = 2000; // تقليل وقت الـ cooldown إلى 2 ثانية
+        var SOUND_COOLDOWN = 2000;
         var connection = null;
         var useSignalR = false;
         var pollingInterval = null;
-        var isFirstLoad = true;
 
-        // تهيئة الصوت
         function initAudio() {
             audioElement = document.getElementById('notificationSound');
             if (!audioElement) {
@@ -63,10 +278,9 @@
                 audioElement.preload = 'auto';
             }
             audioElement.loop = false;
-            audioElement.volume = 0.7; // رفع مستوى الصوت قليلاً
+            audioElement.volume = 0.7;
             audioElement.load();
 
-            // محاولة تشغيل الصوت لأول مرة بتفاعل المستخدم
             document.addEventListener('click', function initAudioOnFirstClick() {
                 if (audioElement && soundEnabled) {
                     audioElement.load();
@@ -75,100 +289,42 @@
             }, { once: true });
         }
 
-        // تشغيل الصوت مع منع التكرار
         function playNotificationSound() {
             if (!soundEnabled) return;
-
             var now = Date.now();
-            if (now - lastSoundPlayTime < SOUND_COOLDOWN) {
-                console.log('Sound cooldown active, skipping...');
-                return;
-            }
-
+            if (now - lastSoundPlayTime < SOUND_COOLDOWN) return;
             lastSoundPlayTime = now;
-
             try {
                 if (audioElement) {
                     audioElement.pause();
                     audioElement.currentTime = 0;
-
-                    var playPromise = audioElement.play();
-                    if (playPromise !== undefined) {
-                        playPromise.then(function() {
-                            console.log('Notification sound played successfully');
-                        }).catch(function(error) {
-                            console.log('Audio play failed:', error);
-                            if (error.name === 'NotAllowedError') {
-                                // المستخدم لم يتفاعل مع الصفحة بعد
-                                showToastMessage('🔔 تفعيل الصوت', 'انقر في أي مكان لتفعيل صوت الإشعارات', 'info');
-                                document.addEventListener('click', function playOnClick() {
-                                    if (soundEnabled && audioElement) {
-                                        audioElement.play().catch(function(e) {});
-                                    }
-                                    document.removeEventListener('click', playOnClick);
-                                }, { once: true });
-                            }
-                        });
-                    }
+                    audioElement.play().catch(function(error) {
+                        if (error.name === 'NotAllowedError') {
+                            document.addEventListener('click', function playOnClick() {
+                                if (soundEnabled && audioElement) audioElement.play().catch(function(e) {});
+                                document.removeEventListener('click', playOnClick);
+                            }, { once: true });
+                        }
+                    });
                 }
-            } catch(e) {
-                console.error('Sound error:', e);
-            }
+            } catch(e) { console.error('Sound error:', e); }
         }
 
-        // إظهار إشعار سطح المكتب
-        function showDesktopNotification(title, message, icon) {
-            if (!("Notification" in window)) return;
-
-            if (Notification.permission === "granted") {
-                var notification = new Notification(title, {
-                    body: message,
-                    icon: icon || '/favicon.ico',
-                    silent: false,
-                    vibrate: [200, 100, 200]
-                });
-
-                notification.onclick = function() {
-                    window.focus();
-                    notification.close();
-                };
-
-                setTimeout(function() { notification.close(); }, 5000);
-            }
-            else if (Notification.permission !== "denied") {
-                Notification.requestPermission();
-            }
-        }
-
-        // اهتزاز الجرس
         function shakeBell() {
             var bell = document.querySelector('#notificationBell i');
             if (bell) {
                 bell.classList.add('shake');
-                setTimeout(function() {
-                    bell.classList.remove('shake');
-                }, 500);
+                setTimeout(function() { bell.classList.remove('shake'); }, 500);
             }
         }
 
-        // تحديث واجهة زر الصوت
         function updateSoundButtonUI() {
-            var soundBtn = document.getElementById('toggleSoundBtn');
             var soundIcon = document.getElementById('soundIcon');
-            if (soundBtn) {
-                if (soundEnabled) {
-                    soundBtn.classList.remove('sound-off');
-                    soundBtn.classList.add('sound-on');
-                    if (soundIcon) soundIcon.className = 'bi bi-volume-up-fill';
-                } else {
-                    soundBtn.classList.remove('sound-on');
-                    soundBtn.classList.add('sound-off');
-                    if (soundIcon) soundIcon.className = 'bi bi-volume-mute-fill';
-                }
+            if (soundIcon) {
+                soundIcon.className = soundEnabled ? 'bi bi-volume-up-fill' : 'bi bi-volume-mute-fill';
             }
         }
 
-        // دالة تنسيق الوقت
         function formatTime(utcDateString) {
             if (!utcDateString) return '';
             try {
@@ -180,622 +336,162 @@
                 var diffMinutes = Math.floor(diffSeconds / 60);
                 var diffHours = Math.floor(diffMinutes / 60);
                 var diffDays = Math.floor(diffHours / 24);
-                var lang = document.documentElement.lang || 'en';
-                var isArabic = lang.startsWith('ar');
-
-                if (diffSeconds < 60) return isArabic ? 'الآن' : 'Just now';
-                if (diffMinutes < 60) {
-                    var minutes = diffMinutes;
-                    if (isArabic) {
-                        if (minutes === 1) return 'منذ دقيقة';
-                        if (minutes === 2) return 'منذ دقيقتين';
-                        if (minutes >= 3 && minutes <= 10) return 'منذ ' + minutes + ' دقائق';
-                        return 'منذ ' + minutes + ' دقيقة';
-                    } else {
-                        return minutes + ' minute' + (minutes !== 1 ? 's' : '') + ' ago';
-                    }
-                }
-                if (diffHours < 24) {
-                    var hours = diffHours;
-                    if (isArabic) {
-                        if (hours === 1) return 'منذ ساعة';
-                        if (hours === 2) return 'منذ ساعتين';
-                        if (hours >= 3 && hours <= 10) return 'منذ ' + hours + ' ساعات';
-                        return 'منذ ' + hours + ' ساعة';
-                    } else {
-                        return hours + ' hour' + (hours !== 1 ? 's' : '') + ' ago';
-                    }
-                }
-                if (diffDays < 7) {
-                    var days = diffDays;
-                    if (isArabic) {
-                        if (days === 1) return 'منذ يوم';
-                        if (days === 2) return 'منذ يومين';
-                        if (days >= 3 && days <= 10) return 'منذ ' + days + ' أيام';
-                        return 'منذ ' + days + ' يوم';
-                    } else {
-                        return days + ' day' + (days !== 1 ? 's' : '') + ' ago';
-                    }
-                }
+                if (diffSeconds < 60) return 'Just now';
+                if (diffMinutes < 60) return diffMinutes + ' minute' + (diffMinutes !== 1 ? 's' : '') + ' ago';
+                if (diffHours < 24) return diffHours + ' hour' + (diffHours !== 1 ? 's' : '') + ' ago';
+                if (diffDays < 7) return diffDays + ' day' + (diffDays !== 1 ? 's' : '') + ' ago';
                 var options = { year: 'numeric', month: 'short', day: 'numeric' };
-                if (isArabic) return date.toLocaleDateString('ar-EG', options);
-                else return date.toLocaleDateString('en-US', options);
-            } catch(e) {
-                return utcDateString;
-            }
+                return date.toLocaleDateString('en-US', options);
+            } catch(e) { return utcDateString; }
         }
 
-        // استقبال إشعار جديد
-        function onNewNotification(notification) {
-            console.log('New notification received:', notification);
-
-            // تحديث العداد
-            loadUnreadCount(true); // true = فوري
-
-            // اهتزاز الجرس
-            shakeBell();
-
-            // تشغيل الصوت
-            if (soundEnabled) {
-                playNotificationSound();
-            }
-
-            // إشعار سطح المكتب
-            if (notification.title && notification.message) {
-                showDesktopNotification(notification.title, notification.message, notification.icon);
-            }
-
-            // إذا كانت القائمة مفتوحة، قم بتحديثها
-            var dropdownMenu = document.querySelector('.notification-dropdown');
-            if (dropdownMenu && dropdownMenu.classList.contains('show')) {
-                loadNotifications();
-            }
-
-            // إظهار توست
-            showToastMessage(notification.title || 'إشعار جديد', notification.message || '', 'info');
-        }
-
-        // إعداد SignalR
-        function setupSignalR() {
-            try {
-                if (window.signalR && window.signalR.HubConnectionBuilder) {
-                    connection = new signalR.HubConnectionBuilder()
-                        .withUrl("/notificationHub")
-                        .withAutomaticReconnect([0, 2000, 5000, 10000])
-                        .build();
-
-                    connection.on("ReceiveNotification", function(notification) {
-                        console.log("SignalR notification received:", notification);
-                        onNewNotification(notification);
-                    });
-
-                    connection.on("NewNotificationCount", function(count) {
-                        console.log("New notification count:", count);
-                        updateBadgeCount(count);
-                    });
-
-                    connection.start()
-                        .then(function() {
-                            console.log("SignalR Connected successfully");
-                            useSignalR = true;
-                            if (pollingInterval) {
-                                clearInterval(pollingInterval);
-                                pollingInterval = null;
-                            }
-                        })
-                        .catch(function(err) {
-                            console.error("SignalR Connection failed:", err);
-                            useSignalR = false;
-                            startPolling();
-                        });
-                } else {
-                    console.log("SignalR not available, using polling");
-                    useSignalR = false;
-                    startPolling();
-                }
-            } catch(e) {
-                console.error("SignalR setup error:", e);
-                useSignalR = false;
-                startPolling();
-            }
-        }
-
-        // بدء الـ Polling كبديل
-        function startPolling() {
-            if (pollingInterval) return;
-
-            // فحص أولي فوري
-            setTimeout(function() {
-                checkForNewNotifications(true);
-            }, 500);
-
-            // ثم كل 5 ثواني بدلاً من 30
-            pollingInterval = setInterval(function() {
-                checkForNewNotifications(false);
-            }, 5000);
-
-            console.log("Polling started (every 5 seconds)");
-        }
-
-        // فحص الإشعارات الجديدة
-        var lastCheckCount = 0;
-        function checkForNewNotifications(urgent) {
-            fetch(baseUrl + '/GetUnreadCount', {
-                method: 'GET',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'Cache-Control': 'no-cache'
-                }
-            })
-            .then(function(response) {
-                if (!response.ok) throw new Error('HTTP ' + response.status);
-                return response.json();
-            })
-            .then(function(data) {
-                var currentCount = data.count || 0;
-
-                // إذا زاد العدد عن آخر مرة
-                if (currentCount > lastCheckCount && currentCount > 0) {
-                    console.log('New notification detected! Count: ' + currentCount);
-
-                    // اهتزاز فوري
-                    shakeBell();
-
-                    // تشغيل الصوت
-                    if (soundEnabled) {
-                        playNotificationSound();
-                    }
-
-                    // تحديث القائمة إذا كانت مفتوحة
-                    var dropdownMenu = document.querySelector('.notification-dropdown');
-                    if (dropdownMenu && dropdownMenu.classList.contains('show')) {
-                        loadNotifications();
-                    }
-
-                    // جلب الإشعار الجديد
-                    fetchLastNotification();
-                }
-
-                lastCheckCount = currentCount;
-                updateBadgeCount(currentCount);
-            })
-            .catch(function(error) {
-                console.error('Error checking notifications:', error);
-            });
-        }
-
-        // جلب آخر إشعار
-        function fetchLastNotification() {
-            fetch(baseUrl + '/GetLatest?count=1', {
-                method: 'GET',
-                headers: { 'Cache-Control': 'no-cache' }
-            })
-            .then(function(response) { return response.json(); })
-            .then(function(notifications) {
-                if (notifications && notifications.length > 0) {
-                    var lastNotif = notifications[0];
-                    showToastMessage(lastNotif.title || 'إشعار جديد', lastNotif.message || '', 'info');
-                }
-            })
-            .catch(function(error) {
-                console.error('Error fetching last notification:', error);
-            });
-        }
-
-        // تحديث العداد
         function updateBadgeCount(count) {
             var badge = document.querySelector('.notification-badge');
             if (badge) {
                 if (count > 0) {
                     badge.classList.add('active');
                     badge.style.display = 'inline-block';
-                    badge.textContent = '';
                     lastUnreadCount = count;
                 } else {
                     badge.classList.remove('active');
                     badge.style.display = 'none';
-                    badge.textContent = '';
                     lastUnreadCount = 0;
                 }
             }
         }
 
-        // تحميل الإشعارات
         function loadNotifications() {
             var listContainer = document.querySelector('.notification-list');
             if (!listContainer) return;
-
             listContainer.innerHTML = '<div class="text-center p-3"><div class="spinner-border spinner-border-sm text-primary" role="status"><span class="visually-hidden">Loading...</span></div><p class="text-muted mt-2 small mb-0">Loading notifications...</p></div>';
 
-            fetch(baseUrl + '/GetLatest?count=10', {
-                method: 'GET',
-                headers: { 'Cache-Control': 'no-cache' }
-            })
-            .then(function(response) {
-                if (!response.ok) throw new Error('HTTP ' + response.status);
-                return response.json();
-            })
-            .then(function(notifications) {
-                renderNotifications(notifications);
-            })
-            .catch(function(error) {
-                console.error('Error loading notifications:', error);
-                listContainer.innerHTML = '<div class="text-center p-3"><i class="bi bi-bell-slash fs-4 text-muted"></i><p class="text-danger small mt-2 mb-0">Failed to load notifications</p></div>';
-            });
+            fetch(baseUrl + '/GetLatest?count=10', { method: 'GET', headers: { 'Cache-Control': 'no-cache' } })
+                .then(function(response) { return response.json(); })
+                .then(function(notifications) { renderNotifications(notifications); })
+                .catch(function(error) {
+                    console.error('Error loading notifications:', error);
+                    listContainer.innerHTML = '<div class="text-center p-3"><i class="bi bi-bell-slash fs-4 text-muted"></i><p class="text-danger small mt-2 mb-0">Failed to load notifications</p></div>';
+                });
         }
 
-        // عرض الإشعارات
         function renderNotifications(notifications) {
             var container = document.querySelector('.notification-list');
             var markAllBtn = document.getElementById('markAllReadBtn');
-
             if (!container) return;
-
             if (!notifications || notifications.length === 0) {
                 container.innerHTML = '<div class="text-center p-3"><i class="bi bi-bell-slash fs-4 text-muted"></i><p class="text-muted small mt-2 mb-0">No notifications</p></div>';
                 if (markAllBtn) markAllBtn.style.display = 'none';
                 return;
             }
-
             var hasUnread = false;
             var html = '';
-
             for (var i = 0; i < notifications.length; i++) {
                 var notif = notifications[i];
                 var isUnread = !notif.isRead;
                 if (isUnread) hasUnread = true;
-
-                var bgClass = isUnread ? 'bg-light' : '';
-                var iconColor = getIconColor(notif.type);
                 var formattedTime = formatTime(notif.createdAt);
-
-                html += '<div class="notification-item d-flex align-items-start p-3 border-bottom ' + bgClass + '" data-id="' + notif.id + '" data-link="' + (notif.link || '#') + '" style="cursor: pointer;">';
-                html += '<i class="bi ' + notif.icon + ' ' + iconColor + ' me-3 fs-5"></i>';
-                html += '<div class="flex-grow-1">';
-                html += '<div class="d-flex justify-content-between align-items-start">';
-                html += '<div style="flex: 1;">';
-                html += '<div class="fw-semibold small mb-1 ' + (isUnread ? 'fw-bold' : '') + '">' + escapeHtml(notif.title) + '</div>';
+                html += '<div class="notification-item d-flex align-items-start p-3 border-bottom ' + (isUnread ? 'bg-light' : '') + '" data-id="' + notif.id + '" data-link="' + (notif.link || '#') + '" style="cursor: pointer;">';
+                html += '<i class="bi ' + (notif.icon || 'bi-bell-fill') + ' text-primary me-3 fs-5"></i>';
+                html += '<div class="flex-grow-1"><div class="d-flex justify-content-between align-items-start">';
+                html += '<div><div class="fw-semibold small mb-1 ' + (isUnread ? 'fw-bold' : '') + '">' + escapeHtml(notif.title) + '</div>';
                 html += '<div class="text-muted small mb-1">' + escapeHtml(notif.message) + '</div>';
-                html += '<small class="text-muted" style="font-size: 10px;">' + formattedTime + '</small>';
-                html += '</div>';
-                if (isUnread) {
-                    html += '<i class="bi bi-circle-fill text-primary ms-2" style="font-size: 8px;"></i>';
-                }
-                html += '</div>';
-                html += '</div>';
-                html += '</div>';
+                html += '<small class="text-muted" style="font-size: 10px;">' + formattedTime + '</small></div>';
+                if (isUnread) html += '<i class="bi bi-circle-fill text-primary ms-2" style="font-size: 8px;"></i>';
+                html += '</div></div></div>';
             }
-
             container.innerHTML = html;
-
-            if (markAllBtn) {
-                markAllBtn.style.display = hasUnread ? 'inline-block' : 'none';
-            }
-
-            var items = document.querySelectorAll('.notification-item');
-            for (var j = 0; j < items.length; j++) {
-                items[j].addEventListener('click', function() {
+            if (markAllBtn) markAllBtn.style.display = hasUnread ? 'inline-block' : 'none';
+            document.querySelectorAll('.notification-item').forEach(function(item) {
+                item.addEventListener('click', function() {
                     var id = this.getAttribute('data-id');
                     var link = this.getAttribute('data-link');
                     var isUnread = this.querySelector('.bi-circle-fill') !== null;
-
-                    if (isUnread) {
-                        markAsRead(id, this);
-                    }
-
-                    if (link && link !== '#') {
-                        window.location.href = link;
-                    }
+                    if (isUnread) markAsRead(id, this);
+                    if (link && link !== '#') window.location.href = link;
                 });
-            }
-        }
-
-        function getIconColor(type) {
-            if (!type) return 'text-primary';
-            var typeStr = '';
-            if (typeof type === 'number') {
-                var enumMap = {0:'success',1:'warning',2:'danger',3:'info'};
-                typeStr = enumMap[type] || 'info';
-            }
-            else if (typeof type === 'string') typeStr = type.toLowerCase();
-            else return 'text-primary';
-
-            if (typeStr === 'success') return 'text-success';
-            if (typeStr === 'warning') return 'text-warning';
-            if (typeStr === 'danger') return 'text-danger';
-            if (typeStr === 'info') return 'text-info';
-            return 'text-primary';
-        }
-
-        function loadUnreadCount(urgent) {
-            fetch(baseUrl + '/GetUnreadCount', {
-                method: 'GET',
-                headers: { 'Cache-Control': 'no-cache' }
-            })
-            .then(function(response) { return response.json(); })
-            .then(function(data) {
-                updateBadgeCount(data.count || 0);
-            })
-            .catch(function(error) {
-                console.error('Error loading unread count:', error);
             });
         }
 
         function markAsRead(id, element) {
             var token = document.querySelector('input[name="__RequestVerificationToken"]');
             var tokenValue = token ? token.value : '';
+            fetch(baseUrl + '/MarkAsRead/' + id, { method: 'POST', headers: { 'Content-Type': 'application/json', 'RequestVerificationToken': tokenValue } })
+                .then(function(response) {
+                    if (response.ok) {
+                        element.classList.remove('bg-light');
+                        var titleElement = element.querySelector('.fw-semibold');
+                        if (titleElement) titleElement.classList.remove('fw-bold');
+                        var dot = element.querySelector('.bi-circle-fill');
+                        if (dot) dot.remove();
+                        loadUnreadCount();
+                    }
+                }).catch(function(error) { console.error('Error marking notification as read:', error); });
+        }
 
-            fetch(baseUrl + '/MarkAsRead/' + id, {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'RequestVerificationToken': tokenValue
-                }
-            })
-            .then(function(response) {
-                if (response.ok) {
-                    element.classList.remove('bg-light');
-                    var titleElement = element.querySelector('.fw-semibold');
-                    if (titleElement) titleElement.classList.remove('fw-bold');
-                    var dot = element.querySelector('.bi-circle-fill');
-                    if (dot) dot.remove();
-                    loadUnreadCount();
-                }
-            })
-            .catch(function(error) {
-                console.error('Error marking notification as read:', error);
-            });
+        function loadUnreadCount() {
+            fetch(baseUrl + '/GetUnreadCount', { method: 'GET', headers: { 'Cache-Control': 'no-cache' } })
+                .then(function(response) { return response.json(); })
+                .then(function(data) { updateBadgeCount(data.count || 0); })
+                .catch(function(error) { console.error('Error loading unread count:', error); });
         }
 
         function markAllAsRead() {
             var token = document.querySelector('input[name="__RequestVerificationToken"]');
             var tokenValue = token ? token.value : '';
-
-            fetch(baseUrl + '/MarkAllAsRead', {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'RequestVerificationToken': tokenValue
-                }
-            })
-            .then(function(response) {
-                if (response.ok) {
-                    var items = document.querySelectorAll('.notification-item');
-                    for (var i = 0; i < items.length; i++) {
-                        items[i].classList.remove('bg-light');
-                        var titleElement = items[i].querySelector('.fw-semibold');
-                        if (titleElement) titleElement.classList.remove('fw-bold');
-                        var dot = items[i].querySelector('.bi-circle-fill');
-                        if (dot) dot.remove();
+            fetch(baseUrl + '/MarkAllAsRead', { method: 'POST', headers: { 'Content-Type': 'application/json', 'RequestVerificationToken': tokenValue } })
+                .then(function(response) {
+                    if (response.ok) {
+                        document.querySelectorAll('.notification-item').forEach(function(item) {
+                            item.classList.remove('bg-light');
+                            var titleElement = item.querySelector('.fw-semibold');
+                            if (titleElement) titleElement.classList.remove('fw-bold');
+                            var dot = item.querySelector('.bi-circle-fill');
+                            if (dot) dot.remove();
+                        });
+                        updateBadgeCount(0);
+                        var markAllBtn = document.getElementById('markAllReadBtn');
+                        if (markAllBtn) markAllBtn.style.display = 'none';
                     }
-                    updateBadgeCount(0);
-                    var markAllBtn = document.getElementById('markAllReadBtn');
-                    if (markAllBtn) markAllBtn.style.display = 'none';
-                }
-            })
-            .catch(function(error) {
-                console.error('Error marking all as read:', error);
-            });
+                }).catch(function(error) { console.error('Error marking all as read:', error); });
         }
 
-        function showToastMessage(title, message, type) {
-            // إنشاء توست مؤقت
-            var toast = document.createElement('div');
-            toast.className = 'custom-toast-notification ' + (type || 'info');
-            toast.innerHTML = `
-                <div class="toast-icon">
-                    <i class="bi ${type === 'success' ? 'bi-check-circle-fill' : type === 'warning' ? 'bi-exclamation-triangle-fill' : 'bi-bell-fill'}"></i>
-                </div>
-                <div class="toast-content">
-                    <div class="toast-title">${escapeHtml(title)}</div>
-                    <div class="toast-message">${escapeHtml(message)}</div>
-                </div>
-                <button class="toast-close">&times;</button>
-            `;
+        function escapeHtml(text) { if (!text) return ''; var div = document.createElement('div'); div.textContent = text; return div.innerHTML; }
 
-            document.body.appendChild(toast);
-
-            // إضافة أنماط للتوست
-            if (!document.querySelector('#toastStyles')) {
-                var style = document.createElement('style');
-                style.id = 'toastStyles';
-                style.textContent = `
-                    .custom-toast-notification {
-                        position: fixed;
-                        bottom: 20px;
-                        right: 20px;
-                        background: white;
-                        border-radius: 12px;
-                        padding: 12px 16px;
-                        display: flex;
-                        align-items: center;
-                        gap: 12px;
-                        box-shadow: 0 10px 25px -5px rgba(0,0,0,0.1);
-                        z-index: 9999;
-                        transform: translateX(400px);
-                        transition: transform 0.3s ease;
-                        border-left: 4px solid var(--primary, #6366f1);
-                        min-width: 300px;
-                        max-width: 400px;
-                    }
-                    body.dark-mode .custom-toast-notification {
-                        background: var(--gray-100, #1e293b);
-                        color: white;
-                    }
-                    .custom-toast-notification.show {
-                        transform: translateX(0);
-                    }
-                    .toast-icon i {
-                        font-size: 24px;
-                    }
-                    .toast-content {
-                        flex: 1;
-                    }
-                    .toast-title {
-                        font-weight: 600;
-                        font-size: 14px;
-                        margin-bottom: 4px;
-                    }
-                    .toast-message {
-                        font-size: 12px;
-                        color: var(--gray-500);
-                    }
-                    body.dark-mode .toast-message {
-                        color: var(--gray-400);
-                    }
-                    .toast-close {
-                        background: none;
-                        border: none;
-                        font-size: 20px;
-                        cursor: pointer;
-                        color: var(--gray-400);
-                        padding: 0 4px;
-                    }
-                     @@media (max-width: 480px) {
-                        .custom-toast-notification {
-                            left: 20px;
-                            right: 20px;
-                            min-width: auto;
-                        }
-                    }
-                `;
-                document.head.appendChild(style);
-            }
-
-            setTimeout(function() { toast.classList.add('show'); }, 10);
-
-            setTimeout(function() {
-                toast.classList.remove('show');
-                setTimeout(function() { toast.remove(); }, 300);
-            }, 4000);
-
-            toast.querySelector('.toast-close').addEventListener('click', function() {
-                toast.classList.remove('show');
-                setTimeout(function() { toast.remove(); }, 300);
-            });
+        function setupSignalR() {
+            try {
+                if (window.signalR && window.signalR.HubConnectionBuilder) {
+                    connection = new signalR.HubConnectionBuilder().withUrl("/notificationHub").withAutomaticReconnect([0, 2000, 5000, 10000]).build();
+                    connection.on("ReceiveNotification", function(notification) { shakeBell(); if (soundEnabled) playNotificationSound(); loadUnreadCount(); });
+                    connection.start().then(function() { useSignalR = true; if (pollingInterval) { clearInterval(pollingInterval); pollingInterval = null; } }).catch(function(err) { useSignalR = false; startPolling(); });
+                } else { useSignalR = false; startPolling(); }
+            } catch(e) { useSignalR = false; startPolling(); }
         }
 
-        function escapeHtml(text) {
-            if (!text) return '';
-            var div = document.createElement('div');
-            div.textContent = text;
-            return div.innerHTML;
+        function startPolling() {
+            if (pollingInterval) return;
+            loadUnreadCount();
+            pollingInterval = setInterval(function() { loadUnreadCount(); }, 30000);
         }
 
-        // التهيئة
-        if (document.readyState === 'loading') {
-            document.addEventListener('DOMContentLoaded', initNotifications);
-        } else {
-            initNotifications();
-        }
+        if (document.readyState === 'loading') { document.addEventListener('DOMContentLoaded', initNotifications); } else { initNotifications(); }
 
         function initNotifications() {
             initAudio();
             updateSoundButtonUI();
-
             var notificationBell = document.getElementById('notificationBell');
-            if (notificationBell) {
-                notificationBell.addEventListener('click', loadNotifications);
-            }
-
+            if (notificationBell) notificationBell.addEventListener('click', loadNotifications);
             var markAllBtn = document.getElementById('markAllReadBtn');
-            if (markAllBtn) {
-                markAllBtn.addEventListener('click', function(e) {
-                    e.stopPropagation();
-                    markAllAsRead();
-                });
-            }
-
+            if (markAllBtn) markAllBtn.addEventListener('click', function(e) { e.stopPropagation(); markAllAsRead(); });
             var soundToggleBtn = document.getElementById('toggleSoundBtn');
-            if (soundToggleBtn) {
-                soundToggleBtn.addEventListener('click', function(e) {
-                    e.stopPropagation();
-                    soundEnabled = !soundEnabled;
-                    localStorage.setItem('notificationSoundEnabled', soundEnabled);
-                    updateSoundButtonUI();
-                    if (soundEnabled) {
-                        playNotificationSound();
-                    }
-                    showToastMessage('🔊 إشعارات صوتية', soundEnabled ? 'تم تفعيل الصوت' : 'تم إيقاف الصوت', 'info');
-                });
-            }
-
-            // طلب إذن الإشعارات
-            if ("Notification" in window && Notification.permission === "default") {
-                setTimeout(function() {
-                    Notification.requestPermission();
-                }, 2000);
-            }
-
-            // تحميل العداد أولاً
+            if (soundToggleBtn) soundToggleBtn.addEventListener('click', function(e) {
+                e.stopPropagation();
+                soundEnabled = !soundEnabled;
+                localStorage.setItem('notificationSoundEnabled', soundEnabled);
+                updateSoundButtonUI();
+                if (soundEnabled) playNotificationSound();
+            });
             loadUnreadCount();
-
-            // محاولة SignalR أولاً
             setupSignalR();
         }
-
-        // دوال عامة للاستخدام من خارج الملف
-        window.receiveNewNotification = function(notification) {
-            onNewNotification(notification);
-        };
-
-        window.playNotificationSoundManually = function() {
-            playNotificationSound();
-        };
-
-        window.refreshNotifications = function() {
-            loadNotifications();
-            loadUnreadCount();
-        };
     })();
 </script>
-
-<style>
-    .shake {
-        animation: shakeBell 0.5s ease-in-out;
-    }
-
-    @@keyframes shakeBell {
-        0% {
-            transform: rotate(0);
-        }
-
-        25% {
-            transform: rotate(15deg);
-        }
-
-        50% {
-            transform: rotate(-15deg);
-        }
-
-        75% {
-            transform: rotate(10deg);
-        }
-
-        100% {
-            transform: rotate(0);
-        }
-    }
-
-    .notification-badge.active {
-        display: inline-block;
-        animation: pulse 1.5s infinite;
-    }
-
-    @@keyframes pulse {
-        0% {
-            transform: scale(1);
-            opacity: 1;
-        }
-
-        50% {
-            transform: scale(1.3);
-            opacity: 0.7;
-        }
-
-        100% {
-            transform: scale(1);
-            opacity: 1;
-        }
-    }
-</style>

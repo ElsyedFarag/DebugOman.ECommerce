@@ -1,186 +1,215 @@
-﻿namespace DebugOman.Domain.Entities
+﻿using System.Text.Json;
+
+namespace DebugOman.Domain.Entities
 {
     public class SiteSettings
     {
-        [Key]
         public int Id { get; set; }
-
-        // ========== المعلومات الأساسية ==========
+        // إعدادات عامة
         [MaxLength(200)]
-        public string SiteName { get; set; } = "Debug Oman";
+        public string SiteName { get; set; }
 
         [MaxLength(500)]
-        public string SiteDescription { get; set; } = "Your trusted source for IoT components and electronics in Oman";
+        public string SiteDescription { get; set; }
 
-        [MaxLength(500)]
-        public string SiteKeywords { get; set; } = "IoT, Electronics, Arduino, Sensors, Oman";
-
-        [MaxLength(500)]
-        public string LogoUrl { get; set; } = string.Empty;
-
-        [MaxLength(500)]
-        public string FaviconUrl { get; set; } = string.Empty;
-
-        [MaxLength(500)]
-        public string FooterLogoUrl { get; set; } = string.Empty;
-
-        // ========== معلومات التواصل ==========
         [MaxLength(200)]
-        public string ContactEmail { get; set; } = "info@debugoman.com";
+        public string SiteLogo { get; set; }
+
+        [MaxLength(200)]
+        public string SiteFavicon { get; set; }
+
+        [MaxLength(200)]
+        public string SiteEmail { get; set; }
+
+        [MaxLength(20)]
+        public string SitePhone { get; set; }
+
+        [MaxLength(20)]
+        public string SitePhone2 { get; set; }
+
+        [MaxLength(500)]
+        public string SiteAddress { get; set; }
+
+        // إعدادات المتجر
+        public bool IsStoreEnabled { get; set; } = true;
 
         [MaxLength(50)]
-        public string ContactPhone { get; set; } = "+968 1234 5678";
-
-        [MaxLength(50)]
-        public string WhatsAppNumber { get; set; } = string.Empty;
-
-        [MaxLength(500)]
-        public string ContactAddress { get; set; } = "Muscat, Oman";
-
-        [MaxLength(500)]
-        public string GoogleMapsUrl { get; set; } = string.Empty;
-
-        // ========== وسائل التواصل الاجتماعي ==========
-        [MaxLength(500)]
-        public string FacebookUrl { get; set; } = string.Empty;
-
-        [MaxLength(500)]
-        public string InstagramUrl { get; set; } = string.Empty;
-
-        [MaxLength(500)]
-        public string TwitterUrl { get; set; } = string.Empty;
-
-        [MaxLength(500)]
-        public string LinkedInUrl { get; set; } = string.Empty;
-
-        [MaxLength(500)]
-        public string YouTubeUrl { get; set; } = string.Empty;
-
-        [MaxLength(500)]
-        public string TikTokUrl { get; set; } = string.Empty;
-
-        [MaxLength(500)]
-        public string SnapchatUrl { get; set; } = string.Empty;
-
-        // ========== إعدادات المتجر ==========
-        [Column(TypeName = "decimal(18,2)")]
-        public decimal FreeShippingThreshold { get; set; } = 25;
-
-        [Column(TypeName = "decimal(18,2)")]
-        public decimal TaxRate { get; set; } = 5;
+        public string DefaultCurrency { get; set; } = "OMR";
 
         [MaxLength(10)]
-        public string CurrencyCode { get; set; } = "OMR";
+        public string CurrencySymbol { get; set; } = "ر.ع";
 
-        [MaxLength(10)]
-        public string CurrencySymbol { get; set; } = "OMR";
+        public int DecimalPlaces { get; set; } = 2;
 
-        [Column(TypeName = "decimal(18,2)")]
-        public decimal DefaultShippingCost { get; set; } = 5;
+        [MaxLength(20)]
+        public string ThousandSeparator { get; set; } = ",";
 
-        [Column(TypeName = "decimal(18,2)")]
-        public decimal MinimumOrderAmount { get; set; } = 0;
+        [MaxLength(20)]
+        public string DecimalSeparator { get; set; } = ".";
 
-        [Column(TypeName = "decimal(18,2)")]
-        public decimal MaximumOrderAmount { get; set; } = 10000;
+        // إعدادات الضرائب
+        public bool EnableTax { get; set; } = true;
 
-        [Column(TypeName = "decimal(18,2)")]
-        public decimal DeliveryShippingCost { get; set; } = 3;
+        [Range(0, 100)]
+        public decimal DefaultTaxRate { get; set; } = 15;
 
-        [Column(TypeName = "decimal(18,2)")]
-        public decimal PickupShippingCost { get; set; } = 0;
-
-        public int DeliveryEstimatedDays { get; set; } = 2;
-        public int PickupEstimatedDays { get; set; } = 1;
-
-        public string StorePickupAddress { get; set; } = string.Empty;
-
-        // ========== إعدادات المنتجات ==========
-        public int ProductsPerPage { get; set; } = 20;
-        public int RelatedProductsLimit { get; set; } = 4;
-        public int FeaturedProductsLimit { get; set; } = 8;
-        public int BestSellersLimit { get; set; } = 8;
-        public int NewArrivalsLimit { get; set; } = 8;
-
-        // ========== إعدادات الميزات ==========
-        public bool EnableReviews { get; set; } = true;
-        public bool EnableWishlist { get; set; } = true;
-        public bool EnableCompare { get; set; } = false;
-        public bool AllowGuestCheckout { get; set; } = true;
-        public bool RequireAccountToCheckout { get; set; } = false;
-
-        // ========== إعدادات الدفع ==========
         [MaxLength(50)]
-        public string DefaultPaymentGateway { get; set; } = "Thawani";
+        public string TaxLabel { get; set; } = "VAT";
+
+        // إعدادات الشحن
+        public bool EnableFreeShipping { get; set; } = false;
+
+        [Range(0, 10000)]
+        public decimal FreeShippingMinimumAmount { get; set; } = 200;
+
+        public decimal DefaultShippingCost { get; set; } = 20;
+
+        public bool EnableLocalPickup { get; set; } = true;
+
+        // إعدادات الدفع
         public bool EnableCashOnDelivery { get; set; } = true;
-        public bool EnableOnlinePayment { get; set; } = true;
-        [Column(TypeName = "decimal(18,2)")]
-        public decimal CodExtraFee { get; set; } = 0;
 
-        // ========== إعدادات الشحن ==========
-        public bool EnableFreeShipping { get; set; } = true;
-        public bool EnableInternationalShipping { get; set; } = false;
-        [Column(TypeName = "decimal(18,2)")]
-        public decimal InternationalShippingCost { get; set; } = 25;
-        public int EstimatedDeliveryDays { get; set; } = 3;
-        public int InternationalDeliveryDays { get; set; } = 14;
-
-        // ========== السياسات ==========
-        [Column(TypeName = "nvarchar(max)")]
-        public string PrivacyPolicy { get; set; } = string.Empty;
-
-        [Column(TypeName = "nvarchar(max)")]
-        public string TermsOfService { get; set; } = string.Empty;
-
-        [Column(TypeName = "nvarchar(max)")]
-        public string ShippingPolicy { get; set; } = string.Empty;
-
-        [Column(TypeName = "nvarchar(max)")]
-        public string ReturnPolicy { get; set; } = string.Empty;
-
-        [Column(TypeName = "nvarchar(max)")]
-        public string RefundPolicy { get; set; } = string.Empty;
-
-        [Column(TypeName = "nvarchar(max)")]
-        public string CancellationPolicy { get; set; } = string.Empty;
-
-        // ========== إعدادات SEO والتحليلات ==========
-        [MaxLength(200)]
-        public string GoogleAnalyticsId { get; set; } = string.Empty;
-
-        [MaxLength(200)]
-        public string FacebookPixelId { get; set; } = string.Empty;
-
-        [MaxLength(200)]
-        public string GoogleTagManagerId { get; set; } = string.Empty;
+        public bool EnableBankTransfer { get; set; } = true;
 
         [MaxLength(500)]
-        public string MetaVerificationCode { get; set; } = string.Empty;
+        public string BankTransferDetails { get; set; }
 
-        // ========== النصوص الترويجية ==========
-        [Column(TypeName = "nvarchar(max)")]
-        public string HeroTitle { get; set; } = "Welcome to Debug Oman";
+        public bool EnableCreditCard { get; set; } = true;
 
-        [Column(TypeName = "nvarchar(max)")]
-        public string HeroSubtitle { get; set; } = "Your trusted source for IoT components and electronics";
+        [MaxLength(200)]
+        public string StripePublicKey { get; set; }
 
-        [MaxLength(100)]
-        public string HeroButtonText { get; set; } = "Shop Now";
+        [MaxLength(200)]
+        public string StripeSecretKey { get; set; }
+
+        // إعدادات المنتجات
+        public int ProductsPerPage { get; set; } = 12;
+
+        public bool EnableProductReviews { get; set; } = true;
+
+        public bool EnableWishlist { get; set; } = true;
+
+        public bool EnableCompareProducts { get; set; } = true;
+
+        public bool EnableLowStockNotification { get; set; } = true;
+
+        public int LowStockThreshold { get; set; } = 5;
+
+        // إعدادات الطلبات
+        public bool AllowGuestCheckout { get; set; } = true;
+
+        public bool RequireLoginForCheckout { get; set; } = false;
+
+        public bool EnableOrderTracking { get; set; } = true;
+
+        public int AutoCancelOrderDays { get; set; } = 7;
+
+        public int AutoCompleteOrderDays { get; set; } = 14;
+
+        // إعدادات الإشعارات
+        public bool SendOrderConfirmationEmail { get; set; } = true;
+
+        public bool SendOrderStatusUpdateEmail { get; set; } = true;
+
+        public bool SendAdminNewOrderNotification { get; set; } = true;
 
         [MaxLength(500)]
-        public string HeroButtonLink { get; set; } = "/products";
+        public string AdminNotificationEmails { get; set; }
+
+        public bool SendLowStockNotification { get; set; } = true;
+
+        // إعدادات SEO
+        [MaxLength(200)]
+        public string MetaTitle { get; set; }
 
         [MaxLength(500)]
-        public string HeroBackgroundImage { get; set; } = string.Empty;
+        public string MetaDescription { get; set; }
 
-        // ========== وضع الصيانة ==========
+        [MaxLength(200)]
+        public string MetaKeywords { get; set; }
+
+        [MaxLength(500)]
+        public string GoogleAnalyticsId { get; set; }
+
+        [MaxLength(500)]
+        public string FacebookPixelId { get; set; }
+
+        // إعدادات الصيانة
         public bool IsMaintenanceMode { get; set; } = false;
 
-        [Column(TypeName = "nvarchar(max)")]
-        public string MaintenanceMessage { get; set; } = "We are currently under maintenance. Please check back soon!";
+        [MaxLength(1000)]
+        public string MaintenanceMessage { get; set; }
 
-        // ========== معلومات التحديث ==========
-        public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;
-        public string? UpdatedBy { get; set; }
+        public bool EnableHttps { get; set; } = true;
+
+        // إعدادات الوسائط
+        [Range(1, 20)]
+        public int MaxImageSizeMB { get; set; } = 5;
+
+        [MaxLength(50)]
+        public string AllowedImageExtensions { get; set; } = ".jpg,.jpeg,.png,.gif,.webp";
+
+        public int ThumbnailWidth { get; set; } = 300;
+
+        public int ThumbnailHeight { get; set; } = 300;
+
+        public int ProductImageWidth { get; set; } = 800;
+
+        public int ProductImageHeight { get; set; } = 800;
+
+        // إعدادات التخزين المؤقت
+        public bool EnableCaching { get; set; } = true;
+
+        public int CacheDurationMinutes { get; set; } = 60;
+
+        // إعدادات الإجراءات
+        public bool EnableRegistration { get; set; } = true;
+
+        public bool RequireEmailConfirmation { get; set; } = true;
+
+        public bool EnableSocialLogin { get; set; } = true;
+
+        [MaxLength(500)]
+        public string FacebookAppId { get; set; }
+
+        [MaxLength(500)]
+        public string GoogleClientId { get; set; }
+
+        // إعدادات المظهر
+        [MaxLength(50)]
+        public string ThemeName { get; set; } = "Default";
+
+        [MaxLength(20)]
+        public string PrimaryColor { get; set; } = "#007bff";
+
+        [MaxLength(20)]
+        public string SecondaryColor { get; set; } = "#6c757d";
+
+        public bool EnableRTL { get; set; } = true;
+
+        // JSON للتخزين الديناميكي
+        [MaxLength(4000)]
+        public string CustomSettings { get; set; }
+
+        // التواريخ
+        public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+        public DateTime? LastUpdated { get; set; }
+
+        public string UpdatedBy { get; set; }
+
+        // Method to get custom settings as dictionary
+        public Dictionary<string, object> GetCustomSettings()
+        {
+            if (string.IsNullOrEmpty(CustomSettings))
+                return new Dictionary<string, object>();
+
+            return JsonSerializer.Deserialize<Dictionary<string, object>>(CustomSettings);
+        }
+
+        // Method to set custom settings
+        public void SetCustomSettings(Dictionary<string, object> settings)
+        {
+            CustomSettings = JsonSerializer.Serialize(settings);
+        }
     }
 }

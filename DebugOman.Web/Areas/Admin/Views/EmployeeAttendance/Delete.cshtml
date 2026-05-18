@@ -2,108 +2,398 @@
 @{
     ViewData["Title"] = "Delete Attendance Record";
     var employeeName = ViewBag.EmployeeName;
+    var employeeId = Model.EmployeeId;
 }
 
-<div class="page-header">
-    <div>
-        <h1 class="page-title">Delete Attendance Record</h1>
-        <p class="page-description">@employeeName - @Model.Date.ToString("yyyy-MM-dd")</p>
+<div class="attendance-delete-page">
+    <!-- Header -->
+    <div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-3 mb-4 pb-2 border-bottom">
+        <div>
+            <h1 class="h3 fw-bold mb-1">
+                <i class="bi bi-trash text-danger me-2"></i>Delete Attendance Record
+            </h1>
+            <p class="text-muted mb-0 small">@employeeName - @Model.Date.ToString("yyyy-MM-dd")</p>
+        </div>
+        <div>
+            <a asp-action="Index" asp-route-employeeId="@employeeId" class="btn btn-outline-secondary btn-sm rounded-pill px-3">
+                <i class="bi bi-arrow-left me-1"></i> Back to List
+            </a>
+        </div>
     </div>
-    <div>
-        <a asp-action="Index" asp-route-employeeId="@Model.EmployeeId" class="btn btn-outline-secondary">
-            <i class="bi bi-arrow-left"></i> Back to List
-        </a>
-    </div>
-</div>
 
-<div class="row">
-    <div class="col-md-6 mx-auto">
-        <div class="card border-danger">
-            <div class="card-header bg-danger text-white">
-                <i class="bi bi-exclamation-triangle-fill"></i> Confirm Deletion
-            </div>
-            <div class="card-body">
-                <div class="alert alert-warning">
-                    <i class="bi bi-exclamation-triangle"></i>
-                    <strong>Warning!</strong> Are you sure you want to delete this attendance record? This action cannot be undone.
+    <div class="row justify-content-center">
+        <div class="col-lg-8">
+            <div class="card border-0 shadow-sm rounded-3 border-danger">
+                <div class="card-header bg-danger bg-opacity-10 border-bottom border-danger pt-3 pb-2">
+                    <h5 class="mb-0 fw-semibold text-danger">
+                        <i class="bi bi-exclamation-triangle-fill me-2"></i>Confirm Deletion
+                    </h5>
                 </div>
-
-                <div class="card mb-3">
-                    <div class="card-body">
-
-                        <table class="table table-bordered mb-0">
-
-                            <tr>
-                                <th>Date</th>
-                                <td>@Model.Date.ToString("yyyy-MM-dd")</td>
-                            </tr>
-
-                            <tr>
-                                <th>Day</th>
-                                <td>@Model.Date.ToString("dddd")</td>
-                            </tr>
-
-                            <tr>
-                                <th>Check In</th>
-                                <td>@(Model.CheckInTime?.ToString(@"hh\:mm") ?? "—")</td>
-                            </tr>
-
-                            <tr>
-                                <th>Check Out</th>
-                                <td>@(Model.CheckOutTime?.ToString(@"hh\:mm") ?? "—")</td>
-                            </tr>
-
-                            <tr>
-                                <th>Total Hours</th>
-                                <td>@Model.TotalHours.ToString("F1")</td>
-                            </tr>
-
-                            <tr>
-                                <th>Overtime Hours</th>
-                                <td>@Model.OvertimeHours.ToString("F1")</td>
-                            </tr>
-
-                            <tr>
-                                <th>Late Minutes</th>
-                                <td>@Model.LateMinutes.ToString("F0")</td>
-                            </tr>
-
-                            <tr>
-                                <th>Status</th>
-                                <td>@Model.Status</td>
-                            </tr>
-
-                            <tr>
-                                <th>Notes</th>
-                                <td>@(Model.Notes ?? "—")</td>
-                            </tr>
-
-                        </table>
-
+                <div class="card-body">
+                    <!-- Warning Alert -->
+                    <div class="alert alert-warning rounded-3 mb-4">
+                        <div class="d-flex align-items-center gap-3 flex-wrap">
+                            <i class="bi bi-exclamation-triangle-fill fs-1 text-warning"></i>
+                            <div class="flex-grow-1">
+                                <h5 class="alert-heading mb-1">Warning!</h5>
+                                <p class="mb-0">Are you sure you want to delete this attendance record? This action cannot be undone.</p>
+                            </div>
+                        </div>
                     </div>
+
+                    <!-- Record Details Card -->
+                    <div class="card border-0 shadow-sm rounded-3 mb-4">
+                        <div class="card-header bg-transparent border-bottom pt-3 pb-2">
+                            <h6 class="mb-0 fw-semibold text-dark-mode">
+                                <i class="bi bi-calendar-check text-primary me-2"></i>Record Details
+                            </h6>
+                        </div>
+                        <div class="card-body p-0">
+                            <div class="table-responsive">
+                                <table class="table detail-table mb-0">
+                                    <tbody>
+                                        <!-- Date -->
+                                        <tr>
+                                            <th class="bg-light bg-opacity-50" style="width: 180px;">Date</th>
+                                            <td class="text-dark-mode fw-semibold">@Model.Date.ToString("yyyy-MM-dd")</td>
+                                        </tr>
+                                        <!-- Day -->
+                                        <tr>
+                                            <th class="bg-light bg-opacity-50">Day</th>
+                                            <td class="text-dark-mode">@Model.Date.ToString("dddd")</td>
+                                        </tr>
+                                        <!-- Check In & Check Out -->
+                                        <tr>
+                                            <th class="bg-light bg-opacity-50">Check In Time</th>
+                                            <td class="text-dark-mode">
+                                                @if (Model.CheckInTime.HasValue)
+                                                {
+                                                    <span class="fw-bold text-success">
+                                                        <i class="bi bi-box-arrow-in-right me-1"></i>
+                                                        @Model.CheckInTime.Value.ToString(@"hh\:mm")
+                                                    </span>
+                                                }
+                                                else
+                                                {
+                                                    <span class="text-dark-mode-muted">—</span>
+                                                }
+                                            </td>
+                                        </tr>
+                                        <tr>
+                                            <th class="bg-light bg-opacity-50">Check Out Time</th>
+                                            <td class="text-dark-mode">
+                                                @if (Model.CheckOutTime.HasValue)
+                                                {
+                                                    <span class="fw-bold text-danger">
+                                                        <i class="bi bi-box-arrow-right me-1"></i>
+                                                        @Model.CheckOutTime.Value.ToString(@"hh\:mm")
+                                                    </span>
+                                                }
+                                                else
+                                                {
+                                                    <span class="text-dark-mode-muted">—</span>
+                                                }
+                                            </td>
+                                        </tr>
+                                        <!-- Hours -->
+                                        <tr>
+                                            <th class="bg-light bg-opacity-50">Total Hours</th>
+                                            <td class="fw-bold text-primary fs-5">@Model.TotalHours.ToString("F1") hours</td>
+                                        </tr>
+                                        <tr>
+                                            <th class="bg-light bg-opacity-50">Overtime Hours</th>
+                                            <td class="fw-bold text-success">@Model.OvertimeHours.ToString("F1") hours</td>
+                                        </tr>
+                                        <!-- Penalties -->
+                                        <tr>
+                                            <th class="bg-light bg-opacity-50">Late Minutes</th>
+                                            <td class="text-dark-mode">
+                                                @if (Model.LateMinutes > 0)
+                                                {
+                                                    <span class="fw-bold text-warning">
+                                                        <i class="bi bi-exclamation-triangle me-1"></i>
+                                                        @Model.LateMinutes.ToString("F0") minutes
+                                                    </span>
+                                                }
+                                                else
+                                                {
+                                                    <span class="text-dark-mode-muted">0 minutes</span>
+                                                }
+                                            </td>
+                                        </tr>
+                                        <tr>
+                                            <th class="bg-light bg-opacity-50">Early Leave Minutes</th>
+                                            <td class="text-dark-mode">
+                                                @if (Model.EarlyLeaveMinutes > 0)
+                                                {
+                                                    <span class="fw-bold text-danger">
+                                                        <i class="bi bi-arrow-return-left me-1"></i>
+                                                        @Model.EarlyLeaveMinutes.ToString("F0") minutes
+                                                    </span>
+                                                }
+                                                else
+                                                {
+                                                    <span class="text-dark-mode-muted">0 minutes</span>
+                                                }
+                                            </td>
+                                        </tr>
+                                        <!-- Status -->
+                                        <tr>
+                                            <th class="bg-light bg-opacity-50">Status</th>
+                                            <td>
+                                                @switch (Model.Status)
+                                                {
+                                                    case AttendanceStatus.Present:
+                                                        <span class="badge bg-success rounded-pill px-3 py-2">
+                                                            <i class="bi bi-check-circle me-1"></i> Present
+                                                        </span>
+                                                        break;
+                                                    case AttendanceStatus.Late:
+                                                        <span class="badge bg-warning rounded-pill px-3 py-2">
+                                                            <i class="bi bi-clock me-1"></i> Late
+                                                        </span>
+                                                        break;
+                                                    case AttendanceStatus.Absent:
+                                                        <span class="badge bg-danger rounded-pill px-3 py-2">
+                                                            <i class="bi bi-x-circle me-1"></i> Absent
+                                                        </span>
+                                                        break;
+                                                    case AttendanceStatus.Vacation:
+                                                        <span class="badge bg-info rounded-pill px-3 py-2">
+                                                            <i class="bi bi-umbrella me-1"></i> Vacation
+                                                        </span>
+                                                        break;
+                                                    case AttendanceStatus.Sick:
+                                                        <span class="badge bg-secondary rounded-pill px-3 py-2">
+                                                            <i class="bi bi-heart me-1"></i> Sick
+                                                        </span>
+                                                        break;
+                                                    case AttendanceStatus.HalfDay:
+                                                        <span class="badge bg-primary rounded-pill px-3 py-2">
+                                                            <i class="bi bi-sun me-1"></i> Half Day
+                                                        </span>
+                                                        break;
+                                                    default:
+                                                        <span class="badge bg-secondary rounded-pill px-3 py-2">@Model.Status</span>
+                                                        break;
+                                                }
+                                            </td>
+                                        </tr>
+                                        <!-- Notes -->
+                                        <tr>
+                                            <th class="bg-light bg-opacity-50">Notes</th>
+                                            <td class="text-dark-mode">@(Model.Notes ?? "—")</td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Approved Warning -->
+                    @if (Model.IsApproved)
+                    {
+                        <div class="alert alert-danger rounded-3 mb-4">
+                            <div class="d-flex align-items-center gap-3 flex-wrap">
+                                <i class="bi bi-exclamation-octagon-fill fs-2"></i>
+                                <div>
+                                    <strong>Warning!</strong> This attendance record has been approved.
+                                    Deleting it may affect payroll calculations!
+                                </div>
+                            </div>
+                        </div>
+                    }
+
+                    <!-- Confirmation Form -->
+                    <form asp-action="Delete" method="post">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" asp-for="Id" />
+                        <input type="hidden" asp-for="EmployeeId" />
+
+                        <div class="d-flex flex-wrap gap-3 justify-content-center mt-4">
+                            <a asp-action="Index" asp-route-employeeId="@employeeId" class="btn btn-outline-secondary rounded-pill px-4">
+                                <i class="bi bi-x-circle me-1"></i> Cancel
+                            </a>
+                            <button type="submit" class="btn btn-danger rounded-pill px-4">
+                                <i class="bi bi-trash me-1"></i> Yes, Delete Record
+                            </button>
+                        </div>
+                    </form>
                 </div>
-                
-                @if (Model.IsApproved)
-                {
-                    <div class="alert alert-danger">
-                        <i class="bi bi-exclamation-octagon"></i>
-                        <strong>Warning:</strong> This attendance record has been approved. Deleting it may affect payroll calculations!
-                    </div>
-                }
-                
-                <form asp-action="Delete" method="post">
-                    @Html.AntiForgeryToken()
-                    <input type="hidden" asp-for="Id" />
-                    <div class="d-grid gap-2">
-                        <button type="submit" class="btn btn-danger">
-                            <i class="bi bi-trash"></i> Yes, Delete Record
-                        </button>
-                        <a asp-action="Index" asp-route-employeeId="@Model.EmployeeId" class="btn btn-outline-secondary">
-                            <i class="bi bi-x-circle"></i> No, Cancel
-                        </a>
-                    </div>
-                </form>
             </div>
         </div>
     </div>
 </div>
+
+<style>
+    /* ========================================
+           DELETE ATTENDANCE PAGE - SAME STYLE AS EMPLOYEES INDEX
+        ======================================== */
+    .attendance-delete-page {
+        max-width: 100%;
+        overflow-x: hidden;
+    }
+
+    body.dark-mode .text-dark-mode {
+        color: #f1f5f9 !important;
+    }
+
+    body.dark-mode .text-dark-mode-muted {
+        color: #94a3b8 !important;
+    }
+
+    /* Detail Table */
+    .detail-table td, .detail-table th {
+        padding: 1rem;
+        vertical-align: middle;
+    }
+
+    body.dark-mode .detail-table {
+        color: #e2e8f0 !important;
+    }
+
+        body.dark-mode .detail-table td,
+        body.dark-mode .detail-table th {
+            border-color: #334155 !important;
+        }
+
+    body.dark-mode .bg-light.bg-opacity-50 {
+        background-color: rgba(51, 65, 85, 0.5) !important;
+    }
+
+    /* Cards */
+    body.dark-mode .card {
+        background: #1e293b;
+        border-color: #334155 !important;
+    }
+
+    body.dark-mode .card-header {
+        background: transparent !important;
+        border-color: #334155 !important;
+    }
+
+    /* Badges */
+    body.dark-mode .badge.bg-success {
+        background-color: #166534 !important;
+        color: #f1f5f9 !important;
+    }
+
+    body.dark-mode .badge.bg-warning {
+        background-color: #713f12 !important;
+        color: #fde047 !important;
+    }
+
+    body.dark-mode .badge.bg-danger {
+        background-color: #7f1a1a !important;
+        color: #f1f5f9 !important;
+    }
+
+    body.dark-mode .badge.bg-info {
+        background-color: #0891b2 !important;
+        color: #f1f5f9 !important;
+    }
+
+    body.dark-mode .badge.bg-secondary {
+        background-color: #475569 !important;
+        color: #f1f5f9 !important;
+    }
+
+    body.dark-mode .badge.bg-primary {
+        background-color: #4f46e5 !important;
+        color: #f1f5f9 !important;
+    }
+
+    /* Alerts */
+    body.dark-mode .alert-warning {
+        background-color: rgba(245, 158, 11, 0.15);
+        border-color: #b45309;
+        color: #fde047;
+    }
+
+    body.dark-mode .alert-danger {
+        background-color: rgba(185, 28, 28, 0.15);
+        border-color: #991b1b;
+        color: #fca5a5;
+    }
+
+    /* Borders */
+    .border-bottom {
+        border-color: #e2e8f0 !important;
+    }
+
+    body.dark-mode .border-bottom {
+        border-color: #334155 !important;
+    }
+
+    .border-danger {
+        border-color: #dc3545 !important;
+    }
+
+    body.dark-mode .border-danger {
+        border-color: #7f1a1a !important;
+    }
+
+    /* Buttons */
+    body.dark-mode .btn-outline-secondary {
+        border-color: #475569;
+        color: #cbd5e1;
+    }
+
+        body.dark-mode .btn-outline-secondary:hover {
+            background-color: #334155;
+            color: #f1f5f9;
+        }
+
+    body.dark-mode .btn-danger {
+        background-color: #7f1a1a;
+        border-color: #7f1a1a;
+    }
+
+        body.dark-mode .btn-danger:hover {
+            background-color: #991b1b;
+            border-color: #991b1b;
+        }
+
+    /* Responsive */
+    @@media (max-width: 768px) {
+        .detail-table td, .detail-table th
+
+    {
+        padding: 0.6rem !important;
+        font-size: 0.85rem !important;
+    }
+
+    .detail-table th {
+        width: 140px !important;
+    }
+
+    .btn-sm {
+        font-size: 0.7rem !important;
+        padding-left: 0.5rem !important;
+        padding-right: 0.5rem !important;
+    }
+
+    .fs-5 {
+        font-size: 1rem !important;
+    }
+
+    .alert-warning .fs-1 {
+        font-size: 1.5rem !important;
+    }
+
+    }
+
+    @@media (max-width: 576px) {
+        .detail-table th
+
+    {
+        width: 110px !important;
+    }
+
+    .badge.px-3.py-2 {
+        font-size: 0.7rem !important;
+        padding: 0.25rem 0.5rem !important;
+    }
+
+    }
+</style>

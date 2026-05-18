@@ -3,54 +3,55 @@
     ViewData["Title"] = "Top Bonus Receivers";
 }
 
-<div class="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-4">
-    <div>
-        <h1 class="page-title mb-0">Top Bonus Receivers</h1>
-        <p class="page-description mb-0">Employees with highest bonuses</p>
+<div class="top-receivers-page">
+    <!-- Header -->
+    <div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-3 mb-4 pb-2 border-bottom">
+        <div>
+            <h1 class="h3 fw-bold mb-1">
+                <i class="bi bi-trophy text-warning me-2"></i>Top Bonus Receivers
+            </h1>
+            <p class="text-muted mb-0 small">Employees with highest bonuses</p>
+        </div>
+        <div class="d-flex flex-wrap gap-2">
+            <a asp-action="Summary" class="btn btn-outline-secondary btn-sm rounded-pill px-3">
+                <i class="bi bi-arrow-left me-1"></i> Back to Summary
+            </a>
+            <button onclick="window.print()" class="btn btn-secondary btn-sm rounded-pill px-3">
+                <i class="bi bi-printer me-1"></i> Print
+            </button>
+        </div>
     </div>
-    <div class="d-flex gap-2 flex-wrap">
-        <a asp-action="Index" class="btn btn-outline-secondary">
-            <i class="bi bi-arrow-left"></i> Back
-        </a>
-        <button onclick="window.print()" class="btn btn-secondary">
-            <i class="bi bi-printer"></i> Print
-        </button>
-    </div>
-</div>
 
-<div class="card">
-    <div class="card-header">
-        <i class="bi bi-trophy"></i> Top 10 Bonus Receivers
-    </div>
+    <div class="card border-0 shadow-sm rounded-3">
+        <div class="card-header bg-transparent border-bottom pt-3 pb-2">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <i class="bi bi-trophy text-warning me-1"></i>
+                    <span class="fw-semibold text-dark-mode">Top 10 Bonus Receivers</span>
+                    <span class="badge bg-secondary rounded-pill ms-2">@Model.Count Receivers</span>
+                </div>
+            </div>
+        </div>
 
-    <div class="card-body">
-        @if (Model.Any())
-        {
-            <div class="table-responsive">
-                <table class="table table-hover">
-                    <thead class="table-light">
-                        <tr>
-                            <th>Rank</th>
-                            <th>Employee Name</th>
-                            <th>Total Bonuses</th>
-                            <th>Average Bonus</th>
-                            <th>Achievement</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        @{
-                            int rank = 1;
-                            foreach (var receiver in Model)
-                            {
-                                <tr>
-                                    <td style="width: 80px;">
+        <div class="card-body">
+            @if (Model.Any())
+            {
+                <!-- Top Receivers Cards - Mobile View -->
+                <div class="d-block d-md-none">
+                    @{
+                        int rank = 1;
+                        foreach (var receiver in Model)
+                        {
+                            <div class="receiver-card p-3 mb-3 rounded-3 border">
+                                <div class="d-flex align-items-center gap-3 mb-3">
+                                    <div class="rank-badge">
                                         @if (rank == 1)
                                         {
-                                            <i class="bi bi-trophy-fill text-warning fs-2"></i>
+                                            <i class="bi bi-trophy-fill text-warning fs-1"></i>
                                         }
                                         else if (rank == 2)
                                         {
-                                            <i class="bi bi-trophy-fill text-secondary fs-2"></i>
+                                            <i class="bi bi-trophy-fill text-secondary fs-1"></i>
                                         }
                                         else if (rank == 3)
                                         {
@@ -58,90 +59,470 @@
                                         }
                                         else
                                         {
-                                            <span class="fs-3 fw-bold text-muted">#@rank</span>
+                                            <span class="rank-number">#@rank</span>
                                         }
-                                    </td>
-                                    <td class="fw-bold fs-5">@receiver.Key</td>
-                                    <td class="text-success fw-bold fs-5">@receiver.Value.ToString("C")</td>
-                                    <td class="text-info">@((receiver.Value / 12).ToString("C"))</td>
-                                    <td>
-                                        @if (rank == 1)
-                                        {
-                                            <span class="badge bg-success fs-6">🏆 Top Performer</span>
-                                        }
-                                        else if (rank == 2)
-                                        {
-                                            <span class="badge bg-info fs-6">🥈 Excellent</span>
-                                        }
-                                        else if (rank == 3)
-                                        {
-                                            <span class="badge bg-primary fs-6">🥉 Great</span>
-                                        }
-                                        else if (rank <= 5)
-                                        {
-                                            <span class="badge bg-secondary fs-6">Good Performance</span>
-                                        }
-                                    </td>
-                                </tr>
-                                rank++;
-                            }
+                                    </div>
+                                    <div class="flex-grow-1">
+                                        <div class="fw-bold fs-5 text-dark-mode">@receiver.Key</div>
+                                        <div class="text-muted small">
+                                            @if (rank == 1)
+                                            {
+                                                <span class="badge bg-success rounded-pill">🏆 Top Performer</span>
+                                            }
+                                            else if (rank == 2)
+                                            {
+                                                <span class="badge bg-info rounded-pill">🥈 Excellent</span>
+                                            }
+                                            else if (rank == 3)
+                                            {
+                                                <span class="badge bg-primary rounded-pill">🥉 Great</span>
+                                            }
+                                            else if (rank <= 5)
+                                            {
+                                                <span class="badge bg-secondary rounded-pill">Good Performance</span>
+                                            }
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="row g-2">
+                                    <div class="col-6">
+                                        <div class="text-muted small">Total Bonuses</div>
+                                        <div class="fw-bold text-success fs-4">@receiver.Value.ToString("C")</div>
+                                    </div>
+                                    <div class="col-6">
+                                        <div class="text-muted small">Monthly Avg</div>
+                                        <div class="text-info fw-semibold">@((receiver.Value / 12).ToString("C"))</div>
+                                    </div>
+                                </div>
+                            </div>
+                            rank++;
                         }
-                    </tbody>
-                </table>
-            </div>
+                    }
+                </div>
 
-            <!-- Statistics Summary -->
-            <div class="row mt-4">
-                <div class="col-md-3">
-                    <div class="card bg-light">
-                        <div class="card-body text-center">
-                            <h6>Total Bonuses Paid</h6>
-                            <h3 class="text-success">@Model.Sum(x => x.Value).ToString("C")</h3>
+                <!-- Top Receivers Table - Desktop View -->
+                <div class="d-none d-md-block">
+                    <div class="table-responsive">
+                        <table class="table table-hover mb-0">
+                            <thead class="table-light">
+                                <tr>
+                                    <th class="text-dark-mode" style="width: 100px;">Rank</th>
+                                    <th class="text-dark-mode">Employee Name</th>
+                                    <th class="text-dark-mode text-end">Total Bonuses</th>
+                                    <th class="text-dark-mode text-end">Monthly Avg</th>
+                                    <th class="text-dark-mode text-center">Achievement</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @{
+                                    foreach (var receiver in Model)
+                                    {
+                                        <tr>
+                                            <td class="align-middle">
+                                                @if (rank == 1)
+                                                {
+                                                    <div class="rank-medal gold">
+                                                        <i class="bi bi-trophy-fill"></i>
+                                                        <span>#1</span>
+                                                    </div>
+                                                }
+                                                else if (rank == 2)
+                                                {
+                                                    <div class="rank-medal silver">
+                                                        <i class="bi bi-trophy-fill"></i>
+                                                        <span>#2</span>
+                                                    </div>
+                                                }
+                                                else if (rank == 3)
+                                                {
+                                                    <div class="rank-medal bronze">
+                                                        <i class="bi bi-trophy-fill"></i>
+                                                        <span>#3</span>
+                                                    </div>
+                                                }
+                                                else
+                                                {
+                                                    <div class="rank-number-table">#@rank</div>
+                                                }
+                                            </td>
+                                            <td class="align-middle">
+                                                <div class="d-flex align-items-center gap-2">
+                                                    <div class="employee-avatar-sm">
+                                                        <span>@(receiver.Key?.Split(' ').Select(x => x[0]).Aggregate("", (a, b) => a + b).ToUpper() ?? "??")</span>
+                                                    </div>
+                                                    <div class="fw-semibold text-dark-mode">@receiver.Key</div>
+                                                </div>
+                                            </td>
+                                            <td class="align-middle text-end fw-bold text-success fs-5">@receiver.Value.ToString("C")</td>
+                                            <td class="align-middle text-end text-info">@((receiver.Value / 12).ToString("C"))</td>
+                                            <td class="align-middle text-center">
+                                                @if (rank == 1)
+                                                {
+                                                    <span class="badge bg-success rounded-pill px-3 py-2">
+                                                        <i class="bi bi-star-fill me-1"></i> Top Performer
+                                                    </span>
+                                                }
+                                                else if (rank == 2)
+                                                {
+                                                    <span class="badge bg-info rounded-pill px-3 py-2">
+                                                        <i class="bi bi-award-fill me-1"></i> Excellent
+                                                    </span>
+                                                }
+                                                else if (rank == 3)
+                                                {
+                                                    <span class="badge bg-primary rounded-pill px-3 py-2">
+                                                        <i class="bi bi-hand-thumbs-up-fill me-1"></i> Great
+                                                    </span>
+                                                }
+                                                else if (rank <= 5)
+                                                {
+                                                    <span class="badge bg-secondary rounded-pill px-3 py-2">
+                                                        <i class="bi bi-check-circle-fill me-1"></i> Good Performance
+                                                    </span>
+                                                }
+                                                else
+                                                {
+                                                    <span class="badge bg-light text-dark rounded-pill px-3 py-2">
+                                                        <i class="bi bi-flag-fill me-1"></i> Honorable Mention
+                                                    </span>
+                                                }
+                                            </td>
+                                        </tr>
+                                        rank++;
+                                    }
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Statistics Summary -->
+                <div class="row g-3 mt-4">
+                    <div class="col-6 col-sm-6 col-md-3">
+                        <div class="stat-card bg-success bg-opacity-10 rounded-3 p-3 text-center">
+                            <i class="bi bi-cash-stack fs-2 text-success mb-2 d-block"></i>
+                            <h6 class="text-dark-mode-muted small mb-1">Total Bonuses</h6>
+                            <h3 class="text-success fw-bold mb-0">@Model.Sum(x => x.Value).ToString("C")</h3>
+                        </div>
+                    </div>
+                    <div class="col-6 col-sm-6 col-md-3">
+                        <div class="stat-card bg-info bg-opacity-10 rounded-3 p-3 text-center">
+                            <i class="bi bi-graph-up fs-2 text-info mb-2 d-block"></i>
+                            <h6 class="text-dark-mode-muted small mb-1">Average per Employee</h6>
+                            <h3 class="text-info fw-bold mb-0">@Model.Average(x => x.Value).ToString("C")</h3>
+                        </div>
+                    </div>
+                    <div class="col-6 col-sm-6 col-md-3">
+                        <div class="stat-card bg-warning bg-opacity-10 rounded-3 p-3 text-center">
+                            <i class="bi bi-trophy fs-2 text-warning mb-2 d-block"></i>
+                            <h6 class="text-dark-mode-muted small mb-1">Highest Receiver</h6>
+                            <h3 class="text-warning fw-bold mb-0">@Model.Max(x => x.Value).ToString("C")</h3>
+                        </div>
+                    </div>
+                    <div class="col-6 col-sm-6 col-md-3">
+                        <div class="stat-card bg-primary bg-opacity-10 rounded-3 p-3 text-center">
+                            <i class="bi bi-people fs-2 text-primary mb-2 d-block"></i>
+                            <h6 class="text-dark-mode-muted small mb-1">Number of Receivers</h6>
+                            <h3 class="text-primary fw-bold mb-0">@Model.Count</h3>
                         </div>
                     </div>
                 </div>
-                <div class="col-md-3">
-                    <div class="card bg-light">
-                        <div class="card-body text-center">
-                            <h6>Average per Employee</h6>
-                            <h3 class="text-info">@Model.Average(x => x.Value).ToString("C")</h3>
-                        </div>
-                    </div>
+            }
+            else
+            {
+                <div class="text-center py-5">
+                    <i class="bi bi-emoji-frown fs-1 text-dark-mode-muted"></i>
+                    <h5 class="mt-3 text-dark-mode">No bonus data available</h5>
+                    <p class="text-dark-mode-muted">Start adding bonuses to see top receivers</p>
+                    <a asp-action="Index" asp-route-employeeId="0" class="btn btn-primary btn-sm rounded-pill mt-2">
+                        <i class="bi bi-gift me-1"></i> View Bonuses
+                    </a>
                 </div>
-                <div class="col-md-3">
-                    <div class="card bg-light">
-                        <div class="card-body text-center">
-                            <h6>Highest Receiver</h6>
-                            <h3 class="text-warning">@Model.Max(x => x.Value).ToString("C")</h3>
-                        </div>
-                    </div>
-                </div>
-                <div class="col-md-3">
-                    <div class="card bg-light">
-                        <div class="card-body text-center">
-                            <h6>Number of Receivers</h6>
-                            <h3>@Model.Count</h3>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        }
-        else
-        {
-            <div class="text-center py-5">
-                <i class="bi bi-emoji-frown fs-1 text-muted"></i>
-                <h5 class="mt-3">No bonus data available</h5>
-                <p class="text-muted">Start adding bonuses to see top receivers</p>
-                <a asp-controller="Employees" asp-action="Index" class="btn btn-primary">
-                    <i class="bi bi-plus"></i> View Employees
-                </a>
-            </div>
-        }
+            }
+        </div>
     </div>
 </div>
 
 <style>
-    .text-bronze {
-        color: #cd7f32;
+    /* ========================================
+           TOP RECEIVERS PAGE - SAME STYLE AS EMPLOYEES INDEX
+        ======================================== */
+    .top-receivers-page {
+        max-width: 100%;
+        overflow-x: hidden;
+    }
+
+    body.dark-mode .text-dark-mode {
+        color: #f1f5f9 !important;
+    }
+
+    body.dark-mode .text-dark-mode-muted {
+        color: #94a3b8 !important;
+    }
+
+    /* Stat Cards */
+    .stat-card {
+        transition: transform 0.2s;
+        cursor: pointer;
+    }
+
+        .stat-card:hover {
+            transform: translateY(-3px);
+        }
+
+    body.dark-mode .bg-success.bg-opacity-10 {
+        background-color: rgba(34, 197, 94, 0.15) !important;
+    }
+
+    body.dark-mode .bg-info.bg-opacity-10 {
+        background-color: rgba(6, 182, 212, 0.15) !important;
+    }
+
+    body.dark-mode .bg-warning.bg-opacity-10 {
+        background-color: rgba(245, 158, 11, 0.15) !important;
+    }
+
+    body.dark-mode .bg-primary.bg-opacity-10 {
+        background-color: rgba(99, 102, 241, 0.15) !important;
+    }
+
+    /* Receiver Card - Mobile */
+    .receiver-card {
+        background: #ffffff;
+        transition: all 0.2s ease;
+    }
+
+    body.dark-mode .receiver-card {
+        background: #1e293b;
+        border-color: #334155 !important;
+    }
+
+    .receiver-card:hover {
+        background: #f8fafc;
+    }
+
+    body.dark-mode .receiver-card:hover {
+        background: #0f172a;
+    }
+
+    .rank-badge {
+        width: 60px;
+        height: 60px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: #f8fafc;
+        border-radius: 50%;
+    }
+
+    body.dark-mode .rank-badge {
+        background: #334155;
+    }
+
+    .rank-number {
+        font-size: 1.5rem;
+        font-weight: bold;
+        color: #64748b;
+    }
+
+    body.dark-mode .rank-number {
+        color: #94a3b8;
+    }
+
+    /* Rank Medals for Desktop */
+    .rank-medal {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 5px 12px;
+        border-radius: 50px;
+        font-weight: bold;
+    }
+
+        .rank-medal.gold {
+            background: linear-gradient(135deg, #fef08a 0%, #eab308 100%);
+            color: #854d0e;
+        }
+
+        .rank-medal.silver {
+            background: linear-gradient(135deg, #e2e8f0 0%, #94a3b8 100%);
+            color: #1e293b;
+        }
+
+        .rank-medal.bronze {
+            background: linear-gradient(135deg, #fed7aa 0%, #d97706 100%);
+            color: #78350f;
+        }
+
+        .rank-medal i {
+            font-size: 0.9rem;
+        }
+
+    .rank-number-table {
+        display: inline-block;
+        padding: 5px 12px;
+        border-radius: 50px;
+        background: #f1f5f9;
+        color: #475569;
+        font-weight: bold;
+        font-size: 0.85rem;
+    }
+
+    body.dark-mode .rank-number-table {
+        background: #334155;
+        color: #cbd5e1;
+    }
+
+    /* Employee Avatar */
+    .employee-avatar-sm {
+        width: 36px;
+        height: 36px;
+        background: linear-gradient(135deg, #6366f1 0%, #818cf8 100%);
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: white;
+        font-weight: bold;
+        font-size: 0.8rem;
+        flex-shrink: 0;
+    }
+
+    body.dark-mode .employee-avatar-sm {
+        background: linear-gradient(135deg, #4f46e5 0%, #6366f1 100%);
+    }
+
+    /* Cards */
+    body.dark-mode .card {
+        background: #1e293b;
+    }
+
+    body.dark-mode .card-header {
+        background: transparent !important;
+    }
+
+    /* Tables */
+    body.dark-mode .table {
+        color: #e2e8f0 !important;
+    }
+
+        body.dark-mode .table td,
+        body.dark-mode .table th {
+            border-color: #334155 !important;
+        }
+
+    body.dark-mode .table-light {
+        background-color: #334155 !important;
+    }
+
+        body.dark-mode .table-light th {
+            color: #f1f5f9 !important;
+        }
+
+    body.dark-mode .table-hover > tbody > tr:hover > * {
+        background-color: rgba(51, 65, 85, 0.6) !important;
+    }
+
+    /* Badges */
+    body.dark-mode .badge.bg-success {
+        background-color: #166534 !important;
+        color: #f1f5f9 !important;
+    }
+
+    body.dark-mode .badge.bg-info {
+        background-color: #0891b2 !important;
+        color: #f1f5f9 !important;
+    }
+
+    body.dark-mode .badge.bg-primary {
+        background-color: #4f46e5 !important;
+        color: #f1f5f9 !important;
+    }
+
+    body.dark-mode .badge.bg-secondary {
+        background-color: #475569 !important;
+        color: #f1f5f9 !important;
+    }
+
+    body.dark-mode .badge.bg-light {
+        background-color: #1e293b !important;
+        color: #e2e8f0 !important;
+        border: 1px solid #475569;
+    }
+
+    /* Borders */
+    .border-bottom {
+        border-color: #e2e8f0 !important;
+    }
+
+    body.dark-mode .border-bottom {
+        border-color: #334155 !important;
+    }
+
+    /* Buttons */
+    body.dark-mode .btn-outline-secondary {
+        border-color: #475569;
+        color: #cbd5e1;
+    }
+
+        body.dark-mode .btn-outline-secondary:hover {
+            background-color: #334155;
+            color: #f1f5f9;
+        }
+
+    body.dark-mode .btn-secondary {
+        background-color: #475569;
+        border-color: #475569;
+    }
+
+    /* Print Styles */
+    @@media print {
+        .btn,
+        .btn-sm,
+        .rounded-pill,
+        .d-flex.gap-2 {
+            display: none !important;
+        }
+
+        .card {
+            border: 1px solid #ddd !important;
+            box-shadow: none !important;
+        }
+
+        body.dark-mode .card {
+            background: white !important;
+            color: black !important;
+        }
+
+        .rank-medal.gold,
+        .rank-medal.silver,
+        .rank-medal.bronze {
+            -webkit-print-color-adjust: exact;
+            print-color-adjust: exact;
+        }
+    }
+
+    /* Responsive */
+    @@media (max-width: 768px) {
+        .receiver-card {
+            padding: 0.75rem !important;
+        }
+
+        .fs-4 {
+            font-size: 1.2rem !important;
+        }
+
+        .rank-badge {
+            width: 50px;
+            height: 50px;
+        }
+
+            .rank-badge .fs-1 {
+                font-size: 1.5rem !important;
+            }
+
+        .stat-card h3 {
+            font-size: 1.2rem !important;
+        }
     }
 </style>

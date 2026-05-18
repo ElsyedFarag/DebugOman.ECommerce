@@ -5,123 +5,265 @@
     var avg = Model.Any() ? Model.Average(x => x.TotalDeductions) : 0;
 }
 
-<div class="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-4">
-    <div>
-        <h1 class="page-title mb-0">Employee Deductions</h1>
-        <p class="page-description mb-0">Summary of all employee deductions</p>
+<div class="deductions-summary-page">
+    <!-- Header -->
+    <div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-3 mb-4 pb-2 border-bottom">
+        <div>
+            <h1 class="h3 fw-bold mb-1">
+                <i class="bi bi-dash-circle text-danger me-2"></i>Employee Deductions
+            </h1>
+            <p class="text-muted mb-0 small">Summary of all employee deductions</p>
+        </div>
+        <div class="d-flex flex-wrap gap-2">
+            <a asp-controller="Employees" asp-action="Index" class="btn btn-outline-secondary btn-sm rounded-pill px-3">
+                <i class="bi bi-arrow-left me-1"></i> Back to Employees
+            </a>
+            <a asp-action="TopDeductions" class="btn btn-info btn-sm rounded-pill px-3">
+                <i class="bi bi-bar-chart me-1"></i> Top Deductions
+            </a>
+        </div>
     </div>
-    <div class="d-flex gap-2 flex-wrap">
-        <a asp-controller="Employees" asp-action="Index" class="btn btn-outline-secondary">
-            <i class="bi bi-arrow-left"></i> Back to Employees
-        </a>
-        <a asp-action="TopDeductions" class="btn btn-info">
-            <i class="bi bi-bar-chart"></i> Top Deductions
-        </a>
+
+    <!-- Stats Cards -->
+    <div class="row g-3 mb-4">
+        <div class="col-6 col-sm-6 col-md-4">
+            <div class="stat-card bg-primary bg-opacity-10 rounded-3 p-3">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="text-primary mb-1 small fw-semibold">Employees with Deductions</h6>
+                        <h2 class="mb-0 fs-3 fw-bold text-dark-mode">@Model.Count</h2>
+                        <small class="text-dark-mode-muted">Total recipients</small>
+                    </div>
+                    <i class="bi bi-people fs-1 text-primary opacity-50"></i>
+                </div>
+            </div>
+        </div>
+        <div class="col-6 col-sm-6 col-md-4">
+            <div class="stat-card bg-danger bg-opacity-10 rounded-3 p-3">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="text-danger mb-1 small fw-semibold">Total Deductions</h6>
+                        <h2 class="mb-0 fs-3 fw-bold text-dark-mode">@total.ToString("C")</h2>
+                        <small class="text-dark-mode-muted">All deductions</small>
+                    </div>
+                    <i class="bi bi-dash-circle fs-1 text-danger opacity-50"></i>
+                </div>
+            </div>
+        </div>
+        <div class="col-6 col-sm-6 col-md-4">
+            <div class="stat-card bg-info bg-opacity-10 rounded-3 p-3">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="text-info mb-1 small fw-semibold">Average Deduction</h6>
+                        <h2 class="mb-0 fs-3 fw-bold text-dark-mode">@avg.ToString("C")</h2>
+                        <small class="text-dark-mode-muted">Per employee</small>
+                    </div>
+                    <i class="bi bi-graph-up fs-1 text-info opacity-50"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Summary Cards - Mobile View -->
+    <div class="d-block d-md-none">
+        @{
+            int index = 1;
+            foreach (var item in Model.OrderByDescending(x => x.TotalDeductions))
+            {
+                <div class="summary-card p-3 mb-3 rounded-3 border">
+                    <div class="d-flex align-items-center gap-2 mb-2">
+                        <div class="employee-avatar-sm">
+                            <span>@(item.EmployeeName?.Split(' ').Select(x => x[0]).Aggregate("", (a, b) => a + b).ToUpper() ?? "??")</span>
+                        </div>
+                        <div>
+                            <div class="fw-bold text-dark-mode">@item.EmployeeName</div>
+                        </div>
+                    </div>
+                    <div class="row g-2 small">
+                        <div class="col-6">
+                            <div class="text-muted">Total Deductions</div>
+                            <div class="fw-bold text-danger fs-5">-@item.TotalDeductions.ToString("C")</div>
+                        </div>
+                        <div class="col-6">
+                            <div class="text-muted">Monthly Avg</div>
+                            <div class="text-dark-mode">@((item.TotalDeductions / 12).ToString("C"))</div>
+                        </div>
+                        <div class="col-12 mt-2">
+                            <div class="btn-group w-100 gap-2">
+                                <a asp-action="Index" asp-route-employeeId="@item.EmployeeId" class="btn btn-outline-primary btn-sm rounded-pill flex-grow-1">
+                                    <i class="bi bi-eye me-1"></i> Details
+                                </a>
+                                <a asp-action="Report" asp-route-employeeId="@item.EmployeeId" class="btn btn-outline-info btn-sm rounded-pill flex-grow-1">
+                                    <i class="bi bi-file-text me-1"></i> Report
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                index++;
+            }
+        }
+    </div>
+
+    <!-- Summary Table - Desktop View -->
+    <div class="d-none d-md-block card border-0 shadow-sm rounded-3">
+        <div class="card-header bg-transparent border-bottom pt-3 pb-2">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <i class="bi bi-table text-primary me-1"></i>
+                    <span class="fw-semibold text-dark-mode">Employees Deduction Summary</span>
+                    <span class="badge bg-secondary rounded-pill ms-2">@Model.Count Employees</span>
+                </div>
+            </div>
+        </div>
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th class="text-dark-mode" style="width: 50px;">#</th>
+                            <th class="text-dark-mode">Employee Name</th>
+                            <th class="text-dark-mode text-end">Total Deductions</th>
+                            <th class="text-dark-mode text-end">Monthly Avg</th>
+                            <th class="text-dark-mode text-center">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @{
+                            int idx = 1;
+                            foreach (var item in Model.OrderByDescending(x => x.TotalDeductions))
+                            {
+                                <tr>
+                                    <td class="align-middle text-center text-dark-mode fw-semibold">@idx</td>
+                                    <td class="align-middle">
+                                        <div class="d-flex align-items-center gap-2">
+                                            <div class="employee-avatar-sm">
+                                                <span>@(item.EmployeeName?.Split(' ').Select(x => x[0]).Aggregate("", (a, b) => a + b).ToUpper() ?? "??")</span>
+                                            </div>
+                                            <div class="fw-semibold text-dark-mode">@item.EmployeeName</div>
+                                        </div>
+                                    </td>
+                                    <td class="align-middle text-end fw-bold text-danger fs-5">-@item.TotalDeductions.ToString("C")</td>
+                                    <td class="align-middle text-end text-dark-mode">@((item.TotalDeductions / 12).ToString("C"))</td>
+                                    <td class="align-middle text-center">
+                                        <div class="btn-group btn-group-sm">
+                                            <a asp-action="Index" asp-route-employeeId="@item.EmployeeId" class="btn btn-outline-primary" title="Details">
+                                                <i class="bi bi-eye"></i>
+                                            </a>
+                                            <a asp-action="Report" asp-route-employeeId="@item.EmployeeId" class="btn btn-outline-info" title="Report">
+                                                <i class="bi bi-file-text"></i>
+                                            </a>
+                                        </div>
+                                    </td>
+                                </tr>
+                                idx++;
+                            }
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
     </div>
 </div>
 
-<!-- Stats Cards -->
-<div class="row mb-4">
-    <div class="col-md-4">
-        <div class="card bg-primary text-white">
-            <div class="card-body">
-                <div class="d-flex justify-content-between align-items-center">
-                    <div>
-                        <h6 class="mb-0">Employees with Deductions</h6>
-                        <h2 class="mb-0">@Model.Count</h2>
-                    </div>
-                    <i class="bi bi-people fs-1"></i>
-                </div>
-            </div>
-        </div>
-    </div>
-    <div class="col-md-4">
-        <div class="card bg-danger text-white">
-            <div class="card-body">
-                <div class="d-flex justify-content-between align-items-center">
-                    <div>
-                        <h6 class="mb-0">Total Deductions</h6>
-                        <h2 class="mb-0">@total.ToString("C")</h2>
-                    </div>
-                    <i class="bi bi-dash-circle fs-1"></i>
-                </div>
-            </div>
-        </div>
-    </div>
-    <div class="col-md-4">
-        <div class="card bg-info text-white">
-            <div class="card-body">
-                <div class="d-flex justify-content-between align-items-center">
-                    <div>
-                        <h6 class="mb-0">Average Deduction</h6>
-                        <h2 class="mb-0">@avg.ToString("C")</h2>
-                    </div>
-                    <i class="bi bi-graph-up fs-1"></i>
-                </div>
-            </div>
-        </div>
-    </div>
-</div>
-<!-- Employees Table -->
-<div class="card">
-    <div class="card-header">
-        <i class="bi bi-table"></i> Employees Deduction Summary
-    </div>
-    <div class="card-body p-0">
-        <div class="table-responsive">
-            <table class="table table-hover table-striped mb-0">
-                <thead class="table-light">
-                    <tr>
-                        <th>#</th>
-                        <th>Employee Name</th>
-                        <th>Total Deductions</th>
-                        <th>Average Deduction</th>
-                        <th>Actions</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @{
-                        int index = 1;
-                        foreach (var item in Model)
-                        {
-                            <tr>
-                                <td>@index</td>
-                                <td>
-                                    <div class="fw-bold">@item.EmployeeName</div>
-                                </td>
-                                <td class="text-danger fw-bold">
-                                    -@item.TotalDeductions.ToString("C")
-                                </td>
-                                <td>
-                                    @((item.TotalDeductions / 12).ToString("C"))
-                                </td>
-                                <td>
-                                    <div class="btn-group btn-group-sm">
-                                        <a asp-action="Index"
-                                           asp-route-employeeId="@item.EmployeeId"
-                                           class="btn btn-sm btn-primary">
-                                            <i class="bi bi-eye"></i> View Details
-                                        </a>
-                                        <a asp-action="Report"
-                                           asp-route-employeeId="@item.EmployeeId"
-                                           class="btn btn-sm btn-info">
-                                            <i class="bi bi-file-text"></i> Report
-                                        </a>
-                                    </div>
-                                </td>
-                            </tr>
-                            index++;
-                        }
-                    }
-                </tbody>
-            </table>
-        </div>
-    </div>
-</div>
-@if (!Model.Any())
-{
-    <div class="alert alert-info text-center mt-3">
-        <i class="bi bi-info-circle"></i>
-        No deduction records found for any employee.
-    </div>
-}
+<style>
+    .deductions-summary-page {
+        max-width: 100%;
+        overflow-x: hidden;
+    }
+
+    body.dark-mode .text-dark-mode {
+        color: #f1f5f9 !important;
+    }
+
+    body.dark-mode .text-dark-mode-muted {
+        color: #94a3b8 !important;
+    }
+
+    .stat-card {
+        transition: transform 0.2s;
+        cursor: pointer;
+    }
+
+        .stat-card:hover {
+            transform: translateY(-3px);
+        }
+
+    .summary-card {
+        background: #ffffff;
+        transition: all 0.2s ease;
+    }
+
+    body.dark-mode .summary-card {
+        background: #1e293b;
+        border-color: #334155 !important;
+    }
+
+    .summary-card:hover {
+        background: #f8fafc;
+    }
+
+    body.dark-mode .summary-card:hover {
+        background: #0f172a;
+    }
+
+    .employee-avatar-sm {
+        width: 36px;
+        height: 36px;
+        background: linear-gradient(135deg, #6366f1 0%, #818cf8 100%);
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: white;
+        font-weight: bold;
+        font-size: 0.8rem;
+        flex-shrink: 0;
+    }
+
+    body.dark-mode .card {
+        background: #1e293b;
+    }
+
+    body.dark-mode .card-header {
+        background: transparent !important;
+    }
+
+    body.dark-mode .table {
+        color: #e2e8f0 !important;
+    }
+
+        body.dark-mode .table td, body.dark-mode .table th {
+            border-color: #334155 !important;
+        }
+
+    body.dark-mode .table-light {
+        background-color: #334155 !important;
+    }
+
+        body.dark-mode .table-light th {
+            color: #f1f5f9 !important;
+        }
+
+    .border-bottom {
+        border-color: #e2e8f0 !important;
+    }
+
+    body.dark-mode .border-bottom {
+        border-color: #334155 !important;
+    }
+
+    @@media (max-width: 768px) {
+        .stat-card h2 {
+            font-size: 1.2rem !important;
+        }
+
+        .summary-card {
+            padding: 0.75rem !important;
+        }
+
+        .fs-5 {
+            font-size: 1rem !important;
+        }
+    }
+</style>

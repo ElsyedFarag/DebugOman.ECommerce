@@ -3,289 +3,324 @@
     ViewData["Title"] = "Employees Management";
 }
 
-<style>
-    .stats-card {
-        transition: transform 0.2s, box-shadow 0.2s;
-        cursor: pointer;
-        border: none;
-        overflow: hidden;
-    }
-
-        .stats-card:hover {
-            transform: translateY(-5px);
-            box-shadow: 0 0.5rem 1rem rgba(0,0,0,0.15) !important;
-        }
-
-    .stats-icon {
-        position: absolute;
-        right: 1rem;
-        bottom: 0.5rem;
-        font-size: 3rem;
-        opacity: 0.2;
-    }
-
-    .employee-avatar {
-        width: 40px;
-        height: 40px;
-        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-        border-radius: 50%;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        color: white;
-        font-weight: bold;
-        font-size: 1rem;
-    }
-
-    .pagination {
-        margin-bottom: 0;
-    }
-
-    .page-link {
-        cursor: pointer;
-    }
-</style>
-<!-- Header -->
-<div class="d-flex flex-wrap justify-content-between align-items-center mb-4 pb-2 border-bottom">
-    <div>
-        <h1 class="h2 mb-1">
-            <i class="bi bi-people text-primary me-2"></i>Employees Management
-        </h1>
-        <p class="text-muted mb-0">Manage your employee database</p>
+<div class="employees-page">
+    <!-- Header -->
+    <div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-3 mb-4 pb-2 border-bottom">
+        <div>
+            <h1 class="h3 fw-bold mb-1">
+                <i class="bi bi-people text-primary me-2"></i>Employees Management
+            </h1>
+            <p class="text-muted mb-0 small">Manage your employee database</p>
+        </div>
+        <div class="d-flex flex-wrap gap-2">
+            <a asp-action="Statistics" class="btn btn-outline-info btn-sm rounded-pill px-3">
+                <i class="bi bi-graph-up me-1"></i> Statistics
+            </a>
+            <a asp-action="Create" class="btn btn-primary btn-sm rounded-pill px-3">
+                <i class="bi bi-plus-lg me-1"></i> Add Employee
+            </a>
+            <button onclick="exportEmployees()" class="btn btn-outline-success btn-sm rounded-pill px-3">
+                <i class="bi bi-download me-1"></i> Export
+            </button>
+        </div>
     </div>
-    <div class="d-flex gap-2">
-        <a asp-action="Statistics" class="btn btn-outline-info shadow-sm" title="View Statistics">
-            <i class="bi bi-graph-up me-2"></i>Statistics
-        </a>
-        <a asp-action="Create" class="btn btn-primary shadow-sm">
-            <i class="bi bi-plus-lg me-2"></i>Add Employee
-        </a>
-        <button onclick="exportEmployees()" class="btn btn-outline-success">
-            <i class="bi bi-download me-2"></i>Export
-        </button>
-    </div>
-</div>
-<!-- Stats Cards -->
-<div class="row g-4 mb-4">
-    <div class="col-md-3">
-        <div class="card stats-card bg-primary bg-opacity-10 h-100 position-relative">
-            <div class="card-body">
-                <h6 class="text-primary mb-2 fw-semibold">Total Employees</h6>
-                <h2 class="mb-0 fw-bold">@Model.TotalEmployees</h2>
-                <small class="text-muted">All employees</small>
-                <i class="bi bi-people stats-icon text-primary"></i>
+
+    <!-- Stats Cards -->
+    <div class="row g-3 mb-4">
+        <div class="col-6 col-sm-6 col-md-3">
+            <div class="stat-card bg-primary bg-opacity-10 rounded-3 p-3">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="text-primary mb-1 small fw-semibold">Total Employees</h6>
+                        <h2 class="mb-0 fs-3 fw-bold text-dark-mode">@Model.TotalEmployees</h2>
+                        <small class="text-dark-mode-muted">All employees</small>
+                    </div>
+                    <i class="bi bi-people fs-1 text-primary opacity-50"></i>
+                </div>
+            </div>
+        </div>
+        <div class="col-6 col-sm-6 col-md-3">
+            <div class="stat-card bg-success bg-opacity-10 rounded-3 p-3">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="text-success mb-1 small fw-semibold">Active</h6>
+                        <h2 class="mb-0 fs-3 fw-bold text-dark-mode">@Model.ActiveCount</h2>
+                        <small class="text-dark-mode-muted">Currently active</small>
+                    </div>
+                    <i class="bi bi-person-check fs-1 text-success opacity-50"></i>
+                </div>
+            </div>
+        </div>
+        <div class="col-6 col-sm-6 col-md-3">
+            <div class="stat-card bg-warning bg-opacity-10 rounded-3 p-3">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="text-warning mb-1 small fw-semibold">Verified</h6>
+                        <h2 class="mb-0 fs-3 fw-bold text-dark-mode">@Model.VerifiedCount</h2>
+                        <small class="text-dark-mode-muted">Verified accounts</small>
+                    </div>
+                    <i class="bi bi-patch-check fs-1 text-warning opacity-50"></i>
+                </div>
+            </div>
+        </div>
+        <div class="col-6 col-sm-6 col-md-3">
+            <div class="stat-card bg-secondary bg-opacity-10 rounded-3 p-3">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="text-secondary mb-1 small fw-semibold">Inactive</h6>
+                        <h2 class="mb-0 fs-3 fw-bold text-dark-mode">@Model.InactiveCount</h2>
+                        <small class="text-dark-mode-muted">Inactive employees</small>
+                    </div>
+                    <i class="bi bi-person-x fs-1 text-secondary opacity-50"></i>
+                </div>
             </div>
         </div>
     </div>
-    <div class="col-md-3">
-        <div class="card stats-card bg-success bg-opacity-10 h-100 position-relative">
-            <div class="card-body">
-                <h6 class="text-success mb-2 fw-semibold">Active</h6>
-                <h2 class="mb-0 fw-bold">@Model.ActiveCount</h2>
-                <small class="text-muted">Currently active</small>
-                <i class="bi bi-person-check stats-icon text-success"></i>
-            </div>
-        </div>
-    </div>
-    <div class="col-md-3">
-        <div class="card stats-card bg-warning bg-opacity-10 h-100 position-relative">
-            <div class="card-body">
-                <h6 class="text-warning mb-2 fw-semibold">Verified</h6>
-                <h2 class="mb-0 fw-bold">@Model.VerifiedCount</h2>
-                <small class="text-muted">Verified accounts</small>
-                <i class="bi bi-patch-check stats-icon text-warning"></i>
-            </div>
-        </div>
-    </div>
-    <div class="col-md-3">
-        <div class="card stats-card bg-secondary bg-opacity-10 h-100 position-relative">
-            <div class="card-body">
-                <h6 class="text-secondary mb-2 fw-semibold">Inactive</h6>
-                <h2 class="mb-0 fw-bold">@Model.InactiveCount</h2>
-                <small class="text-muted">Inactive employees</small>
-                <i class="bi bi-person-x stats-icon text-secondary"></i>
-            </div>
-        </div>
-    </div>
-</div>
 
-<!-- Search and Filter -->
-<div class="card shadow-sm mb-4">
-    <div class="card-body">
-        <form method="get" asp-action="Index" class="row g-3" id="filterForm">
-            <div class="col-md-5">
+    <!-- Search and Filter -->
+    <div class="filter-section p-3 rounded-3 mb-4">
+        <form method="get" asp-action="Index" id="filterForm" class="row g-2">
+            <div class="col-12 col-sm-12 col-md-5 col-lg-4">
                 <div class="input-group">
-                    <span class="input-group-text bg-white"><i class="bi bi-search text-muted"></i></span>
-                    <input type="text" name="search" class="form-control" placeholder="Search by name, email, or phone..."
+                    <span class="input-group-text bg-transparent border-end-0"><i class="bi bi-search"></i></span>
+                    <input type="text" name="search" class="form-control border-start-0" placeholder="Search by name, email, or phone..."
                            value="@Model.SearchTerm" />
                 </div>
             </div>
-            <div class="col-md-3">
+            <div class="col-6 col-sm-6 col-md-3 col-lg-2">
                 <select name="status" class="form-select" id="statusFilter">
                     <option value="all" selected="@(Model.StatusFilter == "all")">All Employees</option>
                     <option value="active" selected="@(Model.StatusFilter == "active")">Active Only</option>
                 </select>
             </div>
-            <div class="col-md-2">
-                <button type="submit" class="btn btn-primary w-100">
+            <div class="col-6 col-sm-6 col-md-3 col-lg-3">
+                <button type="submit" class="btn btn-primary btn-sm w-100 rounded-pill">
                     <i class="bi bi-search me-1"></i> Search
                 </button>
             </div>
-            <div class="col-md-2">
-                <a asp-action="Index" class="btn btn-outline-secondary w-100">
+            <div class="col-12 col-sm-12 col-md-3 col-lg-3">
+                <a asp-action="Index" class="btn btn-outline-secondary btn-sm w-100 rounded-pill">
                     <i class="bi bi-arrow-clockwise me-1"></i> Reset
                 </a>
             </div>
         </form>
     </div>
-</div>
 
-<!-- Bulk Actions Bar -->
-<div class="card shadow-sm mb-4" id="bulkActions" style="display: none;">
-    <div class="card-body py-3">
+    <!-- Bulk Actions Bar -->
+    <div class="bulk-actions-bar p-3 rounded-3 mb-4" id="bulkActions" style="display: none;">
         <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
             <div>
                 <i class="bi bi-check2-square text-primary me-1"></i>
                 <span id="selectedCount" class="fw-bold">0</span> employee(s) selected
             </div>
             <div class="d-flex flex-wrap gap-2">
-                <button type="button" class="btn btn-sm btn-success" onclick="bulkUpdateStatus(true)">
+                <button type="button" class="btn btn-success btn-sm rounded-pill px-2" onclick="bulkUpdateStatus(true)">
                     <i class="bi bi-check-circle me-1"></i> Activate
                 </button>
-                <button type="button" class="btn btn-sm btn-warning" onclick="bulkUpdateStatus(false)">
+                <button type="button" class="btn btn-warning btn-sm rounded-pill px-2" onclick="bulkUpdateStatus(false)">
                     <i class="bi bi-x-circle me-1"></i> Deactivate
                 </button>
-                <button type="button" class="btn btn-sm btn-info" onclick="bulkVerify(true)">
+                <button type="button" class="btn btn-info btn-sm rounded-pill px-2" onclick="bulkVerify(true)">
                     <i class="bi bi-patch-check me-1"></i> Verify
                 </button>
-                <button type="button" class="btn btn-sm btn-danger" onclick="bulkDelete()">
+                <button type="button" class="btn btn-danger btn-sm rounded-pill px-2" onclick="bulkDelete()">
                     <i class="bi bi-trash me-1"></i> Delete
                 </button>
-                <button type="button" class="btn btn-sm btn-secondary" onclick="clearSelection()">
+                <button type="button" class="btn btn-secondary btn-sm rounded-pill px-2" onclick="clearSelection()">
                     <i class="bi bi-x me-1"></i> Clear
                 </button>
             </div>
         </div>
     </div>
-</div>
 
-<!-- Employees Table -->
-<div class="card shadow-sm">
-    <div class="card-header bg-white">
-        <div class="d-flex justify-content-between align-items-center">
-            <div>
-                <i class="bi bi-people text-primary me-1"></i>
-                <span class="fw-semibold">All Employees</span>
-                <span class="badge bg-secondary ms-2">@Model.TotalCount records</span>
+    <!-- Employees Cards - Mobile View -->
+    <div class="d-block d-md-none">
+        @if (Model.Employees.Any())
+        {
+            @foreach (var employee in Model.Employees)
+            {
+                <div class="employee-card p-3 mb-3 rounded-3 border">
+                    <div class="d-flex justify-content-between align-items-start mb-2">
+                        <div class="form-check">
+                            <input type="checkbox" class="form-check-input employeeCheckbox" data-employee-id="@employee.Id" />
+                        </div>
+                        <div class="d-flex gap-2">
+                            <a asp-action="Edit" asp-route-id="@employee.Id" class="btn btn-outline-primary btn-sm" title="Edit">
+                                <i class="bi bi-pencil"></i>
+                            </a>
+                            <button type="button" class="btn btn-outline-danger btn-sm" title="Delete" onclick="confirmDelete(@employee.Id, '@employee.FullName')">
+                                <i class="bi bi-trash"></i>
+                            </button>
+                        </div>
+                    </div>
+                    <div class="d-flex align-items-center gap-2 mb-2">
+                        <div class="employee-avatar">
+                            <span>@employee.Initials</span>
+                        </div>
+                        <div>
+                            <div class="fw-bold text-dark-mode">@employee.FullName</div>
+                            <small class="text-dark-mode-muted">@(employee.Position ?? "No position")</small>
+                        </div>
+                    </div>
+                    <div class="row g-2 small">
+                        <div class="col-12">
+                            <div class="text-muted">Employee Code</div>
+                            <div><span class="badge bg-secondary">@employee.EmployeeCode</span></div>
+                        </div>
+                        <div class="col-12">
+                            <div class="text-muted">Contact</div>
+                            <div class="text-dark-mode">@(employee.Email ?? "—")</div>
+                            <div class="text-dark-mode">@(employee.PhoneNumber ?? "—")</div>
+                        </div>
+                        <div class="col-6">
+                            <div class="text-muted">Department</div>
+                            <div class="text-dark-mode">@(employee.Department ?? "—")</div>
+                        </div>
+                        <div class="col-6">
+                            <div class="text-muted">Salary</div>
+                            <div class="fw-bold text-success">@employee.FormattedSalary</div>
+                        </div>
+                        <div class="col-6">
+                            <div class="form-check form-switch">
+                                <input class="form-check-input" type="checkbox" onchange="toggleStatus(@employee.Id, this)" @(employee.IsActive ? "checked" : "") />
+                                <label class="small text-dark-mode-muted">Active</label>
+                            </div>
+                        </div>
+                        <div class="col-6">
+                            <div class="form-check form-switch">
+                                <input class="form-check-input" type="checkbox" onchange="toggleVerification(@employee.Id, this)" @(employee.IsVerified ? "checked" : "") />
+                                <label class="small text-dark-mode-muted">Verified</label>
+                            </div>
+                        </div>
+                        <div class="col-12 mt-2">
+                            <a asp-action="Details" asp-route-id="@employee.Id" class="btn btn-outline-info btn-sm w-100 rounded-pill">
+                                <i class="bi bi-eye me-1"></i> View Details
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            }
+        }
+        else
+        {
+            <div class="text-center py-5">
+                <i class="bi bi-people fs-1 text-muted"></i>
+                <h5 class="mt-3 text-dark-mode">No employees found</h5>
+                <p class="text-muted text-dark-mode-muted">Get started by adding your first employee</p>
+                <a asp-action="Create" class="btn btn-primary btn-sm mt-2 rounded-pill">
+                    <i class="bi bi-plus-lg me-1"></i> Add Employee
+                </a>
+            </div>
+        }
+    </div>
+
+    <!-- Employees Table - Desktop View -->
+    <div class="d-none d-md-block card border-0 shadow-sm rounded-3">
+        <div class="card-header bg-transparent border-0 pt-3 pb-0">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <i class="bi bi-table text-primary me-1"></i>
+                    <span class="fw-semibold text-dark-mode">All Employees</span>
+                    <span class="badge bg-secondary ms-2">@Model.TotalCount records</span>
+                </div>
             </div>
         </div>
-    </div>
-    <div class="card-body p-0">
-        <div class="table-responsive">
-            <table class="table table-hover mb-0">
-                <thead class="table-light">
-                    <tr>
-                        <th style="width: 40px;"><input type="checkbox" id="selectAll" onclick="toggleSelectAll()" /></th>
-                        <th>Code</th>
-                        <th>Employee</th>
-                        <th>Contact</th>
-                        <th>Department</th>
-                        <th class="text-end">Salary</th>
-                        <th class="text-center">Active</th>
-                        <th class="text-center">Verified</th>
-                        <th class="text-center">Actions</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @if (Model.Employees.Any())
-                    {
-                        foreach (var employee in Model.Employees)
-                        {
+        <div class="card-body p-0">
+            @if (Model.Employees.Any())
+            {
+                <div class="table-responsive">
+                    <table class="table table-hover mb-0">
+                        <thead class="table-light">
                             <tr>
-                                <td class="align-middle">
-                                    <input type="checkbox" class="employeeCheckbox" data-employee-id="@employee.Id" />
-                                </td>
-                                <td class="align-middle">
-                                    <span class="badge bg-secondary">@employee.EmployeeCode</span>
-                                </td>
-                                <td class="align-middle">
-                                    <div class="d-flex align-items-center gap-2">
-                                        <div class="employee-avatar">
-                                            <span>@employee.Initials</span>
-                                        </div>
-                                        <div>
-                                            <div class="fw-bold">@employee.FullName</div>
-                                            <small class="text-muted">@(employee.Position ?? "No position")</small>
-                                        </div>
-                                    </div>
-                                </td>
-                                <td class="align-middle">
-                                    <div><i class="bi bi-envelope me-1 small"></i> @(employee.Email ?? "—")</div>
-                                    <div><i class="bi bi-telephone me-1 small"></i> @(employee.PhoneNumber ?? "—")</div>
-                                </td>
-                                <td class="align-middle">@(employee.Department ?? "—")</td>
-                                <td class="text-end align-middle fw-semibold text-success">@employee.FormattedSalary</td>
-                                <td class="text-center align-middle">
-                                    <div class="form-check form-switch d-inline-block">
-                                        <input class="form-check-input" type="checkbox"
-                                               onchange="toggleStatus(@employee.Id, this)"
-                                        @(employee.IsActive ? "checked" : "") />
-                                    </div>
-                                </td>
-                                <td class="text-center align-middle">
-                                    <div class="form-check form-switch d-inline-block">
-                                        <input class="form-check-input" type="checkbox"
-                                               onchange="toggleVerification(@employee.Id, this)"
-                                        @(employee.IsVerified ? "checked" : "") />
-                                    </div>
-                                </td>
-                                <td class="text-center align-middle">
-                                    <div class="btn-group btn-group-sm">
-                                        <a asp-action="Details" asp-route-id="@employee.Id" class="btn btn-outline-info" title="Details">
-                                            <i class="bi bi-eye"></i>
-                                        </a>
-                                        <a asp-action="Edit" asp-route-id="@employee.Id" class="btn btn-outline-primary" title="Edit">
-                                            <i class="bi bi-pencil"></i>
-                                        </a>
-                                        <button type="button" class="btn btn-outline-danger" title="Delete"
-                                                onclick="confirmDelete(@employee.Id, '@employee.FullName')">
-                                            <i class="bi bi-trash"></i>
-                                        </button>
-                                    </div>
-                                </td>
+                                <th style="width: 40px;"><input type="checkbox" id="selectAll" /></th>
+                                <th class="text-dark-mode">Code</th>
+                                <th class="text-dark-mode">Employee</th>
+                                <th class="text-dark-mode d-none d-lg-table-cell">Contact</th>
+                                <th class="text-dark-mode">Department</th>
+                                <th class="text-dark-mode text-end">Salary</th>
+                                <th class="text-dark-mode text-center">Active</th>
+                                <th class="text-dark-mode text-center">Verified</th>
+                                <th class="text-dark-mode text-center">Actions</th>
                             </tr>
-                        }
-                    }
-                    else
-                    {
-                        <tr>
-                            <td colspan="9" class="text-center py-5">
-                                <i class="bi bi-inbox fs-1 text-muted"></i>
-                                <p class="text-muted mt-3 mb-0">No employees found</p>
-                                <a asp-action="Create" class="btn btn-primary btn-sm mt-3">
-                                    <i class="bi bi-plus-lg me-1"></i> Add First Employee
-                                </a>
-                            </td>
-                        </tr>
-                    }
-                </tbody>
-            </table>
+                        </thead>
+                        <tbody>
+                            @foreach (var employee in Model.Employees)
+                            {
+                                <tr>
+                                    <td class="align-middle">
+                                        <input type="checkbox" class="form-check-input employeeCheckbox" data-employee-id="@employee.Id" />
+                                    </td>
+                                    <td class="align-middle"><span class="badge bg-secondary">@employee.EmployeeCode</span></td>
+                                    <td class="align-middle">
+                                        <div class="d-flex align-items-center gap-2">
+                                            <div class="employee-avatar"><span>@employee.Initials</span></div>
+                                            <div>
+                                                <div class="fw-bold text-dark-mode">@employee.FullName</div>
+                                                <small class="text-dark-mode-muted">@(employee.Position ?? "No position")</small>
+                                            </div>
+                                        </div>
+                                    </td>
+                                    <td class="align-middle d-none d-lg-table-cell">
+                                        <div class="small text-dark-mode-muted"><i class="bi bi-envelope me-1"></i> @(employee.Email ?? "—")</div>
+                                        <div class="small text-dark-mode-muted"><i class="bi bi-telephone me-1"></i> @(employee.PhoneNumber ?? "—")</div>
+                                    </td>
+                                    <td class="align-middle text-dark-mode">@(employee.Department ?? "—")</td>
+                                    <td class="text-end align-middle fw-semibold text-success">@employee.FormattedSalary</td>
+                                    <td class="text-center align-middle">
+                                        <div class="form-check form-switch d-inline-block">
+                                            <input class="form-check-input toggle-status" type="checkbox" data-id="@employee.Id" @(employee.IsActive ? "checked" : "") />
+                                        </div>
+                                    </td>
+                                    <td class="text-center align-middle">
+                                        <div class="form-check form-switch d-inline-block">
+                                            <input class="form-check-input toggle-verify" type="checkbox" data-id="@employee.Id" @(employee.IsVerified ? "checked" : "") />
+                                        </div>
+                                    </td>
+                                    <td class="text-center align-middle">
+                                        <div class="btn-group btn-group-sm">
+                                            <a asp-action="Details" asp-route-id="@employee.Id" class="btn btn-outline-info" title="Details">
+                                                <i class="bi bi-eye"></i>
+                                            </a>
+                                            <a asp-action="Edit" asp-route-id="@employee.Id" class="btn btn-outline-primary" title="Edit">
+                                                <i class="bi bi-pencil"></i>
+                                            </a>
+                                            <button type="button" class="btn btn-outline-danger" title="Delete" onclick="confirmDelete(@employee.Id, '@employee.FullName')">
+                                                <i class="bi bi-trash"></i>
+                                            </button>
+                                        </div>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+            else
+            {
+                <div class="text-center py-5">
+                    <i class="bi bi-people fs-1 text-muted"></i>
+                    <h5 class="mt-3 text-dark-mode">No employees found</h5>
+                    <p class="text-muted text-dark-mode-muted">Get started by adding your first employee</p>
+                    <a asp-action="Create" class="btn btn-primary btn-sm mt-2 rounded-pill">
+                        <i class="bi bi-plus-lg me-1"></i> Add Employee
+                    </a>
+                </div>
+            }
         </div>
     </div>
 
+    <!-- Pagination -->
     @if (Model.TotalPages > 1)
     {
-        <div class="card-footer bg-white">
-            <nav>
-                <ul class="pagination justify-content-center mb-0">
+        <div class="d-flex justify-content-center mt-4">
+            <nav aria-label="Page navigation">
+                <ul class="pagination pagination-sm">
                     @if (Model.CurrentPage > 1)
                     {
                         <li class="page-item">
-                            <a class="page-link" asp-action="Index"
-                               asp-route-page="@(Model.CurrentPage - 1)"
-                               asp-route-search="@Model.SearchTerm"
-                               asp-route-status="@Model.StatusFilter">
-                                <i class="bi bi-chevron-left"></i> Previous
+                            <a class="page-link" asp-action="Index" asp-route-page="@(Model.CurrentPage - 1)"
+                               asp-route-search="@Model.SearchTerm" asp-route-status="@Model.StatusFilter">
+                                <i class="bi bi-chevron-left"></i>
                             </a>
                         </li>
                     }
@@ -295,50 +330,20 @@
                         int endPage = Math.Min(Model.TotalPages, Model.CurrentPage + 2);
                     }
 
-                    @if (startPage > 1)
-                    {
-                        <li class="page-item">
-                            <a class="page-link" asp-action="Index" asp-route-page="1"
-                               asp-route-search="@Model.SearchTerm" asp-route-status="@Model.StatusFilter">1</a>
-                        </li>
-                        @if (startPage > 2)
-                        {
-                            <li class="page-item disabled"><span class="page-link">...</span></li>
-                        }
-                    }
-
                     @for (int i = startPage; i <= endPage; i++)
                     {
                         <li class="page-item @(i == Model.CurrentPage ? "active" : "")">
                             <a class="page-link" asp-action="Index" asp-route-page="@i"
-                               asp-route-search="@Model.SearchTerm" asp-route-status="@Model.StatusFilter">
-                                @i
-                            </a>
-                        </li>
-                    }
-
-                    @if (endPage < Model.TotalPages)
-                    {
-                        @if (endPage < Model.TotalPages - 1)
-                        {
-                            <li class="page-item disabled"><span class="page-link">...</span></li>
-                        }
-                        <li class="page-item">
-                            <a class="page-link" asp-action="Index" asp-route-page="@Model.TotalPages"
-                               asp-route-search="@Model.SearchTerm" asp-route-status="@Model.StatusFilter">
-                                @Model.TotalPages
-                            </a>
+                               asp-route-search="@Model.SearchTerm" asp-route-status="@Model.StatusFilter">@i</a>
                         </li>
                     }
 
                     @if (Model.CurrentPage < Model.TotalPages)
                     {
                         <li class="page-item">
-                            <a class="page-link" asp-action="Index"
-                               asp-route-page="@(Model.CurrentPage + 1)"
-                               asp-route-search="@Model.SearchTerm"
-                               asp-route-status="@Model.StatusFilter">
-                                Next <i class="bi bi-chevron-right"></i>
+                            <a class="page-link" asp-action="Index" asp-route-page="@(Model.CurrentPage + 1)"
+                               asp-route-search="@Model.SearchTerm" asp-route-status="@Model.StatusFilter">
+                                <i class="bi bi-chevron-right"></i>
                             </a>
                         </li>
                     }
@@ -348,60 +353,274 @@
     }
 </div>
 
-<!-- Forms for bulk operations -->
+<!-- Forms -->
 <form id="bulkDeleteForm" asp-action="BulkDelete" method="post" style="display: none;">
     @Html.AntiForgeryToken()
     <input type="hidden" name="employeeIds" id="bulkDeleteIds" />
 </form>
-
 <form id="bulkStatusForm" asp-action="BulkUpdateStatus" method="post" style="display: none;">
     @Html.AntiForgeryToken()
     <input type="hidden" name="employeeIds" id="bulkStatusIds" />
     <input type="hidden" name="isActive" id="bulkStatusValue" />
 </form>
-
 <form id="bulkVerifyForm" asp-action="BulkVerify" method="post" style="display: none;">
     @Html.AntiForgeryToken()
     <input type="hidden" name="employeeIds" id="bulkVerifyIds" />
     <input type="hidden" name="isVerified" id="bulkVerifyValue" />
 </form>
-
 <form id="deleteForm" asp-action="Delete" method="post" style="display: none;">
     @Html.AntiForgeryToken()
     <input type="hidden" name="id" id="deleteEmployeeId" />
 </form>
-
 <form id="exportForm" asp-action="Export" method="post" style="display: none;">
     @Html.AntiForgeryToken()
 </form>
 
 @section Scripts {
-    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
-    <script>
-        function toggleSelectAll() {
-            const selectAll = document.getElementById('selectAll');
-            document.querySelectorAll('.employeeCheckbox').forEach(cb => cb.checked = selectAll.checked);
-            updateBulkActionsVisibility();
+    <style>
+        /* ========================================
+           EMPLOYEES PAGE - DARK MODE SUPPORT
+        ======================================== */
+        .employees-page {
+            max-width: 100%;
+            overflow-x: hidden;
         }
 
+        body.dark-mode .text-dark-mode {
+            color: #f1f5f9 !important;
+        }
+
+        body.dark-mode .text-dark-mode-muted {
+            color: #94a3b8 !important;
+        }
+
+        /* Stat Cards */
+        .stat-card {
+            transition: transform 0.2s;
+            cursor: pointer;
+        }
+        .stat-card:hover {
+            transform: translateY(-3px);
+        }
+        body.dark-mode .bg-primary.bg-opacity-10 {
+            background-color: rgba(99, 102, 241, 0.15) !important;
+        }
+        body.dark-mode .bg-success.bg-opacity-10 {
+            background-color: rgba(34, 197, 94, 0.15) !important;
+        }
+        body.dark-mode .bg-warning.bg-opacity-10 {
+            background-color: rgba(245, 158, 11, 0.15) !important;
+        }
+        body.dark-mode .bg-secondary.bg-opacity-10 {
+            background-color: rgba(100, 116, 139, 0.15) !important;
+        }
+
+        /* Filter Section */
+        .filter-section {
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+        }
+        body.dark-mode .filter-section {
+            background: #1e293b;
+            border-color: #334155;
+        }
+
+        /* Bulk Actions Bar */
+        .bulk-actions-bar {
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+        }
+        body.dark-mode .bulk-actions-bar {
+            background: #1e293b;
+            border-color: #334155;
+        }
+
+        /* Employee Card - Mobile */
+        .employee-card {
+            background: #ffffff;
+            transition: all 0.2s ease;
+        }
+        body.dark-mode .employee-card {
+            background: #1e293b;
+            border-color: #334155 !important;
+        }
+        .employee-card:hover {
+            background: #f8fafc;
+        }
+        body.dark-mode .employee-card:hover {
+            background: #0f172a;
+        }
+
+        /* Employee Avatar */
+        .employee-avatar {
+            width: 40px;
+            height: 40px;
+            background: linear-gradient(135deg, #6366f1 0%, #818cf8 100%);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: bold;
+            font-size: 1rem;
+        }
+
+        body.dark-mode .employee-avatar {
+            background: linear-gradient(135deg, #4f46e5 0%, #6366f1 100%);
+        }
+
+        /* Card dark mode */
+        body.dark-mode .card {
+            background: #1e293b;
+        }
+        body.dark-mode .card-header {
+            background: transparent !important;
+        }
+
+        /* Table dark mode */
+        body.dark-mode .table {
+            color: #e2e8f0 !important;
+        }
+        body.dark-mode .table td,
+        body.dark-mode .table th {
+            border-color: #334155 !important;
+        }
+        body.dark-mode .table-light {
+            background-color: #334155 !important;
+        }
+        body.dark-mode .table-light th {
+            color: #f1f5f9 !important;
+        }
+        body.dark-mode .table-hover > tbody > tr:hover > * {
+            background-color: rgba(51, 65, 85, 0.6) !important;
+        }
+
+        /* Form controls */
+        body.dark-mode .form-control,
+        body.dark-mode .form-select,
+        body.dark-mode .input-group-text {
+            background: #1e293b;
+            border-color: #475569;
+            color: #e2e8f0;
+        }
+        body.dark-mode .form-control:focus {
+            background: #1e293b;
+            border-color: #6366f1;
+            color: #ffffff;
+        }
+
+        body.dark-mode .form-check-input {
+            background-color: #334155;
+            border-color: #475569;
+        }
+        body.dark-mode .form-check-input:checked {
+            background-color: #6366f1;
+            border-color: #6366f1;
+        }
+
+        /* Badges */
+        body.dark-mode .badge.bg-secondary {
+            background-color: #475569 !important;
+        }
+
+        /* Borders */
+        .border-bottom {
+            border-color: #e2e8f0 !important;
+        }
+        body.dark-mode .border-bottom {
+            border-color: #334155 !important;
+        }
+
+        /* Pagination */
+        body.dark-mode .page-link {
+            background-color: #1e293b;
+            border-color: #334155;
+            color: #cbd5e1;
+        }
+        body.dark-mode .page-item.active .page-link {
+            background-color: #6366f1;
+            border-color: #6366f1;
+            color: #ffffff;
+        }
+
+        /* Buttons */
+        body.dark-mode .btn-outline-secondary {
+            border-color: #475569;
+            color: #cbd5e1;
+        }
+        body.dark-mode .btn-outline-secondary:hover {
+            background-color: #334155;
+        }
+        body.dark-mode .btn-outline-info {
+            border-color: #0369a1;
+            color: #7dd3fc;
+        }
+        body.dark-mode .btn-outline-primary {
+            border-color: #6366f1;
+            color: #a5b4fc;
+        }
+        body.dark-mode .btn-outline-success {
+            border-color: #166534;
+            color: #86efac;
+        }
+        body.dark-mode .btn-outline-danger {
+            border-color: #7f1a1a;
+            color: #fca5a5;
+        }
+        body.dark-mode .btn-outline-warning {
+            border-color: #713f12;
+            color: #fde047;
+        }
+
+        /* Responsive */
+        @@media (max-width: 768px) {
+            .stat-card h2 {
+                font-size: 1.2rem !important;
+            }
+            .stat-card .fs-1 {
+                font-size: 1.5rem !important;
+            }
+            .employee-card {
+                padding: 0.75rem !important;
+            }
+            .employee-avatar {
+                width: 36px;
+                height: 36px;
+                font-size: 0.8rem;
+            }
+        }
+    </style>
+
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script>
+        const token = $('input[name="__RequestVerificationToken"]').val();
+
+        // Select All
+        $('#selectAll').on('change', function() {
+            $('.employeeCheckbox').prop('checked', $(this).prop('checked'));
+            updateBulkActionsVisibility();
+        });
+
         function updateBulkActionsVisibility() {
-            const checkboxes = document.querySelectorAll('.employeeCheckbox:checked');
-            const bulkActions = document.getElementById('bulkActions');
-            const selectedCount = document.getElementById('selectedCount');
-            if (bulkActions) {
-                bulkActions.style.display = checkboxes.length > 0 ? 'block' : 'none';
-                selectedCount.textContent = checkboxes.length;
+            const checkboxes = $('.employeeCheckbox:checked');
+            const bulkActions = $('#bulkActions');
+            const selectedCount = $('#selectedCount');
+            
+            if (checkboxes.length > 0) {
+                bulkActions.show();
+                selectedCount.text(checkboxes.length);
+            } else {
+                bulkActions.hide();
             }
         }
 
         function getSelectedIds() {
-            return Array.from(document.querySelectorAll('.employeeCheckbox:checked')).map(cb => cb.dataset.employeeId);
+            return $('.employeeCheckbox:checked').map(function() { return $(this).data('employee-id'); }).get();
         }
 
         function clearSelection() {
-            document.querySelectorAll('.employeeCheckbox').forEach(cb => cb.checked = false);
-            const selectAll = document.getElementById('selectAll');
-            if (selectAll) selectAll.checked = false;
+            $('.employeeCheckbox').prop('checked', false);
+            $('#selectAll').prop('checked', false);
             updateBulkActionsVisibility();
         }
 
@@ -411,107 +630,145 @@
                 Swal.fire('No Selection', 'Please select employees to delete', 'warning');
                 return;
             }
+
             Swal.fire({
                 title: 'Bulk Delete',
-                html: `Are you sure you want to delete <strong>${ids.length}</strong> employee(s)?`,
+                html: `Are you sure you want to delete <strong>${ids.length}</strong> employee(s)?<br><small class="text-danger">This action cannot be undone.</small>`,
                 icon: 'warning',
                 showCancelButton: true,
                 confirmButtonColor: '#d33',
-                confirmButtonText: 'Yes, delete them!'
+                confirmButtonText: 'Yes, delete them!',
+                cancelButtonText: 'Cancel',
+                background: document.body.classList.contains('dark-mode') ? '#1e293b' : '#ffffff',
+                color: document.body.classList.contains('dark-mode') ? '#f1f5f9' : '#1e293b'
             }).then((result) => {
                 if (result.isConfirmed) {
-                    document.getElementById('bulkDeleteIds').value = ids.join(',');
-                    document.getElementById('bulkDeleteForm').submit();
+                    $('#bulkDeleteIds').val(ids.join(','));
+                    $('#bulkDeleteForm').submit();
                 }
             });
         }
 
         function bulkUpdateStatus(isActive) {
             const ids = getSelectedIds();
+            const action = isActive ? 'activate' : 'deactivate';
+            
             if (ids.length === 0) {
-                Swal.fire('No Selection', 'Please select employees to update', 'warning');
+                Swal.fire('No Selection', `Please select employees to ${action}`, 'warning');
                 return;
             }
+
             Swal.fire({
                 title: `Bulk ${isActive ? 'Activate' : 'Deactivate'}`,
-                text: `Update ${ids.length} employee(s)?`,
+                text: `Are you sure you want to ${action} ${ids.length} employee(s)?`,
                 icon: 'question',
                 showCancelButton: true,
-                confirmButtonText: `Yes, ${isActive ? 'activate' : 'deactivate'} them!`
+                confirmButtonColor: isActive ? '#198754' : '#ffc107',
+                confirmButtonText: `Yes, ${action} them!`,
+                cancelButtonText: 'Cancel',
+                background: document.body.classList.contains('dark-mode') ? '#1e293b' : '#ffffff',
+                color: document.body.classList.contains('dark-mode') ? '#f1f5f9' : '#1e293b'
             }).then((result) => {
                 if (result.isConfirmed) {
-                    document.getElementById('bulkStatusIds').value = ids.join(',');
-                    document.getElementById('bulkStatusValue').value = isActive;
-                    document.getElementById('bulkStatusForm').submit();
+                    $('#bulkStatusIds').val(ids.join(','));
+                    $('#bulkStatusValue').val(isActive);
+                    $('#bulkStatusForm').submit();
                 }
             });
         }
 
         function bulkVerify(isVerified) {
             const ids = getSelectedIds();
+            const action = isVerified ? 'verify' : 'unverify';
+            
             if (ids.length === 0) {
-                Swal.fire('No Selection', 'Please select employees to verify', 'warning');
+                Swal.fire('No Selection', `Please select employees to ${action}`, 'warning');
                 return;
             }
+
             Swal.fire({
                 title: `Bulk ${isVerified ? 'Verify' : 'Unverify'}`,
-                text: `Update ${ids.length} employee(s)?`,
+                text: `Are you sure you want to ${action} ${ids.length} employee(s)?`,
                 icon: 'question',
                 showCancelButton: true,
-                confirmButtonText: `Yes, ${isVerified ? 'verify' : 'unverify'} them!`
+                confirmButtonColor: '#3085d6',
+                confirmButtonText: `Yes, ${action} them!`,
+                cancelButtonText: 'Cancel',
+                background: document.body.classList.contains('dark-mode') ? '#1e293b' : '#ffffff',
+                color: document.body.classList.contains('dark-mode') ? '#f1f5f9' : '#1e293b'
             }).then((result) => {
                 if (result.isConfirmed) {
-                    document.getElementById('bulkVerifyIds').value = ids.join(',');
-                    document.getElementById('bulkVerifyValue').value = isVerified;
-                    document.getElementById('bulkVerifyForm').submit();
+                    $('#bulkVerifyIds').val(ids.join(','));
+                    $('#bulkVerifyValue').val(isVerified);
+                    $('#bulkVerifyForm').submit();
                 }
             });
         }
 
-        function toggleStatus(id, element) {
+        // Toggle status with AJAX
+        $('.toggle-status').on('change', function() {
+            const id = $(this).data('id');
+            const checkbox = this;
+
             $.ajax({
                 url: '@Url.Action("ToggleStatus", "Employees")',
                 type: 'POST',
                 data: { id: id },
-                headers: { 'RequestVerificationToken': $('input[name="__RequestVerificationToken"]').val() },
-                error: () => element.checked = !element.checked
+                headers: { 'RequestVerificationToken': token },
+                error: function() {
+                    checkbox.checked = !checkbox.checked;
+                    Swal.fire('Error', 'Failed to update status', 'error');
+                }
             });
-        }
+        });
 
-        function toggleVerification(id, element) {
+        // Toggle verification with AJAX
+        $('.toggle-verify').on('change', function() {
+            const id = $(this).data('id');
+            const checkbox = this;
+
             $.ajax({
                 url: '@Url.Action("ToggleVerification", "Employees")',
                 type: 'POST',
                 data: { id: id },
-                headers: { 'RequestVerificationToken': $('input[name="__RequestVerificationToken"]').val() },
-                error: () => element.checked = !element.checked
+                headers: { 'RequestVerificationToken': token },
+                error: function() {
+                    checkbox.checked = !checkbox.checked;
+                    Swal.fire('Error', 'Failed to update verification status', 'error');
+                }
             });
-        }
+        });
 
         function confirmDelete(id, name) {
             Swal.fire({
                 title: 'Delete Employee',
-                html: `Are you sure you want to delete <strong>${name}</strong>?`,
+                html: `Are you sure you want to delete <strong>${escapeHtml(name)}</strong>?<br><small class="text-danger">This action cannot be undone.</small>`,
                 icon: 'warning',
                 showCancelButton: true,
                 confirmButtonColor: '#d33',
-                confirmButtonText: 'Yes, delete it!'
+                confirmButtonText: 'Yes, delete it!',
+                cancelButtonText: 'Cancel',
+                background: document.body.classList.contains('dark-mode') ? '#1e293b' : '#ffffff',
+                color: document.body.classList.contains('dark-mode') ? '#f1f5f9' : '#1e293b'
             }).then((result) => {
                 if (result.isConfirmed) {
-                    document.getElementById('deleteEmployeeId').value = id;
-                    document.getElementById('deleteForm').submit();
+                    $('#deleteEmployeeId').val(id);
+                    $('#deleteForm').submit();
                 }
             });
         }
 
         function exportEmployees() {
-            document.getElementById('exportForm').submit();
+            $('#exportForm').submit();
         }
 
-        document.addEventListener('DOMContentLoaded', function() {
-            document.querySelectorAll('.employeeCheckbox').forEach(cb => {
-                cb.addEventListener('change', updateBulkActionsVisibility);
-            });
-        });
+        function escapeHtml(text) {
+            if (!text) return '';
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        $('.employeeCheckbox').on('change', updateBulkActionsVisibility);
     </script>
 }

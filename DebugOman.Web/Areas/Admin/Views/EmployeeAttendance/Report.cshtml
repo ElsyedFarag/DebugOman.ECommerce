@@ -19,154 +19,510 @@
     var rate = totalDays > 0 ? (presentDays * 100 / totalDays) : 0;
 }
 
-<div class="page-header">
-    <div>
-        <h1 class="page-title">Attendance Report</h1>
-        <p class="page-description">@employeeName - @fromDate to @toDate</p>
+<div class="attendance-report-page">
+    <!-- Header -->
+    <div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-3 mb-4 pb-2 border-bottom">
+        <div>
+            <h1 class="h3 fw-bold mb-1">
+                <i class="bi bi-file-text text-primary me-2"></i>Attendance Report
+            </h1>
+            <p class="text-muted mb-0 small">@employeeName - @fromDate to @toDate</p>
+        </div>
+        <div class="d-flex flex-wrap gap-2">
+            <a asp-action="Index" asp-route-employeeId="@employeeId" class="btn btn-outline-secondary btn-sm rounded-pill px-3">
+                <i class="bi bi-arrow-left me-1"></i> Back
+            </a>
+            <button onclick="window.print()" class="btn btn-secondary btn-sm rounded-pill px-3">
+                <i class="bi bi-printer me-1"></i> Print
+            </button>
+            <a asp-action="Export" asp-route-employeeId="@employeeId" asp-route-fromDate="@fromDate" asp-route-toDate="@toDate" 
+               class="btn btn-success btn-sm rounded-pill px-3">
+                <i class="bi bi-download me-1"></i> Export CSV
+            </a>
+        </div>
     </div>
 
-    <div>
-        <a asp-action="Index"
-           asp-route-employeeId="@employeeId"
-           class="btn btn-outline-secondary">
-            <i class="bi bi-arrow-left"></i> Back
-        </a>
-
-        <button onclick="window.print()" class="btn btn-secondary">
-            <i class="bi bi-printer"></i> Print
-        </button>
-
-        <a asp-action="Export"
-           asp-route-employeeId="@employeeId"
-           asp-route-fromDate="@fromDate"
-           asp-route-toDate="@toDate"
-           class="btn btn-success">
-            <i class="bi bi-download"></i> Export CSV
-        </a>
+    <!-- Stats Cards -->
+    <div class="row g-3 mb-4">
+        <div class="col-6 col-sm-6 col-md-3">
+            <div class="stat-card bg-primary bg-opacity-10 rounded-3 p-3">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="text-primary mb-1 small fw-semibold">Total Hours</h6>
+                        <h2 class="mb-0 fs-3 fw-bold text-dark-mode">@totalHours.ToString("F1")</h2>
+                        <small class="text-dark-mode-muted">Worked hours</small>
+                    </div>
+                    <i class="bi bi-clock fs-1 text-primary opacity-50"></i>
+                </div>
+            </div>
+        </div>
+        <div class="col-6 col-sm-6 col-md-3">
+            <div class="stat-card bg-success bg-opacity-10 rounded-3 p-3">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="text-success mb-1 small fw-semibold">Present Days</h6>
+                        <h2 class="mb-0 fs-3 fw-bold text-dark-mode">@presentDays</h2>
+                        <small class="text-dark-mode-muted">Full attendance</small>
+                    </div>
+                    <i class="bi bi-check-circle fs-1 text-success opacity-50"></i>
+                </div>
+            </div>
+        </div>
+        <div class="col-6 col-sm-6 col-md-3">
+            <div class="stat-card bg-warning bg-opacity-10 rounded-3 p-3">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="text-warning mb-1 small fw-semibold">Late Days</h6>
+                        <h2 class="mb-0 fs-3 fw-bold text-dark-mode">@lateDays</h2>
+                        <small class="text-dark-mode-muted">Arrived late</small>
+                    </div>
+                    <i class="bi bi-exclamation-triangle fs-1 text-warning opacity-50"></i>
+                </div>
+            </div>
+        </div>
+        <div class="col-6 col-sm-6 col-md-3">
+            <div class="stat-card bg-danger bg-opacity-10 rounded-3 p-3">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="text-danger mb-1 small fw-semibold">Absent Days</h6>
+                        <h2 class="mb-0 fs-3 fw-bold text-dark-mode">@absentDays</h2>
+                        <small class="text-dark-mode-muted">Missing work</small>
+                    </div>
+                    <i class="bi bi-x-circle fs-1 text-danger opacity-50"></i>
+                </div>
+            </div>
+        </div>
     </div>
-</div>
 
-<!-- TABLE -->
-<div class="card">
-    <div class="card-header">
-        <i class="bi bi-table"></i> Detailed Attendance Report
+    <!-- Attendance Cards - Mobile View -->
+    <div class="d-block d-md-none">
+        @if (Model.Any())
+        {
+            @foreach (var attendance in Model.OrderBy(a => a.Date))
+            {
+                <div class="report-card p-3 mb-3 rounded-3 border">
+                    <div class="d-flex justify-content-between align-items-start mb-2">
+                        <div>
+                            <div class="fw-bold text-dark-mode">@attendance.Date.ToString("dddd, MMM d, yyyy")</div>
+                            <small class="text-dark-mode-muted">@attendance.Date.ToString("yyyy-MM-dd")</small>
+                        </div>
+                        <div>
+                            @switch (attendance.Status)
+                            {
+                                case AttendanceStatus.Present:
+                                    <span class="badge bg-success rounded-pill">Present</span>
+                                    break;
+                                case AttendanceStatus.Late:
+                                    <span class="badge bg-warning rounded-pill">Late</span>
+                                    break;
+                                case AttendanceStatus.Absent:
+                                    <span class="badge bg-danger rounded-pill">Absent</span>
+                                    break;
+                                case AttendanceStatus.Vacation:
+                                    <span class="badge bg-info rounded-pill">Vacation</span>
+                                    break;
+                                case AttendanceStatus.Sick:
+                                    <span class="badge bg-secondary rounded-pill">Sick</span>
+                                    break;
+                                default:
+                                    <span class="badge bg-secondary rounded-pill">@attendance.Status</span>
+                                    break;
+                            }
+                        </div>
+                    </div>
+                    <div class="row g-2 small">
+                        <div class="col-6">
+                            <div class="text-muted">Check In</div>
+                            <div class="fw-semibold text-dark-mode">@(attendance.CheckInTime?.ToString(@"hh\:mm") ?? "—")</div>
+                        </div>
+                        <div class="col-6">
+                            <div class="text-muted">Check Out</div>
+                            <div class="fw-semibold text-dark-mode">@(attendance.CheckOutTime?.ToString(@"hh\:mm") ?? "—")</div>
+                        </div>
+                        <div class="col-6">
+                            <div class="text-muted">Total Hours</div>
+                            <div class="fw-bold text-success">@attendance.TotalHours.ToString("F1") h</div>
+                        </div>
+                        <div class="col-6">
+                            <div class="text-muted">Overtime</div>
+                            <div class="text-dark-mode">@attendance.OvertimeHours.ToString("F1") h</div>
+                        </div>
+                        <div class="col-6">
+                            <div class="text-muted">Late Minutes</div>
+                            <div class="text-dark-mode">@attendance.LateMinutes.ToString("F0") min</div>
+                        </div>
+                        @if (!string.IsNullOrEmpty(attendance.Notes))
+                        {
+                            <div class="col-12">
+                                <div class="text-muted">Notes</div>
+                                <div class="text-dark-mode small">@attendance.Notes</div>
+                            </div>
+                        }
+                    </div>
+                </div>
+            }
+        }
+        else
+        {
+            <div class="text-center py-5">
+                <i class="bi bi-file-text fs-1 text-muted"></i>
+                <h5 class="mt-3 text-dark-mode">No attendance records found</h5>
+                <p class="text-muted text-dark-mode-muted">No records for the selected period</p>
+            </div>
+        }
     </div>
 
-    <div class="card-body p-0">
-        <div class="table-responsive">
+    <!-- Detailed Report Table - Desktop View -->
+    <div class="d-none d-md-block card border-0 shadow-sm rounded-3">
+        <div class="card-header bg-transparent border-bottom pt-3 pb-2">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <i class="bi bi-table text-primary me-1"></i>
+                    <span class="fw-semibold text-dark-mode">Detailed Attendance Report</span>
+                    <span class="badge bg-secondary rounded-pill ms-2">@Model.Count() records</span>
+                </div>
+            </div>
+        </div>
+        <div class="card-body p-0">
+            @if (Model.Any())
+            {
+                <div class="table-responsive">
+                    <table class="table table-hover mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th class="text-dark-mode">Date</th>
+                                <th class="text-dark-mode">Day</th>
+                                <th class="text-dark-mode">Check In</th>
+                                <th class="text-dark-mode">Check Out</th>
+                                <th class="text-dark-mode">Total Hours</th>
+                                <th class="text-dark-mode">Overtime</th>
+                                <th class="text-dark-mode">Late Minutes</th>
+                                <th class="text-dark-mode">Status</th>
+                                <th class="text-dark-mode d-none d-lg-table-cell">Notes</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var attendance in Model.OrderBy(a => a.Date))
+                            {
+                                <tr>
+                                    <td class="align-middle text-dark-mode">@attendance.Date.ToString("yyyy-MM-dd")</td>
+                                    <td class="align-middle text-dark-mode">@attendance.Date.ToString("dddd")</td>
+                                    <td class="align-middle text-dark-mode">@(attendance.CheckInTime?.ToString(@"hh\:mm") ?? "—")</td>
+                                    <td class="align-middle text-dark-mode">@(attendance.CheckOutTime?.ToString(@"hh\:mm") ?? "—")</td>
+                                    <td class="align-middle fw-bold text-dark-mode">@attendance.TotalHours.ToString("F1")</td>
+                                    <td class="align-middle text-dark-mode">@attendance.OvertimeHours.ToString("F1")</td>
+                                    <td class="align-middle text-dark-mode">@attendance.LateMinutes.ToString("F0")</td>
+                                    <td class="align-middle">
+                                        @switch (attendance.Status)
+                                        {
+                                            case AttendanceStatus.Present:
+                                                <span class="badge bg-success rounded-pill">Present</span>
+                                                break;
+                                            case AttendanceStatus.Late:
+                                                <span class="badge bg-warning rounded-pill">Late</span>
+                                                break;
+                                            case AttendanceStatus.Absent:
+                                                <span class="badge bg-danger rounded-pill">Absent</span>
+                                                break;
+                                            case AttendanceStatus.Vacation:
+                                                <span class="badge bg-info rounded-pill">Vacation</span>
+                                                break;
+                                            case AttendanceStatus.Sick:
+                                                <span class="badge bg-secondary rounded-pill">Sick</span>
+                                                break;
+                                            default:
+                                                <span class="badge bg-secondary rounded-pill">@attendance.Status</span>
+                                                break;
+                                        }
+                                    </td>
+                                    <td class="align-middle text-dark-mode-muted d-none d-lg-table-cell">@(attendance.Notes ?? "—")</td>
+                                </tr>
+                            }
+                        </tbody>
+                        <tfoot class="table-light">
+                            <tr class="fw-bold">
+                                <td colspan="4" class="text-end text-dark-mode">Totals:</td>
+                                <td class="text-dark-mode">@totalHours.ToString("F1")</td>
+                                <td class="text-dark-mode">@overtimeHours.ToString("F1")</td>
+                                <td colspan="3"></td>
+                            </tr>
+                        </tfoot>
+                    </table>
+                </div>
+            }
+            else
+            {
+                <div class="text-center py-5">
+                    <i class="bi bi-file-text fs-1 text-muted"></i>
+                    <h5 class="mt-3 text-dark-mode">No attendance records found</h5>
+                    <p class="text-muted text-dark-mode-muted">No records for the selected period</p>
+                </div>
+            }
+        </div>
+    </div>
 
-            <table class="table table-hover table-striped mb-0">
+    <!-- Summary Card -->
+    <div class="card border-0 shadow-sm rounded-3 mt-4">
+        <div class="card-header bg-transparent border-bottom pt-3 pb-2">
+            <h5 class="mb-0 fw-semibold text-dark-mode">
+                <i class="bi bi-pie-chart text-info me-2"></i>Attendance Summary
+            </h5>
+        </div>
+        <div class="card-body">
+            <!-- Progress Bar -->
+            <div class="mb-4">
+                <div class="d-flex justify-content-between small mb-1">
+                    <span class="text-dark-mode-muted">Present (@presentDays)</span>
+                    <span class="text-dark-mode-muted">Late (@lateDays)</span>
+                    <span class="text-dark-mode-muted">Absent (@absentDays)</span>
+                </div>
+                <div class="progress" style="height: 30px; border-radius: 8px;">
+                    <div class="progress-bar bg-success rounded-start" 
+                         style="width: @(totalDays > 0 ? (presentDays * 100 / totalDays) : 0)%">
+                        @(totalDays > 0 ? (presentDays * 100 / totalDays) : 0)%
+                    </div>
+                    <div class="progress-bar bg-warning" 
+                         style="width: @(totalDays > 0 ? (lateDays * 100 / totalDays) : 0)%">
+                        @(totalDays > 0 ? (lateDays * 100 / totalDays) : 0)%
+                    </div>
+                    <div class="progress-bar bg-danger rounded-end" 
+                         style="width: @(totalDays > 0 ? (absentDays * 100 / totalDays) : 0)%">
+                        @(totalDays > 0 ? (absentDays * 100 / totalDays) : 0)%
+                    </div>
+                </div>
+            </div>
 
-                <thead class="table-light">
-                    <tr>
-                        <th>Date</th>
-                        <th>Day</th>
-                        <th>Check In</th>
-                        <th>Check Out</th>
-                        <th>Total Hours</th>
-                        <th>Overtime</th>
-                        <th>Late Minutes</th>
-                        <th>Status</th>
-                        <th>Notes</th>
-                    </tr>
-                </thead>
-
-                <tbody>
-                    @foreach (var attendance in Model.OrderBy(a => a.Date))
-                    {
-                        <tr>
-                            <td>@attendance.Date.ToString("yyyy-MM-dd")</td>
-
-                            <td>@attendance.Date.ToString("dddd")</td>
-
-                            <td>@(attendance.CheckInTime?.ToString(@"hh\:mm") ?? "—")</td>
-
-                            <td>@(attendance.CheckOutTime?.ToString(@"hh\:mm") ?? "—")</td>
-
-                            <td class="fw-bold">@attendance.TotalHours.ToString("F1")</td>
-
-                            <td>@attendance.OvertimeHours.ToString("F1")</td>
-
-                            <td>@attendance.LateMinutes.ToString("F0")</td>
-
-                            <td>
-                                @switch (attendance.Status)
-                                {
-                                    case AttendanceStatus.Present:
-                                        <span class="badge bg-success">Present</span>
-                                        break;
-
-                                    case AttendanceStatus.Late:
-                                        <span class="badge bg-warning">Late</span>
-                                        break;
-
-                                    case AttendanceStatus.Absent:
-                                        <span class="badge bg-danger">Absent</span>
-                                        break;
-
-                                    case AttendanceStatus.Vacation:
-                                        <span class="badge bg-info">Vacation</span>
-                                        break;
-
-                                    case AttendanceStatus.Sick:
-                                        <span class="badge bg-secondary">Sick</span>
-                                        break;
-
-                                    default:
-                                        <span class="badge bg-secondary">@attendance.Status</span>
-                                        break;
-                                }
-                            </td>
-
-                            <td>@(attendance.Notes ?? "—")</td>
-                        </tr>
-                    }
-                </tbody>
-
-                <tfoot class="table-light">
-                    <tr class="fw-bold">
-                        <td colspan="4" class="text-end">Totals:</td>
-                        <td>@totalHours.ToString("F1")</td>
-                        <td>@overtimeHours.ToString("F1")</td>
-                        <td colspan="3"></td>
-                    </tr>
-                </tfoot>
-
-            </table>
-
+            <!-- Attendance Rate -->
+            <div class="text-center">
+                <div class="attendance-rate-circle mx-auto mb-2">
+                    <span class="rate-value">@rate</span>
+                    <span class="rate-percent">%</span>
+                </div>
+                <h6 class="text-dark-mode-muted mb-0">Overall Attendance Rate</h6>
+            </div>
         </div>
     </div>
 </div>
 
-<!-- SUMMARY -->
-<div class="card mt-4">
-    <div class="card-header">
-        <i class="bi bi-pie-chart"></i> Attendance Summary
-    </div>
+@section Scripts {
+    <style>
+        /* ========================================
+           ATTENDANCE REPORT - SAME STYLE AS EMPLOYEES INDEX
+        ======================================== */
+        .attendance-report-page {
+            max-width: 100%;
+            overflow-x: hidden;
+        }
 
-    <div class="card-body">
-        <div class="progress mb-3" style="height: 30px;">
+        body.dark-mode .text-dark-mode {
+            color: #f1f5f9 !important;
+        }
+        body.dark-mode .text-dark-mode-muted {
+            color: #94a3b8 !important;
+        }
 
-            <div class="progress-bar bg-success"
-                 style="width:@(totalDays > 0 ? (presentDays * 100 / totalDays) : 0)%">
-                Present: @presentDays
-            </div>
+        /* Stat Cards */
+        .stat-card {
+            transition: transform 0.2s;
+            cursor: pointer;
+        }
+        .stat-card:hover {
+            transform: translateY(-3px);
+        }
+        body.dark-mode .bg-primary.bg-opacity-10 {
+            background-color: rgba(99, 102, 241, 0.15) !important;
+        }
+        body.dark-mode .bg-success.bg-opacity-10 {
+            background-color: rgba(34, 197, 94, 0.15) !important;
+        }
+        body.dark-mode .bg-warning.bg-opacity-10 {
+            background-color: rgba(245, 158, 11, 0.15) !important;
+        }
+        body.dark-mode .bg-danger.bg-opacity-10 {
+            background-color: rgba(239, 68, 68, 0.15) !important;
+        }
 
-            <div class="progress-bar bg-warning"
-                 style="width:@(totalDays > 0 ? (lateDays * 100 / totalDays) : 0)%">
-                Late: @lateDays
-            </div>
+        /* Report Card - Mobile */
+        .report-card {
+            background: #ffffff;
+            transition: all 0.2s ease;
+        }
+        body.dark-mode .report-card {
+            background: #1e293b;
+            border-color: #334155 !important;
+        }
+        .report-card:hover {
+            background: #f8fafc;
+        }
+        body.dark-mode .report-card:hover {
+            background: #0f172a;
+        }
 
-            <div class="progress-bar bg-danger"
-                 style="width:@(totalDays > 0 ? (absentDays * 100 / totalDays) : 0)%">
-                Absent: @absentDays
-            </div>
+        /* Cards */
+        body.dark-mode .card {
+            background: #1e293b;
+        }
+        body.dark-mode .card-header {
+            background: transparent !important;
+        }
 
-        </div>
+        /* Tables */
+        body.dark-mode .table {
+            color: #e2e8f0 !important;
+        }
+        body.dark-mode .table td,
+        body.dark-mode .table th {
+            border-color: #334155 !important;
+        }
+        body.dark-mode .table-light {
+            background-color: #334155 !important;
+        }
+        body.dark-mode .table-light th,
+        body.dark-mode .table-light td {
+            color: #f1f5f9 !important;
+        }
+        body.dark-mode .table-hover > tbody > tr:hover > * {
+            background-color: rgba(51, 65, 85, 0.6) !important;
+        }
+        body.dark-mode tfoot.table-light {
+            background-color: #334155 !important;
+        }
 
-        <div class="text-center">
-            <h6>Attendance Rate</h6>
-            <h2 class="text-success">@rate%</h2>
-        </div>
-    </div>
-</div>
+        /* Badges */
+        body.dark-mode .badge.bg-success {
+            background-color: #166534 !important;
+            color: #f1f5f9 !important;
+        }
+        body.dark-mode .badge.bg-warning {
+            background-color: #713f12 !important;
+            color: #fde047 !important;
+        }
+        body.dark-mode .badge.bg-danger {
+            background-color: #7f1a1a !important;
+            color: #f1f5f9 !important;
+        }
+        body.dark-mode .badge.bg-info {
+            background-color: #0891b2 !important;
+            color: #f1f5f9 !important;
+        }
+        body.dark-mode .badge.bg-secondary {
+            background-color: #475569 !important;
+            color: #f1f5f9 !important;
+        }
+
+        /* Progress Bar */
+        .progress {
+            background-color: #e2e8f0;
+            border-radius: 8px;
+            overflow: hidden;
+        }
+        body.dark-mode .progress {
+            background-color: #334155;
+        }
+        .progress-bar {
+            font-size: 0.75rem;
+            font-weight: 600;
+            line-height: 30px;
+            transition: width 0.5s ease;
+        }
+
+        /* Attendance Rate Circle */
+        .attendance-rate-circle {
+            width: 100px;
+            height: 100px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #22c55e 0%, #16a34a 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 2px;
+        }
+        body.dark-mode .attendance-rate-circle {
+            background: linear-gradient(135deg, #16a34a 0%, #15803d 100%);
+        }
+        .rate-value {
+            font-size: 2rem;
+            font-weight: bold;
+            color: white;
+        }
+        .rate-percent {
+            font-size: 1rem;
+            font-weight: bold;
+            color: white;
+        }
+
+        /* Borders */
+        .border-bottom {
+            border-color: #e2e8f0 !important;
+        }
+        body.dark-mode .border-bottom {
+            border-color: #334155 !important;
+        }
+
+        /* Buttons */
+        body.dark-mode .btn-outline-secondary {
+            border-color: #475569;
+            color: #cbd5e1;
+        }
+        body.dark-mode .btn-outline-secondary:hover {
+            background-color: #334155;
+        }
+        body.dark-mode .btn-secondary {
+            background-color: #475569;
+            border-color: #475569;
+        }
+        body.dark-mode .btn-success {
+            background-color: #166534;
+            border-color: #166534;
+        }
+
+        /* Print Styles */
+        @@media print {
+            .btn,
+            .btn-sm,
+            .rounded-pill,
+            .d-flex.gap-2 {
+                display: none !important;
+            }
+            .card {
+                border: 1px solid #ddd !important;
+                box-shadow: none !important;
+            }
+            body.dark-mode .card {
+                background: white !important;
+                color: black !important;
+            }
+            body.dark-mode .text-dark-mode {
+                color: black !important;
+            }
+            .attendance-rate-circle {
+                background: #22c55e !important;
+                -webkit-print-color-adjust: exact;
+                print-color-adjust: exact;
+            }
+        }
+
+        /* Responsive */
+        @@media (max-width: 768px) {
+            .stat-card h2 {
+                font-size: 1.2rem !important;
+            }
+            .stat-card .fs-1 {
+                font-size: 1.5rem !important;
+            }
+            .report-card {
+                padding: 0.75rem !important;
+            }
+            .attendance-rate-circle {
+                width: 80px;
+                height: 80px;
+            }
+            .rate-value {
+                font-size: 1.5rem;
+            }
+            .rate-percent {
+                font-size: 0.8rem;
+            }
+        }
+    </style>
+}

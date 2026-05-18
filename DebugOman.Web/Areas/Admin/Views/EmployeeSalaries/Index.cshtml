@@ -1,5 +1,4 @@
-﻿cshtml
-@model IEnumerable<DebugOman.Domain.Entities.Salary>
+﻿@model IEnumerable<DebugOman.Domain.Entities.Salary>
 @{
     ViewData["Title"] = "Employee Salaries";
     var employeeId = ViewBag.EmployeeId;
@@ -7,206 +6,239 @@
     var year = ViewBag.Year;
 }
 
-<div class="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-4">
-    <div>
-        <h1 class="page-title mb-0">Salaries</h1>
-        <p class="page-description mb-0">@employeeName - Salary History</p>
+<div class="salaries-page">
+    <!-- Header -->
+    <div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-3 mb-4 pb-2 border-bottom">
+        <div>
+            <h1 class="h3 fw-bold mb-1">
+                <i class="bi bi-cash-stack text-success me-2"></i>Salaries
+            </h1>
+            <p class="text-muted mb-0 small">@employeeName - Salary History</p>
+        </div>
+        <div class="d-flex flex-wrap gap-2">
+            <a asp-action="PayrollSummary" class="btn btn-outline-secondary btn-sm rounded-pill px-3">
+                <i class="bi bi-people me-1"></i> Payroll Summary
+            </a>
+            <a asp-controller="Employees" asp-action="Details" asp-route-id="@employeeId" class="btn btn-outline-secondary btn-sm rounded-pill px-3">
+                <i class="bi bi-arrow-left me-1"></i> Back
+            </a>
+            <a asp-action="Generate" asp-route-employeeId="@employeeId" asp-route-year="@DateTime.Now.Year" asp-route-month="@DateTime.Now.Month"
+               class="btn btn-primary btn-sm rounded-pill px-3" onclick="return confirm('Generate salary for current month?')">
+                <i class="bi bi-plus-lg me-1"></i> Generate
+            </a>
+            <a asp-action="Statistics" class="btn btn-info btn-sm rounded-pill px-3">
+                <i class="bi bi-graph-up me-1"></i> Statistics
+            </a>
+        </div>
     </div>
-    <div class="d-flex gap-2 flex-wrap">
-        <a asp-action="Index" class="btn btn-outline-secondary">
-            <i class="bi bi-people"></i> Payroll Summary
-        </a>
-        <a asp-controller="Employees" asp-action="Details" asp-route-id="@employeeId" class="btn btn-outline-secondary">
-            <i class="bi bi-arrow-left"></i> Back to Employee
-        </a>
-        <a asp-action="Generate" asp-route-employeeId="@employeeId" asp-route-year="@DateTime.Now.Year" asp-route-month="@DateTime.Now.Month" class="btn btn-primary" onclick="return confirm('Generate salary for current month?')">
-            <i class="bi bi-plus-lg"></i> Generate Current Month
-        </a>
-        <a asp-action="Statistics" class="btn btn-info">
-            <i class="bi bi-graph-up"></i> Statistics
-        </a>
-    </div>
-</div>
 
-<!-- Year Filter -->
-<div class="card mb-4">
-    <div class="card-body">
-        <div class="row">
-            <div class="col-md-4">
-                <label class="form-label fw-bold">Select Year</label>
-                <select id="yearSelect" class="form-select" onchange="filterByYear()">
+    <!-- Filter Card -->
+    <div class="filter-section p-3 rounded-3 mb-4">
+        <div class="row g-3 align-items-end">
+            <div class="col-12 col-sm-6 col-md-3">
+                <label class="form-label text-dark-mode small fw-semibold">Select Year</label>
+                <select id="yearSelect" class="form-select form-select-sm" onchange="filterByYear()">
                     @for (int y = DateTime.Now.Year - 3; y <= DateTime.Now.Year + 1; y++)
                     {
                         <option value="@y" selected="@(y == year)">@y</option>
                     }
                 </select>
             </div>
-            <div class="col-md-4">
-                <label class="form-label fw-bold">Quick Actions</label>
+            <div class="col-12 col-sm-6 col-md-3">
+                <label class="form-label text-dark-mode small fw-semibold">Quick Actions</label>
                 <div>
-                    <a asp-action="Calculate" asp-route-employeeId="@employeeId" asp-route-year="@DateTime.Now.Year" asp-route-month="@DateTime.Now.Month" class="btn btn-outline-info btn-sm">
-                        <i class="bi bi-calculator"></i> Preview Current Month
+                    <a asp-action="Calculate" asp-route-employeeId="@employeeId" asp-route-year="@DateTime.Now.Year" asp-route-month="@DateTime.Now.Month"
+                       class="btn btn-outline-info btn-sm rounded-pill px-3">
+                        <i class="bi bi-calculator me-1"></i> Preview Month
                     </a>
                 </div>
             </div>
         </div>
     </div>
-</div>
 
-<!-- Salaries Table -->
-<div class="card">
-    <div class="card-header">
-        <i class="bi bi-cash-stack"></i> Salary Records
+    <!-- Salary Cards - Mobile View -->
+    <div class="d-block d-md-none">
+        @foreach (var salary in Model.OrderByDescending(s => s.Year).ThenByDescending(s => s.Month))
+        {
+            <div class="salary-card p-3 mb-3 rounded-3 border">
+                <div class="form-check mb-2">
+                    <input type="checkbox" class="form-check-input salaryCheckbox" data-salary-id="@salary.Id" data-status="@salary.Status" />
+                </div>
+                <div class="d-flex justify-content-between align-items-start mb-2">
+                    <div>
+                        <div class="fw-bold text-dark-mode fs-5">@salary.MonthName @salary.Year</div>
+                        <small class="text-dark-mode-muted">@salary.TotalWorkDays working days</small>
+                    </div>
+                    <div>
+                        @if (salary.Status == SalaryStatus.Paid)
+                        {
+                            <span class="badge bg-success rounded-pill">Paid</span>
+                        }
+                        else if (salary.Status == SalaryStatus.Approved)
+                        {
+                            <span class="badge bg-info rounded-pill">Approved</span>
+                        }
+                        else
+                        {
+                            <span class="badge bg-warning rounded-pill">Pending</span>
+                        }
+                    </div>
+                </div>
+                <div class="row g-2 small">
+                    <div class="col-6">
+                        <div class="text-muted">Base Salary</div>
+                        <div class="text-dark-mode">@salary.BaseSalary.ToString("C")</div>
+                    </div>
+                    <div class="col-6">
+                        <div class="text-muted">Net Salary</div>
+                        <div class="fw-bold text-success fs-5">@salary.NetSalary.ToString("C")</div>
+                    </div>
+                    <div class="col-6">
+                        <div class="text-muted">Deductions</div>
+                        <div class="text-danger">-@salary.TotalDeductions.ToString("C")</div>
+                    </div>
+                    <div class="col-6">
+                        <div class="text-muted">Payment Date</div>
+                        <div class="text-dark-mode">@(salary.PaymentDate?.ToString("yyyy-MM-dd") ?? "—")</div>
+                    </div>
+                    <div class="col-12 mt-2">
+                        <div class="btn-group w-100 gap-2">
+                            <a asp-action="Details" asp-route-id="@salary.Id" class="btn btn-outline-info btn-sm rounded-pill flex-grow-1">
+                                <i class="bi bi-eye me-1"></i> Details
+                            </a>
+                            <a asp-action="SalarySlip" asp-route-employeeId="@employeeId" asp-route-year="@salary.Year" asp-route-month="@salary.Month"
+                               class="btn btn-outline-secondary btn-sm rounded-pill flex-grow-1">
+                                <i class="bi bi-download me-1"></i> Slip
+                            </a>
+                            @if (salary.Status == SalaryStatus.Pending)
+                            {
+                                <button type="button" class="btn btn-outline-success btn-sm rounded-pill" onclick="approveSalary(@salary.Id, @employeeId)">
+                                    <i class="bi bi-check-circle me-1"></i> Approve
+                                </button>
+                            }
+                            @if (salary.Status == SalaryStatus.Approved)
+                            {
+                                <button type="button" class="btn btn-outline-primary btn-sm rounded-pill" onclick="paySalary(@salary.Id, @employeeId)">
+                                    <i class="bi bi-cash me-1"></i> Pay
+                                </button>
+                            }
+                        </div>
+                    </div>
+                </div>
+            </div>
+        }
     </div>
-    <div class="card-body p-0">
-        <div class="table-responsive">
-            <table class="table table-hover table-striped mb-0">
-                <thead class="table-light">
-                    <tr>
-                        <th style="width: 40px;"><input type="checkbox" id="selectAll" /></th>
-                        <th>Month</th>
-                        <th>Base Salary</th>
-                        <th>Commissions</th>
-                        <th>Bonuses</th>
-                        <th>Overtime</th>
-                        <th>Total Earnings</th>
-                        <th>Deductions</th>
-                        <th>Net Salary</th>
-                        <th>Status</th>
-                        <th>Payment Date</th>
-                        <th style="width: 150px;">Actions</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @foreach (var salary in Model.OrderByDescending(s => s.Year).ThenByDescending(s => s.Month))
-                    {
+
+    <!-- Salary Table - Desktop View -->
+    <div class="d-none d-md-block card border-0 shadow-sm rounded-3">
+        <div class="card-header bg-transparent border-bottom pt-3 pb-2">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <i class="bi bi-table text-primary me-1"></i>
+                    <span class="fw-semibold text-dark-mode">Salary Records</span>
+                    <span class="badge bg-secondary rounded-pill ms-2">@Model.Count() records</span>
+                </div>
+            </div>
+        </div>
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover mb-0">
+                    <thead class="table-light">
                         <tr>
-                            <td>
-                                <input type="checkbox"
-                                       class="salaryCheckbox"
-                                       data-salary-id="@salary.Id"
-                                       data-status="@salary.Status" />
-                            </td>
-
-                            <td>
-                                <strong>@salary.MonthName @salary.Year</strong>
-                                <br />
-                                <small class="text-muted">
-                                    @salary.TotalWorkDays working days
-                                </small>
-                            </td>
-
-                            <td>@salary.BaseSalary.ToString("C")</td>
-
-                            <td class="text-success">
-                                +@salary.TotalCommissions.ToString("C")
-                            </td>
-
-                            <td class="text-success">
-                                +@salary.TotalBonuses.ToString("C")
-                            </td>
-
-                            <td class="text-success">
-                                +@salary.OvertimeAmount.ToString("C")
-                            </td>
-
-                            <td class="fw-bold">
-                                @salary.TotalEarnings.ToString("C")
-                            </td>
-
-                            <td class="text-danger">
-                                -@salary.TotalDeductions.ToString("C")
-                            </td>
-
-                            <td class="fw-bold text-primary fs-5">
-                                @salary.NetSalary.ToString("C")
-                            </td>
-
-                            <td>
-                                @if (salary.Status == SalaryStatus.Paid)
-                                {
-                                    <span class="badge bg-success">Paid</span>
-                                }
-                                else if (salary.Status == SalaryStatus.Approved)
-                                {
-                                    <span class="badge bg-info">Approved</span>
-                                }
-                                else
-                                {
-                                    <span class="badge bg-warning">Pending</span>
-                                }
-                            </td>
-
-                            <td>
-                                @(salary.PaymentDate?.ToString("yyyy-MM-dd") ?? "—")
-                            </td>
-
-                            <td>
-                                <div class="btn-group btn-group-sm">
-
-                                    <a asp-action="Details"
-                                       asp-route-id="@salary.Id"
-                                       class="btn btn-outline-info"
-                                       title="Details">
-                                        <i class="bi bi-eye"></i>
-                                    </a>
-
-                                    <a asp-action="SalarySlip"
-                                       asp-route-employeeId="@employeeId"
-                                       asp-route-year="@salary.Year"
-                                       asp-route-month="@salary.Month"
-                                       class="btn btn-outline-secondary"
-                                       title="Download Slip">
-                                        <i class="bi bi-download"></i>
-                                    </a>
-
-                                    @if (salary.Status == SalaryStatus.Pending)
-                                    {
-                                        <button type="button"
-                                                class="btn btn-outline-success"
-                                                title="Approve"
-                                                onclick="approveSalary(@salary.Id, @employeeId)">
-                                            <i class="bi bi-check-circle"></i>
-                                        </button>
-                                    }
-
-                                    @if (salary.Status == SalaryStatus.Approved)
-                                    {
-                                        <button type="button"
-                                                class="btn btn-outline-primary"
-                                                title="Pay"
-                                                onclick="paySalary(@salary.Id, @employeeId)">
-                                            <i class="bi bi-cash"></i>
-                                        </button>
-                                    }
-
-                                </div>
-                            </td>
+                            <th style="width: 40px;"><input type="checkbox" id="selectAll" /></th>
+                            <th class="text-dark-mode">Month</th>
+                            <th class="text-dark-mode text-end">Base Salary</th>
+                            <th class="text-dark-mode text-end">Commissions</th>
+                            <th class="text-dark-mode text-end">Bonuses</th>
+                            <th class="text-dark-mode text-end">Overtime</th>
+                            <th class="text-dark-mode text-end">Total Earnings</th>
+                            <th class="text-dark-mode text-end">Deductions</th>
+                            <th class="text-dark-mode text-end">Net Salary</th>
+                            <th class="text-dark-mode">Status</th>
+                            <th class="text-dark-mode d-none d-xl-table-cell">Payment Date</th>
+                            <th class="text-dark-mode text-center">Actions</th>
                         </tr>
-                    }
-                </tbody>
-            </table>
+                    </thead>
+                    <tbody>
+                        @foreach (var salary in Model.OrderByDescending(s => s.Year).ThenByDescending(s => s.Month))
+                        {
+                            <tr>
+                                <td class="align-middle">
+                                    <input type="checkbox" class="form-check-input salaryCheckbox" data-salary-id="@salary.Id" data-status="@salary.Status" />
+                                </td>
+                                <td class="align-middle">
+                                    <div class="fw-semibold text-dark-mode">@salary.MonthName @salary.Year</div>
+                                    <small class="text-dark-mode-muted">@salary.TotalWorkDays days</small>
+                                </td>
+                                <td class="align-middle text-end text-dark-mode">@salary.BaseSalary.ToString("C")</td>
+                                <td class="align-middle text-end text-success">+@salary.TotalCommissions.ToString("C")</td>
+                                <td class="align-middle text-end text-success">+@salary.TotalBonuses.ToString("C")</td>
+                                <td class="align-middle text-end text-success">+@salary.OvertimeAmount.ToString("C")</td>
+                                <td class="align-middle text-end fw-bold text-dark-mode">@salary.TotalEarnings.ToString("C")</td>
+                                <td class="align-middle text-end text-danger">-@salary.TotalDeductions.ToString("C")</td>
+                                <td class="align-middle text-end fw-bold text-primary fs-5">@salary.NetSalary.ToString("C")</td>
+                                <td class="align-middle">
+                                    @if (salary.Status == SalaryStatus.Paid)
+                                    {
+                                        <span class="badge bg-success rounded-pill">Paid</span>
+                                    }
+                                    else if (salary.Status == SalaryStatus.Approved)
+                                    {
+                                        <span class="badge bg-info rounded-pill">Approved</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge bg-warning rounded-pill">Pending</span>
+                                    }
+                                </td>
+                                <td class="align-middle text-dark-mode d-none d-xl-table-cell">@(salary.PaymentDate?.ToString("yyyy-MM-dd") ?? "—")</td>
+                                <td class="align-middle text-center">
+                                    <div class="btn-group btn-group-sm">
+                                        <a asp-action="Details" asp-route-id="@salary.Id" class="btn btn-outline-info" title="Details">
+                                            <i class="bi bi-eye"></i>
+                                        </a>
+                                        <a asp-action="SalarySlip" asp-route-employeeId="@employeeId" asp-route-year="@salary.Year" asp-route-month="@salary.Month"
+                                           class="btn btn-outline-secondary" title="Download Slip">
+                                            <i class="bi bi-download"></i>
+                                        </a>
+                                        @if (salary.Status == SalaryStatus.Pending)
+                                        {
+                                            <button type="button" class="btn btn-outline-success" title="Approve" onclick="approveSalary(@salary.Id, @employeeId)">
+                                                <i class="bi bi-check-circle"></i>
+                                            </button>
+                                        }
+                                        @if (salary.Status == SalaryStatus.Approved)
+                                        {
+                                            <button type="button" class="btn btn-outline-primary" title="Pay" onclick="paySalary(@salary.Id, @employeeId)">
+                                                <i class="bi bi-cash"></i>
+                                            </button>
+                                        }
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
         </div>
     </div>
-</div>
 
-<!-- Bulk Actions Bar -->
-<div class="card mt-3" id="bulkActions" style="display: none;">
-    <div class="card-body">
-        <div class="d-flex justify-content-between align-items-center">
+    <!-- Bulk Actions Bar -->
+    <div class="bulk-actions-bar p-3 rounded-3 mt-4" id="bulkActions" style="display: none;">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
             <div>
-                <i class="bi bi-check2-square"></i>
-                <span id="selectedCount">0</span> salaries selected
+                <i class="bi bi-check2-square text-primary me-1"></i>
+                <span id="selectedCount" class="fw-bold">0</span> salary(ies) selected
             </div>
-            <div>
-                <button type="button" class="btn btn-sm btn-success" onclick="bulkApprove()">
-                    <i class="bi bi-check-circle"></i> Approve Selected
+            <div class="d-flex flex-wrap gap-2">
+                <button type="button" class="btn btn-success btn-sm rounded-pill px-3" onclick="bulkApprove()">
+                    <i class="bi bi-check-circle me-1"></i> Approve Selected
                 </button>
-                <button type="button" class="btn btn-sm btn-primary" onclick="bulkPay()">
-                    <i class="bi bi-cash"></i> Pay Selected
+                <button type="button" class="btn btn-primary btn-sm rounded-pill px-3" onclick="bulkPay()">
+                    <i class="bi bi-cash me-1"></i> Pay Selected
                 </button>
-                <button type="button" class="btn btn-sm btn-secondary" onclick="clearSelection()">
-                    <i class="bi bi-x"></i> Clear
+                <button type="button" class="btn btn-secondary btn-sm rounded-pill px-3" onclick="clearSelection()">
+                    <i class="bi bi-x me-1"></i> Clear
                 </button>
             </div>
         </div>
@@ -228,22 +260,23 @@
 @section Scripts {
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
     <script>
+        const token = $('input[name="__RequestVerificationToken"]').val();
+
         function filterByYear() {
             var year = $('#yearSelect').val();
             window.location.href = '@Url.Action("Index", "EmployeeSalaries")?employeeId=@employeeId&year=' + year;
         }
-        
-        // Bulk Actions
+
         $('#selectAll').change(function() {
             $('.salaryCheckbox').prop('checked', $(this).prop('checked'));
             updateBulkActionsVisibility();
         });
-        
+
         function updateBulkActionsVisibility() {
             var checkboxes = $('.salaryCheckbox:checked');
             var bulkActions = $('#bulkActions');
             var selectedCount = $('#selectedCount');
-            
+
             if (checkboxes.length > 0) {
                 bulkActions.show();
                 selectedCount.text(checkboxes.length);
@@ -251,32 +284,35 @@
                 bulkActions.hide();
             }
         }
-        
+
         function getSelectedIds() {
             return $('.salaryCheckbox:checked').map(function() {
                 return $(this).data('salary-id');
             }).get();
         }
-        
+
         function clearSelection() {
             $('.salaryCheckbox').prop('checked', false);
             $('#selectAll').prop('checked', false);
             updateBulkActionsVisibility();
         }
-        
+
         function bulkApprove() {
             var ids = getSelectedIds();
             if (ids.length === 0) {
                 Swal.fire('No Selection', 'Please select salaries to approve', 'warning');
                 return;
             }
-            
+
             Swal.fire({
                 title: 'Bulk Approval',
                 html: `Approve <strong>${ids.length}</strong> salaries?`,
                 icon: 'question',
                 showCancelButton: true,
-                confirmButtonText: 'Yes, approve them!'
+                confirmButtonText: 'Yes, approve them!',
+                cancelButtonText: 'Cancel',
+                background: document.body.classList.contains('dark-mode') ? '#1e293b' : '#ffffff',
+                color: document.body.classList.contains('dark-mode') ? '#f1f5f9' : '#1e293b'
             }).then((result) => {
                 if (result.isConfirmed) {
                     $('#bulkApproveIds').val(ids.join(','));
@@ -284,18 +320,18 @@
                 }
             });
         }
-        
+
         function bulkPay() {
             var ids = getSelectedIds();
             if (ids.length === 0) {
                 Swal.fire('No Selection', 'Please select salaries to pay', 'warning');
                 return;
             }
-            
+
             Swal.fire({
                 title: 'Bulk Payment',
                 html: `
-                    <select id="paymentMethod" class="swal2-select">
+                    <select id="paymentMethod" class="swal2-select" style="margin: 5px auto;">
                         <option value="Bank Transfer">Bank Transfer</option>
                         <option value="Cash">Cash</option>
                         <option value="Check">Check</option>
@@ -303,6 +339,9 @@
                 `,
                 showCancelButton: true,
                 confirmButtonText: 'Pay Selected',
+                cancelButtonText: 'Cancel',
+                background: document.body.classList.contains('dark-mode') ? '#1e293b' : '#ffffff',
+                color: document.body.classList.contains('dark-mode') ? '#f1f5f9' : '#1e293b',
                 preConfirm: () => {
                     return { paymentMethod: document.getElementById('paymentMethod').value };
                 }
@@ -314,21 +353,24 @@
                 }
             });
         }
-        
+
         function approveSalary(salaryId, employeeId) {
             Swal.fire({
                 title: 'Approve Salary',
                 text: 'Are you sure you want to approve this salary?',
                 icon: 'question',
                 showCancelButton: true,
-                confirmButtonText: 'Yes, approve'
+                confirmButtonText: 'Yes, approve',
+                cancelButtonText: 'Cancel',
+                background: document.body.classList.contains('dark-mode') ? '#1e293b' : '#ffffff',
+                color: document.body.classList.contains('dark-mode') ? '#f1f5f9' : '#1e293b'
             }).then((result) => {
                 if (result.isConfirmed) {
                     $.ajax({
                         url: '@Url.Action("Approve", "EmployeeSalaries")',
                         type: 'POST',
                         data: { salaryId: salaryId, employeeId: employeeId },
-                        headers: { 'RequestVerificationToken': $('input[name="__RequestVerificationToken"]').val() },
+                        headers: { 'RequestVerificationToken': token },
                         success: function() {
                             Swal.fire('Success!', 'Salary approved', 'success').then(() => {
                                 location.reload();
@@ -338,20 +380,23 @@
                 }
             });
         }
-        
+
         function paySalary(salaryId, employeeId) {
             Swal.fire({
                 title: 'Pay Salary',
                 html: `
-                    <select id="paymentMethod" class="swal2-select">
+                    <select id="paymentMethod" class="swal2-select" style="margin: 5px auto;">
                         <option value="Bank Transfer">Bank Transfer</option>
                         <option value="Cash">Cash</option>
                         <option value="Check">Check</option>
                     </select>
-                    <input type="text" id="paymentReference" class="swal2-input" placeholder="Reference Number">
+                    <input type="text" id="paymentReference" class="swal2-input" placeholder="Reference Number" style="margin: 5px auto;">
                 `,
                 showCancelButton: true,
                 confirmButtonText: 'Pay Now',
+                cancelButtonText: 'Cancel',
+                background: document.body.classList.contains('dark-mode') ? '#1e293b' : '#ffffff',
+                color: document.body.classList.contains('dark-mode') ? '#f1f5f9' : '#1e293b',
                 preConfirm: () => {
                     return {
                         paymentMethod: document.getElementById('paymentMethod').value,
@@ -363,13 +408,13 @@
                     $.ajax({
                         url: '@Url.Action("Pay", "EmployeeSalaries")',
                         type: 'POST',
-                        data: { 
-                            salaryId: salaryId, 
-                            employeeId: employeeId, 
+                        data: {
+                            salaryId: salaryId,
+                            employeeId: employeeId,
                             paymentMethod: result.value.paymentMethod,
                             paymentReference: result.value.paymentReference
                         },
-                        headers: { 'RequestVerificationToken': $('input[name="__RequestVerificationToken"]').val() },
+                        headers: { 'RequestVerificationToken': token },
                         success: function() {
                             Swal.fire('Success!', 'Salary paid successfully', 'success').then(() => {
                                 location.reload();
@@ -379,7 +424,108 @@
                 }
             });
         }
-        
+
         $('.salaryCheckbox').on('change', updateBulkActionsVisibility);
     </script>
 }
+
+<style>
+    .salaries-page {
+        max-width: 100%;
+        overflow-x: hidden;
+    }
+
+    body.dark-mode .text-dark-mode {
+        color: #f1f5f9 !important;
+    }
+
+    body.dark-mode .text-dark-mode-muted {
+        color: #94a3b8 !important;
+    }
+
+    .filter-section {
+        background: #f8fafc;
+        border: 1px solid #e2e8f0;
+    }
+
+    body.dark-mode .filter-section {
+        background: #1e293b;
+        border-color: #334155;
+    }
+
+    .salary-card {
+        background: #ffffff;
+        transition: all 0.2s ease;
+    }
+
+    body.dark-mode .salary-card {
+        background: #1e293b;
+        border-color: #334155 !important;
+    }
+
+    .salary-card:hover {
+        background: #f8fafc;
+    }
+
+    body.dark-mode .salary-card:hover {
+        background: #0f172a;
+    }
+
+    .bulk-actions-bar {
+        background: #f8fafc;
+        border: 1px solid #e2e8f0;
+    }
+
+    body.dark-mode .bulk-actions-bar {
+        background: #1e293b;
+        border-color: #334155;
+    }
+
+    body.dark-mode .card {
+        background: #1e293b;
+    }
+
+    body.dark-mode .card-header {
+        background: transparent !important;
+    }
+
+    body.dark-mode .table {
+        color: #e2e8f0 !important;
+    }
+
+        body.dark-mode .table td, body.dark-mode .table th {
+            border-color: #334155 !important;
+        }
+
+    body.dark-mode .table-light {
+        background-color: #334155 !important;
+    }
+
+        body.dark-mode .table-light th {
+            color: #f1f5f9 !important;
+        }
+
+    body.dark-mode .form-select {
+        background: #0f172a;
+        border-color: #475569;
+        color: #f1f5f9;
+    }
+
+    .border-bottom {
+        border-color: #e2e8f0 !important;
+    }
+
+    body.dark-mode .border-bottom {
+        border-color: #334155 !important;
+    }
+
+    @@media (max-width: 768px) {
+        .salary-card {
+            padding: 0.75rem !important;
+        }
+
+        .fs-5 {
+            font-size: 1rem !important;
+        }
+    }
+</style>

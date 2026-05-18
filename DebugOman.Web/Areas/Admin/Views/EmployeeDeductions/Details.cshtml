@@ -3,120 +3,212 @@
     ViewData["Title"] = "Deduction Details";
     var employeeName = ViewBag.EmployeeName;
     var totalDeductions = ViewBag.TotalDeductions;
+    var employeeId = Model.FirstOrDefault()?.EmployeeId;
 }
 
-<div class="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-4">
-    <div>
-        <h1 class="page-title mb-0">Deduction Details</h1>
-        <p class="page-description mb-0">@employeeName - All Deduction Records</p>
+<div class="deduction-details-page">
+    <div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-3 mb-4 pb-2 border-bottom">
+        <div>
+            <h1 class="h3 fw-bold mb-1">
+                <i class="bi bi-receipt text-primary me-2"></i>Deduction Details
+            </h1>
+            <p class="text-muted mb-0 small">@employeeName - All Deduction Records</p>
+        </div>
+        <div class="d-flex flex-wrap gap-2">
+            <a asp-action="Index" asp-route-employeeId="@employeeId" class="btn btn-outline-secondary btn-sm rounded-pill px-3">
+                <i class="bi bi-arrow-left me-1"></i> Back
+            </a>
+            <button onclick="window.print()" class="btn btn-secondary btn-sm rounded-pill px-3">
+                <i class="bi bi-printer me-1"></i> Print
+            </button>
+        </div>
     </div>
-    <div class="d-flex gap-2 flex-wrap">
-        <a asp-action="Index" asp-route-employeeId="@Model.FirstOrDefault()?.EmployeeId" class="btn btn-outline-secondary">
-            <i class="bi bi-arrow-left"></i> Back to Deductions
-        </a>
-        <button onclick="window.print()" class="btn btn-secondary">
-            <i class="bi bi-printer"></i> Print
-        </button>
-    </div>
-</div>
 
-<!-- Summary Card -->
-<div class="card bg-danger text-white mb-4">
-    <div class="card-body">
-        <div class="d-flex justify-content-between align-items-center">
-            <div>
-                <h5 class="mb-0">Total Lifetime Deductions</h5>
-                <h2 class="mb-0">-@totalDeductions.ToString("C")</h2>
+    <div class="row g-3 mb-4">
+        <div class="col-12">
+            <div class="stat-card bg-danger bg-opacity-10 rounded-3 p-3">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="text-danger mb-1 small fw-semibold">Total Lifetime Deductions</h6>
+                        <h2 class="mb-0 fs-2 fw-bold text-dark-mode">-@totalDeductions.ToString("C")</h2>
+                        <small class="text-dark-mode-muted">All deduction transactions</small>
+                    </div>
+                    <i class="bi bi-dash-circle fs-1 text-danger opacity-50"></i>
+                </div>
             </div>
-            <i class="bi bi-dash-circle fs-1"></i>
         </div>
     </div>
-</div>
 
-<!-- Deductions Table -->
-<div class="card">
-    <div class="card-header">
-        <i class="bi bi-receipt"></i> All Deduction Transactions
-    </div>
-    <div class="card-body p-0">
-        <div class="table-responsive">
-            <table class="table table-hover table-striped mb-0">
-                <thead class="table-light">
-                    <tr>
-                        <th>Date</th>
-                        <th>Type</th>
-                        <th>Title</th>
-                        <th>Amount</th>
-                        <th>Reason</th>
-                        <th>Status</th>
-                        <th>Approved By</th>
-                    </tr>
-                </thead>
-
-                <tbody>
-                    @foreach (var deduction in Model.OrderByDescending(d => d.DeductionDate))
+    <!-- Deductions Cards - Mobile View -->
+    <div class="d-block d-md-none">
+        @foreach (var deduction in Model.OrderByDescending(d => d.DeductionDate))
+        {
+            <div class="deduction-detail-card p-3 mb-3 rounded-3 border">
+                <div class="fw-semibold text-dark-mode mb-2">@deduction.Title</div>
+                <div class="row g-2 small">
+                    <div class="col-6"><div class="text-muted">Date</div><div class="text-dark-mode">@deduction.DeductionDate.ToString("yyyy-MM-dd")</div></div>
+                    <div class="col-6"><div class="text-muted">Type</div><div>@switch (deduction.Type)
+                            {
+                                case DeductionType.Absence:
+                                    <span class="badge bg-danger rounded-pill">Absence</span>
+                                    break;
+                                case DeductionType.Late:
+                                    <span class="badge bg-warning rounded-pill">Late</span>
+                                    break;
+                                case DeductionType.Loan:
+                                    <span class="badge bg-info rounded-pill">Loan</span>
+                                    break;
+                                case DeductionType.Advance:
+                                    <span class="badge bg-primary rounded-pill">Advance</span>
+                                    break;
+                                case DeductionType.Penalty:
+                                    <span class="badge bg-dark rounded-pill">Penalty</span>
+                                    break;
+                                default:
+                                    <span class="badge bg-secondary rounded-pill">@deduction.Type</span>
+                                    break;
+                            }</div></div>
+                    <div class="col-6"><div class="text-muted">Amount</div><div class="fw-bold text-danger">-@deduction.Amount.ToString("C")</div></div>
+                    <div class="col-6"><div class="text-muted">Status</div><div>@if (deduction.IsDeducted)
+                            {
+                                <span class="badge bg-success rounded-pill">Deducted</span>
+                            }
+                            else
+                            {
+                                <span class="badge bg-warning rounded-pill">Pending</span>
+                            }</div></div>
+                    @if (!string.IsNullOrEmpty(deduction.Reason))
                     {
-                        <tr>
-                            <td>@deduction.DeductionDate.ToString("yyyy-MM-dd")</td>
-
-                            <td>
-                                @switch (deduction.Type)
-                                {
-                                    case DeductionType.Absence:
-                                        <span class="badge bg-danger">Absence</span>
-                                        break;
-                                    case DeductionType.Late:
-                                        <span class="badge bg-warning">Late</span>
-                                        break;
-                                    case DeductionType.Loan:
-                                        <span class="badge bg-info">Loan</span>
-                                        break;
-                                    case DeductionType.Advance:
-                                        <span class="badge bg-primary">Advance</span>
-                                        break;
-                                    case DeductionType.Penalty:
-                                        <span class="badge bg-dark">Penalty</span>
-                                        break;
-                                    default:
-                                        <span class="badge bg-secondary">@deduction.Type</span>
-                                        break;
-                                }
-                            </td>
-
-                            <td>@deduction.Title</td>
-
-                            <td class="text-danger fw-bold">
-                                -@deduction.Amount.ToString("C")
-                            </td>
-
-                            <td>@deduction.Reason</td>
-
-                            <td>
-                                @if (deduction.IsDeducted)
-                                {
-                                    <span class="badge bg-success">Deducted</span>
-                                }
-                                else
-                                {
-                                    <span class="badge bg-warning">Pending</span>
-                                }
-                            </td>
-
-                            <td>@(deduction.ApprovedBy ?? "—")</td>
-                        </tr>
+                        <div class="col-12"><div class="text-muted">Reason</div><div class="text-dark-mode">@deduction.Reason</div></div>
                     }
-                </tbody>
+                </div>
+            </div>
+        }
+    </div>
 
-                <tfoot class="table-light">
-                    <tr class="fw-bold">
-                        <td colspan="3" class="text-end">Total:</td>
-                        <td class="text-danger">
-                            -@totalDeductions.ToString("C")
-                        </td>
-                        <td colspan="3"></td>
-                    </tr>
-                </tfoot>
-            </table>
+    <!-- Deductions Table - Desktop View -->
+    <div class="d-none d-md-block card border-0 shadow-sm rounded-3">
+        <div class="card-header bg-transparent border-bottom pt-3 pb-2">
+            <div><i class="bi bi-table text-primary me-1"></i><span class="fw-semibold text-dark-mode">All Deduction Transactions</span><span class="badge bg-secondary rounded-pill ms-2">@Model.Count() records</span></div>
+        </div>
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover mb-0">
+                    <thead class="table-light"><tr><th class="text-dark-mode">Date</th><th class="text-dark-mode">Type</th><th class="text-dark-mode">Title</th><th class="text-dark-mode text-end">Amount</th><th class="text-dark-mode d-none d-lg-table-cell">Reason</th><th class="text-dark-mode">Status</th><th class="text-dark-mode d-none d-xl-table-cell">Approved By</th></tr></thead>
+                    <tbody>
+                        @foreach (var deduction in Model.OrderByDescending(d => d.DeductionDate))
+                        {
+                            <tr>
+                                <td class="align-middle text-dark-mode">@deduction.DeductionDate.ToString("yyyy-MM-dd")</td>
+                                <td class="align-middle">@switch (deduction.Type)
+                                    {
+                                        case DeductionType.Absence:
+                                            <span class="badge bg-danger rounded-pill">Absence</span>
+                                            break;
+                                        case DeductionType.Late:
+                                            <span class="badge bg-warning rounded-pill">Late</span>
+                                            break;
+                                        case DeductionType.Loan:
+                                            <span class="badge bg-info rounded-pill">Loan</span>
+                                            break;
+                                        case DeductionType.Advance:
+                                            <span class="badge bg-primary rounded-pill">Advance</span>
+                                            break;
+                                        case DeductionType.Penalty:
+                                            <span class="badge bg-dark rounded-pill">Penalty</span>
+                                            break;
+                                        default:
+                                            <span class="badge bg-secondary rounded-pill">@deduction.Type</span>
+                                            break;
+                                    }</td>
+                                <td class="align-middle fw-semibold text-dark-mode">@deduction.Title</td>
+                                <td class="align-middle text-end fw-bold text-danger">-@deduction.Amount.ToString("C")</td>
+                                <td class="align-middle text-dark-mode-muted d-none d-lg-table-cell">@(deduction.Reason ?? "—")</td>
+                                <td class="align-middle">@if (deduction.IsDeducted)
+                                    {
+                                        <span class="badge bg-success rounded-pill">Deducted</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge bg-warning rounded-pill">Pending</span>
+                                    }</td>
+                                <td class="align-middle text-dark-mode d-none d-xl-table-cell">@(deduction.ApprovedBy ?? "—")</td>
+                            </tr>
+                        }
+                    </tbody>
+                    <tfoot class="table-light"><tr class="fw-bold"><td colspan="3" class="text-end text-dark-mode">Total:</td><td class="text-end text-danger fs-5">-@totalDeductions.ToString("C")</td><td colspan="3"></td></tr></tfoot>
+                </table>
+            </div>
         </div>
     </div>
 </div>
+
+<style>
+    .deduction-details-page {
+        max-width: 100%;
+        overflow-x: hidden;
+    }
+
+    body.dark-mode .text-dark-mode {
+        color: #f1f5f9 !important;
+    }
+
+    .stat-card {
+        transition: transform 0.2s;
+        cursor: pointer;
+    }
+
+        .stat-card:hover {
+            transform: translateY(-3px);
+        }
+
+    .deduction-detail-card {
+        background: #ffffff;
+        transition: all 0.2s ease;
+    }
+
+    body.dark-mode .deduction-detail-card {
+        background: #1e293b;
+        border-color: #334155 !important;
+    }
+
+    body.dark-mode .card {
+        background: #1e293b;
+    }
+
+    body.dark-mode .table {
+        color: #e2e8f0 !important;
+    }
+
+        body.dark-mode .table td, body.dark-mode .table th {
+            border-color: #334155 !important;
+        }
+
+    body.dark-mode .table-light {
+        background-color: #334155 !important;
+    }
+
+    .border-bottom {
+        border-color: #e2e8f0 !important;
+    }
+
+    body.dark-mode .border-bottom {
+        border-color: #334155 !important;
+    }
+
+    @@media print {
+        .btn, .btn-sm, .rounded-pill, .d-flex.gap-2 {
+            display: none !important;
+        }
+
+        .card {
+            border: 1px solid #ddd !important;
+        }
+    }
+
+    @@media (max-width: 768px) {
+        .deduction-detail-card {
+            padding: 0.75rem !important;
+        }
+    }
+</style>

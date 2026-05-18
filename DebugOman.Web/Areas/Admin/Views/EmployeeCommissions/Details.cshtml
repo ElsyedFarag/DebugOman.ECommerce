@@ -6,106 +6,292 @@
     var employeeId = ViewBag.EmployeeId;
 }
 
-<div class="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-4">
-    <div>
-        <h1 class="page-title mb-0">Commission Details</h1>
-        <p class="page-description mb-0">@employeeName - All Commission Records</p>
+<div class="commission-details-page">
+    <!-- Header -->
+    <div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-3 mb-4 pb-2 border-bottom">
+        <div>
+            <h1 class="h3 fw-bold mb-1">
+                <i class="bi bi-receipt text-primary me-2"></i>Commission Details
+            </h1>
+            <p class="text-muted mb-0 small">@employeeName - All Commission Records</p>
+        </div>
+        <div class="d-flex flex-wrap gap-2">
+            <a asp-action="Index" asp-route-employeeId="@employeeId" class="btn btn-outline-secondary btn-sm rounded-pill px-3">
+                <i class="bi bi-arrow-left me-1"></i> Back
+            </a>
+            <a asp-action="Report" asp-route-employeeId="@employeeId" class="btn btn-info btn-sm rounded-pill px-3">
+                <i class="bi bi-file-text me-1"></i> Full Report
+            </a>
+            <button onclick="window.print()" class="btn btn-secondary btn-sm rounded-pill px-3">
+                <i class="bi bi-printer me-1"></i> Print
+            </button>
+        </div>
     </div>
-    <div class="d-flex gap-2 flex-wrap">
-        <a asp-action="Index" asp-route-employeeId="@employeeId" class="btn btn-outline-secondary">
-            <i class="bi bi-arrow-left"></i> Back to Commissions
-        </a>
-        <a asp-action="Report" asp-route-employeeId="@employeeId" class="btn btn-info">
-            <i class="bi bi-file-text"></i> Full Report
-        </a>
-        <button onclick="window.print()" class="btn btn-secondary">
-            <i class="bi bi-printer"></i> Print
-        </button>
-    </div>
-</div>
-<!-- Summary Card -->
-<div class="card bg-primary text-white mb-4">
-    <div class="card-body">
-        <div class="d-flex justify-content-between align-items-center">
-            <div>
-                <h5 class="mb-0">Total Lifetime Commission</h5>
-                <h2 class="mb-0">@totalCommission.ToString("C")</h2>
+
+    <!-- Summary Card -->
+    <div class="row g-3 mb-4">
+        <div class="col-12">
+            <div class="stat-card bg-primary bg-opacity-10 rounded-3 p-3">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="text-primary mb-1 small fw-semibold">Total Lifetime Commission</h6>
+                        <h2 class="mb-0 fs-2 fw-bold text-dark-mode">@totalCommission.ToString("C")</h2>
+                        <small class="text-dark-mode-muted">All commission transactions</small>
+                    </div>
+                    <i class="bi bi-cash-stack fs-1 text-primary opacity-50"></i>
+                </div>
             </div>
-            <i class="bi bi-cash-stack fs-1"></i>
+        </div>
+    </div>
+
+    <!-- Commissions Cards - Mobile View -->
+    <div class="d-block d-md-none">
+        @foreach (var commission in Model.OrderByDescending(c => c.CommissionDate))
+        {
+            <div class="commission-detail-card p-3 mb-3 rounded-3 border @(commission.IsPaid ? "" : "border-warning")">
+                <div class="fw-semibold text-dark-mode mb-2">@commission.Title</div>
+                <div class="row g-2 small">
+                    <div class="col-6">
+                        <div class="text-muted">Date</div>
+                        <div class="text-dark-mode">@commission.CommissionDate.ToString("yyyy-MM-dd")</div>
+                    </div>
+                    <div class="col-6">
+                        <div class="text-muted">Type</div>
+                        <div>
+                            @switch (commission.Type)
+                            {
+                                case CommissionType.Order:
+                                    <span class="badge bg-info rounded-pill">Order</span>
+                                    break;
+                                case CommissionType.Sales:
+                                    <span class="badge bg-success rounded-pill">Sales</span>
+                                    break;
+                                case CommissionType.Performance:
+                                    <span class="badge bg-primary rounded-pill">Performance</span>
+                                    break;
+                                default:
+                                    <span class="badge bg-secondary rounded-pill">@commission.Type</span>
+                                    break;
+                            }
+                        </div>
+                    </div>
+                    <div class="col-6">
+                        <div class="text-muted">Base Amount</div>
+                        <div class="text-dark-mode">@commission.BaseAmount.ToString("C")</div>
+                    </div>
+                    <div class="col-6">
+                        <div class="text-muted">Rate</div>
+                        <div class="text-dark-mode">@commission.Rate.ToString("0.00")%</div>
+                    </div>
+                    <div class="col-6">
+                        <div class="text-muted">Commission</div>
+                        <div class="fw-bold text-success">@commission.Amount.ToString("C")</div>
+                    </div>
+                    <div class="col-6">
+                        <div class="text-muted">Status</div>
+                        <div>
+                            @if (commission.IsPaid)
+                            {
+                                <span class="badge bg-success rounded-pill">Paid</span>
+                            }
+                            else
+                            {
+                                <span class="badge bg-warning rounded-pill">Pending</span>
+                            }
+                        </div>
+                    </div>
+                    @if (commission.IsPaid && commission.PaidDate.HasValue)
+                    {
+                        <div class="col-12">
+                            <div class="text-muted">Paid Date</div>
+                            <div class="text-dark-mode">@commission.PaidDate.Value.ToString("yyyy-MM-dd")</div>
+                        </div>
+                    }
+                </div>
+            </div>
+        }
+    </div>
+
+    <!-- Commissions Table - Desktop View -->
+    <div class="d-none d-md-block card border-0 shadow-sm rounded-3">
+        <div class="card-header bg-transparent border-bottom pt-3 pb-2">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <i class="bi bi-table text-primary me-1"></i>
+                    <span class="fw-semibold text-dark-mode">All Commission Transactions</span>
+                    <span class="badge bg-secondary rounded-pill ms-2">@Model.Count() records</span>
+                </div>
+            </div>
+        </div>
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th class="text-dark-mode">Date</th>
+                            <th class="text-dark-mode">Type</th>
+                            <th class="text-dark-mode">Title</th>
+                            <th class="text-dark-mode text-end">Base Amount</th>
+                            <th class="text-dark-mode text-center">Rate</th>
+                            <th class="text-dark-mode text-end">Commission</th>
+                            <th class="text-dark-mode d-none d-lg-table-cell">Order ID</th>
+                            <th class="text-dark-mode">Status</th>
+                            <th class="text-dark-mode d-none d-xl-table-cell">Paid Date</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var commission in Model.OrderByDescending(c => c.CommissionDate))
+                        {
+                            <tr>
+                                <td class="align-middle text-dark-mode">@commission.CommissionDate.ToString("yyyy-MM-dd")</td>
+                                <td class="align-middle">
+                                    @switch (commission.Type)
+                                    {
+                                        case CommissionType.Order:
+                                            <span class="badge bg-info rounded-pill">Order</span>
+                                            break;
+                                        case CommissionType.Sales:
+                                            <span class="badge bg-success rounded-pill">Sales</span>
+                                            break;
+                                        case CommissionType.Performance:
+                                            <span class="badge bg-primary rounded-pill">Performance</span>
+                                            break;
+                                        default:
+                                            <span class="badge bg-secondary rounded-pill">@commission.Type</span>
+                                            break;
+                                    }
+                                </td>
+                                <td class="align-middle fw-semibold text-dark-mode">@commission.Title</td>
+                                <td class="align-middle text-end text-dark-mode">@commission.BaseAmount.ToString("C")</td>
+                                <td class="align-middle text-center text-dark-mode">@commission.Rate.ToString("0.00")%</td>
+                                <td class="align-middle text-end fw-bold text-success">@commission.Amount.ToString("C")</td>
+                                <td class="align-middle text-dark-mode d-none d-lg-table-cell">@(commission.OrderId?.ToString() ?? "—")</td>
+                                <td class="align-middle">
+                                    @if (commission.IsPaid)
+                                    {
+                                        <span class="badge bg-success rounded-pill">Paid</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge bg-warning rounded-pill">Pending</span>
+                                    }
+                                </td>
+                                <td class="align-middle text-dark-mode d-none d-xl-table-cell">@(commission.PaidDate?.ToString("yyyy-MM-dd") ?? "—")</td>
+                            </tr>
+                        }
+                    </tbody>
+                    <tfoot class="table-light">
+                        <tr class="fw-bold">
+                            <td colspan="5" class="text-end text-dark-mode">Total:</td>
+                            <td class="text-end text-success fs-5">@totalCommission.ToString("C")</td>
+                            <td colspan="3"></td>
+                        </tr>
+                    </tfoot>
+                </table>
+            </div>
         </div>
     </div>
 </div>
 
-<!-- Commissions Table -->
-<div class="card">
-    <div class="card-header">
-        <i class="bi bi-receipt"></i> All Commission Transactions
-    </div>
-    <div class="card-body p-0">
-        <div class="table-responsive">
-            <table class="table table-hover table-striped mb-0">
-                <thead class="table-light">
-                    <tr>
-                        <th>Date</th>
-                        <th>Type</th>
-                        <th>Title</th>
-                        <th>Base Amount</th>
-                        <th>Rate</th>
-                        <th>Commission</th>
-                        <th>Order ID</th>
-                        <th>Status</th>
-                        <th>Paid Date</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @foreach (var commission in Model.OrderByDescending(c => c.CommissionDate))
-                    {
-                        <tr>
-                            <td>@commission.CommissionDate.ToString("yyyy-MM-dd")</td>
-                            <td>
-                                @switch (commission.Type)
-                                {
-                                    case CommissionType.Order:
-                                        <span class="badge bg-info">Order</span>
-                                        break;
-                                    case CommissionType.Sales:
-                                        <span class="badge bg-success">Sales</span>
-                                        break;
-                                    case CommissionType.Performance:
-                                        <span class="badge bg-primary">Performance</span>
-                                        break;
-                                    default:
-                                        <span class="badge bg-secondary">@commission.Type</span>
-                                        break;
-                                }
-                            </td>
-                            <td>@commission.Title</td>
-                            <td>@commission.BaseAmount.ToString("C")</td>
-                            <td>@commission.Rate.ToString("0.00")%</td>
-                            <td class="fw-bold text-success">@commission.Amount.ToString("C")</td>
-                            <td>@(commission.OrderId?.ToString() ?? "—")</td>
-                            <td>
-                                @if (commission.IsPaid)
-                                {
-                                    <span class="badge bg-success">Paid</span>
-                                }
-                                else
-                                {
-                                    <span class="badge bg-warning">Pending</span>
-                                }
-                            </td>
-                            <td>@(commission.PaidDate?.ToString("yyyy-MM-dd") ?? "—")</td>
-                        </tr>
-                    }
-                </tbody>
-                <tfoot class="table-light">
-                    <tr class="fw-bold">
-                        <td colspan="5" class="text-end">Total:</td>
-                        <td class="text-success">@totalCommission.ToString("C")</td>
-                        <td colspan="3"></td>
-                    </tr>
-                </tfoot>
-            </table>
-        </div>
-    </div>
-</div>
+<style>
+    .commission-details-page {
+        max-width: 100%;
+        overflow-x: hidden;
+    }
+
+    body.dark-mode .text-dark-mode {
+        color: #f1f5f9 !important;
+    }
+
+    body.dark-mode .text-dark-mode-muted {
+        color: #94a3b8 !important;
+    }
+
+    .stat-card {
+        transition: transform 0.2s;
+        cursor: pointer;
+    }
+
+        .stat-card:hover {
+            transform: translateY(-3px);
+        }
+
+    body.dark-mode .bg-primary.bg-opacity-10 {
+        background-color: rgba(99, 102, 241, 0.15) !important;
+    }
+
+    .commission-detail-card {
+        background: #ffffff;
+        transition: all 0.2s ease;
+    }
+
+    body.dark-mode .commission-detail-card {
+        background: #1e293b;
+        border-color: #334155 !important;
+    }
+
+    .commission-detail-card:hover {
+        background: #f8fafc;
+    }
+
+    body.dark-mode .commission-detail-card:hover {
+        background: #0f172a;
+    }
+
+    body.dark-mode .card {
+        background: #1e293b;
+    }
+
+    body.dark-mode .card-header {
+        background: transparent !important;
+    }
+
+    body.dark-mode .table {
+        color: #e2e8f0 !important;
+    }
+
+        body.dark-mode .table td, body.dark-mode .table th {
+            border-color: #334155 !important;
+        }
+
+    body.dark-mode .table-light {
+        background-color: #334155 !important;
+    }
+
+        body.dark-mode .table-light th {
+            color: #f1f5f9 !important;
+        }
+
+    .border-bottom {
+        border-color: #e2e8f0 !important;
+    }
+
+    body.dark-mode .border-bottom {
+        border-color: #334155 !important;
+    }
+
+    @@media print {
+        .btn, .btn-sm, .rounded-pill, .d-flex.gap-2 {
+            display: none !important;
+        }
+
+        .card {
+            border: 1px solid #ddd !important;
+            box-shadow: none !important;
+        }
+    }
+
+    @@media (max-width: 768px) {
+        .stat-card h2 {
+            font-size: 1.2rem !important;
+        }
+
+        .stat-card .fs-1 {
+            font-size: 1.5rem !important;
+        }
+
+        .commission-detail-card {
+            padding: 0.75rem !important;
+        }
+    }
+</style>

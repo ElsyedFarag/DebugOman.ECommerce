@@ -2,134 +2,161 @@
 @{
     ViewData["Title"] = "Add Commission";
     var employeeName = ViewBag.EmployeeName;
+    var employeeId = Model.EmployeeId;
 }
 
-<div class="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-4">
-    <div>
-        <h1 class="page-title mb-0">Add Commission</h1>
-        <p class="page-description mb-0">Add commission for @employeeName</p>
-    </div>
-    <div class="d-flex gap-2 flex-wrap">
-        <a asp-action="Index" asp-route-employeeId="@Model.EmployeeId" class="btn btn-outline-secondary">
-            <i class="bi bi-arrow-left"></i> Back to List
-        </a>
-    </div>
-</div>
-
-<div class="row">
-    <div class="col-md-6">
-        <div class="card">
-            <div class="card-header">
-                <i class="bi bi-percent"></i> Commission Details
-            </div>
-            <div class="card-body">
-                <form asp-action="Create" method="post">
-                    @Html.AntiForgeryToken()
-                    <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
-
-                    <input type="hidden" asp-for="EmployeeId" />
-
-                    <div class="mb-3">
-                        <label asp-for="Type" class="form-label fw-bold">Commission Type</label>
-                        <select asp-for="Type" class="form-select" asp-items="Html.GetEnumSelectList<CommissionType>()">
-                            <option value="">Select Type</option>
-                        </select>
-                        <span asp-validation-for="Type" class="text-danger"></span>
-                    </div>
-
-                    <div class="mb-3">
-                        <label asp-for="Title" class="form-label fw-bold">Title</label>
-                        <input asp-for="Title" class="form-control" placeholder="e.g., Sales Commission - January" />
-                        <span asp-validation-for="Title" class="text-danger"></span>
-                    </div>
-
-                    <div class="mb-3">
-                        <label asp-for="BaseAmount" class="form-label fw-bold">Base Amount</label>
-                        <div class="input-group">
-                            <span class="input-group-text">$</span>
-                            <input asp-for="BaseAmount" class="form-control" type="number" step="0.01" id="baseAmount" />
-                        </div>
-                        <span asp-validation-for="BaseAmount" class="text-danger"></span>
-                    </div>
-
-                    <div class="mb-3">
-                        <label asp-for="Rate" class="form-label fw-bold">Commission Rate (%)</label>
-                        <div class="input-group">
-                            <input asp-for="Rate" class="form-control" type="number" step="0.01" id="rate" />
-                            <span class="input-group-text">%</span>
-                        </div>
-                        <span asp-validation-for="Rate" class="text-danger"></span>
-                        <small class="text-muted">Employee's default rate: @ViewBag.EmployeeRate%</small>
-                    </div>
-
-                    <div class="mb-3">
-                        <label asp-for="Amount" class="form-label fw-bold">Commission Amount</label>
-                        <div class="input-group">
-                            <span class="input-group-text">$</span>
-                            <input asp-for="Amount" class="form-control" type="number" step="0.01" id="commissionAmount" readonly style="background-color: #e9ecef;" />
-                        </div>
-                        <span asp-validation-for="Amount" class="text-danger"></span>
-                    </div>
-
-                    <div class="mb-3">
-                        <label asp-for="OrderId" class="form-label">Order ID (Optional)</label>
-                        <input asp-for="OrderId" class="form-control" type="number" placeholder="Associated order number" />
-                        <span asp-validation-for="OrderId" class="text-danger"></span>
-                    </div>
-
-                    <div class="mb-3">
-                        <label asp-for="CommissionDate" class="form-label fw-bold">Commission Date</label>
-                        <input asp-for="CommissionDate" class="form-control" type="date" />
-                        <span asp-validation-for="CommissionDate" class="text-danger"></span>
-                    </div>
-
-                    <div class="mb-3">
-                        <label asp-for="Description" class="form-label">Description</label>
-                        <textarea asp-for="Description" class="form-control" rows="3" placeholder="Additional details about this commission"></textarea>
-                        <span asp-validation-for="Description" class="text-danger"></span>
-                    </div>
-
-                    <button type="submit" class="btn btn-primary">
-                        <i class="bi bi-save"></i> Add Commission
-                    </button>
-                    <a asp-action="Index" asp-route-employeeId="@Model.EmployeeId" class="btn btn-secondary ms-2">Cancel</a>
-                </form>
-            </div>
+<div class="commission-add-page">
+    <div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-3 mb-4 pb-2 border-bottom">
+        <div>
+            <h1 class="h3 fw-bold mb-1">
+                <i class="bi bi-percent text-primary me-2"></i>Add Commission
+            </h1>
+            <p class="text-muted mb-0 small">Add commission for @employeeName</p>
+        </div>
+        <div>
+            <a asp-action="Index" asp-route-employeeId="@employeeId" class="btn btn-outline-secondary btn-sm rounded-pill px-3">
+                <i class="bi bi-arrow-left me-1"></i> Back to List
+            </a>
         </div>
     </div>
 
-    <div class="col-md-6">
-        <div class="card">
-            <div class="card-header">
-                <i class="bi bi-info-circle"></i> Information
+    <div class="row g-4">
+        <div class="col-lg-7">
+            <div class="card border-0 shadow-sm rounded-3">
+                <div class="card-header bg-transparent border-bottom pt-3 pb-2">
+                    <h5 class="mb-0 fw-semibold text-dark-mode">
+                        <i class="bi bi-percent text-primary me-2"></i>Commission Details
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <form asp-action="Create" method="post">
+                        @Html.AntiForgeryToken()
+                        <div asp-validation-summary="ModelOnly" class="alert alert-danger rounded-3"></div>
+
+                        <input type="hidden" asp-for="EmployeeId" />
+
+                        <div class="form-section mb-4">
+                            <h6 class="section-title"><i class="bi bi-tags me-2 text-primary"></i>Commission Information</h6>
+                            <div class="row g-3">
+                                <div class="col-12">
+                                    <label asp-for="Type" class="form-label fw-semibold text-dark-mode">Commission Type <span class="text-danger">*</span></label>
+                                    <select asp-for="Type" class="form-select" asp-items="Html.GetEnumSelectList<CommissionType>()">
+                                        <option value="">Select Type</option>
+                                    </select>
+                                    <span asp-validation-for="Type" class="text-danger small"></span>
+                                </div>
+                                <div class="col-12">
+                                    <label asp-for="Title" class="form-label fw-semibold text-dark-mode">Title <span class="text-danger">*</span></label>
+                                    <input asp-for="Title" class="form-control" placeholder="e.g., Sales Commission - January" />
+                                    <span asp-validation-for="Title" class="text-danger small"></span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="form-section mb-4">
+                            <h6 class="section-title"><i class="bi bi-calculator me-2 text-success"></i>Financial Details</h6>
+                            <div class="row g-3">
+                                <div class="col-md-6">
+                                    <label asp-for="BaseAmount" class="form-label fw-semibold text-dark-mode">Base Amount</label>
+                                    <div class="input-group">
+                                        <span class="input-group-text bg-transparent"><i class="bi bi-currency-dollar"></i></span>
+                                        <input asp-for="BaseAmount" class="form-control" type="number" step="0.01" id="baseAmount" />
+                                    </div>
+                                    <span asp-validation-for="BaseAmount" class="text-danger small"></span>
+                                </div>
+                                <div class="col-md-6">
+                                    <label asp-for="Rate" class="form-label fw-semibold text-dark-mode">Commission Rate (%)</label>
+                                    <div class="input-group">
+                                        <input asp-for="Rate" class="form-control" type="number" step="0.01" id="rate" />
+                                        <span class="input-group-text">%</span>
+                                    </div>
+                                    <span asp-validation-for="Rate" class="text-danger small"></span>
+                                    <small class="text-dark-mode-muted">Employee's default rate: @ViewBag.EmployeeRate%</small>
+                                </div>
+                                <div class="col-md-6">
+                                    <label asp-for="Amount" class="form-label fw-semibold text-dark-mode">Commission Amount</label>
+                                    <div class="input-group">
+                                        <span class="input-group-text bg-transparent"><i class="bi bi-currency-dollar"></i></span>
+                                        <input asp-for="Amount" class="form-control bg-light" type="number" step="0.01" id="commissionAmount" readonly />
+                                    </div>
+                                </div>
+                                <div class="col-md-6">
+                                    <label asp-for="CommissionDate" class="form-label fw-semibold text-dark-mode">Commission Date</label>
+                                    <input asp-for="CommissionDate" class="form-control" type="date" />
+                                    <span asp-validation-for="CommissionDate" class="text-danger small"></span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="form-section mb-4">
+                            <h6 class="section-title"><i class="bi bi-info-circle me-2 text-secondary"></i>Additional Information</h6>
+                            <div class="row g-3">
+                                <div class="col-md-6">
+                                    <label asp-for="OrderId" class="form-label text-dark-mode">Order ID (Optional)</label>
+                                    <input asp-for="OrderId" class="form-control" type="number" placeholder="Associated order number" />
+                                </div>
+                                <div class="col-12">
+                                    <label asp-for="Description" class="form-label text-dark-mode">Description</label>
+                                    <textarea asp-for="Description" class="form-control" rows="3" placeholder="Additional details about this commission"></textarea>
+                                </div>
+                            </div>
+                        </div>
+
+                        <hr class="my-4" />
+                        <div class="d-flex gap-2 justify-content-end">
+                            <a asp-action="Index" asp-route-employeeId="@employeeId" class="btn btn-outline-secondary rounded-pill px-4">Cancel</a>
+                            <button type="submit" class="btn btn-primary rounded-pill px-4">
+                                <i class="bi bi-save me-1"></i> Add Commission
+                            </button>
+                        </div>
+                    </form>
+                </div>
             </div>
-            <div class="card-body">
-                <h6><i class="bi bi-question-circle"></i> Commission Types</h6>
-                <ul class="small">
-                    <li><span class="badge bg-success">Sales</span> - Commission from sales transactions</li>
-                    <li><span class="badge bg-info">Order</span> - Commission from customer orders</li>
-                    <li><span class="badge bg-primary">Performance</span> - Performance-based commission</li>
-                    <li><span class="badge bg-secondary">Other</span> - Other types of commission</li>
-                </ul>
+        </div>
 
-                <div class="alert alert-info mt-3">
-                    <i class="bi bi-lightbulb"></i>
-                    <strong>Tip:</strong> Commission amount is automatically calculated based on base amount and rate.
-                    <br />
-                    <strong>Formula:</strong> Base Amount × (Rate ÷ 100)
+        <div class="col-lg-5">
+            <div class="card border-0 shadow-sm rounded-3 mb-4">
+                <div class="card-header bg-transparent border-bottom pt-3 pb-2">
+                    <h5 class="mb-0 fw-semibold text-dark-mode">
+                        <i class="bi bi-question-circle me-2 text-info"></i>Commission Types
+                    </h5>
                 </div>
-
-                <div class="alert alert-warning">
-                    <i class="bi bi-shield"></i>
-                    <strong>Note:</strong> Commissions will affect the employee's monthly salary calculation.
+                <div class="card-body">
+                    <div class="commission-type-item d-flex align-items-center gap-3 p-2 rounded-3 mb-2">
+                        <span class="badge bg-success rounded-pill px-3 py-2">Sales</span>
+                        <span class="small text-dark-mode-muted">Commission from sales transactions</span>
+                    </div>
+                    <div class="commission-type-item d-flex align-items-center gap-3 p-2 rounded-3 mb-2">
+                        <span class="badge bg-info rounded-pill px-3 py-2">Order</span>
+                        <span class="small text-dark-mode-muted">Commission from customer orders</span>
+                    </div>
+                    <div class="commission-type-item d-flex align-items-center gap-3 p-2 rounded-3 mb-2">
+                        <span class="badge bg-primary rounded-pill px-3 py-2">Performance</span>
+                        <span class="small text-dark-mode-muted">Performance-based commission</span>
+                    </div>
+                    <div class="commission-type-item d-flex align-items-center gap-3 p-2 rounded-3">
+                        <span class="badge bg-secondary rounded-pill px-3 py-2">Other</span>
+                        <span class="small text-dark-mode-muted">Other types of commission</span>
+                    </div>
                 </div>
+            </div>
 
-                <div class="alert alert-secondary">
-                    <i class="bi bi-calculator"></i>
-                    <strong>Live Preview:</strong><br />
-                    Base: <span id="previewBase">$0.00</span><br />
-                    Rate: <span id="previewRate">0%</span><br />
-                    <strong>Commission: <span id="previewCommission" class="text-success">$0.00</span></strong>
+            <div class="card border-0 shadow-sm rounded-3">
+                <div class="card-header bg-transparent border-bottom pt-3 pb-2">
+                    <h5 class="mb-0 fw-semibold text-dark-mode">
+                        <i class="bi bi-lightbulb text-warning me-2"></i>Live Preview
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="alert alert-info rounded-3 mb-3">
+                        <strong>Formula:</strong> Base Amount × (Rate ÷ 100) = Commission
+                    </div>
+                    <div class="alert alert-secondary rounded-3 mb-0">
+                        <strong>Current Values:</strong><br />
+                        Base: <span id="previewBase">$0.00</span><br />
+                        Rate: <span id="previewRate">0%</span><br />
+                        <strong>Commission: <span id="previewCommission" class="text-success">$0.00</span></strong>
+                    </div>
                 </div>
             </div>
         </div>
@@ -137,9 +164,6 @@
 </div>
 
 @section Scripts {
-    @{
-        await Html.RenderPartialAsync("_ValidationScriptsPartial");
-    }
     <script>
         function calculateCommission() {
             var baseAmount = parseFloat($('#baseAmount').val()) || 0;
@@ -154,9 +178,94 @@
 
         $('#baseAmount, #rate').on('input', calculateCommission);
 
-        // Calculate on page load if values exist
-        if ($('#baseAmount').val() || $('#rate').val()) {
+        $(document).ready(function() {
+            if (!$('#CommissionDate').val()) {
+                var today = new Date().toISOString().split('T')[0];
+                $('#CommissionDate').val(today);
+            }
             calculateCommission();
-        }
+        });
     </script>
 }
+
+<style>
+    .commission-add-page {
+        max-width: 100%;
+        overflow-x: hidden;
+    }
+
+    body.dark-mode .text-dark-mode {
+        color: #f1f5f9 !important;
+    }
+
+    body.dark-mode .text-dark-mode-muted {
+        color: #94a3b8 !important;
+    }
+
+    .form-section {
+        background: #f8fafc;
+        border-radius: 0.75rem;
+        padding: 1rem 1.25rem;
+    }
+
+    body.dark-mode .form-section {
+        background: #1e293b;
+    }
+
+    .section-title {
+        font-size: 0.9rem;
+        font-weight: 600;
+        margin-bottom: 1rem;
+        padding-bottom: 0.5rem;
+        border-bottom: 2px solid #e2e8f0;
+        color: #1e293b;
+    }
+
+    body.dark-mode .section-title {
+        color: #e2e8f0;
+        border-bottom-color: #334155;
+    }
+
+    body.dark-mode .card {
+        background: #1e293b;
+    }
+
+    body.dark-mode .card-header {
+        background: transparent !important;
+    }
+
+    body.dark-mode .form-control, body.dark-mode .form-select, body.dark-mode .input-group-text {
+        background: #0f172a;
+        border-color: #475569;
+        color: #f1f5f9;
+    }
+
+        body.dark-mode .form-control:focus {
+            background: #0f172a;
+            border-color: #6366f1;
+        }
+
+    body.dark-mode .form-label {
+        color: #e2e8f0;
+    }
+
+    .border-bottom {
+        border-color: #e2e8f0 !important;
+    }
+
+    body.dark-mode .border-bottom {
+        border-color: #334155 !important;
+    }
+    @@media (max-width: 768px) {
+        .form-section
+
+    {
+        padding: 0.75rem 1rem;
+    }
+
+    .section-title {
+        font-size: 0.85rem;
+    }
+
+    }
+</style>

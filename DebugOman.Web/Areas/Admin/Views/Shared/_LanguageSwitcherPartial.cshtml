@@ -1,0 +1,69 @@
+﻿<div class="language-switcher">
+    <button class="lang-toggle-btn" id="langToggleBtn">
+        <img src="https://flagcdn.com/w40/us.png" alt="English" class="current-flag-img" id="currentFlagImg" width="24" height="24">
+        <span class="lang-text" id="langText">EN</span>
+    </button>
+</div>
+
+<style>
+    /* ========================================
+           LANGUAGE SWITCHER - DARK MODE SUPPORT
+        ======================================== */
+    .lang-toggle-btn {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        background: #f8fafc;
+        border: 1px solid #e2e8f0;
+        padding: 6px 12px;
+        border-radius: 12px;
+        cursor: pointer;
+        transition: all 0.2s ease;
+    }
+
+    body.dark-mode .lang-toggle-btn {
+        background: #1e293b;
+        border-color: #334155;
+    }
+
+    .lang-toggle-btn:hover {
+        background: #f1f5f9;
+        border-color: #6366f1;
+    }
+
+    body.dark-mode .lang-toggle-btn:hover {
+        background: #0f172a;
+        border-color: #818cf8;
+    }
+
+    .current-flag-img {
+        width: 24px;
+        height: 24px;
+        border-radius: 4px;
+        object-fit: cover;
+    }
+
+    .lang-text {
+        font-size: 13px;
+        font-weight: 600;
+        color: #475569;
+    }
+
+    body.dark-mode .lang-text {
+        color: #cbd5e1;
+    }
+
+    /* Responsive */
+    @@media (max-width: 576px) {
+        .lang-text
+
+    {
+        display: none;
+    }
+
+    .lang-toggle-btn {
+        padding: 6px 10px;
+    }
+
+    }
+</style>
