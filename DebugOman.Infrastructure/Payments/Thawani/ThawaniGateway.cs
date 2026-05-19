@@ -7,7 +7,7 @@ using DebugOman.Application.Interfaces;
 using DebugOman.Application.DTOs.Thawani;
 using DebugOman.Domain.Entities;
 using DebugOman.Domain.Enums;
-using DebugOman.Infrastructure.Data;
+using DebugOman.Infrastructure.Persistence;
 
 namespace DebugOman.Infrastructure.Payments.Thawani
 {

@@ -2,7 +2,7 @@
 using Microsoft.EntityFrameworkCore;
 using DebugOman.Domain.Entities;
 using DebugOman.Domain.Enums;
-using DebugOman.Infrastructure.Data;
+using DebugOman.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Authorization;
 using System.Security.Claims;
 using Microsoft.AspNetCore.Authentication.JwtBearer;

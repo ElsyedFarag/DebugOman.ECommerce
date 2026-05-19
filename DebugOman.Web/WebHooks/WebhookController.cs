@@ -3,7 +3,7 @@ using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using DebugOman.Domain.Entities;
 using DebugOman.Domain.Enums;
-using DebugOman.Infrastructure.Data;
+using DebugOman.Infrastructure.Persistence;
 using DebugOman.Infrastructure.Payments.Thawani;
 
 namespace DebugOman.Web.WebHooks

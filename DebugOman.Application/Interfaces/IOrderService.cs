@@ -1,6 +1,6 @@
 ﻿using DebugOman.Domain.Entities;
 using DebugOman.Domain.Enums;
-using DebugOman.Web.Areas.Admin.ViewModels.Orders;
+using DebugOman.Application.ViewModels.Orders;
 using Microsoft.AspNetCore.Mvc.Rendering;
 
 namespace DebugOman.Application.Interfaces

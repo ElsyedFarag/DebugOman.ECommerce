@@ -1,7 +1,7 @@
 ﻿using DebugOman.Domain.Enums;
 using Microsoft.AspNetCore.Mvc.Rendering;
 
-namespace DebugOman.Web.Areas.Admin.ViewModels.Orders
+namespace DebugOman.Application.ViewModels.Orders
 {
     public class CreateOrderViewModel
     {

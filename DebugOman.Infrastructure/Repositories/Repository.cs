@@ -1,5 +1,5 @@
 ﻿using DebugOman.Application.Interfaces;
-using DebugOman.Infrastructure.Data;
+using DebugOman.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 using System.Linq.Expressions;
 

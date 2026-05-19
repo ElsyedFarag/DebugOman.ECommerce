@@ -1,6 +1,6 @@
 ﻿using DebugOman.Domain.Enums;
 
-namespace DebugOman.Web.Areas.Admin.ViewModels.Orders
+namespace DebugOman.Application.ViewModels.Orders
 {
     public class OrderDetailsViewModel
     {

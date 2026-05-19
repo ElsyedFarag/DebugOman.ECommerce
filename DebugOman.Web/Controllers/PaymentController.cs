@@ -1,7 +1,7 @@
 ﻿using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using DebugOman.Application.Interfaces;
-using DebugOman.Infrastructure.Data;
+using DebugOman.Infrastructure.Persistence;
 using DebugOman.Domain.Enums;
 
 namespace DebugOman.Web.Controllers

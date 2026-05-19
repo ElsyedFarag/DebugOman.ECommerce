@@ -1,6 +1,6 @@
 ﻿using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
-using DebugOman.Infrastructure.Data;
+using DebugOman.Infrastructure.Persistence;
 
 namespace DebugOman.Controllers
 {
