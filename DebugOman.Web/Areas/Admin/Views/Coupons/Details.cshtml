@@ -1,0 +1,658 @@
+﻿@model DebugOman.Domain.Entities.Coupon
+@{
+    ViewData["Title"] = "Coupon Details";
+    var usageCount = ViewBag.UsageCount as int? ?? 0;
+    var isExpired = Model.EndDate.HasValue && Model.EndDate < DateTime.UtcNow;
+    var isActive = Model.IsActive && !Model.IsDeleted && !isExpired && (Model.UsageLimit == 0 || Model.UsedCount < Model.UsageLimit);
+    var remainingUses = Model.UsageLimit > 0 ? Model.UsageLimit - Model.UsedCount : (int?)null;
+}
+
+<div class="coupon-details-page">
+    <!-- Header -->
+    <div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-3 mb-4 pb-2 border-bottom">
+        <div>
+            <h1 class="h3 fw-bold mb-1">
+                <i class="bi bi-ticket-perforated text-primary me-2"></i>Coupon Details
+            </h1>
+            <p class="text-muted mb-0 small">View coupon information and usage statistics</p>
+        </div>
+        <div class="d-flex flex-wrap gap-2">
+            <a asp-action="Index" class="btn btn-outline-secondary btn-sm rounded-pill px-3">
+                <i class="bi bi-arrow-left me-1"></i> Back to List
+            </a>
+            <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-primary btn-sm rounded-pill px-3">
+                <i class="bi bi-pencil me-1"></i> Edit Coupon
+            </a>
+            <button onclick="window.print()" class="btn btn-secondary btn-sm rounded-pill px-3">
+                <i class="bi bi-printer me-1"></i> Print
+            </button>
+        </div>
+    </div>
+
+    <div class="row g-4">
+        <div class="col-lg-7">
+            <!-- Main Coupon Card -->
+            <div class="card border-0 shadow-sm rounded-3 mb-4">
+                <div class="card-header bg-transparent border-bottom pt-3 pb-2">
+                    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+                        <h5 class="mb-0 fw-semibold text-dark-mode">
+                            <i class="bi bi-info-circle text-primary me-2"></i>Coupon Information
+                        </h5>
+                        <div class="d-flex gap-2">
+                            <span class="badge @(isActive ? "bg-success" : "bg-secondary") rounded-pill px-3 py-2">
+                                <i class="bi @(isActive ? "bi-check-circle" : "bi-x-circle") me-1"></i>
+                                @(isActive ? "Active" : "Inactive")
+                            </span>
+                            @if (isExpired)
+                            {
+                                <span class="badge bg-danger rounded-pill px-3 py-2">
+                                    <i class="bi bi-calendar-x me-1"></i> Expired
+                                </span>
+                            }
+                        </div>
+                    </div>
+                </div>
+                <div class="card-body">
+                    <!-- Coupon Code Highlight -->
+                    <div class="coupon-code-highlight text-center mb-4">
+                        <div class="coupon-code-wrapper">
+                            <span class="coupon-code-display">@Model.Code</span>
+                            <button class="btn btn-sm btn-outline-secondary copy-code-btn ms-2" onclick="copyToClipboard('@Model.Code')" title="Copy code">
+                                <i class="bi bi-clipboard"></i>
+                            </button>
+                        </div>
+                        @if (!string.IsNullOrEmpty(Model.Name))
+                        {
+                            <h4 class="mt-3 mb-0 text-dark-mode">@Model.Name</h4>
+                        }
+                    </div>
+
+                    <!-- Description -->
+                    @if (!string.IsNullOrEmpty(Model.Description))
+                    {
+                        <div class="mb-4 p-3 bg-light bg-opacity-25 rounded-3">
+                            <i class="bi bi-chat-dots text-muted me-2"></i>
+                            <span class="text-dark-mode">@Model.Description</span>
+                        </div>
+                    }
+
+                    <!-- Details Table -->
+                    <div class="table-responsive">
+                        <table class="table detail-table mb-0">
+                            <tbody>
+                                <tr>
+                                    <th class="bg-light bg-opacity-50" style="width: 180px;">Discount Type</th>
+                                    <td class="text-dark-mode">
+                                        @if (Model.DiscountType == DiscountType.Percentage)
+                                        {
+                                            <span class="badge bg-success rounded-pill">Percentage (%)</span>
+                                        }
+                                        else
+                                        {
+                                            <span class="badge bg-info rounded-pill">Fixed Amount</span>
+                                        }
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <th class="bg-light bg-opacity-50">Discount Value</th>
+                                    <td class="fw-bold text-success fs-4">
+                                        @if (Model.DiscountType == DiscountType.Percentage)
+                                        {
+                                            <span>@Model.DiscountValue.ToString("F0")% OFF</span>
+                                        }
+                                        else
+                                        {
+                                            <span>@Model.DiscountValue.ToString("C") OFF</span>
+                                        }
+                                    </td>
+                                </tr>
+                                @if (Model.MaximumDiscountAmount.HasValue)
+                                {
+                                    <tr>
+                                        <th class="bg-light bg-opacity-50">Maximum Discount</th>
+                                        <td class="text-dark-mode">@Model.MaximumDiscountAmount.Value.ToString("C")</td>
+                                    </tr>
+                                }
+                                @if (Model.MinimumOrderAmount.HasValue)
+                                {
+                                    <tr>
+                                        <th class="bg-light bg-opacity-50">Minimum Order</th>
+                                        <td class="text-dark-mode">@Model.MinimumOrderAmount.Value.ToString("C")</td>
+                                    </tr>
+                                }
+                                <tr>
+                                    <th class="bg-light bg-opacity-50">Validity Period</th>
+                                    <td class="text-dark-mode">
+                                        <i class="bi bi-calendar-check me-1"></i>
+                                        @Model.StartDate.ToString("yyyy-MM-dd HH:mm")
+                                        <i class="bi bi-arrow-right mx-2"></i>
+                                        @if (Model.EndDate.HasValue)
+                                        {
+                                            <span>@Model.EndDate.Value.ToString("yyyy-MM-dd HH:mm")</span>
+                                        }
+                                        else
+                                        {
+                                            <span>No expiry</span>
+                                        }
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <th class="bg-light bg-opacity-50">Apply To</th>
+                                    <td class="text-dark-mode">
+                                        @switch (Model.Scope)
+                                        {
+                                            case CouponScope.AllProducts:
+                                                <span><i class="bi bi-grid-3x3-gap-fill me-1"></i> All Products</span>
+                                                break;
+                                            case CouponScope.SpecificProduct:
+                                                <span><i class="bi bi-box-seam me-1"></i> Specific Product</span>
+                                                if (Model.Product != null)
+                                                {
+                                                    <div class="small text-muted mt-1">@Model.Product.Name</div>
+                                                }
+                                                break;
+                                            case CouponScope.SpecificCategory:
+                                                <span><i class="bi bi-collection me-1"></i> Specific Category</span>
+                                                if (Model.Category != null)
+                                                {
+                                                    <div class="small text-muted mt-1">@Model.Category.Name</div>
+                                                }
+                                                break;
+                                        }
+                                    </td>
+                                </tr>
+                        </table>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Usage Restrictions Card -->
+            <div class="card border-0 shadow-sm rounded-3">
+                <div class="card-header bg-transparent border-bottom pt-3 pb-2">
+                    <h5 class="mb-0 fw-semibold text-dark-mode">
+                        <i class="bi bi-shield-lock text-warning me-2"></i>Usage Restrictions
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <div class="restriction-item d-flex align-items-center gap-3 p-2 rounded-3">
+                                <div class="restriction-icon">
+                                    <i class="bi bi-counter fs-4 text-primary"></i>
+                                </div>
+                                <div>
+                                    <div class="small text-dark-mode-muted">Usage Limit</div>
+                                    <div class="fw-semibold text-dark-mode">
+                                        @if (Model.UsageLimit > 0)
+                                        {
+                                            <span>@Model.UsedCount / @Model.UsageLimit used</span>
+                                            if (remainingUses.HasValue && remainingUses > 0)
+                                            {
+                                                <div class="progress mt-1" style="height: 4px; width: 150px;">
+                                                    <div class="progress-bar bg-primary" style="width: @((Model.UsedCount * 100.0 / Model.UsageLimit).ToString("F0"))%"></div>
+                                                </div>
+                                            }
+                                        }
+                                        else
+                                        {
+                                            <span>Unlimited</span>
+                                        }
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="restriction-item d-flex align-items-center gap-3 p-2 rounded-3">
+                                <div class="restriction-icon">
+                                    <i class="bi bi-person fs-4 text-info"></i>
+                                </div>
+                                <div>
+                                    <div class="small text-dark-mode-muted">Per User Limit</div>
+                                    <div class="fw-semibold text-dark-mode">
+                                        @if (Model.UsageLimitPerUser.HasValue && Model.UsageLimitPerUser > 0)
+                                        {
+                                            <span>@Model.UsageLimitPerUser.Value time(s) per user</span>
+                                        }
+                                        else
+                                        {
+                                            <span>No limit per user</span>
+                                        }
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="restriction-item d-flex align-items-center gap-3 p-2 rounded-3">
+                                <div class="restriction-icon">
+                                    <i class="bi bi-cart fs-4 text-warning"></i>
+                                </div>
+                                <div>
+                                    <div class="small text-dark-mode-muted">First Order Only</div>
+                                    <div class="fw-semibold text-dark-mode">
+                                        @if (Model.IsFirstOrderOnly)
+                                        {
+                                            <span class="text-warning"><i class="bi bi-check-circle me-1"></i> Yes - New customers only</span>
+                                        }
+                                        else
+                                        {
+                                            <span>No restriction</span>
+                                        }
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="restriction-item d-flex align-items-center gap-3 p-2 rounded-3">
+                                <div class="restriction-icon">
+                                    <i class="bi bi-tag fs-4 text-danger"></i>
+                                </div>
+                                <div>
+                                    <div class="small text-dark-mode-muted">Exclude Discounted Products</div>
+                                    <div class="fw-semibold text-dark-mode">
+                                        @if (Model.ExcludeDiscountedProducts)
+                                        {
+                                            <span class="text-danger"><i class="bi bi-check-circle me-1"></i> Yes</span>
+                                        }
+                                        else
+                                        {
+                                            <span>No</span>
+                                        }
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-5">
+            <!-- Usage Statistics Card -->
+            <div class="card border-0 shadow-sm rounded-3 mb-4">
+                <div class="card-header bg-transparent border-bottom pt-3 pb-2">
+                    <h5 class="mb-0 fw-semibold text-dark-mode">
+                        <i class="bi bi-graph-up text-success me-2"></i>Usage Statistics
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="row g-3 text-center">
+                        <div class="col-6">
+                            <div class="stats-circle p-3">
+                                <div class="stats-number display-4 fw-bold text-primary">@usageCount</div>
+                                <div class="stats-label small text-dark-mode-muted">Total Usages</div>
+                            </div>
+                        </div>
+                        <div class="col-6">
+                            <div class="stats-circle p-3">
+                                <div class="stats-number display-4 fw-bold text-success">@Model.UsedCount</div>
+                                <div class="stats-label small text-dark-mode-muted">Times Used</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    @if (Model.UsageLimit > 0)
+                    {
+                        var usagePercentage = (Model.UsedCount * 100.0 / Model.UsageLimit);
+                        <div class="mt-3">
+                            <div class="d-flex justify-content-between small mb-1">
+                                <span class="text-dark-mode-muted">Usage Progress</span>
+                                <span class="fw-semibold text-dark-mode">@usagePercentage.ToString("F1")%</span>
+                            </div>
+                            <div class="progress" style="height: 8px;">
+                                <div class="progress-bar bg-primary" style="width: @usagePercentage.ToString("F0")%"></div>
+                            </div>
+                            <div class="small text-dark-mode-muted mt-1">
+                                @Model.UsedCount of @Model.UsageLimit uses completed
+                            </div>
+                        </div>
+                    }
+                </div>
+            </div>
+
+            <!-- Quick Actions Card -->
+            <div class="card border-0 shadow-sm rounded-3 mb-4">
+                <div class="card-header bg-transparent border-bottom pt-3 pb-2">
+                    <h5 class="mb-0 fw-semibold text-dark-mode">
+                        <i class="bi bi-lightning-charge text-warning me-2"></i>Quick Actions
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="d-grid gap-2">
+                        <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-primary rounded-pill">
+                            <i class="bi bi-pencil me-2"></i> Edit Coupon
+                        </a>
+                        <button type="button" class="btn btn-outline-success rounded-pill" onclick="copyToClipboard('@Model.Code')">
+                            <i class="bi bi-clipboard-check me-2"></i> Copy Coupon Code
+                        </button>
+                        @if (isActive)
+                        {
+                            <button type="button" class="btn btn-outline-warning rounded-pill" onclick="deactivateCoupon(@Model.Id)">
+                                <i class="bi bi-ban me-2"></i> Deactivate Coupon
+                            </button>
+                        }
+                        else if (!Model.IsDeleted)
+                        {
+                            <button type="button" class="btn btn-outline-success rounded-pill" onclick="activateCoupon(@Model.Id)">
+                                <i class="bi bi-check-circle me-2"></i> Activate Coupon
+                            </button>
+                        }
+                        <button type="button" class="btn btn-outline-danger rounded-pill" onclick="deleteCoupon(@Model.Id, '@Model.Code')">
+                            <i class="bi bi-trash me-2"></i> Delete Coupon
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Meta Information Card -->
+            <div class="card border-0 shadow-sm rounded-3">
+                <div class="card-header bg-transparent border-bottom pt-3 pb-2">
+                    <h5 class="mb-0 fw-semibold text-dark-mode">
+                        <i class="bi bi-clock-history text-info me-2"></i>Meta Information
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="meta-item d-flex justify-content-between py-2">
+                        <span class="text-dark-mode-muted">Created At</span>
+                        <span class="text-dark-mode">@Model.CreatedAt.ToString("yyyy-MM-dd HH:mm:ss")</span>
+                    </div>
+                    @if (Model.UpdatedAt.HasValue)
+                    {
+                        <div class="meta-item d-flex justify-content-between py-2">
+                            <span class="text-dark-mode-muted">Last Updated</span>
+                            <span class="text-dark-mode">@Model.UpdatedAt.Value.ToString("yyyy-MM-dd HH:mm:ss")</span>
+                        </div>
+                    }
+                    @if (!string.IsNullOrEmpty(Model.CreatedBy))
+                    {
+                        <div class="meta-item d-flex justify-content-between py-2">
+                            <span class="text-dark-mode-muted">Created By</span>
+                            <span class="text-dark-mode">@Model.CreatedBy</span>
+                        </div>
+                    }
+                    @if (!string.IsNullOrEmpty(Model.UpdatedBy))
+                    {
+                        <div class="meta-item d-flex justify-content-between py-2">
+                            <span class="text-dark-mode-muted">Updated By</span>
+                            <span class="text-dark-mode">@Model.UpdatedBy</span>
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Delete Form -->
+<form id="deleteForm" asp-action="Delete" method="post" style="display: none;">
+    @Html.AntiForgeryToken()
+    <input type="hidden" name="id" id="deleteCouponId" />
+</form>
+
+<!-- Status Toggle Form -->
+<form id="statusForm" asp-action="ToggleStatus" method="post" style="display: none;">
+    @Html.AntiForgeryToken()
+    <input type="hidden" name="id" id="statusCouponId" />
+</form>
+
+@section Scripts {
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+
+    <style>
+        /* ========================================
+                   COUPON DETAILS PAGE - DARK MODE SUPPORT
+                ======================================== */
+        .coupon-details-page {
+            max-width: 100%;
+            overflow-x: hidden;
+        }
+
+        body.dark-mode .text-dark-mode {
+            color: #f1f5f9 !important;
+        }
+
+        body.dark-mode .text-dark-mode-muted {
+            color: #94a3b8 !important;
+        }
+
+        /* Detail Table */
+        .detail-table td, .detail-table th {
+            padding: 1rem;
+            vertical-align: middle;
+        }
+
+        body.dark-mode .detail-table {
+            color: #e2e8f0 !important;
+        }
+
+            body.dark-mode .detail-table td,
+            body.dark-mode .detail-table th {
+                border-color: #334155 !important;
+            }
+
+        body.dark-mode .bg-light.bg-opacity-50 {
+            background-color: rgba(51, 65, 85, 0.5) !important;
+        }
+
+        /* Coupon Code Display */
+        .coupon-code-highlight {
+            background: linear-gradient(135deg, rgba(99, 102, 241, 0.05) 0%, rgba(99, 102, 241, 0.02) 100%);
+            border-radius: 1rem;
+            padding: 1.5rem;
+        }
+
+        body.dark-mode .coupon-code-highlight {
+            background: linear-gradient(135deg, rgba(99, 102, 241, 0.1) 0%, rgba(99, 102, 241, 0.05) 100%);
+        }
+
+        .coupon-code-display {
+            font-size: 2rem;
+            font-weight: 800;
+            letter-spacing: 3px;
+            background: #6366f1;
+            color: white;
+            padding: 0.5rem 1.5rem;
+            border-radius: 16px;
+            display: inline-block;
+            font-family: monospace;
+        }
+
+        body.dark-mode .coupon-code-display {
+            background: #4f46e5;
+        }
+
+        .copy-code-btn {
+            vertical-align: middle;
+        }
+
+        /* Cards */
+        body.dark-mode .card {
+            background: #1e293b;
+            border-color: #334155 !important;
+        }
+
+        body.dark-mode .card-header {
+            background: transparent !important;
+            border-color: #334155 !important;
+        }
+
+        /* Restriction Items */
+        .restriction-item {
+            transition: background-color 0.2s;
+        }
+
+            .restriction-item:hover {
+                background-color: rgba(0, 0, 0, 0.03);
+            }
+
+        body.dark-mode .restriction-item:hover {
+            background-color: rgba(255, 255, 255, 0.05);
+        }
+
+        .restriction-icon {
+            width: 45px;
+            height: 45px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: rgba(99, 102, 241, 0.1);
+            border-radius: 12px;
+        }
+
+        /* Stats Circle */
+        .stats-circle {
+            transition: transform 0.2s;
+        }
+
+            .stats-circle:hover {
+                transform: translateY(-3px);
+            }
+
+        .stats-number {
+            font-size: 2.5rem;
+            font-weight: 700;
+        }
+
+        /* Meta Items */
+        .meta-item {
+            border-bottom: 1px solid #e2e8f0;
+        }
+
+        body.dark-mode .meta-item {
+            border-bottom-color: #334155;
+        }
+
+        .meta-item:last-child {
+            border-bottom: none;
+        }
+
+        /* Progress Bar */
+        .progress {
+            background-color: #e2e8f0;
+            border-radius: 10px;
+        }
+
+        body.dark-mode .progress {
+            background-color: #334155;
+        }
+
+        /* Borders */
+        .border-bottom {
+            border-color: #e2e8f0 !important;
+        }
+
+        body.dark-mode .border-bottom {
+            border-color: #334155 !important;
+        }
+
+        /* Print */
+        @@media print {
+            .btn, .btn-sm, .rounded-pill, .d-flex.gap-2 {
+                display: none !important;
+            }
+
+            .card {
+                border: 1px solid #ddd !important;
+                box-shadow: none !important;
+            }
+
+            .coupon-code-display {
+                background: #6366f1 !important;
+                -webkit-print-color-adjust: exact;
+                print-color-adjust: exact;
+            }
+        }
+
+        /* Responsive */
+        @@media (max-width: 768px) {
+            .detail-table td, .detail-table th {
+                padding: 0.6rem !important;
+                font-size: 0.85rem !important;
+            }
+
+            .coupon-code-display {
+                font-size: 1.2rem !important;
+                padding: 0.3rem 1rem !important;
+                letter-spacing: 1px;
+            }
+
+            .stats-number {
+                font-size: 1.8rem !important;
+            }
+        }
+    </style>
+
+    <script>
+        function copyToClipboard(text) {
+            navigator.clipboard.writeText(text).then(function() {
+                window.showToast('Coupon code copied to clipboard!', 'success');
+            }).catch(function() {
+                window.showToast('Failed to copy code', 'error');
+            });
+        }
+
+        function deleteCoupon(id, code) {
+            Swal.fire({
+                title: 'Delete Coupon?',
+                html: `Are you sure you want to delete <strong>${escapeHtml(code)}</strong>?<br><small>This action cannot be undone.</small>`,
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonColor: '#d33',
+                confirmButtonText: 'Yes, delete it!',
+                cancelButtonText: 'Cancel',
+                background: document.body.classList.contains('dark-mode') ? '#1e293b' : '#ffffff',
+                color: document.body.classList.contains('dark-mode') ? '#f1f5f9' : '#1e293b'
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    $('#deleteCouponId').val(id);
+                    $('#deleteForm').submit();
+                }
+            });
+        }
+
+        function deactivateCoupon(id) {
+            Swal.fire({
+                title: 'Deactivate Coupon?',
+                text: 'This coupon will no longer be available for customers.',
+                icon: 'question',
+                showCancelButton: true,
+                confirmButtonColor: '#f59e0b',
+                confirmButtonText: 'Yes, deactivate',
+                cancelButtonText: 'Cancel',
+                background: document.body.classList.contains('dark-mode') ? '#1e293b' : '#ffffff',
+                color: document.body.classList.contains('dark-mode') ? '#f1f5f9' : '#1e293b'
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    $('#statusCouponId').val(id);
+                    $('#statusForm').submit();
+                }
+            });
+        }
+
+        function activateCoupon(id) {
+            Swal.fire({
+                title: 'Activate Coupon?',
+                text: 'This coupon will become available for customers.',
+                icon: 'question',
+                showCancelButton: true,
+                confirmButtonColor: '#10b981',
+                confirmButtonText: 'Yes, activate',
+                cancelButtonText: 'Cancel',
+                background: document.body.classList.contains('dark-mode') ? '#1e293b' : '#ffffff',
+                color: document.body.classList.contains('dark-mode') ? '#f1f5f9' : '#1e293b'
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    $('#statusCouponId').val(id);
+                    $('#statusForm').submit();
+                }
+            });
+        }
+
+        function escapeHtml(text) {
+            if (!text) return '';
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+    </script>
+}

@@ -478,6 +478,62 @@
 
 @section Scripts {
     <style>
+        /* ========================================
+                   FIX: DARK MODE TABLE TEXT COLOR
+                ======================================== */
+
+        body.dark-mode .table {
+            color: #e2e8f0 !important;
+        }
+
+            body.dark-mode .table td,
+            body.dark-mode .table th {
+                color: #e2e8f0 !important;
+                border-color: #334155 !important;
+            }
+
+        /* Table header in dark mode */
+        body.dark-mode .table-dark {
+            background-color: #1e293b !important;
+            color: #f1f5f9 !important;
+        }
+
+            body.dark-mode .table-dark th {
+                background-color: #1e293b !important;
+                color: #f1f5f9 !important;
+            }
+
+        /* Table striped rows */
+        body.dark-mode .table-striped > tbody > tr:nth-of-type(odd) > * {
+            background-color: rgba(51, 65, 85, 0.5) !important;
+        }
+
+        /* Table hover */
+        body.dark-mode .table-hover > tbody > tr:hover > * {
+            background-color: rgba(51, 65, 85, 0.8) !important;
+            color: #f1f5f9 !important;
+        }
+
+        /* Links in table */
+        body.dark-mode .table a:not(.btn) {
+            color: #818cf8 !important;
+        }
+
+            body.dark-mode .table a:not(.btn):hover {
+                color: #a5b4fc !important;
+            }
+
+        /* Badges in table */
+        body.dark-mode .table .badge {
+            color: #fff !important;
+        }
+
+        /* Strong/Bold text in table */
+        body.dark-mode .table strong,
+        body.dark-mode .table b,
+        body.dark-mode .table .fw-bold {
+            color: #f1f5f9 !important;
+        }
         /* Mobile Card Styles */
         .product-thumbnail-mobile {
             width: 70px;

@@ -1,0 +1,419 @@
+﻿@model DebugOman.Application.Interfaces.PagedResult<DebugOman.Domain.Entities.Coupon>
+@{
+    ViewData["Title"] = "Coupons Management";
+    var searchTerm = ViewBag.SearchTerm as string;
+    var isActiveFilter = ViewBag.IsActiveFilter as bool?;
+}
+
+<div class="coupons-page">
+    <!-- Header -->
+    <div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-3 mb-4 pb-2 border-bottom">
+        <div>
+            <h1 class="h3 fw-bold mb-1">
+                <i class="bi bi-ticket-perforated text-primary me-2"></i>Coupons Management
+            </h1>
+            <p class="text-muted mb-0 small">Manage discount coupons and promo codes</p>
+        </div>
+        <div class="d-flex flex-wrap gap-2">
+            <a asp-action="Statistics" class="btn btn-info btn-sm rounded-pill px-3">
+                <i class="bi bi-graph-up me-1"></i> Statistics
+            </a>
+            <a asp-action="Create" class="btn btn-primary btn-sm rounded-pill px-3">
+                <i class="bi bi-plus-lg me-1"></i> Create Coupon
+            </a>
+            <a asp-action="Export" class="btn btn-success btn-sm rounded-pill px-3">
+                <i class="bi bi-download me-1"></i> Export
+            </a>
+        </div>
+    </div>
+
+    <!-- Filter Section -->
+    <div class="filter-section p-3 rounded-3 mb-4">
+        <form method="get" class="row g-2 align-items-end">
+            <div class="col-12 col-sm-12 col-md-5 col-lg-4">
+                <label class="form-label small fw-bold text-muted"><i class="bi bi-search"></i> Search</label>
+                <input type="text" name="search" class="form-control form-control-sm" placeholder="Search by code or name..." value="@searchTerm" />
+            </div>
+            <div class="col-6 col-sm-6 col-md-3 col-lg-2">
+                <label class="form-label small fw-bold text-muted"><i class="bi bi-funnel"></i> Status</label>
+                <select name="isActive" class="form-select form-select-sm">
+                    <option value="">All</option>
+                    <option value="true" selected="@(isActiveFilter == true)">Active</option>
+                    <option value="false" selected="@(isActiveFilter == false)">Inactive</option>
+                </select>
+            </div>
+            <div class="col-6 col-sm-6 col-md-4 col-lg-3">
+                <div class="d-flex gap-2">
+                    <button type="submit" class="btn btn-primary btn-sm flex-grow-1 rounded-pill">
+                        <i class="bi bi-search me-1"></i> Apply
+                    </button>
+                    <a asp-action="Index" class="btn btn-outline-secondary btn-sm flex-grow-1 rounded-pill">
+                        <i class="bi bi-x-circle me-1"></i> Clear
+                    </a>
+                </div>
+            </div>
+        </form>
+    </div>
+
+    <!-- Statistics Cards -->
+    <div class="row g-3 mb-4">
+        <div class="col-6 col-sm-6 col-md-3">
+            <div class="stat-card bg-primary bg-opacity-10 rounded-3 p-3">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="text-primary mb-1 small fw-semibold">Total Coupons</h6>
+                        <h2 class="mb-0 fs-3 fw-bold text-dark-mode">@Model.TotalCount</h2>
+                        <small class="text-dark-mode-muted">All coupons</small>
+                    </div>
+                    <i class="bi bi-ticket-perforated fs-1 text-primary opacity-50"></i>
+                </div>
+            </div>
+        </div>
+        <div class="col-6 col-sm-6 col-md-3">
+            <div class="stat-card bg-success bg-opacity-10 rounded-3 p-3">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="text-success mb-1 small fw-semibold">Active</h6>
+                        <h2 class="mb-0 fs-3 fw-bold text-dark-mode" id="activeCount">-</h2>
+                        <small class="text-dark-mode-muted">Currently active</small>
+                    </div>
+                    <i class="bi bi-check-circle fs-1 text-success opacity-50"></i>
+                </div>
+            </div>
+        </div>
+        <div class="col-6 col-sm-6 col-md-3">
+            <div class="stat-card bg-warning bg-opacity-10 rounded-3 p-3">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="text-warning mb-1 small fw-semibold">Expired</h6>
+                        <h2 class="mb-0 fs-3 fw-bold text-dark-mode" id="expiredCount">-</h2>
+                        <small class="text-dark-mode-muted">Past expiry date</small>
+                    </div>
+                    <i class="bi bi-calendar-x fs-1 text-warning opacity-50"></i>
+                </div>
+            </div>
+        </div>
+        <div class="col-6 col-sm-6 col-md-3">
+            <div class="stat-card bg-info bg-opacity-10 rounded-3 p-3">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="text-info mb-1 small fw-semibold">Total Usages</h6>
+                        <h2 class="mb-0 fs-3 fw-bold text-dark-mode" id="totalUsages">-</h2>
+                        <small class="text-dark-mode-muted">Times used</small>
+                    </div>
+                    <i class="bi bi-graph-up fs-1 text-info opacity-50"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Coupons Cards - Mobile View -->
+    <div class="d-block d-md-none">
+        @if (Model.Items.Any())
+        {
+            @foreach (var coupon in Model.Items)
+            {
+                var isExpired = coupon.EndDate.HasValue && coupon.EndDate < DateTime.UtcNow;
+                var isActive = coupon.IsActive && !coupon.IsDeleted && !isExpired && (coupon.UsageLimit == 0 || coupon.UsedCount < coupon.UsageLimit);
+                
+                <div class="coupon-card p-3 mb-3 rounded-3 border">
+                    <div class="d-flex justify-content-between align-items-start mb-2">
+                        <div>
+                            <div class="fw-bold text-dark-mode">@coupon.Code</div>
+                            <small class="text-dark-mode-muted">@coupon.Name</small>
+                        </div>
+                        <span class="badge @(isActive ? "bg-success" : "bg-secondary") rounded-pill">
+                            @(isActive ? "Active" : "Inactive")
+                        </span>
+                    </div>
+                    <div class="row g-2 small">
+                        <div class="col-6">
+                            <div class="text-muted">Discount</div>
+                            <div class="fw-bold text-success">
+                                @if (coupon.DiscountType == DiscountType.Percentage)
+                                {
+                                    <span>@coupon.DiscountValue% OFF</span>
+                                }
+                                else
+                                {
+                                    <span>@coupon.DiscountValue.ToString("C") OFF</span>
+                                }
+                            </div>
+                        </div>
+                        <div class="col-6">
+                            <div class="text-muted">Used</div>
+                            <div>@coupon.UsedCount / @(coupon.UsageLimit == 0 ? "∞" : coupon.UsageLimit.ToString())</div>
+                        </div>
+                        <div class="col-12">
+                            <div class="text-muted">Valid Until</div>
+                            <div>@(coupon.EndDate?.ToString("yyyy-MM-dd") ?? "No expiry")</div>
+                        </div>
+                        <div class="col-12 mt-2">
+                            <div class="btn-group w-100 gap-2">
+                                <a asp-action="Details" asp-route-id="@coupon.Id" class="btn btn-outline-info btn-sm rounded-pill flex-grow-1">
+                                    <i class="bi bi-eye me-1"></i> View
+                                </a>
+                                <a asp-action="Edit" asp-route-id="@coupon.Id" class="btn btn-outline-primary btn-sm rounded-pill flex-grow-1">
+                                    <i class="bi bi-pencil me-1"></i> Edit
+                                </a>
+                                <button type="button" class="btn btn-outline-danger btn-sm rounded-pill" onclick="deleteCoupon(@coupon.Id, '@coupon.Code')">
+                                    <i class="bi bi-trash me-1"></i> Delete
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            }
+        }
+        else
+        {
+            <div class="text-center py-5">
+                <i class="bi bi-ticket-perforated fs-1 text-muted"></i>
+                <h5 class="mt-3 text-dark-mode">No coupons found</h5>
+                <p class="text-muted text-dark-mode-muted">Get started by creating your first coupon</p>
+                <a asp-action="Create" class="btn btn-primary btn-sm mt-2 rounded-pill">
+                    <i class="bi bi-plus-lg me-1"></i> Create Coupon
+                </a>
+            </div>
+        }
+    </div>
+
+    <!-- Coupons Table - Desktop View -->
+    <div class="d-none d-md-block card border-0 shadow-sm rounded-3">
+        <div class="card-header bg-transparent border-bottom pt-3 pb-2">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <i class="bi bi-table text-primary me-1"></i>
+                    <span class="fw-semibold text-dark-mode">Coupons List</span>
+                    <span class="badge bg-secondary rounded-pill ms-2">@Model.TotalCount coupons</span>
+                </div>
+            </div>
+        </div>
+        <div class="card-body p-0">
+            @if (Model.Items.Any())
+            {
+                <div class="table-responsive">
+                    <table class="table table-hover mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th class="text-dark-mode">Code</th>
+                                <th class="text-dark-mode">Name</th>
+                                <th class="text-dark-mode text-center">Discount</th>
+                                <th class="text-dark-mode text-center">Min Order</th>
+                                <th class="text-dark-mode text-center">Used</th>
+                                <th class="text-dark-mode">Valid Until</th>
+                                <th class="text-dark-mode text-center">Status</th>
+                                <th class="text-dark-mode text-center">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var coupon in Model.Items)
+                            {
+                                var isExpired = coupon.EndDate.HasValue && coupon.EndDate < DateTime.UtcNow;
+                                var isActive = coupon.IsActive && !coupon.IsDeleted && !isExpired && (coupon.UsageLimit == 0 || coupon.UsedCount < coupon.UsageLimit);
+                                <tr>
+                                    <td class="align-middle">
+                                        <span class="fw-bold text-primary">@coupon.Code</span>
+                                    </td>
+                                    <td class="align-middle text-dark-mode">@coupon.Name</td>
+                                    <td class="align-middle text-center">
+                                        @if (coupon.DiscountType == DiscountType.Percentage)
+                                        {
+                                            <span class="badge bg-success rounded-pill">@coupon.DiscountValue% OFF</span>
+                                        }
+                                        else
+                                        {
+                                            <span class="badge bg-info rounded-pill">@coupon.DiscountValue.ToString("C") OFF</span>
+                                        }
+                                    </td>
+                                    <td class="align-middle text-center text-dark-mode">
+                                        @(coupon.MinimumOrderAmount?.ToString("C") ?? "—")
+                                    </td>
+                                    <td class="align-middle text-center">
+                                        <span class="@(coupon.UsedCount >= coupon.UsageLimit && coupon.UsageLimit > 0 ? "text-danger" : "text-dark-mode")">
+                                            @coupon.UsedCount / @(coupon.UsageLimit == 0 ? "∞" : coupon.UsageLimit.ToString())
+                                        </span>
+                                    </td>
+                                    <td class="align-middle text-dark-mode">
+                                        @if (coupon.EndDate.HasValue)
+                                        {
+                                            <span class="@(isExpired ? "text-danger" : "")">@coupon.EndDate.Value.ToString("yyyy-MM-dd")</span>
+                                        }
+                                        else
+                                        {
+                                            <span>No expiry</span>
+                                        }
+                                    </td>
+                                    <td class="align-middle text-center">
+                                        <div class="form-check form-switch d-inline-block">
+                                            <input type="checkbox" class="form-check-input toggle-status" data-id="@coupon.Id" @(isActive ? "checked" : "") />
+                                        </div>
+                                    </td>
+                                    <td class="align-middle text-center">
+                                        <div class="btn-group btn-group-sm">
+                                            <a asp-action="Details" asp-route-id="@coupon.Id" class="btn btn-outline-info" title="Details">
+                                                <i class="bi bi-eye"></i>
+                                            </a>
+                                            <a asp-action="Edit" asp-route-id="@coupon.Id" class="btn btn-outline-primary" title="Edit">
+                                                <i class="bi bi-pencil"></i>
+                                            </a>
+                                            <button type="button" class="btn btn-outline-danger" title="Delete" onclick="deleteCoupon(@coupon.Id, '@coupon.Code')">
+                                                <i class="bi bi-trash"></i>
+                                            </button>
+                                        </div>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+            else
+            {
+                <div class="text-center py-5">
+                    <i class="bi bi-ticket-perforated fs-1 text-muted"></i>
+                    <h5 class="mt-3 text-dark-mode">No coupons found</h5>
+                    <p class="text-muted text-dark-mode-muted">Get started by creating your first coupon</p>
+                    <a asp-action="Create" class="btn btn-primary btn-sm mt-2 rounded-pill">
+                        <i class="bi bi-plus-lg me-1"></i> Create Coupon
+                    </a>
+                </div>
+            }
+        </div>
+    </div>
+
+    <!-- Pagination -->
+    @if (Model.TotalPages > 1)
+    {
+        <div class="d-flex justify-content-center mt-4">
+            <nav aria-label="Page navigation">
+                <ul class="pagination pagination-sm">
+                    <li class="page-item @(Model.HasPreviousPage ? "" : "disabled")">
+                        <a class="page-link" asp-action="Index" asp-route-page="@(Model.PageNumber - 1)" asp-route-search="@searchTerm" asp-route-isActive="@isActiveFilter">
+                            <i class="bi bi-chevron-left"></i>
+                        </a>
+                    </li>
+                    @for (int i = 1; i <= Model.TotalPages; i++)
+                    {
+                        <li class="page-item @(i == Model.PageNumber ? "active" : "")">
+                            <a class="page-link" asp-action="Index" asp-route-page="@i" asp-route-search="@searchTerm" asp-route-isActive="@isActiveFilter">@i</a>
+                        </li>
+                    }
+                    <li class="page-item @(Model.HasNextPage ? "" : "disabled")">
+                        <a class="page-link" asp-action="Index" asp-route-page="@(Model.PageNumber + 1)" asp-route-search="@searchTerm" asp-route-isActive="@isActiveFilter">
+                            <i class="bi bi-chevron-right"></i>
+                        </a>
+                    </li>
+                </ul>
+            </nav>
+        </div>
+    }
+</div>
+
+<!-- Delete Form -->
+<form id="deleteForm" asp-action="Delete" method="post" style="display: none;">
+    @Html.AntiForgeryToken()
+    <input type="hidden" name="id" id="deleteCouponId" />
+</form>
+
+@section Scripts {
+    <style>
+        .coupons-page { max-width: 100%; overflow-x: hidden; }
+        body.dark-mode .text-dark-mode { color: #f1f5f9 !important; }
+        body.dark-mode .text-dark-mode-muted { color: #94a3b8 !important; }
+        
+        .stat-card { transition: transform 0.2s; cursor: pointer; }
+        .stat-card:hover { transform: translateY(-3px); }
+        
+        .filter-section {
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+        }
+        body.dark-mode .filter-section {
+            background: #1e293b;
+            border-color: #334155;
+        }
+        
+        .coupon-card {
+            background: #ffffff;
+            transition: all 0.2s ease;
+        }
+        body.dark-mode .coupon-card {
+            background: #1e293b;
+            border-color: #334155 !important;
+        }
+        .coupon-card:hover { background: #f8fafc; }
+        body.dark-mode .coupon-card:hover { background: #0f172a; }
+        
+        body.dark-mode .table { color: #e2e8f0 !important; }
+        body.dark-mode .table td, body.dark-mode .table th { border-color: #334155 !important; }
+        body.dark-mode .table-light { background-color: #334155 !important; }
+        body.dark-mode .table-light th { color: #f1f5f9 !important; }
+        
+        .border-bottom { border-color: #e2e8f0 !important; }
+        body.dark-mode .border-bottom { border-color: #334155 !important; }
+        
+        @@media (max-width: 768px) {
+            .stat-card h2 { font-size: 1.2rem !important; }
+            .coupon-card { padding: 0.75rem !important; }
+        }
+    </style>
+
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script>
+        const token = $('input[name="__RequestVerificationToken"]').val();
+
+        // Toggle Status
+        $('.toggle-status').change(function() {
+            const id = $(this).data('id');
+            const checkbox = this;
+            
+            $.ajax({
+                url: '@Url.Action("ToggleStatus", "Coupons")',
+                type: 'POST',
+                data: { id: id },
+                headers: { 'RequestVerificationToken': token },
+                success: function(response) {
+                    if (response.success) {
+                        window.showToast(response.message || 'Status updated', 'success');
+                        setTimeout(() => location.reload(), 1000);
+                    } else {
+                        window.showToast(response.message || 'Failed to update status', 'error');
+                        checkbox.checked = !checkbox.checked;
+                    }
+                },
+                error: function() {
+                    window.showToast('An error occurred', 'error');
+                    checkbox.checked = !checkbox.checked;
+                }
+            });
+        });
+
+        // Delete Coupon
+        function deleteCoupon(id, code) {
+            Swal.fire({
+                title: 'Delete Coupon?',
+                html: `Are you sure you want to delete <strong>${escapeHtml(code)}</strong>?<br><small>This action cannot be undone.</small>`,
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonColor: '#d33',
+                confirmButtonText: 'Yes, delete it!',
+                cancelButtonText: 'Cancel',
+                background: document.body.classList.contains('dark-mode') ? '#1e293b' : '#ffffff',
+                color: document.body.classList.contains('dark-mode') ? '#f1f5f9' : '#1e293b'
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    $('#deleteCouponId').val(id);
+                    $('#deleteForm').submit();
+                }
+            });
+        }
+
+        function escapeHtml(text) {
+            if (!text) return '';
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+    </script>
+}

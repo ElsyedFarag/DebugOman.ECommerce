@@ -1,0 +1,222 @@
+﻿@model DebugOman.Domain.Entities.Coupon
+@{
+    ViewData["Title"] = ViewContext.RouteData.Values["action"].ToString() == "Create" ? "Create Coupon" : "Edit Coupon";
+}
+
+<div class="coupon-form-page">
+    <div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-3 mb-4 pb-2 border-bottom">
+        <div>
+            <h1 class="h3 fw-bold mb-1">
+                <i class="bi bi-ticket-perforated text-primary me-2"></i>@ViewData["Title"]
+            </h1>
+            <p class="text-muted mb-0 small">Create discount coupons to attract customers</p>
+        </div>
+        <div>
+            <a asp-action="Index" class="btn btn-outline-secondary btn-sm rounded-pill px-3">
+                <i class="bi bi-arrow-left me-1"></i> Back to List
+            </a>
+        </div>
+    </div>
+
+    <div class="row g-4">
+        <div class="col-lg-8">
+            <div class="card border-0 shadow-sm rounded-3">
+                <div class="card-header bg-transparent border-bottom pt-3 pb-2">
+                    <h5 class="mb-0 fw-semibold text-dark-mode">
+                        <i class="bi bi-pencil text-primary me-2"></i>Coupon Information
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <form asp-action="@ViewContext.RouteData.Values["action"]" method="post">
+                        @Html.AntiForgeryToken()
+                        <div asp-validation-summary="ModelOnly" class="alert alert-danger rounded-3"></div>
+
+                        <input type="hidden" asp-for="Id" />
+                        <input type="hidden" asp-for="CreatedAt" />
+                        <input type="hidden" asp-for="UsedCount" />
+
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <label asp-for="Code" class="form-label fw-semibold">Coupon Code <span class="text-danger">*</span></label>
+                                <input asp-for="Code" class="form-control" placeholder="e.g., SUMMER2024" />
+                                <span asp-validation-for="Code" class="text-danger small"></span>
+                            </div>
+                            <div class="col-md-6">
+                                <label asp-for="Name" class="form-label fw-semibold">Coupon Name</label>
+                                <input asp-for="Name" class="form-control" placeholder="e.g., Summer Sale" />
+                                <span asp-validation-for="Name" class="text-danger small"></span>
+                            </div>
+                            <div class="col-12">
+                                <label asp-for="Description" class="form-label fw-semibold">Description</label>
+                                <textarea asp-for="Description" class="form-control" rows="2" placeholder="Describe the coupon offer..."></textarea>
+                                <span asp-validation-for="Description" class="text-danger small"></span>
+                            </div>
+                        </div>
+
+                        <hr class="my-4" />
+
+                        <div class="row g-3">
+                            <div class="col-md-4">
+                                <label asp-for="DiscountType" class="form-label fw-semibold">Discount Type</label>
+                                <select asp-for="DiscountType" class="form-select" id="discountType">
+                                    <option value="0">Percentage (%)</option>
+                                    <option value="1">Fixed Amount</option>
+                                </select>
+                            </div>
+                            <div class="col-md-4">
+                                <label asp-for="DiscountValue" class="form-label fw-semibold">Discount Value</label>
+                                <div class="input-group">
+                                    <input asp-for="DiscountValue" class="form-control" type="number" step="0.01" min="0" />
+                                    <span class="input-group-text" id="discountSymbol">%</span>
+                                </div>
+                                <span asp-validation-for="DiscountValue" class="text-danger small"></span>
+                            </div>
+                            <div class="col-md-4">
+                                <label asp-for="MaximumDiscountAmount" class="form-label fw-semibold">Max Discount (Optional)</label>
+                                <input asp-for="MaximumDiscountAmount" class="form-control" type="number" step="0.01" min="0" />
+                            </div>
+                        </div>
+
+                        <hr class="my-4" />
+
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <label asp-for="MinimumOrderAmount" class="form-label fw-semibold">Minimum Order Amount</label>
+                                <input asp-for="MinimumOrderAmount" class="form-control" type="number" step="0.01" min="0" />
+                            </div>
+                            <div class="col-md-6">
+                                <label asp-for="UsageLimit" class="form-label fw-semibold">Usage Limit</label>
+                                <input asp-for="UsageLimit" class="form-control" type="number" min="0" />
+                                <div class="form-text">0 = unlimited</div>
+                            </div>
+                            <div class="col-md-6">
+                                <label asp-for="UsageLimitPerUser" class="form-label fw-semibold">Per User Limit</label>
+                                <input asp-for="UsageLimitPerUser" class="form-control" type="number" min="0" />
+                                <div class="form-text">0 = unlimited per user</div>
+                            </div>
+                            <div class="col-md-6">
+                                <label asp-for="Scope" class="form-label fw-semibold">Apply To</label>
+                                <select asp-for="Scope" class="form-select" id="couponScope">
+                                    <option value="0">All Products</option>
+                                    <option value="1">Specific Product</option>
+                                    <option value="2">Specific Category</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="row g-3 mt-2" id="productScope" style="display: none;">
+                            <div class="col-12">
+                                <label class="form-label fw-semibold">Select Product</label>
+                                <select asp-for="ProductId" class="form-select" asp-items="ViewBag.Products">
+                                    <option value="">-- Select Product --</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="row g-3 mt-2" id="categoryScope" style="display: none;">
+                            <div class="col-12">
+                                <label class="form-label fw-semibold">Select Category</label>
+                                <select asp-for="CategoryId" class="form-select" asp-items="ViewBag.Categories">
+                                    <option value="">-- Select Category --</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <hr class="my-4" />
+
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <label asp-for="StartDate" class="form-label fw-semibold">Start Date</label>
+                                <input asp-for="StartDate" class="form-control" type="datetime-local" />
+                            </div>
+                            <div class="col-md-6">
+                                <label asp-for="EndDate" class="form-label fw-semibold">End Date</label>
+                                <input asp-for="EndDate" class="form-control" type="datetime-local" />
+                            </div>
+                        </div>
+
+                        <hr class="my-4" />
+
+                        <div class="row g-3">
+                            <div class="col-md-4">
+                                <div class="form-check">
+                                    <input asp-for="IsActive" class="form-check-input" />
+                                    <label asp-for="IsActive" class="form-check-label">Active</label>
+                                </div>
+                            </div>
+                            <div class="col-md-4">
+                                <div class="form-check">
+                                    <input asp-for="IsFirstOrderOnly" class="form-check-input" />
+                                    <label asp-for="IsFirstOrderOnly" class="form-check-label">First Order Only</label>
+                                </div>
+                            </div>
+                            <div class="col-md-4">
+                                <div class="form-check">
+                                    <input asp-for="ExcludeDiscountedProducts" class="form-check-input" />
+                                    <label asp-for="ExcludeDiscountedProducts" class="form-check-label">Exclude Discounted Products</label>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="mt-4 d-flex gap-2 justify-content-end">
+                            <a asp-action="Index" class="btn btn-outline-secondary rounded-pill px-4">Cancel</a>
+                            <button type="submit" class="btn btn-primary rounded-pill px-4">
+                                <i class="bi bi-save me-1"></i> @(ViewContext.RouteData.Values["action"].ToString() == "Create" ? "Create Coupon" : "Save Changes")
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-4">
+            <div class="card border-0 shadow-sm rounded-3">
+                <div class="card-header bg-transparent border-bottom pt-3 pb-2">
+                    <h5 class="mb-0 fw-semibold text-dark-mode">
+                        <i class="bi bi-info-circle text-info me-2"></i>Information
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="alert alert-info rounded-3">
+                        <i class="bi bi-lightbulb me-2"></i>
+                        <strong>Tips:</strong>
+                        <ul class="mb-0 mt-2 small">
+                            <li>Create unique coupon codes that are easy to remember</li>
+                            <li>Set clear start and end dates for time-limited promotions</li>
+                            <li>Use usage limits to control how many times a coupon can be used</li>
+                            <li>Minimum order amounts help ensure profitability</li>
+                        </ul>
+                    </div>
+                    <div class="alert alert-warning rounded-3 mt-3">
+                        <i class="bi bi-shield me-2"></i>
+                        <strong>Note:</strong>
+                        <ul class="mb-0 mt-2 small">
+                            <li>Coupons cannot be used on already discounted products if excluded</li>
+                            <li>First-order coupons are only valid for new customers</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // Toggle discount symbol
+    $('#discountType').change(function() {
+        var symbol = $(this).val() == '0' ? '%' : 'OMR';
+        $('#discountSymbol').text(symbol);
+    });
+
+    // Toggle scope fields
+    $('#couponScope').change(function() {
+        var scope = $(this).val();
+        $('#productScope').toggle(scope == '1');
+        $('#categoryScope').toggle(scope == '2');
+    });
+
+    $(document).ready(function() {
+        $('#discountType').trigger('change');
+        $('#couponScope').trigger('change');
+    });
+</script>

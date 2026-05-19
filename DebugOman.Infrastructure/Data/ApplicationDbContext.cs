@@ -67,6 +67,8 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
     public DbSet<WishlistItem> WishlistItems { get; set; }
     public DbSet<RefreshToken> RefreshTokens { get; set; }
     public DbSet<SiteSettings> SiteSettings { get; set; }
+    public DbSet<Coupon> Coupons { get; set; }
+    public DbSet<CouponUsage> CouponUsages { get; set; }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

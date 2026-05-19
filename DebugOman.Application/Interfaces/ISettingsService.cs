@@ -5,6 +5,7 @@ namespace DebugOman.Application.Interfaces
     public interface ISettingsService
     {
         SiteSettings GetSettings();
+        Task<SiteSettings> GetSettingsAsync();
         Task<SiteSettings> UpdateSettingsAsync(SiteSettings settings);
         Task<T> GetSettingValueAsync<T>(string settingName, T defaultValue = default);
         Task<bool> UpdateSettingAsync(string settingName, object value);

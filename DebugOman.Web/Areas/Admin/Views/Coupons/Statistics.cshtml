@@ -1,0 +1,778 @@
+﻿@model DebugOman.Application.Interfaces.CouponStatistics
+@{
+    ViewData["Title"] = "Coupons Statistics";
+}
+
+<div class="coupon-statistics-page">
+    <!-- Header -->
+    <div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-3 mb-4 pb-2 border-bottom">
+        <div>
+            <h1 class="h3 fw-bold mb-1">
+                <i class="bi bi-graph-up text-primary me-2"></i>Coupons Statistics
+            </h1>
+            <p class="text-muted mb-0 small">Comprehensive analytics and insights about your coupons</p>
+        </div>
+        <div class="d-flex flex-wrap gap-2">
+            <a asp-action="Index" class="btn btn-outline-secondary btn-sm rounded-pill px-3">
+                <i class="bi bi-arrow-left me-1"></i> Back to Coupons
+            </a>
+            <button onclick="window.print()" class="btn btn-secondary btn-sm rounded-pill px-3">
+                <i class="bi bi-printer me-1"></i> Print
+            </button>
+            <button onclick="exportStatistics()" class="btn btn-success btn-sm rounded-pill px-3">
+                <i class="bi bi-download me-1"></i> Export Report
+            </button>
+        </div>
+    </div>
+
+    <!-- Stats Cards -->
+    <div class="row g-3 mb-4">
+        <div class="col-6 col-sm-6 col-md-3">
+            <div class="stat-card bg-primary bg-opacity-10 rounded-3 p-3">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="text-primary mb-1 small fw-semibold">Total Coupons</h6>
+                        <h2 class="mb-0 fs-3 fw-bold text-dark-mode" id="totalCoupons">@Model.TotalCoupons</h2>
+                        <small class="text-dark-mode-muted">All time coupons</small>
+                    </div>
+                    <i class="bi bi-ticket-perforated fs-1 text-primary opacity-50"></i>
+                </div>
+            </div>
+        </div>
+        <div class="col-6 col-sm-6 col-md-3">
+            <div class="stat-card bg-success bg-opacity-10 rounded-3 p-3">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="text-success mb-1 small fw-semibold">Active Coupons</h6>
+                        <h2 class="mb-0 fs-3 fw-bold text-dark-mode" id="activeCoupons">@Model.ActiveCoupons</h2>
+                        <small class="text-dark-mode-muted">Currently valid</small>
+                    </div>
+                    <i class="bi bi-check-circle fs-1 text-success opacity-50"></i>
+                </div>
+            </div>
+        </div>
+        <div class="col-6 col-sm-6 col-md-3">
+            <div class="stat-card bg-warning bg-opacity-10 rounded-3 p-3">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="text-warning mb-1 small fw-semibold">Expired Coupons</h6>
+                        <h2 class="mb-0 fs-3 fw-bold text-dark-mode" id="expiredCoupons">@Model.ExpiredCoupons</h2>
+                        <small class="text-dark-mode-muted">Past validity</small>
+                    </div>
+                    <i class="bi bi-calendar-x fs-1 text-warning opacity-50"></i>
+                </div>
+            </div>
+        </div>
+        <div class="col-6 col-sm-6 col-md-3">
+            <div class="stat-card bg-info bg-opacity-10 rounded-3 p-3">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="text-info mb-1 small fw-semibold">Total Usages</h6>
+                        <h2 class="mb-0 fs-3 fw-bold text-dark-mode" id="totalUsages">@Model.TotalUsages</h2>
+                        <small class="text-dark-mode-muted">Times used</small>
+                    </div>
+                    <i class="bi bi-graph-up fs-1 text-info opacity-50"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Advanced Stats Cards -->
+    <div class="row g-3 mb-4">
+        <div class="col-6 col-sm-6 col-md-4">
+            <div class="stat-card bg-danger bg-opacity-10 rounded-3 p-3">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="text-danger mb-1 small fw-semibold">Total Discount Given</h6>
+                        <h2 class="mb-0 fs-3 fw-bold text-dark-mode" id="totalDiscount">@Model.TotalDiscountGiven.ToString("C")</h2>
+                        <small class="text-dark-mode-muted">Amount saved by customers</small>
+                    </div>
+                    <i class="bi bi-cash-stack fs-1 text-danger opacity-50"></i>
+                </div>
+            </div>
+        </div>
+        <div class="col-6 col-sm-6 col-md-4">
+            <div class="stat-card bg-secondary bg-opacity-10 rounded-3 p-3">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="text-secondary mb-1 small fw-semibold">Average Discount</h6>
+                        <h2 class="mb-0 fs-3 fw-bold text-dark-mode" id="avgDiscount">@Model.AverageDiscount.ToString("C")</h2>
+                        <small class="text-dark-mode-muted">Per usage</small>
+                    </div>
+                    <i class="bi bi-calculator fs-1 text-secondary opacity-50"></i>
+                </div>
+            </div>
+        </div>
+        <div class="col-6 col-sm-6 col-md-4">
+            <div class="stat-card bg-purple bg-opacity-10 rounded-3 p-3">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="text-purple mb-1 small fw-semibold">Conversion Rate</h6>
+                        <h2 class="mb-0 fs-3 fw-bold text-dark-mode" id="conversionRate">0%</h2>
+                        <small class="text-dark-mode-muted">Coupon usage rate</small>
+                    </div>
+                    <i class="bi bi-percent fs-1 text-purple opacity-50"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Charts Row -->
+    <div class="row g-4 mb-4">
+        <!-- Coupon Distribution Chart -->
+        <div class="col-lg-6">
+            <div class="card border-0 shadow-sm rounded-3">
+                <div class="card-header bg-transparent border-bottom pt-3 pb-2">
+                    <h5 class="mb-0 fw-semibold text-dark-mode">
+                        <i class="bi bi-pie-chart text-info me-2"></i>Coupon Distribution
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="chart-container">
+                        <canvas id="distributionChart" height="300"></canvas>
+                    </div>
+                    <div class="text-center mt-3 small text-dark-mode-muted">
+                        <i class="bi bi-info-circle me-1"></i> Distribution of coupon statuses
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Monthly Usage Chart -->
+        <div class="col-lg-6">
+            <div class="card border-0 shadow-sm rounded-3">
+                <div class="card-header bg-transparent border-bottom pt-3 pb-2">
+                    <h5 class="mb-0 fw-semibold text-dark-mode">
+                        <i class="bi bi-calendar-week text-primary me-2"></i>Monthly Usage Trends
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="chart-container">
+                        <canvas id="monthlyUsageChart" height="300"></canvas>
+                    </div>
+                    <div class="text-center mt-3 small text-dark-mode-muted">
+                        <i class="bi bi-info-circle me-1"></i> Coupon usage per month
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Most Used Coupon Card -->
+    <div class="card border-0 shadow-sm rounded-3 mb-4">
+        <div class="card-header bg-transparent border-bottom pt-3 pb-2">
+            <h5 class="mb-0 fw-semibold text-dark-mode">
+                <i class="bi bi-trophy text-warning me-2"></i>Most Popular Coupon
+            </h5>
+        </div>
+        <div class="card-body">
+            @if (Model.MostUsedCoupon != null)
+            {
+                <div class="row g-4 align-items-center">
+                    <div class="col-md-6">
+                        <div class="popular-coupon-card p-4 rounded-3 text-center">
+                            <div class="popular-coupon-code mb-3">
+                                <span class="coupon-code-display">@Model.MostUsedCoupon.Code</span>
+                            </div>
+                            <div class="popular-coupon-name mb-2">
+                                <h4 class="fw-semibold text-dark-mode">@Model.MostUsedCoupon.Name</h4>
+                            </div>
+                            <div class="popular-coupon-stats">
+                                <div class="row">
+                                    <div class="col-6">
+                                        <div class="stat-item">
+                                            <div class="small text-dark-mode-muted">Discount</div>
+                                            <div class="fw-bold text-success">
+                                                @if (Model.MostUsedCoupon.DiscountType == DiscountType.Percentage)
+                                                {
+                                                    <span>@Model.MostUsedCoupon.DiscountValue% OFF</span>
+                                                }
+                                                else
+                                                {
+                                                    <span>@Model.MostUsedCoupon.DiscountValue.ToString("C") OFF</span>
+                                                }
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="col-6">
+                                        <div class="stat-item">
+                                            <div class="small text-dark-mode-muted">Times Used</div>
+                                            <div class="fw-bold text-primary">@Model.MostUsedCoupon.UsedCount</div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="popular-coupon-details">
+                            @if (!string.IsNullOrEmpty(Model.MostUsedCoupon.Description))
+                            {
+                                <p class="text-dark-mode-muted mb-2">
+                                    <i class="bi bi-chat-dots me-2"></i>@Model.MostUsedCoupon.Description
+                                </p>
+                            }
+                            <p class="small text-dark-mode-muted mb-1">
+                                <i class="bi bi-calendar me-2"></i>
+                                Valid: @Model.MostUsedCoupon.StartDate.ToString("yyyy-MM-dd")
+                                @if (Model.MostUsedCoupon.EndDate.HasValue)
+                                {
+                                    <text> → @Model.MostUsedCoupon.EndDate.Value.ToString("yyyy-MM-dd")</text>
+                                }
+                                else
+                                {
+                                    <text> → No expiry</text>
+                                }
+                            </p>
+                            @if (Model.MostUsedCoupon.MinimumOrderAmount.HasValue)
+                            {
+                                <p class="small text-dark-mode-muted mb-1">
+                                    <i class="bi bi-cash-stack me-2"></i>
+                                    Min Order: @Model.MostUsedCoupon.MinimumOrderAmount.Value.ToString("C")
+                                </p>
+                            }
+                            <div class="mt-3">
+                                <a asp-action="Details" asp-route-id="@Model.MostUsedCoupon.Id" class="btn btn-outline-primary btn-sm rounded-pill">
+                                    <i class="bi bi-eye me-1"></i> View Details
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            }
+            else
+            {
+                <div class="text-center py-4">
+                    <i class="bi bi-emoji-frown fs-1 text-dark-mode-muted"></i>
+                    <p class="mt-2 text-dark-mode-muted">No coupon usage data available yet</p>
+                </div>
+            }
+        </div>
+    </div>
+
+    <!-- Quick Insights Card -->
+    <div class="card border-0 shadow-sm rounded-3">
+        <div class="card-header bg-transparent border-bottom pt-3 pb-2">
+            <h5 class="mb-0 fw-semibold text-dark-mode">
+                <i class="bi bi-lightbulb text-warning me-2"></i>Quick Insights
+            </h5>
+        </div>
+        <div class="card-body">
+            <div class="row g-3">
+                <div class="col-md-4">
+                    <div class="insight-card p-3 rounded-3 border">
+                        <i class="bi bi-graph-up text-success fs-3 mb-2 d-block"></i>
+                        <h6 class="fw-semibold text-dark-mode">Usage Rate</h6>
+                        @{
+                            var usageRate = Model.TotalCoupons > 0 ? (Model.TotalUsages * 100.0 / Model.TotalCoupons).ToString("F1") : "0";
+                        }
+                        <p class="text-dark-mode-muted small mb-0">
+                            Average <strong class="text-success">@usageRate%</strong> usage rate per coupon
+                        </p>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="insight-card p-3 rounded-3 border">
+                        <i class="bi bi-calendar-check text-info fs-3 mb-2 d-block"></i>
+                        <h6 class="fw-semibold text-dark-mode">Active Rate</h6>
+                        @{
+                            var activeRate = Model.TotalCoupons > 0 ? (Model.ActiveCoupons * 100.0 / Model.TotalCoupons).ToString("F1") : "0";
+                        }
+                        <p class="text-dark-mode-muted small mb-0">
+                            <strong class="text-info">@activeRate%</strong> of coupons are currently active
+                        </p>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="insight-card p-3 rounded-3 border">
+                        <i class="bi bi-cash-stack text-warning fs-3 mb-2 d-block"></i>
+                        <h6 class="fw-semibold text-dark-mode">Savings Impact</h6>
+                        <p class="text-dark-mode-muted small mb-0">
+                            Customers saved <strong class="text-warning">@Model.TotalDiscountGiven.ToString("C")</strong> in total
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script>
+        function getChartColors() {
+            const isDarkMode = document.body.classList.contains('dark-mode');
+            return {
+                textColor: isDarkMode ? '#f1f5f9' : '#1e293b',
+                gridColor: isDarkMode ? 'rgba(71, 85, 105, 0.5)' : 'rgba(0, 0, 0, 0.1)',
+                activeColor: 'rgba(34, 197, 94, 0.7)',
+                expiredColor: 'rgba(239, 68, 68, 0.7)',
+                totalColor: 'rgba(99, 102, 241, 0.7)'
+            };
+        }
+
+        let distributionChart = null;
+        let monthlyChart = null;
+
+        function initCharts() {
+            const colors = getChartColors();
+
+            // Distribution Chart
+            const distCtx = document.getElementById('distributionChart')?.getContext('2d');
+            if (distCtx) {
+                if (distributionChart) distributionChart.destroy();
+                distributionChart = new Chart(distCtx, {
+                    type: 'doughnut',
+                    data: {
+                        labels: ['Active Coupons', 'Expired Coupons'],
+                        datasets: [{
+                            data: [@Model.ActiveCoupons, @Model.ExpiredCoupons],
+                            backgroundColor: ['#22c55e', '#ef4444'],
+                            borderWidth: 0,
+                            hoverOffset: 15
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: true,
+                        plugins: {
+                            legend: {
+                                position: 'bottom',
+                                labels: {
+                                    color: colors.textColor,
+                                    usePointStyle: true,
+                                    padding: 15
+                                }
+                            },
+                            tooltip: {
+                                callbacks: {
+                                    label: function(context) {
+                                        const total = @Model.ActiveCoupons + @Model.ExpiredCoupons;
+                                        const percentage = total > 0 ? ((context.raw / total) * 100).toFixed(1) : 0;
+                                        return `${context.label}: ${context.raw} (${percentage}%)`;
+                                    }
+                                }
+                            }
+                        },
+                        cutout: '60%'
+                    }
+                });
+            }
+
+            // Monthly Usage Chart
+            const monthlyCtx = document.getElementById('monthlyUsageChart')?.getContext('2d');
+            if (monthlyCtx) {
+                if (monthlyChart) monthlyChart.destroy();
+
+                // Sample monthly data - يمكنك استبدالها ببيانات حقيقية من قاعدة البيانات
+                const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+                const usageData = [12, 19, 15, 27, 35, 42, 58, 63, 48, 39, 31, 25];
+
+                monthlyChart = new Chart(monthlyCtx, {
+                    type: 'line',
+                    data: {
+                        labels: months,
+                        datasets: [{
+                            label: 'Coupon Usages',
+                            data: usageData,
+                            backgroundColor: 'rgba(99, 102, 241, 0.1)',
+                            borderColor: '#6366f1',
+                            borderWidth: 2,
+                            fill: true,
+                            tension: 0.4,
+                            pointBackgroundColor: '#6366f1',
+                            pointBorderColor: '#ffffff',
+                            pointRadius: 4,
+                            pointHoverRadius: 6
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: true,
+                        scales: {
+                            y: {
+                                beginAtZero: true,
+                                title: {
+                                    display: true,
+                                    text: 'Number of Usages',
+                                    color: colors.textColor
+                                },
+                                ticks: {
+                                    color: colors.textColor,
+                                    stepSize: 20,
+                                    precision: 0
+                                },
+                                grid: {
+                                    color: colors.gridColor
+                                }
+                            },
+                            x: {
+                                title: {
+                                    display: true,
+                                    text: 'Month',
+                                    color: colors.textColor
+                                },
+                                ticks: {
+                                    color: colors.textColor
+                                },
+                                grid: {
+                                    display: false
+                                }
+                            }
+                        },
+                        plugins: {
+                            legend: {
+                                labels: {
+                                    color: colors.textColor
+                                }
+                            },
+                            tooltip: {
+                                callbacks: {
+                                    label: function(context) {
+                                        return `Usages: ${context.parsed.y}`;
+                                    }
+                                }
+                            }
+                        }
+                    }
+                });
+            }
+        }
+
+        // Animate numbers on load
+        function animateNumber(element, start, end, duration) {
+            if (!element) return;
+            let startTime = null;
+            const step = (timestamp) => {
+                if (!startTime) startTime = timestamp;
+                const progress = Math.min((timestamp - startTime) / duration, 1);
+                const value = Math.floor(progress * (end - start) + start);
+                if (element.id === 'totalDiscount' || element.id === 'avgDiscount') {
+                    element.textContent = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', minimumFractionDigits: 0 }).format(value);
+                } else {
+                    element.textContent = value.toLocaleString();
+                }
+                if (progress < 1) {
+                    requestAnimationFrame(step);
+                }
+            };
+            requestAnimationFrame(step);
+        }
+
+        // Calculate conversion rate
+        function calculateConversionRate() {
+            const totalCoupons = @Model.TotalCoupons;
+            const totalUsages = @Model.TotalUsages;
+            const rate = totalCoupons > 0 ? (totalUsages / totalCoupons) * 100 : 0;
+            document.getElementById('conversionRate').textContent = rate.toFixed(1) + '%';
+        }
+
+        // Start animations when page loads
+        document.addEventListener('DOMContentLoaded', function() {
+            initCharts();
+            calculateConversionRate();
+
+            const totalCoupons = document.getElementById('totalCoupons');
+            const activeCoupons = document.getElementById('activeCoupons');
+            const expiredCoupons = document.getElementById('expiredCoupons');
+            const totalUsages = document.getElementById('totalUsages');
+            const totalDiscount = document.getElementById('totalDiscount');
+            const avgDiscount = document.getElementById('avgDiscount');
+
+            if (totalCoupons) animateNumber(totalCoupons, 0, @Model.TotalCoupons, 1000);
+            if (activeCoupons) animateNumber(activeCoupons, 0, @Model.ActiveCoupons, 1000);
+            if (expiredCoupons) animateNumber(expiredCoupons, 0, @Model.ExpiredCoupons, 1000);
+            if (totalUsages) animateNumber(totalUsages, 0, @Model.TotalUsages, 1000);
+            if (totalDiscount) animateNumber(totalDiscount, 0, @Model.TotalDiscountGiven, 1000);
+            if (avgDiscount) animateNumber(avgDiscount, 0, @Model.AverageDiscount, 1000);
+        });
+
+        // Re-render charts when dark mode toggles
+        const observer = new MutationObserver(function(mutations) {
+            mutations.forEach(function(mutation) {
+                if (mutation.attributeName === 'class') {
+                    initCharts();
+                }
+            });
+        });
+        observer.observe(document.body, { attributes: true });
+
+        function exportStatistics() {
+            Swal.fire({
+                title: 'Export Report',
+                text: 'Choose export format',
+                icon: 'question',
+                showCancelButton: true,
+                confirmButtonText: 'CSV',
+                cancelButtonText: 'Cancel',
+                showDenyButton: true,
+                denyButtonText: 'PDF',
+                background: document.body.classList.contains('dark-mode') ? '#1e293b' : '#ffffff',
+                color: document.body.classList.contains('dark-mode') ? '#f1f5f9' : '#1e293b'
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    // Export as CSV
+                    const csvRows = [];
+                    csvRows.push(['Coupon Statistics Report']);
+                    csvRows.push(['Generated:', new Date().toLocaleString()]);
+                    csvRows.push([]);
+                    csvRows.push(['Metric', 'Value']);
+                    csvRows.push(['Total Coupons', '@Model.TotalCoupons']);
+                    csvRows.push(['Active Coupons', '@Model.ActiveCoupons']);
+                    csvRows.push(['Expired Coupons', '@Model.ExpiredCoupons']);
+                    csvRows.push(['Total Usages', '@Model.TotalUsages']);
+                    csvRows.push(['Total Discount Given', '@Model.TotalDiscountGiven']);
+                    csvRows.push(['Average Discount', '@Model.AverageDiscount']);
+
+                    if (@(Model.MostUsedCoupon != null).ToString().ToLower()) {
+                        csvRows.push([]);
+                        csvRows.push(['Most Popular Coupon']);
+                        csvRows.push(['Code', '@(Model.MostUsedCoupon?.Code ?? "N/A")']);
+                        csvRows.push(['Name', '@(Model.MostUsedCoupon?.Name ?? "N/A")']);
+                        csvRows.push(['Discount', '@(Model.MostUsedCoupon?.DiscountValue) @(Model.MostUsedCoupon?.DiscountType == 0 ? "%" : "OMR")']);
+                        csvRows.push(['Times Used', '@(Model.MostUsedCoupon?.UsedCount ?? 0)']);
+                    }
+
+                    const csvContent = csvRows.map(row => row.join(',')).join('\n');
+                    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+                    const link = document.createElement('a');
+                    const url = URL.createObjectURL(blob);
+                    link.href = url;
+                    link.setAttribute('download', `coupons_statistics_${new Date().toISOString().split('T')[0]}.csv`);
+                    document.body.appendChild(link);
+                    link.click();
+                    document.body.removeChild(link);
+                    URL.revokeObjectURL(url);
+
+                    Swal.fire('Success!', 'Report exported successfully', 'success');
+                } else if (result.isDenied) {
+                    window.print();
+                }
+            });
+        }
+    </script>
+}
+
+<style>
+    /* ========================================
+           COUPON STATISTICS PAGE - DARK MODE SUPPORT
+        ======================================== */
+    .coupon-statistics-page {
+        max-width: 100%;
+        overflow-x: hidden;
+    }
+
+    body.dark-mode .text-dark-mode {
+        color: #f1f5f9 !important;
+    }
+
+    body.dark-mode .text-dark-mode-muted {
+        color: #94a3b8 !important;
+    }
+
+    /* Stat Cards */
+    .stat-card {
+        transition: transform 0.2s;
+        cursor: pointer;
+    }
+
+        .stat-card:hover {
+            transform: translateY(-3px);
+        }
+
+    body.dark-mode .bg-primary.bg-opacity-10 {
+        background-color: rgba(99, 102, 241, 0.15) !important;
+    }
+
+    body.dark-mode .bg-success.bg-opacity-10 {
+        background-color: rgba(34, 197, 94, 0.15) !important;
+    }
+
+    body.dark-mode .bg-warning.bg-opacity-10 {
+        background-color: rgba(245, 158, 11, 0.15) !important;
+    }
+
+    body.dark-mode .bg-info.bg-opacity-10 {
+        background-color: rgba(6, 182, 212, 0.15) !important;
+    }
+
+    body.dark-mode .bg-danger.bg-opacity-10 {
+        background-color: rgba(239, 68, 68, 0.15) !important;
+    }
+
+    body.dark-mode .bg-secondary.bg-opacity-10 {
+        background-color: rgba(100, 116, 139, 0.15) !important;
+    }
+
+    body.dark-mode .bg-purple.bg-opacity-10 {
+        background-color: rgba(139, 92, 246, 0.15) !important;
+    }
+
+    .text-purple {
+        color: #8b5cf6 !important;
+    }
+
+    /* Cards */
+    body.dark-mode .card {
+        background: #1e293b;
+        border-color: #334155 !important;
+    }
+
+    body.dark-mode .card-header {
+        background: transparent !important;
+        border-color: #334155 !important;
+    }
+
+    /* Chart Container */
+    .chart-container {
+        min-height: 300px;
+        position: relative;
+    }
+
+    /* Popular Coupon Card */
+    .popular-coupon-card {
+        background: linear-gradient(135deg, rgba(99, 102, 241, 0.1) 0%, rgba(99, 102, 241, 0.05) 100%);
+        border: 1px solid rgba(99, 102, 241, 0.2);
+        transition: all 0.3s ease;
+    }
+
+        .popular-coupon-card:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1);
+        }
+
+    body.dark-mode .popular-coupon-card {
+        background: linear-gradient(135deg, rgba(99, 102, 241, 0.15) 0%, rgba(99, 102, 241, 0.05) 100%);
+        border-color: rgba(99, 102, 241, 0.3);
+    }
+
+    .coupon-code-display {
+        font-size: 1.5rem;
+        font-weight: 800;
+        letter-spacing: 2px;
+        background: #6366f1;
+        color: white;
+        padding: 0.5rem 1rem;
+        border-radius: 12px;
+        display: inline-block;
+        font-family: monospace;
+    }
+
+    body.dark-mode .coupon-code-display {
+        background: #4f46e5;
+    }
+
+    .stat-item {
+        padding: 0.5rem;
+        background: rgba(0, 0, 0, 0.03);
+        border-radius: 8px;
+    }
+
+    body.dark-mode .stat-item {
+        background: rgba(255, 255, 255, 0.05);
+    }
+
+    /* Insight Cards */
+    .insight-card {
+        transition: all 0.2s ease;
+        background: #ffffff;
+    }
+
+    body.dark-mode .insight-card {
+        background: #1e293b;
+        border-color: #334155 !important;
+    }
+
+    .insight-card:hover {
+        transform: translateY(-3px);
+        background: #f8fafc;
+    }
+
+    body.dark-mode .insight-card:hover {
+        background: #0f172a;
+    }
+
+    /* Borders */
+    .border-bottom {
+        border-color: #e2e8f0 !important;
+    }
+
+    body.dark-mode .border-bottom {
+        border-color: #334155 !important;
+    }
+
+    /* Buttons */
+    body.dark-mode .btn-outline-secondary {
+        border-color: #475569;
+        color: #cbd5e1;
+    }
+
+        body.dark-mode .btn-outline-secondary:hover {
+            background-color: #334155;
+            color: #f1f5f9;
+        }
+
+    body.dark-mode .btn-outline-primary {
+        border-color: #6366f1;
+        color: #a5b4fc;
+    }
+
+        body.dark-mode .btn-outline-primary:hover {
+            background-color: #6366f1;
+            color: #f1f5f9;
+        }
+
+    body.dark-mode .btn-success {
+        background-color: #166534;
+        border-color: #166534;
+    }
+
+    /* Print Styles */
+    @@media print {
+        .btn, .btn-sm, .rounded-pill, .d-flex.gap-2
+
+    {
+        display: none !important;
+    }
+
+    .card {
+        border: 1px solid #ddd !important;
+        box-shadow: none !important;
+        break-inside: avoid;
+    }
+
+    body.dark-mode .card {
+        background: white !important;
+        color: black !important;
+    }
+
+    .chart-container canvas {
+        max-width: 100%;
+    }
+
+    }
+
+    /* Responsive */
+    @@media (max-width: 768px) {
+        .stat-card h2
+
+    {
+        font-size: 1.2rem !important;
+    }
+
+    .stat-card .fs-1 {
+        font-size: 1.5rem !important;
+    }
+
+    .coupon-code-display {
+        font-size: 1rem !important;
+        padding: 0.3rem 0.8rem !important;
+    }
+
+    .chart-container {
+        min-height: 250px;
+    }
+
+    }
+</style>
