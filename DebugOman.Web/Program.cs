@@ -7,6 +7,7 @@ using DebugOman.Infrastructure;
 using DebugOman.Infrastructure.Data;
 using DebugOman.Infrastructure.Payments.Thawani;
 using DebugOman.Web.Logging;
+using DebugOman.Web.Middleware;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
@@ -183,15 +184,15 @@ Environment.SetEnvironmentVariable("EPPlusLicenseContext", "NonCommercial");
 
 var app = builder.Build();
 
+app.UseGlobalExceptionHandler();
+
 // Middleware Pipeline
 if (app.Environment.IsDevelopment())
 {
     app.UseMigrationsEndPoint();
-    app.UseDeveloperExceptionPage();
 }
 else
 {
-    app.UseExceptionHandler("/Home/Error");
     app.UseHsts();
 }
 
@@ -244,6 +245,14 @@ app.MapControllerRoute(
 
 app.MapControllers(); // API Controllers
 app.MapRazorPages();
+
+if (app.Environment.IsDevelopment())
+{
+    app.MapGet("/api/_diagnostics/unhandled-exception", () =>
+    {
+        throw new InvalidOperationException("Diagnostic unhandled exception for middleware verification.");
+    });
+}
 
 try
 {

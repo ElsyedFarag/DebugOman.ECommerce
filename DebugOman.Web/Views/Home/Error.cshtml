@@ -1,0 +1,24 @@
+@model DebugOman.Web.Models.ErrorPageViewModel
+@{
+    ViewData["Title"] = "Error";
+    Layout = null;
+}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - Debug Oman</title>
+    <style>
+        body { font-family: system-ui, sans-serif; margin: 2rem; color: #1a1a1a; }
+        h1 { font-size: 1.5rem; }
+        .trace { font-size: 0.875rem; color: #555; margin-top: 1.5rem; }
+        code { background: #f4f4f4; padding: 0.15rem 0.35rem; border-radius: 4px; }
+    </style>
+</head>
+<body>
+    <h1>Something went wrong</h1>
+    <p>@Model.Message</p>
+    <p class="trace">Reference: <code>@Model.TraceId</code></p>
+</body>
+</html>
