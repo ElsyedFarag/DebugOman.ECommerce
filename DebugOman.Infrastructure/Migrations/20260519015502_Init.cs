@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using Microsoft.EntityFrameworkCore.Migrations;
 
 #nullable disable
@@ -231,72 +231,76 @@ namespace DebugOman.Infrastructure.Migrations
                         .Annotation("SqlServer:Identity", "1, 1"),
                     SiteName = table.Column<string>(type: "nvarchar(200)", maxLength: 200, nullable: false),
                     SiteDescription = table.Column<string>(type: "nvarchar(500)", maxLength: 500, nullable: false),
-                    SiteKeywords = table.Column<string>(type: "nvarchar(500)", maxLength: 500, nullable: false),
-                    LogoUrl = table.Column<string>(type: "nvarchar(500)", maxLength: 500, nullable: false),
-                    FaviconUrl = table.Column<string>(type: "nvarchar(500)", maxLength: 500, nullable: false),
-                    FooterLogoUrl = table.Column<string>(type: "nvarchar(500)", maxLength: 500, nullable: false),
-                    ContactEmail = table.Column<string>(type: "nvarchar(200)", maxLength: 200, nullable: false),
-                    ContactPhone = table.Column<string>(type: "nvarchar(50)", maxLength: 50, nullable: false),
-                    WhatsAppNumber = table.Column<string>(type: "nvarchar(50)", maxLength: 50, nullable: false),
-                    ContactAddress = table.Column<string>(type: "nvarchar(500)", maxLength: 500, nullable: false),
-                    GoogleMapsUrl = table.Column<string>(type: "nvarchar(500)", maxLength: 500, nullable: false),
-                    FacebookUrl = table.Column<string>(type: "nvarchar(500)", maxLength: 500, nullable: false),
-                    InstagramUrl = table.Column<string>(type: "nvarchar(500)", maxLength: 500, nullable: false),
-                    TwitterUrl = table.Column<string>(type: "nvarchar(500)", maxLength: 500, nullable: false),
-                    LinkedInUrl = table.Column<string>(type: "nvarchar(500)", maxLength: 500, nullable: false),
-                    YouTubeUrl = table.Column<string>(type: "nvarchar(500)", maxLength: 500, nullable: false),
-                    TikTokUrl = table.Column<string>(type: "nvarchar(500)", maxLength: 500, nullable: false),
-                    SnapchatUrl = table.Column<string>(type: "nvarchar(500)", maxLength: 500, nullable: false),
-                    FreeShippingThreshold = table.Column<decimal>(type: "decimal(18,2)", precision: 18, scale: 2, nullable: false),
-                    TaxRate = table.Column<decimal>(type: "decimal(18,2)", precision: 18, scale: 2, nullable: false),
-                    CurrencyCode = table.Column<string>(type: "nvarchar(10)", maxLength: 10, nullable: false),
+                    SiteLogo = table.Column<string>(type: "nvarchar(200)", maxLength: 200, nullable: false),
+                    SiteFavicon = table.Column<string>(type: "nvarchar(200)", maxLength: 200, nullable: false),
+                    SiteEmail = table.Column<string>(type: "nvarchar(200)", maxLength: 200, nullable: false),
+                    SitePhone = table.Column<string>(type: "nvarchar(20)", maxLength: 20, nullable: false),
+                    SitePhone2 = table.Column<string>(type: "nvarchar(20)", maxLength: 20, nullable: false),
+                    SiteAddress = table.Column<string>(type: "nvarchar(500)", maxLength: 500, nullable: false),
+                    IsStoreEnabled = table.Column<bool>(type: "bit", nullable: false),
+                    DefaultCurrency = table.Column<string>(type: "nvarchar(50)", maxLength: 50, nullable: false),
                     CurrencySymbol = table.Column<string>(type: "nvarchar(10)", maxLength: 10, nullable: false),
-                    DefaultShippingCost = table.Column<decimal>(type: "decimal(18,2)", precision: 18, scale: 2, nullable: false),
-                    MinimumOrderAmount = table.Column<decimal>(type: "decimal(18,2)", precision: 18, scale: 2, nullable: false),
-                    MaximumOrderAmount = table.Column<decimal>(type: "decimal(18,2)", precision: 18, scale: 2, nullable: false),
-                    DeliveryShippingCost = table.Column<decimal>(type: "decimal(18,2)", precision: 18, scale: 2, nullable: false),
-                    PickupShippingCost = table.Column<decimal>(type: "decimal(18,2)", precision: 18, scale: 2, nullable: false),
-                    DeliveryEstimatedDays = table.Column<int>(type: "int", nullable: false),
-                    PickupEstimatedDays = table.Column<int>(type: "int", nullable: false),
-                    StorePickupAddress = table.Column<string>(type: "nvarchar(max)", nullable: false),
-                    ProductsPerPage = table.Column<int>(type: "int", nullable: false),
-                    RelatedProductsLimit = table.Column<int>(type: "int", nullable: false),
-                    FeaturedProductsLimit = table.Column<int>(type: "int", nullable: false),
-                    BestSellersLimit = table.Column<int>(type: "int", nullable: false),
-                    NewArrivalsLimit = table.Column<int>(type: "int", nullable: false),
-                    EnableReviews = table.Column<bool>(type: "bit", nullable: false),
-                    EnableWishlist = table.Column<bool>(type: "bit", nullable: false),
-                    EnableCompare = table.Column<bool>(type: "bit", nullable: false),
-                    AllowGuestCheckout = table.Column<bool>(type: "bit", nullable: false),
-                    RequireAccountToCheckout = table.Column<bool>(type: "bit", nullable: false),
-                    DefaultPaymentGateway = table.Column<string>(type: "nvarchar(50)", maxLength: 50, nullable: false),
-                    EnableCashOnDelivery = table.Column<bool>(type: "bit", nullable: false),
-                    EnableOnlinePayment = table.Column<bool>(type: "bit", nullable: false),
-                    CodExtraFee = table.Column<decimal>(type: "decimal(18,2)", precision: 18, scale: 2, nullable: false),
+                    DecimalPlaces = table.Column<int>(type: "int", nullable: false),
+                    ThousandSeparator = table.Column<string>(type: "nvarchar(20)", maxLength: 20, nullable: false),
+                    DecimalSeparator = table.Column<string>(type: "nvarchar(20)", maxLength: 20, nullable: false),
+                    EnableTax = table.Column<bool>(type: "bit", nullable: false),
+                    DefaultTaxRate = table.Column<decimal>(type: "decimal(18,2)", precision: 18, scale: 2, nullable: false),
+                    TaxLabel = table.Column<string>(type: "nvarchar(50)", maxLength: 50, nullable: false),
                     EnableFreeShipping = table.Column<bool>(type: "bit", nullable: false),
-                    EnableInternationalShipping = table.Column<bool>(type: "bit", nullable: false),
-                    InternationalShippingCost = table.Column<decimal>(type: "decimal(18,2)", precision: 18, scale: 2, nullable: false),
-                    EstimatedDeliveryDays = table.Column<int>(type: "int", nullable: false),
-                    InternationalDeliveryDays = table.Column<int>(type: "int", nullable: false),
-                    PrivacyPolicy = table.Column<string>(type: "nvarchar(max)", nullable: false),
-                    TermsOfService = table.Column<string>(type: "nvarchar(max)", nullable: false),
-                    ShippingPolicy = table.Column<string>(type: "nvarchar(max)", nullable: false),
-                    ReturnPolicy = table.Column<string>(type: "nvarchar(max)", nullable: false),
-                    RefundPolicy = table.Column<string>(type: "nvarchar(max)", nullable: false),
-                    CancellationPolicy = table.Column<string>(type: "nvarchar(max)", nullable: false),
-                    GoogleAnalyticsId = table.Column<string>(type: "nvarchar(200)", maxLength: 200, nullable: false),
-                    FacebookPixelId = table.Column<string>(type: "nvarchar(200)", maxLength: 200, nullable: false),
-                    GoogleTagManagerId = table.Column<string>(type: "nvarchar(200)", maxLength: 200, nullable: false),
-                    MetaVerificationCode = table.Column<string>(type: "nvarchar(500)", maxLength: 500, nullable: false),
-                    HeroTitle = table.Column<string>(type: "nvarchar(max)", nullable: false),
-                    HeroSubtitle = table.Column<string>(type: "nvarchar(max)", nullable: false),
-                    HeroButtonText = table.Column<string>(type: "nvarchar(100)", maxLength: 100, nullable: false),
-                    HeroButtonLink = table.Column<string>(type: "nvarchar(500)", maxLength: 500, nullable: false),
-                    HeroBackgroundImage = table.Column<string>(type: "nvarchar(500)", maxLength: 500, nullable: false),
+                    FreeShippingMinimumAmount = table.Column<decimal>(type: "decimal(18,2)", precision: 18, scale: 2, nullable: false),
+                    DefaultShippingCost = table.Column<decimal>(type: "decimal(18,2)", precision: 18, scale: 2, nullable: false),
+                    EnableLocalPickup = table.Column<bool>(type: "bit", nullable: false),
+                    EnableCashOnDelivery = table.Column<bool>(type: "bit", nullable: false),
+                    EnableBankTransfer = table.Column<bool>(type: "bit", nullable: false),
+                    BankTransferDetails = table.Column<string>(type: "nvarchar(500)", maxLength: 500, nullable: false),
+                    EnableCreditCard = table.Column<bool>(type: "bit", nullable: false),
+                    StripePublicKey = table.Column<string>(type: "nvarchar(200)", maxLength: 200, nullable: false),
+                    StripeSecretKey = table.Column<string>(type: "nvarchar(200)", maxLength: 200, nullable: false),
+                    ProductsPerPage = table.Column<int>(type: "int", nullable: false),
+                    EnableProductReviews = table.Column<bool>(type: "bit", nullable: false),
+                    EnableWishlist = table.Column<bool>(type: "bit", nullable: false),
+                    EnableCompareProducts = table.Column<bool>(type: "bit", nullable: false),
+                    EnableLowStockNotification = table.Column<bool>(type: "bit", nullable: false),
+                    LowStockThreshold = table.Column<int>(type: "int", nullable: false),
+                    AllowGuestCheckout = table.Column<bool>(type: "bit", nullable: false),
+                    RequireLoginForCheckout = table.Column<bool>(type: "bit", nullable: false),
+                    EnableOrderTracking = table.Column<bool>(type: "bit", nullable: false),
+                    AutoCancelOrderDays = table.Column<int>(type: "int", nullable: false),
+                    AutoCompleteOrderDays = table.Column<int>(type: "int", nullable: false),
+                    SendOrderConfirmationEmail = table.Column<bool>(type: "bit", nullable: false),
+                    SendOrderStatusUpdateEmail = table.Column<bool>(type: "bit", nullable: false),
+                    SendAdminNewOrderNotification = table.Column<bool>(type: "bit", nullable: false),
+                    AdminNotificationEmails = table.Column<string>(type: "nvarchar(500)", maxLength: 500, nullable: false),
+                    SendLowStockNotification = table.Column<bool>(type: "bit", nullable: false),
+                    MetaTitle = table.Column<string>(type: "nvarchar(200)", maxLength: 200, nullable: false),
+                    MetaDescription = table.Column<string>(type: "nvarchar(500)", maxLength: 500, nullable: false),
+                    MetaKeywords = table.Column<string>(type: "nvarchar(200)", maxLength: 200, nullable: false),
+                    GoogleAnalyticsId = table.Column<string>(type: "nvarchar(500)", maxLength: 500, nullable: false),
+                    FacebookPixelId = table.Column<string>(type: "nvarchar(500)", maxLength: 500, nullable: false),
                     IsMaintenanceMode = table.Column<bool>(type: "bit", nullable: false),
-                    MaintenanceMessage = table.Column<string>(type: "nvarchar(max)", nullable: false),
-                    UpdatedAt = table.Column<DateTime>(type: "datetime2", nullable: false),
-                    UpdatedBy = table.Column<string>(type: "nvarchar(max)", nullable: true)
+                    MaintenanceMessage = table.Column<string>(type: "nvarchar(1000)", maxLength: 1000, nullable: false),
+                    EnableHttps = table.Column<bool>(type: "bit", nullable: false),
+                    MaxImageSizeMB = table.Column<int>(type: "int", nullable: false),
+                    AllowedImageExtensions = table.Column<string>(type: "nvarchar(50)", maxLength: 50, nullable: false),
+                    ThumbnailWidth = table.Column<int>(type: "int", nullable: false),
+                    ThumbnailHeight = table.Column<int>(type: "int", nullable: false),
+                    ProductImageWidth = table.Column<int>(type: "int", nullable: false),
+                    ProductImageHeight = table.Column<int>(type: "int", nullable: false),
+                    EnableCaching = table.Column<bool>(type: "bit", nullable: false),
+                    CacheDurationMinutes = table.Column<int>(type: "int", nullable: false),
+                    EnableRegistration = table.Column<bool>(type: "bit", nullable: false),
+                    RequireEmailConfirmation = table.Column<bool>(type: "bit", nullable: false),
+                    EnableSocialLogin = table.Column<bool>(type: "bit", nullable: false),
+                    FacebookAppId = table.Column<string>(type: "nvarchar(500)", maxLength: 500, nullable: false),
+                    GoogleClientId = table.Column<string>(type: "nvarchar(500)", maxLength: 500, nullable: false),
+                    ThemeName = table.Column<string>(type: "nvarchar(50)", maxLength: 50, nullable: false),
+                    PrimaryColor = table.Column<string>(type: "nvarchar(20)", maxLength: 20, nullable: false),
+                    SecondaryColor = table.Column<string>(type: "nvarchar(20)", maxLength: 20, nullable: false),
+                    EnableRTL = table.Column<bool>(type: "bit", nullable: false),
+                    CustomSettings = table.Column<string>(type: "nvarchar(4000)", maxLength: 4000, nullable: false),
+                    CreatedAt = table.Column<DateTime>(type: "datetime2", nullable: false),
+                    LastUpdated = table.Column<DateTime>(type: "datetime2", nullable: true),
+                    UpdatedBy = table.Column<string>(type: "nvarchar(max)", nullable: false)
                 },
                 constraints: table =>
                 {
@@ -475,6 +479,53 @@ namespace DebugOman.Infrastructure.Migrations
                         principalTable: "Products",
                         principalColumn: "Id",
                         onDelete: ReferentialAction.Cascade);
+                });
+
+            migrationBuilder.CreateTable(
+                name: "Coupons",
+                columns: table => new
+                {
+                    Id = table.Column<int>(type: "int", nullable: false)
+                        .Annotation("SqlServer:Identity", "1, 1"),
+                    Code = table.Column<string>(type: "nvarchar(50)", maxLength: 50, nullable: false),
+                    Name = table.Column<string>(type: "nvarchar(200)", maxLength: 200, nullable: false),
+                    Description = table.Column<string>(type: "nvarchar(500)", maxLength: 500, nullable: false),
+                    DiscountType = table.Column<int>(type: "int", nullable: false),
+                    DiscountValue = table.Column<decimal>(type: "decimal(18,2)", precision: 18, scale: 2, nullable: false),
+                    MinimumOrderAmount = table.Column<decimal>(type: "decimal(18,2)", precision: 18, scale: 2, nullable: true),
+                    MaximumDiscountAmount = table.Column<decimal>(type: "decimal(18,2)", precision: 18, scale: 2, nullable: true),
+                    Scope = table.Column<int>(type: "int", nullable: false),
+                    ProductId = table.Column<int>(type: "int", nullable: true),
+                    CategoryId = table.Column<int>(type: "int", nullable: true),
+                    UsageLimit = table.Column<int>(type: "int", nullable: false),
+                    UsedCount = table.Column<int>(type: "int", nullable: false),
+                    UsageLimitPerUser = table.Column<int>(type: "int", nullable: true),
+                    StartDate = table.Column<DateTime>(type: "datetime2", nullable: false),
+                    EndDate = table.Column<DateTime>(type: "datetime2", nullable: true),
+                    IsActive = table.Column<bool>(type: "bit", nullable: false),
+                    IsDeleted = table.Column<bool>(type: "bit", nullable: false),
+                    IsFirstOrderOnly = table.Column<bool>(type: "bit", nullable: false),
+                    IsNewUserOnly = table.Column<bool>(type: "bit", nullable: false),
+                    ExcludeDiscountedProducts = table.Column<bool>(type: "bit", nullable: false),
+                    ExcludeOnSaleProducts = table.Column<bool>(type: "bit", nullable: false),
+                    CreatedAt = table.Column<DateTime>(type: "datetime2", nullable: false),
+                    CreatedBy = table.Column<string>(type: "nvarchar(max)", nullable: true),
+                    UpdatedAt = table.Column<DateTime>(type: "datetime2", nullable: true),
+                    UpdatedBy = table.Column<string>(type: "nvarchar(max)", nullable: true)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_Coupons", x => x.Id);
+                    table.ForeignKey(
+                        name: "FK_Coupons_Categories_CategoryId",
+                        column: x => x.CategoryId,
+                        principalTable: "Categories",
+                        principalColumn: "Id");
+                    table.ForeignKey(
+                        name: "FK_Coupons_Products_ProductId",
+                        column: x => x.ProductId,
+                        principalTable: "Products",
+                        principalColumn: "Id");
                 });
 
             migrationBuilder.CreateTable(
@@ -660,10 +711,12 @@ namespace DebugOman.Infrastructure.Migrations
                 {
                     Id = table.Column<int>(type: "int", nullable: false)
                         .Annotation("SqlServer:Identity", "1, 1"),
+                    UserId = table.Column<string>(type: "nvarchar(450)", maxLength: 450, nullable: false),
                     ProductId = table.Column<int>(type: "int", nullable: false),
                     Stars = table.Column<int>(type: "int", nullable: false),
                     Comment = table.Column<string>(type: "nvarchar(1000)", maxLength: 1000, nullable: true),
                     ReviewerName = table.Column<string>(type: "nvarchar(200)", maxLength: 200, nullable: true),
+                    VerifiedPurchase = table.Column<bool>(type: "bit", nullable: false, defaultValue: false),
                     CreatedAt = table.Column<DateTime>(type: "datetime2", nullable: false, defaultValueSql: "GETUTCDATE()")
                 },
                 constraints: table =>
@@ -860,6 +913,31 @@ namespace DebugOman.Infrastructure.Migrations
                         principalTable: "PurchaseOrders",
                         principalColumn: "Id",
                         onDelete: ReferentialAction.Restrict);
+                });
+
+            migrationBuilder.CreateTable(
+                name: "CouponUsages",
+                columns: table => new
+                {
+                    Id = table.Column<int>(type: "int", nullable: false)
+                        .Annotation("SqlServer:Identity", "1, 1"),
+                    CouponId = table.Column<int>(type: "int", nullable: false),
+                    UserId = table.Column<string>(type: "nvarchar(max)", nullable: false),
+                    UserEmail = table.Column<string>(type: "nvarchar(max)", nullable: false),
+                    OrderId = table.Column<int>(type: "int", nullable: true),
+                    DiscountAmount = table.Column<decimal>(type: "decimal(18,2)", precision: 18, scale: 2, nullable: false),
+                    OrderAmount = table.Column<decimal>(type: "decimal(18,2)", precision: 18, scale: 2, nullable: false),
+                    UsedAt = table.Column<DateTime>(type: "datetime2", nullable: false)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_CouponUsages", x => x.Id);
+                    table.ForeignKey(
+                        name: "FK_CouponUsages_Coupons_CouponId",
+                        column: x => x.CouponId,
+                        principalTable: "Coupons",
+                        principalColumn: "Id",
+                        onDelete: ReferentialAction.Cascade);
                 });
 
             migrationBuilder.CreateTable(
@@ -1307,62 +1385,6 @@ namespace DebugOman.Infrastructure.Migrations
                 });
 
             migrationBuilder.CreateTable(
-                name: "Quotations",
-                columns: table => new
-                {
-                    Id = table.Column<int>(type: "int", nullable: false)
-                        .Annotation("SqlServer:Identity", "1, 1"),
-                    QuotationNumber = table.Column<string>(type: "nvarchar(50)", maxLength: 50, nullable: false),
-                    Type = table.Column<int>(type: "int", nullable: false, defaultValue: 0),
-                    CustomerId = table.Column<int>(type: "int", nullable: false),
-                    SalesPersonId = table.Column<int>(type: "int", nullable: true),
-                    QuotationDate = table.Column<DateTime>(type: "datetime2", nullable: false),
-                    ValidUntil = table.Column<DateTime>(type: "datetime2", nullable: false),
-                    SentDate = table.Column<DateTime>(type: "datetime2", nullable: true),
-                    AcceptedDate = table.Column<DateTime>(type: "datetime2", nullable: true),
-                    RejectedDate = table.Column<DateTime>(type: "datetime2", nullable: true),
-                    ExpiryDate = table.Column<DateTime>(type: "datetime2", nullable: true),
-                    Status = table.Column<int>(type: "int", nullable: false),
-                    DeliveryStatus = table.Column<string>(type: "nvarchar(100)", maxLength: 100, nullable: true),
-                    Subtotal = table.Column<decimal>(type: "decimal(18,2)", precision: 18, scale: 2, nullable: false, defaultValue: 0m),
-                    DiscountAmount = table.Column<decimal>(type: "decimal(18,2)", precision: 18, scale: 2, nullable: false, defaultValue: 0m),
-                    DiscountPercentage = table.Column<decimal>(type: "decimal(5,2)", precision: 18, scale: 2, nullable: false, defaultValue: 0m),
-                    TaxAmount = table.Column<decimal>(type: "decimal(18,2)", precision: 18, scale: 2, nullable: false, defaultValue: 0m),
-                    TaxRate = table.Column<decimal>(type: "decimal(5,2)", precision: 18, scale: 2, nullable: false, defaultValue: 15m),
-                    ShippingCost = table.Column<decimal>(type: "decimal(18,2)", precision: 18, scale: 2, nullable: false, defaultValue: 0m),
-                    TotalAmount = table.Column<decimal>(type: "decimal(18,2)", precision: 18, scale: 2, nullable: false, defaultValue: 0m),
-                    CustomerNotes = table.Column<string>(type: "nvarchar(500)", maxLength: 500, nullable: true),
-                    InternalNotes = table.Column<string>(type: "nvarchar(500)", maxLength: 500, nullable: true),
-                    TermsAndConditions = table.Column<string>(type: "nvarchar(1000)", maxLength: 1000, nullable: true),
-                    PaymentTerms = table.Column<string>(type: "nvarchar(200)", maxLength: 200, nullable: true),
-                    DeliveryTerms = table.Column<string>(type: "nvarchar(200)", maxLength: 200, nullable: true),
-                    DeliveryAddress = table.Column<string>(type: "nvarchar(200)", maxLength: 200, nullable: true),
-                    IsActive = table.Column<bool>(type: "bit", nullable: false, defaultValue: true),
-                    IsDeleted = table.Column<bool>(type: "bit", nullable: false, defaultValue: false),
-                    DeletedAt = table.Column<DateTime>(type: "datetime2", nullable: true),
-                    CreatedBy = table.Column<string>(type: "nvarchar(100)", maxLength: 100, nullable: true),
-                    UpdatedBy = table.Column<string>(type: "nvarchar(100)", maxLength: 100, nullable: true),
-                    CreatedAt = table.Column<DateTime>(type: "datetime2", nullable: false, defaultValueSql: "GETUTCDATE()"),
-                    UpdatedAt = table.Column<DateTime>(type: "datetime2", nullable: true)
-                },
-                constraints: table =>
-                {
-                    table.PrimaryKey("PK_Quotations", x => x.Id);
-                    table.ForeignKey(
-                        name: "FK_Quotations_Customers_CustomerId",
-                        column: x => x.CustomerId,
-                        principalTable: "Customers",
-                        principalColumn: "Id",
-                        onDelete: ReferentialAction.Restrict);
-                    table.ForeignKey(
-                        name: "FK_Quotations_Employees_SalesPersonId",
-                        column: x => x.SalesPersonId,
-                        principalTable: "Employees",
-                        principalColumn: "Id",
-                        onDelete: ReferentialAction.SetNull);
-                });
-
-            migrationBuilder.CreateTable(
                 name: "Salaries",
                 columns: table => new
                 {
@@ -1576,119 +1598,6 @@ namespace DebugOman.Infrastructure.Migrations
                 });
 
             migrationBuilder.CreateTable(
-                name: "DeliveryNotes",
-                columns: table => new
-                {
-                    Id = table.Column<int>(type: "int", nullable: false)
-                        .Annotation("SqlServer:Identity", "1, 1"),
-                    DeliveryNoteNumber = table.Column<string>(type: "nvarchar(50)", maxLength: 50, nullable: false),
-                    QuotationId = table.Column<int>(type: "int", nullable: true),
-                    CustomerId = table.Column<int>(type: "int", nullable: false),
-                    PreparedById = table.Column<int>(type: "int", nullable: true),
-                    DeliveryDate = table.Column<DateTime>(type: "datetime2", nullable: false, defaultValueSql: "GETUTCDATE()"),
-                    ExpectedDeliveryDate = table.Column<DateTime>(type: "datetime2", nullable: true),
-                    ShippingAddress = table.Column<string>(type: "nvarchar(500)", maxLength: 500, nullable: true),
-                    TrackingNumber = table.Column<string>(type: "nvarchar(200)", maxLength: 200, nullable: true),
-                    Carrier = table.Column<string>(type: "nvarchar(100)", maxLength: 100, nullable: true),
-                    Status = table.Column<int>(type: "int", nullable: false, defaultValue: 0),
-                    Notes = table.Column<string>(type: "nvarchar(500)", maxLength: 500, nullable: true),
-                    IsFullyDelivered = table.Column<bool>(type: "bit", nullable: false, defaultValue: false),
-                    ReceivedAt = table.Column<DateTime>(type: "datetime2", nullable: true),
-                    ReceivedBy = table.Column<string>(type: "nvarchar(200)", maxLength: 200, nullable: true),
-                    IsDeleted = table.Column<bool>(type: "bit", nullable: false, defaultValue: false),
-                    DeletedAt = table.Column<DateTime>(type: "datetime2", nullable: true),
-                    CreatedAt = table.Column<DateTime>(type: "datetime2", nullable: false, defaultValueSql: "GETUTCDATE()"),
-                    UpdatedAt = table.Column<DateTime>(type: "datetime2", nullable: true),
-                    CreatedBy = table.Column<string>(type: "nvarchar(100)", maxLength: 100, nullable: true),
-                    UpdatedBy = table.Column<string>(type: "nvarchar(100)", maxLength: 100, nullable: true)
-                },
-                constraints: table =>
-                {
-                    table.PrimaryKey("PK_DeliveryNotes", x => x.Id);
-                    table.ForeignKey(
-                        name: "FK_DeliveryNotes_Customers_CustomerId",
-                        column: x => x.CustomerId,
-                        principalTable: "Customers",
-                        principalColumn: "Id",
-                        onDelete: ReferentialAction.Restrict);
-                    table.ForeignKey(
-                        name: "FK_DeliveryNotes_Employees_PreparedById",
-                        column: x => x.PreparedById,
-                        principalTable: "Employees",
-                        principalColumn: "Id",
-                        onDelete: ReferentialAction.SetNull);
-                    table.ForeignKey(
-                        name: "FK_DeliveryNotes_Quotations_QuotationId",
-                        column: x => x.QuotationId,
-                        principalTable: "Quotations",
-                        principalColumn: "Id",
-                        onDelete: ReferentialAction.Restrict);
-                });
-
-            migrationBuilder.CreateTable(
-                name: "QuotationHistories",
-                columns: table => new
-                {
-                    Id = table.Column<int>(type: "int", nullable: false)
-                        .Annotation("SqlServer:Identity", "1, 1"),
-                    QuotationId = table.Column<int>(type: "int", nullable: false),
-                    PreviousStatus = table.Column<int>(type: "int", nullable: false),
-                    NewStatus = table.Column<int>(type: "int", nullable: false),
-                    ChangeNote = table.Column<string>(type: "nvarchar(500)", maxLength: 500, nullable: true),
-                    ChangedBy = table.Column<string>(type: "nvarchar(100)", maxLength: 100, nullable: true),
-                    ChangedAt = table.Column<DateTime>(type: "datetime2", nullable: false, defaultValueSql: "GETUTCDATE()"),
-                    IpAddress = table.Column<string>(type: "nvarchar(50)", maxLength: 50, nullable: true),
-                    UserAgent = table.Column<string>(type: "nvarchar(500)", maxLength: 500, nullable: true)
-                },
-                constraints: table =>
-                {
-                    table.PrimaryKey("PK_QuotationHistories", x => x.Id);
-                    table.ForeignKey(
-                        name: "FK_QuotationHistories_Quotations_QuotationId",
-                        column: x => x.QuotationId,
-                        principalTable: "Quotations",
-                        principalColumn: "Id",
-                        onDelete: ReferentialAction.Cascade);
-                });
-
-            migrationBuilder.CreateTable(
-                name: "QuotationItems",
-                columns: table => new
-                {
-                    Id = table.Column<int>(type: "int", nullable: false)
-                        .Annotation("SqlServer:Identity", "1, 1"),
-                    QuotationId = table.Column<int>(type: "int", nullable: false),
-                    ProductId = table.Column<int>(type: "int", nullable: true),
-                    ProductName = table.Column<string>(type: "nvarchar(200)", maxLength: 200, nullable: false),
-                    ProductSku = table.Column<string>(type: "nvarchar(50)", maxLength: 50, nullable: true),
-                    ProductDescription = table.Column<string>(type: "nvarchar(500)", maxLength: 500, nullable: true),
-                    Quantity = table.Column<int>(type: "int", nullable: false, defaultValue: 1),
-                    UnitPrice = table.Column<decimal>(type: "decimal(18,2)", precision: 18, scale: 2, nullable: false, defaultValue: 0m),
-                    DiscountPerUnit = table.Column<decimal>(type: "decimal(18,2)", precision: 18, scale: 2, nullable: false, defaultValue: 0m),
-                    LineDiscountPercentage = table.Column<decimal>(type: "decimal(5,2)", precision: 18, scale: 2, nullable: false, defaultValue: 0m),
-                    LineDiscountAmount = table.Column<decimal>(type: "decimal(18,2)", precision: 18, scale: 2, nullable: false, defaultValue: 0m),
-                    Notes = table.Column<string>(type: "nvarchar(500)", maxLength: 500, nullable: true),
-                    CreatedAt = table.Column<DateTime>(type: "datetime2", nullable: false, defaultValueSql: "GETUTCDATE()"),
-                    UpdatedAt = table.Column<DateTime>(type: "datetime2", nullable: true)
-                },
-                constraints: table =>
-                {
-                    table.PrimaryKey("PK_QuotationItems", x => x.Id);
-                    table.ForeignKey(
-                        name: "FK_QuotationItems_Products_ProductId",
-                        column: x => x.ProductId,
-                        principalTable: "Products",
-                        principalColumn: "Id",
-                        onDelete: ReferentialAction.SetNull);
-                    table.ForeignKey(
-                        name: "FK_QuotationItems_Quotations_QuotationId",
-                        column: x => x.QuotationId,
-                        principalTable: "Quotations",
-                        principalColumn: "Id",
-                        onDelete: ReferentialAction.Cascade);
-                });
-
-            migrationBuilder.CreateTable(
                 name: "InvoiceItems",
                 columns: table => new
                 {
@@ -1756,94 +1665,6 @@ namespace DebugOman.Infrastructure.Migrations
                 });
 
             migrationBuilder.CreateTable(
-                name: "CreditNotes",
-                columns: table => new
-                {
-                    Id = table.Column<int>(type: "int", nullable: false)
-                        .Annotation("SqlServer:Identity", "1, 1"),
-                    CreditNoteNumber = table.Column<string>(type: "nvarchar(50)", maxLength: 50, nullable: false),
-                    CreditNoteType = table.Column<int>(type: "int", nullable: false, defaultValue: 0),
-                    QuotationId = table.Column<int>(type: "int", nullable: true),
-                    DeliveryNoteId = table.Column<int>(type: "int", nullable: true),
-                    CustomerId = table.Column<int>(type: "int", nullable: false),
-                    CreditNoteDate = table.Column<DateTime>(type: "datetime2", nullable: false, defaultValueSql: "GETUTCDATE()"),
-                    TotalCreditAmount = table.Column<decimal>(type: "decimal(18,2)", precision: 18, scale: 2, nullable: false, defaultValue: 0m),
-                    TaxAmount = table.Column<decimal>(type: "decimal(18,2)", precision: 18, scale: 2, nullable: false, defaultValue: 0m),
-                    TaxRate = table.Column<decimal>(type: "decimal(5,2)", precision: 18, scale: 2, nullable: false, defaultValue: 15m),
-                    Reason = table.Column<string>(type: "nvarchar(500)", maxLength: 500, nullable: true),
-                    Status = table.Column<int>(type: "int", nullable: false, defaultValue: 0),
-                    ApprovedAt = table.Column<DateTime>(type: "datetime2", nullable: true),
-                    ApprovedBy = table.Column<string>(type: "nvarchar(100)", maxLength: 100, nullable: true),
-                    IsDeleted = table.Column<bool>(type: "bit", nullable: false, defaultValue: false),
-                    DeletedAt = table.Column<DateTime>(type: "datetime2", nullable: true),
-                    CreatedAt = table.Column<DateTime>(type: "datetime2", nullable: false, defaultValueSql: "GETUTCDATE()"),
-                    UpdatedAt = table.Column<DateTime>(type: "datetime2", nullable: true),
-                    CreatedBy = table.Column<string>(type: "nvarchar(100)", maxLength: 100, nullable: true),
-                    UpdatedBy = table.Column<string>(type: "nvarchar(100)", maxLength: 100, nullable: true)
-                },
-                constraints: table =>
-                {
-                    table.PrimaryKey("PK_CreditNotes", x => x.Id);
-                    table.ForeignKey(
-                        name: "FK_CreditNotes_Customers_CustomerId",
-                        column: x => x.CustomerId,
-                        principalTable: "Customers",
-                        principalColumn: "Id",
-                        onDelete: ReferentialAction.Restrict);
-                    table.ForeignKey(
-                        name: "FK_CreditNotes_DeliveryNotes_DeliveryNoteId",
-                        column: x => x.DeliveryNoteId,
-                        principalTable: "DeliveryNotes",
-                        principalColumn: "Id",
-                        onDelete: ReferentialAction.Restrict);
-                    table.ForeignKey(
-                        name: "FK_CreditNotes_Quotations_QuotationId",
-                        column: x => x.QuotationId,
-                        principalTable: "Quotations",
-                        principalColumn: "Id",
-                        onDelete: ReferentialAction.Restrict);
-                });
-
-            migrationBuilder.CreateTable(
-                name: "DeliveryNoteItems",
-                columns: table => new
-                {
-                    Id = table.Column<int>(type: "int", nullable: false)
-                        .Annotation("SqlServer:Identity", "1, 1"),
-                    DeliveryNoteId = table.Column<int>(type: "int", nullable: false),
-                    QuotationItemId = table.Column<int>(type: "int", nullable: true),
-                    ProductId = table.Column<int>(type: "int", nullable: false),
-                    ProductName = table.Column<string>(type: "nvarchar(200)", maxLength: 200, nullable: false),
-                    ProductSku = table.Column<string>(type: "nvarchar(50)", maxLength: 50, nullable: true),
-                    QuantityDelivered = table.Column<int>(type: "int", nullable: false, defaultValue: 1),
-                    QuantityRemaining = table.Column<int>(type: "int", nullable: false, defaultValue: 0),
-                    Notes = table.Column<string>(type: "nvarchar(500)", maxLength: 500, nullable: true),
-                    CreatedAt = table.Column<DateTime>(type: "datetime2", nullable: false, defaultValueSql: "GETUTCDATE()")
-                },
-                constraints: table =>
-                {
-                    table.PrimaryKey("PK_DeliveryNoteItems", x => x.Id);
-                    table.ForeignKey(
-                        name: "FK_DeliveryNoteItems_DeliveryNotes_DeliveryNoteId",
-                        column: x => x.DeliveryNoteId,
-                        principalTable: "DeliveryNotes",
-                        principalColumn: "Id",
-                        onDelete: ReferentialAction.Cascade);
-                    table.ForeignKey(
-                        name: "FK_DeliveryNoteItems_Products_ProductId",
-                        column: x => x.ProductId,
-                        principalTable: "Products",
-                        principalColumn: "Id",
-                        onDelete: ReferentialAction.Restrict);
-                    table.ForeignKey(
-                        name: "FK_DeliveryNoteItems_QuotationItems_QuotationItemId",
-                        column: x => x.QuotationItemId,
-                        principalTable: "QuotationItems",
-                        principalColumn: "Id",
-                        onDelete: ReferentialAction.SetNull);
-                });
-
-            migrationBuilder.CreateTable(
                 name: "PaymentTransactions",
                 columns: table => new
                 {
@@ -1869,51 +1690,6 @@ namespace DebugOman.Infrastructure.Migrations
                         principalTable: "Payments",
                         principalColumn: "Id",
                         onDelete: ReferentialAction.Cascade);
-                });
-
-            migrationBuilder.CreateTable(
-                name: "CreditNoteItems",
-                columns: table => new
-                {
-                    Id = table.Column<int>(type: "int", nullable: false)
-                        .Annotation("SqlServer:Identity", "1, 1"),
-                    CreditNoteId = table.Column<int>(type: "int", nullable: false),
-                    QuotationItemId = table.Column<int>(type: "int", nullable: true),
-                    DeliveryNoteItemId = table.Column<int>(type: "int", nullable: true),
-                    ProductId = table.Column<int>(type: "int", nullable: false),
-                    ProductName = table.Column<string>(type: "nvarchar(200)", maxLength: 200, nullable: false),
-                    Quantity = table.Column<int>(type: "int", nullable: false, defaultValue: 1),
-                    UnitPrice = table.Column<decimal>(type: "decimal(18,2)", precision: 18, scale: 2, nullable: false, defaultValue: 0m),
-                    ReturnReason = table.Column<string>(type: "nvarchar(500)", maxLength: 500, nullable: true),
-                    CreatedAt = table.Column<DateTime>(type: "datetime2", nullable: false, defaultValueSql: "GETUTCDATE()")
-                },
-                constraints: table =>
-                {
-                    table.PrimaryKey("PK_CreditNoteItems", x => x.Id);
-                    table.ForeignKey(
-                        name: "FK_CreditNoteItems_CreditNotes_CreditNoteId",
-                        column: x => x.CreditNoteId,
-                        principalTable: "CreditNotes",
-                        principalColumn: "Id",
-                        onDelete: ReferentialAction.Cascade);
-                    table.ForeignKey(
-                        name: "FK_CreditNoteItems_DeliveryNoteItems_DeliveryNoteItemId",
-                        column: x => x.DeliveryNoteItemId,
-                        principalTable: "DeliveryNoteItems",
-                        principalColumn: "Id",
-                        onDelete: ReferentialAction.SetNull);
-                    table.ForeignKey(
-                        name: "FK_CreditNoteItems_Products_ProductId",
-                        column: x => x.ProductId,
-                        principalTable: "Products",
-                        principalColumn: "Id",
-                        onDelete: ReferentialAction.Restrict);
-                    table.ForeignKey(
-                        name: "FK_CreditNoteItems_QuotationItems_QuotationItemId",
-                        column: x => x.QuotationItemId,
-                        principalTable: "QuotationItems",
-                        principalColumn: "Id",
-                        onDelete: ReferentialAction.SetNull);
                 });
 
             migrationBuilder.CreateIndex(
@@ -2164,81 +1940,19 @@ namespace DebugOman.Infrastructure.Migrations
                 column: "OrderId1");
 
             migrationBuilder.CreateIndex(
-                name: "IX_CreditNoteItems_CreatedAt",
-                table: "CreditNoteItems",
-                column: "CreatedAt");
+                name: "IX_Coupons_CategoryId",
+                table: "Coupons",
+                column: "CategoryId");
 
             migrationBuilder.CreateIndex(
-                name: "IX_CreditNoteItems_CreditNoteId",
-                table: "CreditNoteItems",
-                column: "CreditNoteId");
-
-            migrationBuilder.CreateIndex(
-                name: "IX_CreditNoteItems_DeliveryNoteItemId",
-                table: "CreditNoteItems",
-                column: "DeliveryNoteItemId");
-
-            migrationBuilder.CreateIndex(
-                name: "IX_CreditNoteItems_ProductId",
-                table: "CreditNoteItems",
+                name: "IX_Coupons_ProductId",
+                table: "Coupons",
                 column: "ProductId");
 
             migrationBuilder.CreateIndex(
-                name: "IX_CreditNoteItems_QuotationItemId",
-                table: "CreditNoteItems",
-                column: "QuotationItemId");
-
-            migrationBuilder.CreateIndex(
-                name: "IX_CreditNotes_CreatedAt",
-                table: "CreditNotes",
-                column: "CreatedAt");
-
-            migrationBuilder.CreateIndex(
-                name: "IX_CreditNotes_CreditNoteDate",
-                table: "CreditNotes",
-                column: "CreditNoteDate");
-
-            migrationBuilder.CreateIndex(
-                name: "IX_CreditNotes_CreditNoteNumber",
-                table: "CreditNotes",
-                column: "CreditNoteNumber",
-                unique: true,
-                filter: "[IsDeleted] = 0");
-
-            migrationBuilder.CreateIndex(
-                name: "IX_CreditNotes_CreditNoteType",
-                table: "CreditNotes",
-                column: "CreditNoteType");
-
-            migrationBuilder.CreateIndex(
-                name: "IX_CreditNotes_CustomerId",
-                table: "CreditNotes",
-                column: "CustomerId");
-
-            migrationBuilder.CreateIndex(
-                name: "IX_CreditNotes_DeliveryNoteId",
-                table: "CreditNotes",
-                column: "DeliveryNoteId");
-
-            migrationBuilder.CreateIndex(
-                name: "IX_CreditNotes_IsDeleted",
-                table: "CreditNotes",
-                column: "IsDeleted");
-
-            migrationBuilder.CreateIndex(
-                name: "IX_CreditNotes_QuotationId",
-                table: "CreditNotes",
-                column: "QuotationId");
-
-            migrationBuilder.CreateIndex(
-                name: "IX_CreditNotes_Status",
-                table: "CreditNotes",
-                column: "Status");
-
-            migrationBuilder.CreateIndex(
-                name: "IX_CreditNotes_TotalCreditAmount",
-                table: "CreditNotes",
-                column: "TotalCreditAmount");
+                name: "IX_CouponUsages_CouponId",
+                table: "CouponUsages",
+                column: "CouponId");
 
             migrationBuilder.CreateIndex(
                 name: "IX_CustomerAddresses_CustomerId_IsDefault",
@@ -2288,83 +2002,6 @@ namespace DebugOman.Infrastructure.Migrations
                 name: "IX_Deductions_Type",
                 table: "Deductions",
                 column: "Type");
-
-            migrationBuilder.CreateIndex(
-                name: "IX_DeliveryNoteItems_CreatedAt",
-                table: "DeliveryNoteItems",
-                column: "CreatedAt");
-
-            migrationBuilder.CreateIndex(
-                name: "IX_DeliveryNoteItems_DeliveryNoteId",
-                table: "DeliveryNoteItems",
-                column: "DeliveryNoteId");
-
-            migrationBuilder.CreateIndex(
-                name: "IX_DeliveryNoteItems_ProductId",
-                table: "DeliveryNoteItems",
-                column: "ProductId");
-
-            migrationBuilder.CreateIndex(
-                name: "IX_DeliveryNoteItems_ProductSku",
-                table: "DeliveryNoteItems",
-                column: "ProductSku");
-
-            migrationBuilder.CreateIndex(
-                name: "IX_DeliveryNoteItems_QuotationItemId",
-                table: "DeliveryNoteItems",
-                column: "QuotationItemId");
-
-            migrationBuilder.CreateIndex(
-                name: "IX_DeliveryNotes_CreatedAt",
-                table: "DeliveryNotes",
-                column: "CreatedAt");
-
-            migrationBuilder.CreateIndex(
-                name: "IX_DeliveryNotes_CustomerId",
-                table: "DeliveryNotes",
-                column: "CustomerId");
-
-            migrationBuilder.CreateIndex(
-                name: "IX_DeliveryNotes_DeliveryDate",
-                table: "DeliveryNotes",
-                column: "DeliveryDate");
-
-            migrationBuilder.CreateIndex(
-                name: "IX_DeliveryNotes_DeliveryNoteNumber",
-                table: "DeliveryNotes",
-                column: "DeliveryNoteNumber",
-                unique: true,
-                filter: "[IsDeleted] = 0");
-
-            migrationBuilder.CreateIndex(
-                name: "IX_DeliveryNotes_ExpectedDeliveryDate",
-                table: "DeliveryNotes",
-                column: "ExpectedDeliveryDate");
-
-            migrationBuilder.CreateIndex(
-                name: "IX_DeliveryNotes_IsDeleted",
-                table: "DeliveryNotes",
-                column: "IsDeleted");
-
-            migrationBuilder.CreateIndex(
-                name: "IX_DeliveryNotes_PreparedById",
-                table: "DeliveryNotes",
-                column: "PreparedById");
-
-            migrationBuilder.CreateIndex(
-                name: "IX_DeliveryNotes_QuotationId",
-                table: "DeliveryNotes",
-                column: "QuotationId");
-
-            migrationBuilder.CreateIndex(
-                name: "IX_DeliveryNotes_Status",
-                table: "DeliveryNotes",
-                column: "Status");
-
-            migrationBuilder.CreateIndex(
-                name: "IX_DeliveryNotes_TrackingNumber",
-                table: "DeliveryNotes",
-                column: "TrackingNumber");
 
             migrationBuilder.CreateIndex(
                 name: "IX_Employees_Email",
@@ -2755,98 +2392,6 @@ namespace DebugOman.Infrastructure.Migrations
                 column: "PurchaseOrderId");
 
             migrationBuilder.CreateIndex(
-                name: "IX_QuotationHistories_ChangedAt",
-                table: "QuotationHistories",
-                column: "ChangedAt");
-
-            migrationBuilder.CreateIndex(
-                name: "IX_QuotationHistories_ChangedBy",
-                table: "QuotationHistories",
-                column: "ChangedBy");
-
-            migrationBuilder.CreateIndex(
-                name: "IX_QuotationHistories_NewStatus",
-                table: "QuotationHistories",
-                column: "NewStatus");
-
-            migrationBuilder.CreateIndex(
-                name: "IX_QuotationHistories_PreviousStatus",
-                table: "QuotationHistories",
-                column: "PreviousStatus");
-
-            migrationBuilder.CreateIndex(
-                name: "IX_QuotationHistories_QuotationId",
-                table: "QuotationHistories",
-                column: "QuotationId");
-
-            migrationBuilder.CreateIndex(
-                name: "IX_QuotationItems_CreatedAt",
-                table: "QuotationItems",
-                column: "CreatedAt");
-
-            migrationBuilder.CreateIndex(
-                name: "IX_QuotationItems_ProductId",
-                table: "QuotationItems",
-                column: "ProductId");
-
-            migrationBuilder.CreateIndex(
-                name: "IX_QuotationItems_ProductSku",
-                table: "QuotationItems",
-                column: "ProductSku");
-
-            migrationBuilder.CreateIndex(
-                name: "IX_QuotationItems_QuotationId",
-                table: "QuotationItems",
-                column: "QuotationId");
-
-            migrationBuilder.CreateIndex(
-                name: "IX_Quotations_CreatedAt",
-                table: "Quotations",
-                column: "CreatedAt");
-
-            migrationBuilder.CreateIndex(
-                name: "IX_Quotations_CustomerId",
-                table: "Quotations",
-                column: "CustomerId");
-
-            migrationBuilder.CreateIndex(
-                name: "IX_Quotations_IsDeleted",
-                table: "Quotations",
-                column: "IsDeleted");
-
-            migrationBuilder.CreateIndex(
-                name: "IX_Quotations_QuotationDate",
-                table: "Quotations",
-                column: "QuotationDate");
-
-            migrationBuilder.CreateIndex(
-                name: "IX_Quotations_QuotationNumber",
-                table: "Quotations",
-                column: "QuotationNumber",
-                unique: true,
-                filter: "[IsDeleted] = 0");
-
-            migrationBuilder.CreateIndex(
-                name: "IX_Quotations_SalesPersonId",
-                table: "Quotations",
-                column: "SalesPersonId");
-
-            migrationBuilder.CreateIndex(
-                name: "IX_Quotations_Status",
-                table: "Quotations",
-                column: "Status");
-
-            migrationBuilder.CreateIndex(
-                name: "IX_Quotations_Type",
-                table: "Quotations",
-                column: "Type");
-
-            migrationBuilder.CreateIndex(
-                name: "IX_Quotations_ValidUntil",
-                table: "Quotations",
-                column: "ValidUntil");
-
-            migrationBuilder.CreateIndex(
                 name: "IX_RefreshTokens_UserId",
                 table: "RefreshTokens",
                 column: "UserId");
@@ -2973,7 +2518,7 @@ namespace DebugOman.Infrastructure.Migrations
                 name: "CommissionTransactions");
 
             migrationBuilder.DropTable(
-                name: "CreditNoteItems");
+                name: "CouponUsages");
 
             migrationBuilder.DropTable(
                 name: "CustomerAddresses");
@@ -3039,9 +2584,6 @@ namespace DebugOman.Infrastructure.Migrations
                 name: "PurchaseReturnLines");
 
             migrationBuilder.DropTable(
-                name: "QuotationHistories");
-
-            migrationBuilder.DropTable(
                 name: "RefreshTokens");
 
             migrationBuilder.DropTable(
@@ -3060,10 +2602,7 @@ namespace DebugOman.Infrastructure.Migrations
                 name: "Carts");
 
             migrationBuilder.DropTable(
-                name: "CreditNotes");
-
-            migrationBuilder.DropTable(
-                name: "DeliveryNoteItems");
+                name: "Coupons");
 
             migrationBuilder.DropTable(
                 name: "GoodsReceiveNotes");
@@ -3081,10 +2620,7 @@ namespace DebugOman.Infrastructure.Migrations
                 name: "Wishlists");
 
             migrationBuilder.DropTable(
-                name: "DeliveryNotes");
-
-            migrationBuilder.DropTable(
-                name: "QuotationItems");
+                name: "Products");
 
             migrationBuilder.DropTable(
                 name: "Invoices");
@@ -3096,22 +2632,16 @@ namespace DebugOman.Infrastructure.Migrations
                 name: "PurchaseOrders");
 
             migrationBuilder.DropTable(
-                name: "Products");
+                name: "Brands");
 
             migrationBuilder.DropTable(
-                name: "Quotations");
+                name: "Categories");
 
             migrationBuilder.DropTable(
                 name: "Orders");
 
             migrationBuilder.DropTable(
                 name: "Suppliers");
-
-            migrationBuilder.DropTable(
-                name: "Brands");
-
-            migrationBuilder.DropTable(
-                name: "Categories");
 
             migrationBuilder.DropTable(
                 name: "Employees");
