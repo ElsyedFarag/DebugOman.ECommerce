@@ -11,8 +11,7 @@
         [ForeignKey(nameof(InvoiceId))]
         public virtual Invoice Invoice { get; set; } = null!;
 
-        [Required]
-        public int ProductId { get; set; }
+        public int? ProductId { get; set; }
 
         [ForeignKey(nameof(ProductId))]
         public virtual Product Product { get; set; } = null!;

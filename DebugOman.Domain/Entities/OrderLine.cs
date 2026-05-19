@@ -1,8 +1,4 @@
 ﻿// DebugOman.Domain/Entities/OrderLine.cs
-using System;
-using System.ComponentModel.DataAnnotations;
-using System.ComponentModel.DataAnnotations.Schema;
-
 namespace DebugOman.Domain.Entities
 {
     public class OrderLine
@@ -15,7 +11,7 @@ namespace DebugOman.Domain.Entities
         [ForeignKey(nameof(OrderId))]
         public virtual Order? Order { get; set; }
 
-        public int ProductId { get; set; }
+        public int? ProductId { get; set; }
 
         [ForeignKey(nameof(ProductId))]
         public virtual Product? Product { get; set; }

@@ -864,7 +864,7 @@ namespace DebugOman.Web.Areas.Admin.Controllers
                 {
                     Value = p.Id.ToString(),
                     Text = $"{p.Name} - {p.Price:F3} OMR",
-                    Selected = productIdsInOrder.Contains(p.Id)
+                    Selected = productIdsInOrder.Contains(p.Id.Value)
                 }).ToList();
 
                 var productPricesDict = products.ToDictionary(p => p.Id.ToString(), p => p.Price);

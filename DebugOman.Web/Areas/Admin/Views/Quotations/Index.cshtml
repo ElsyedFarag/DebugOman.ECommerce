@@ -1,0 +1,880 @@
+﻿@model IEnumerable<Quotation>
+@{
+    ViewData["Title"] = "Quotations Management";
+    var fromDate = ViewBag.FromDate as string;
+    var toDate = ViewBag.ToDate as string;
+    var selectedStatus = ViewBag.SelectedStatus as QuotationStatus?;
+    var totalAmount = ViewBag.TotalAmount ?? 0m;
+    var quotationsCount = ViewBag.QuotationsCount ?? 0;
+    var conversionRate = ViewBag.ConversionRate ?? 0;
+    var statusColors = ViewBag.StatusColors as Dictionary<QuotationStatus, string> ?? new Dictionary<QuotationStatus, string>();
+
+    ViewData["Breadcrumb"] = new List<(string Title, string Url)>
+    {
+        ("Dashboard", Url.Action("Index", "Dashboard", new { area = "Admin" })),
+        ("Quotations", null)
+    };
+}
+
+<div class="quotations-management-page">
+    <!-- Header -->
+    <div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-3 mb-4">
+        <div>
+            <h1 class="h3 fw-bold mb-1">
+                <i class="bi bi-file-text text-primary me-2"></i>Quotations Management
+            </h1>
+            <p class="text-muted mb-0 small">Manage customer quotations and track their status</p>
+        </div>
+        <div class="d-flex flex-wrap gap-2">
+            <a asp-action="Create" class="btn btn-primary btn-sm rounded-pill px-3">
+                <i class="bi bi-plus-lg me-1"></i> New Quotation
+            </a>
+            <button onclick="exportQuotations()" class="btn btn-outline-secondary btn-sm rounded-pill px-3">
+                <i class="bi bi-download me-1"></i> Export
+            </button>
+        </div>
+    </div>
+
+    <!-- Stats Cards -->
+    <div class="row g-3 mb-4">
+        <div class="col-12 col-sm-6 col-md-4">
+            <div class="stat-card bg-primary text-white rounded-3 p-3">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="mb-1 opacity-75 small">Total Quotations</h6>
+                        <h2 class="mb-0 fs-2">@quotationsCount.ToString("N0")</h2>
+                        <small class="opacity-75">All time quotations</small>
+                    </div>
+                    <i class="bi bi-file-text fs-1 opacity-50"></i>
+                </div>
+            </div>
+        </div>
+        <div class="col-12 col-sm-6 col-md-4">
+            <div class="stat-card bg-success text-white rounded-3 p-3">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="mb-1 opacity-75 small">Total Value</h6>
+                        <h2 class="mb-0 fs-2">@totalAmount.ToString("C")</h2>
+                        <small class="opacity-75">Total quotation value</small>
+                    </div>
+                    <i class="bi bi-cash-stack fs-1 opacity-50"></i>
+                </div>
+            </div>
+        </div>
+        <div class="col-12 col-sm-6 col-md-4">
+            <div class="stat-card bg-info text-white rounded-3 p-3">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="mb-1 opacity-75 small">Conversion Rate</h6>
+                        <h2 class="mb-0 fs-2">@conversionRate.ToString("F1")%</h2>
+                        <small class="opacity-75">Quotes converted to orders</small>
+                    </div>
+                    <i class="bi bi-graph-up fs-1 opacity-50"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Status Tabs -->
+    <div class="d-flex flex-wrap gap-2 mb-4">
+        <a asp-action="Index" asp-route-status="" class="status-tab @(selectedStatus == null ? "active" : "")">
+            All Quotations
+        </a>
+        @foreach (QuotationStatus status in Enum.GetValues(typeof(QuotationStatus)))
+        {
+            var color = statusColors.ContainsKey(status) ? statusColors[status] : "secondary";
+            <a asp-action="Index" asp-route-status="@status" class="status-tab @(selectedStatus == status ? "active" : "")">
+                <span class="badge bg-@color">@GetStatusText(status)</span>
+            </a>
+        }
+    </div>
+
+    <!-- Filter Card -->
+    <div class="card border-0 shadow-sm rounded-3 mb-4">
+        <div class="card-body p-3">
+            <form method="get" class="row g-2">
+                <input type="hidden" name="status" value="@selectedStatus" />
+                <div class="col-12 col-sm-6 col-md-3">
+                    <label class="form-label small text-muted"><i class="bi bi-calendar"></i> From Date</label>
+                    <input type="date" name="fromDate" class="form-control form-control-sm" value="@fromDate" />
+                </div>
+                <div class="col-12 col-sm-6 col-md-3">
+                    <label class="form-label small text-muted"><i class="bi bi-calendar"></i> To Date</label>
+                    <input type="date" name="toDate" class="form-control form-control-sm" value="@toDate" />
+                </div>
+                <div class="col-12 col-sm-6 col-md-3">
+                    <label class="form-label small text-muted"><i class="bi bi-funnel"></i> Quick Filter</label>
+                    <select class="form-select form-select-sm" id="quickFilter">
+                        <option value="">-- Select Period --</option>
+                        <option value="today">Today</option>
+                        <option value="week">This Week</option>
+                        <option value="month">This Month</option>
+                        <option value="year">This Year</option>
+                    </select>
+                </div>
+                <div class="col-12 col-sm-6 col-md-3 d-flex gap-2 align-items-end">
+                    <button type="submit" class="btn btn-primary btn-sm flex-grow-1"><i class="bi bi-search me-1"></i> Apply</button>
+                    <a asp-action="Index" class="btn btn-outline-secondary btn-sm flex-grow-1"><i class="bi bi-x-circle me-1"></i> Clear</a>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Quotations Cards -->
+    <div class="quotations-list">
+        @if (!Model.Any())
+        {
+            <div class="card border-0 shadow-sm rounded-3 text-center py-5">
+                <div class="card-body">
+                    <i class="bi bi-inbox fs-1 text-muted"></i>
+                    <p class="text-muted mt-3 mb-2">No quotations found</p>
+                    <a asp-action="Create" class="btn btn-primary btn-sm rounded-pill">
+                        <i class="bi bi-plus-lg me-1"></i> Create First Quotation
+                    </a>
+                </div>
+            </div>
+        }
+        else
+        {
+            @foreach (var quotation in Model)
+            {
+                var statusColor = statusColors.ContainsKey(quotation.Status) ? statusColors[quotation.Status] : "secondary";
+                var daysLeft = quotation.GetDaysLeft();
+                <div class="quotation-card mb-3">
+                    <div class="quotation-card-body">
+                        <!-- Quotation Header -->
+                        <div class="quotation-header">
+                            <div>
+                                <span class="quotation-label">Quotation #</span>
+                                <a asp-action="Details" asp-route-id="@quotation.Id" class="quotation-number">
+                                    @quotation.QuotationNumber
+                                </a>
+                            </div>
+                            <div class="quotation-badges">
+                                <span class="badge bg-@statusColor">@GetStatusText(quotation.Status)</span>
+                                @if (daysLeft > 0 && (quotation.Status == QuotationStatus.Sent || quotation.Status == QuotationStatus.Approved))
+                                {
+                                    if (daysLeft <= 7)
+                                    {
+                                        <span class="badge bg-warning text-dark"><i class="bi bi-clock"></i> @daysLeft days left</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge bg-info"><i class="bi bi-calendar-check"></i> @daysLeft days left</span>
+                                    }
+                                }
+                                else if (quotation.ValidUntil < DateTime.UtcNow && (quotation.Status == QuotationStatus.Sent || quotation.Status == QuotationStatus.Approved))
+                                {
+                                    <span class="badge bg-danger"><i class="bi bi-exclamation-triangle"></i> Expired</span>
+                                }
+                            </div>
+                        </div>
+
+                        <!-- Quotation Details Grid -->
+                        <div class="quotation-details-grid">
+                            <div class="detail-item">
+                                <div class="detail-label">Date</div>
+                                <div class="detail-value">
+                                    @quotation.QuotationDate.ToString("yyyy-MM-dd")
+                                    <span class="detail-time">@quotation.QuotationDate.ToString("HH:mm")</span>
+                                </div>
+                            </div>
+                            <div class="detail-item">
+                                <div class="detail-label">Valid Until</div>
+                                <div class="detail-value">
+                                    @quotation.ValidUntil.ToString("yyyy-MM-dd")
+                                </div>
+                            </div>
+                            <div class="detail-item">
+                                <div class="detail-label">Total Amount</div>
+                                <div class="detail-value total-amount">@quotation.TotalAmount.ToString("C")</div>
+                            </div>
+                            <div class="detail-item">
+                                <div class="detail-label">Items Count</div>
+                                <div class="detail-value">@quotation.QuotationItems.Count items</div>
+                            </div>
+                            <div class="detail-item">
+                                <div class="detail-label">Customer</div>
+                                <div class="detail-value">
+                                    @if (quotation.Customer != null)
+                                    {
+                                        <span class="customer-name">@quotation.Customer.FirstName @quotation.Customer.LastName</span>
+                                        <span class="customer-email">@quotation.Customer.Email</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="walkin-customer">Walk-in Customer</span>
+                                    }
+                                </div>
+                            </div>
+                            <div class="detail-item">
+                                <div class="detail-label">Created By</div>
+                                <div class="detail-value">@(quotation.CreatedByEmployee?.FullName ?? "—")</div>
+                            </div>
+                            <div class="detail-item full-width">
+                                <div class="detail-label">Status Details</div>
+                                <div class="detail-value">
+                                    @if (quotation.Status == QuotationStatus.Sent && quotation.SentAt.HasValue)
+                                    {
+                                        <span><i class="bi bi-envelope-check"></i> Sent on @quotation.SentAt.Value.ToString("yyyy-MM-dd")</span>
+                                    }
+                                    else if (quotation.Status == QuotationStatus.Converted && quotation.ConvertedToOrderAt.HasValue)
+                                    {
+                                        <span><i class="bi bi-check-circle"></i> Converted to Order on @quotation.ConvertedToOrderAt.Value.ToString("yyyy-MM-dd")</span>
+                                    }
+                                    else if (quotation.Status == QuotationStatus.Rejected && !string.IsNullOrEmpty(quotation.RejectionReason))
+                                    {
+                                        <span><i class="bi bi-x-circle"></i> Reason: @quotation.RejectionReason</span>
+                                    }
+                                    else
+                                    {
+                                        <span>—</span>
+                                    }
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Action Buttons -->
+                        <div class="quotation-actions">
+                            <a asp-action="Details" asp-route-id="@quotation.Id" class="action-btn action-view">
+                                <i class="bi bi-eye"></i> View
+                            </a>
+                            @if (quotation.Status == QuotationStatus.Draft)
+                            {
+                                <a asp-action="Edit" asp-route-id="@quotation.Id" class="action-btn action-edit">
+                                    <i class="bi bi-pencil"></i> Edit
+                                </a>
+                                <button type="button" class="action-btn action-send" onclick="sendQuotation(@quotation.Id, '@quotation.QuotationNumber')">
+                                    <i class="bi bi-envelope"></i> Send
+                                </button>
+                            }
+                            @if (quotation.CanBeConvertedToOrder())
+                            {
+                                <button type="button" class="action-btn action-convert" onclick="convertToOrder(@quotation.Id, '@quotation.QuotationNumber')">
+                                    <i class="bi bi-cart"></i> Convert to Order
+                                </button>
+                            }
+                            @if (quotation.CanBeConvertedToInvoice())
+                            {
+                                <button type="button" class="action-btn action-invoice" onclick="convertToInvoice(@quotation.Id, '@quotation.QuotationNumber')">
+                                    <i class="bi bi-file-invoice"></i> Convert to Invoice
+                                </button>
+                            }
+                            @if (quotation.Status == QuotationStatus.Draft || quotation.Status == QuotationStatus.Rejected)
+                            {
+                                <button type="button" class="action-btn action-delete" onclick="deleteQuotation(@quotation.Id, '@quotation.QuotationNumber')">
+                                    <i class="bi bi-trash"></i> Delete
+                                </button>
+                            }
+                        </div>
+                    </div>
+                </div>
+            }
+        }
+    </div>
+</div>
+
+<!-- Export Form -->
+<form id="exportForm" asp-action="Export" method="post" style="display: none;">
+    @Html.AntiForgeryToken()
+    <input type="hidden" name="fromDate" id="exportFromDate" />
+    <input type="hidden" name="toDate" id="exportToDate" />
+    <input type="hidden" name="status" id="exportStatus" />
+</form>
+
+@section Scripts {
+    <style>
+        .quotations-management-page {
+            max-width: 100%;
+            overflow-x: hidden;
+        }
+
+        /* ========== DARK MODE STYLES ========== */
+        body.dark-mode .quotations-management-page {
+            background: #0f172a;
+        }
+
+        /* Quotation Cards */
+        .quotation-card {
+            background: #ffffff;
+            border-radius: 16px;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+            transition: all 0.2s ease;
+            border: 1px solid #e2e8f0;
+            overflow: hidden;
+        }
+
+        body.dark-mode .quotation-card {
+            background: #1e293b;
+            border-color: #334155;
+        }
+
+        .quotation-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+        }
+
+        body.dark-mode .quotation-card:hover {
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+        }
+
+        .quotation-card-body {
+            padding: 1rem;
+        }
+
+        /* Quotation Header */
+        .quotation-header {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+            gap: 0.5rem;
+            padding-bottom: 0.75rem;
+            margin-bottom: 0.75rem;
+            border-bottom: 1px solid #e2e8f0;
+        }
+
+        body.dark-mode .quotation-header {
+            border-bottom-color: #334155;
+        }
+
+        .quotation-label {
+            font-size: 0.7rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            color: #64748b;
+        }
+
+        body.dark-mode .quotation-label {
+            color: #94a3b8;
+        }
+
+        .quotation-number {
+            font-weight: 700;
+            text-decoration: none;
+            color: #6366f1;
+            font-size: 1rem;
+        }
+
+        body.dark-mode .quotation-number {
+            color: #818cf8;
+        }
+
+        .quotation-number:hover {
+            text-decoration: underline;
+        }
+
+        .quotation-badges {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+        }
+
+        /* Quotation Details Grid */
+        .quotation-details-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 0.75rem;
+            margin-bottom: 1rem;
+        }
+
+        .detail-item.full-width {
+            grid-column: span 2;
+        }
+
+        .detail-label {
+            font-size: 0.65rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            color: #64748b;
+            margin-bottom: 0.25rem;
+        }
+
+        body.dark-mode .detail-label {
+            color: #94a3b8;
+        }
+
+        .detail-value {
+            font-size: 0.85rem;
+            color: #1e293b;
+        }
+
+        body.dark-mode .detail-value {
+            color: #e2e8f0;
+        }
+
+        .detail-time {
+            color: #64748b;
+            font-size: 0.7rem;
+        }
+
+        body.dark-mode .detail-time {
+            color: #94a3b8;
+        }
+
+        .total-amount {
+            font-weight: 700;
+            color: #10b981;
+        }
+
+        body.dark-mode .total-amount {
+            color: #34d399;
+        }
+
+        .customer-name {
+            font-weight: 600;
+            display: block;
+        }
+
+        .customer-email {
+            font-size: 0.7rem;
+            color: #64748b;
+        }
+
+        body.dark-mode .customer-email {
+            color: #94a3b8;
+        }
+
+        .walkin-customer {
+            color: #64748b;
+            font-style: italic;
+        }
+
+        body.dark-mode .walkin-customer {
+            color: #94a3b8;
+        }
+
+        /* Quotation Actions */
+        .quotation-actions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+            padding-top: 0.75rem;
+            margin-top: 0.5rem;
+            border-top: 1px solid #e2e8f0;
+        }
+
+        body.dark-mode .quotation-actions {
+            border-top-color: #334155;
+        }
+
+        .action-btn {
+            flex: 1;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+            padding: 0.5rem 0.75rem;
+            font-size: 0.75rem;
+            font-weight: 500;
+            border-radius: 30px;
+            text-decoration: none;
+            transition: all 0.2s ease;
+            cursor: pointer;
+            border: 1px solid transparent;
+        }
+
+        .action-view {
+            background: transparent;
+            border-color: #6366f1;
+            color: #6366f1;
+        }
+
+        body.dark-mode .action-view {
+            border-color: #818cf8;
+            color: #818cf8;
+        }
+
+        .action-view:hover {
+            background: #6366f1;
+            color: white;
+        }
+
+        .action-edit {
+            background: transparent;
+            border-color: #f59e0b;
+            color: #f59e0b;
+        }
+
+        body.dark-mode .action-edit {
+            border-color: #fbbf24;
+            color: #fbbf24;
+        }
+
+        .action-edit:hover {
+            background: #f59e0b;
+            color: white;
+        }
+
+        .action-send {
+            background: transparent;
+            border-color: #10b981;
+            color: #10b981;
+        }
+
+        body.dark-mode .action-send {
+            border-color: #34d399;
+            color: #34d399;
+        }
+
+        .action-send:hover {
+            background: #10b981;
+            color: white;
+        }
+
+        .action-convert {
+            background: transparent;
+            border-color: #8b5cf6;
+            color: #8b5cf6;
+        }
+
+        body.dark-mode .action-convert {
+            border-color: #a78bfa;
+            color: #a78bfa;
+        }
+
+        .action-convert:hover {
+            background: #8b5cf6;
+            color: white;
+        }
+
+        .action-invoice {
+            background: transparent;
+            border-color: #06b6d4;
+            color: #06b6d4;
+        }
+
+        body.dark-mode .action-invoice {
+            border-color: #22d3ee;
+            color: #22d3ee;
+        }
+
+        .action-invoice:hover {
+            background: #06b6d4;
+            color: white;
+        }
+
+        .action-delete {
+            background: transparent;
+            border-color: #ef4444;
+            color: #ef4444;
+        }
+
+        body.dark-mode .action-delete {
+            border-color: #f87171;
+            color: #f87171;
+        }
+
+        .action-delete:hover {
+            background: #ef4444;
+            color: white;
+        }
+
+        /* Status Tabs */
+        .status-tab {
+            display: inline-block;
+            padding: 6px 16px;
+            border-radius: 30px;
+            text-decoration: none;
+            background: #f1f5f9;
+            color: #475569;
+            font-size: 0.8rem;
+            transition: all 0.2s;
+        }
+
+        body.dark-mode .status-tab {
+            background: #334155;
+            color: #cbd5e1;
+        }
+
+        .status-tab.active {
+            background: #6366f1;
+            color: white;
+        }
+
+        .status-tab:hover:not(.active) {
+            background: #e2e8f0;
+        }
+
+        body.dark-mode .status-tab:hover:not(.active) {
+            background: #475569;
+        }
+
+        /* Stat Cards */
+        .stat-card {
+            transition: transform 0.2s ease;
+        }
+
+            .stat-card:hover {
+                transform: translateY(-3px);
+            }
+
+        /* Form controls dark mode */
+        body.dark-mode .form-control,
+        body.dark-mode .form-select {
+            background: #1e293b;
+            border-color: #475569;
+            color: #e2e8f0;
+        }
+
+            body.dark-mode .form-control:focus,
+            body.dark-mode .form-select:focus {
+                background: #1e293b;
+                border-color: #6366f1;
+                color: #ffffff;
+            }
+
+        /* Card dark mode */
+        body.dark-mode .card {
+            background: #1e293b;
+        }
+
+        body.dark-mode .text-muted {
+            color: #94a3b8 !important;
+        }
+
+        /* Responsive */
+        @@media (max-width: 576px) {
+            .stat-card h2 {
+                font-size: 1.3rem !important;
+            }
+
+            .status-tab {
+                padding: 4px 12px;
+                font-size: 0.7rem;
+            }
+
+            .quotation-details-grid {
+                gap: 0.5rem;
+            }
+
+            .action-btn {
+                padding: 0.4rem 0.5rem;
+                font-size: 0.7rem;
+            }
+        }
+    </style>
+
+    <script>
+        function exportQuotations() {
+            var fromDate = document.querySelector('input[name="fromDate"]')?.value || '';
+            var toDate = document.querySelector('input[name="toDate"]')?.value || '';
+            var status = document.querySelector('input[name="status"]')?.value || '';
+            document.getElementById('exportFromDate').value = fromDate;
+            document.getElementById('exportToDate').value = toDate;
+            document.getElementById('exportStatus').value = status;
+            document.getElementById('exportForm').submit();
+        }
+
+        function sendQuotation(id, quotationNumber) {
+            Swal.fire({
+                title: 'Send Quotation',
+                text: `Send quotation ${quotationNumber} to customer?`,
+                icon: 'question',
+                showCancelButton: true,
+                confirmButtonText: 'Yes, Send',
+                cancelButtonText: 'Cancel',
+                background: document.body.classList.contains('dark-mode') ? '#1e293b' : '#ffffff',
+                color: document.body.classList.contains('dark-mode') ? '#f1f5f9' : '#1e293b'
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    $.ajax({
+                        url: `/Admin/Quotations/SendQuotation/${id}`,
+                        type: 'POST',
+                        success: function() {
+                            Swal.fire({
+                                title: 'Sent!',
+                                text: 'Quotation sent successfully',
+                                icon: 'success',
+                                background: document.body.classList.contains('dark-mode') ? '#1e293b' : '#ffffff',
+                                color: document.body.classList.contains('dark-mode') ? '#f1f5f9' : '#1e293b'
+                            }).then(() => location.reload());
+                        },
+                        error: function() {
+                            Swal.fire({
+                                title: 'Error!',
+                                text: 'Failed to send quotation',
+                                icon: 'error',
+                                background: document.body.classList.contains('dark-mode') ? '#1e293b' : '#ffffff',
+                                color: document.body.classList.contains('dark-mode') ? '#f1f5f9' : '#1e293b'
+                            });
+                        }
+                    });
+                }
+            });
+        }
+
+        function convertToOrder(id, quotationNumber) {
+            Swal.fire({
+                title: 'Convert to Order',
+                text: `Convert quotation ${quotationNumber} to an order?`,
+                icon: 'question',
+                showCancelButton: true,
+                confirmButtonText: 'Yes, Convert',
+                cancelButtonText: 'Cancel',
+                background: document.body.classList.contains('dark-mode') ? '#1e293b' : '#ffffff',
+                color: document.body.classList.contains('dark-mode') ? '#f1f5f9' : '#1e293b'
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    $.ajax({
+                        url: `/Admin/Quotations/ConvertToOrder/${id}`,
+                        type: 'POST',
+                        success: function(response) {
+                            Swal.fire({
+                                title: 'Converted!',
+                                text: 'Quotation converted to order successfully',
+                                icon: 'success',
+                                background: document.body.classList.contains('dark-mode') ? '#1e293b' : '#ffffff',
+                                color: document.body.classList.contains('dark-mode') ? '#f1f5f9' : '#1e293b'
+                            }).then(() => {
+                                window.location.href = `/Admin/Orders/Details/${response.id}`;
+                            });
+                        },
+                        error: function() {
+                            Swal.fire({
+                                title: 'Error!',
+                                text: 'Failed to convert quotation',
+                                icon: 'error',
+                                background: document.body.classList.contains('dark-mode') ? '#1e293b' : '#ffffff',
+                                color: document.body.classList.contains('dark-mode') ? '#f1f5f9' : '#1e293b'
+                            });
+                        }
+                    });
+                }
+            });
+        }
+
+        function convertToInvoice(id, quotationNumber) {
+            Swal.fire({
+                title: 'Convert to Invoice',
+                text: `Convert quotation ${quotationNumber} to an invoice?`,
+                icon: 'question',
+                showCancelButton: true,
+                confirmButtonText: 'Yes, Convert',
+                cancelButtonText: 'Cancel',
+                background: document.body.classList.contains('dark-mode') ? '#1e293b' : '#ffffff',
+                color: document.body.classList.contains('dark-mode') ? '#f1f5f9' : '#1e293b'
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    $.ajax({
+                        url: `/Admin/Quotations/ConvertToInvoice/${id}`,
+                        type: 'POST',
+                        success: function(response) {
+                            Swal.fire({
+                                title: 'Converted!',
+                                text: 'Quotation converted to invoice successfully',
+                                icon: 'success',
+                                background: document.body.classList.contains('dark-mode') ? '#1e293b' : '#ffffff',
+                                color: document.body.classList.contains('dark-mode') ? '#f1f5f9' : '#1e293b'
+                            }).then(() => {
+                                window.location.href = `/Admin/Invoices/Details/${response.id}`;
+                            });
+                        },
+                        error: function() {
+                            Swal.fire({
+                                title: 'Error!',
+                                text: 'Failed to convert quotation',
+                                icon: 'error',
+                                background: document.body.classList.contains('dark-mode') ? '#1e293b' : '#ffffff',
+                                color: document.body.classList.contains('dark-mode') ? '#f1f5f9' : '#1e293b'
+                            });
+                        }
+                    });
+                }
+            });
+        }
+
+        function deleteQuotation(id, quotationNumber) {
+            Swal.fire({
+                title: 'Delete Quotation',
+                text: `Are you sure you want to delete quotation ${quotationNumber}?`,
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonText: 'Yes, Delete',
+                cancelButtonText: 'Cancel',
+                confirmButtonColor: '#ef4444',
+                background: document.body.classList.contains('dark-mode') ? '#1e293b' : '#ffffff',
+                color: document.body.classList.contains('dark-mode') ? '#f1f5f9' : '#1e293b'
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    $.ajax({
+                        url: `/Admin/Quotations/Delete/${id}`,
+                        type: 'POST',
+                        success: function() {
+                            Swal.fire({
+                                title: 'Deleted!',
+                                text: 'Quotation deleted successfully',
+                                icon: 'success',
+                                background: document.body.classList.contains('dark-mode') ? '#1e293b' : '#ffffff',
+                                color: document.body.classList.contains('dark-mode') ? '#f1f5f9' : '#1e293b'
+                            }).then(() => location.reload());
+                        },
+                        error: function() {
+                            Swal.fire({
+                                title: 'Error!',
+                                text: 'Failed to delete quotation',
+                                icon: 'error',
+                                background: document.body.classList.contains('dark-mode') ? '#1e293b' : '#ffffff',
+                                color: document.body.classList.contains('dark-mode') ? '#f1f5f9' : '#1e293b'
+                            });
+                        }
+                    });
+                }
+            });
+        }
+
+        // Quick filter
+        document.getElementById('quickFilter')?.addEventListener('change', function(e) {
+            const value = e.target.value;
+            const today = new Date();
+            let fromDate = '', toDate = '';
+            switch(value) {
+                case 'today':
+                    fromDate = today.toISOString().split('T')[0];
+                    toDate = fromDate;
+                    break;
+                case 'week':
+                    const weekStart = new Date(today);
+                    weekStart.setDate(today.getDate() - today.getDay());
+                    fromDate = weekStart.toISOString().split('T')[0];
+                    toDate = today.toISOString().split('T')[0];
+                    break;
+                case 'month':
+                    fromDate = new Date(today.getFullYear(), today.getMonth(), 1).toISOString().split('T')[0];
+                    toDate = today.toISOString().split('T')[0];
+                    break;
+                case 'year':
+                    fromDate = new Date(today.getFullYear(), 0, 1).toISOString().split('T')[0];
+                    toDate = today.toISOString().split('T')[0];
+                    break;
+            }
+            if (fromDate) {
+                const fromInput = document.querySelector('input[name="fromDate"]');
+                const toInput = document.querySelector('input[name="toDate"]');
+                if (fromInput) fromInput.value = fromDate;
+                if (toInput) toInput.value = toDate;
+                e.target.closest('form').submit();
+            }
+        });
+    </script>
+}
+
+@functions {
+    string GetStatusText(QuotationStatus status)
+    {
+        return status switch
+        {
+            QuotationStatus.Draft => "Draft",
+            QuotationStatus.Sent => "Sent",
+            QuotationStatus.Viewed => "Viewed",
+            QuotationStatus.Negotiating => "Negotiating",
+            QuotationStatus.Approved => "Approved",
+            QuotationStatus.Accepted => "Accepted",
+            QuotationStatus.Rejected => "Rejected",
+            QuotationStatus.Expired => "Expired",
+            QuotationStatus.Converted => "Converted",
+            QuotationStatus.Cancelled => "Cancelled",
+            _ => "Unknown"
+        };
+    }
+}

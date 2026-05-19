@@ -3,7 +3,7 @@
     public class InvoiceItemDetailsViewModel
     {
         public int Id { get; set; }
-        public int ProductId { get; set; }
+        public int? ProductId { get; set; }
         public string ProductNameSnapshot { get; set; } = string.Empty;
         public string? ProductName { get; set; }
         public string? ProductSku { get; set; }

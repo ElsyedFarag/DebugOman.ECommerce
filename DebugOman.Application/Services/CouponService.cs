@@ -20,6 +20,7 @@ namespace DebugOman.Application.Services
         public async Task<Coupon?> GetByIdAsync(int id)
         {
             return await _coupons
+                .AsNoTracking()
                 .Include(x => x.Product)
                 .Include(x => x.Category)
                 .FirstOrDefaultAsync(x => x.Id == id);

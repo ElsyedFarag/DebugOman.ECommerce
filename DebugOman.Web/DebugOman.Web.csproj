@@ -1,4 +1,4 @@
-<Project Sdk="Microsoft.NET.Sdk.Web">
+﻿<Project Sdk="Microsoft.NET.Sdk.Web">
 
   <PropertyGroup>
     <TargetFramework>net9.0</TargetFramework>
@@ -8,9 +8,13 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <Compile Remove="wwwroot\AdminPanel\assets\**" />
     <Compile Remove="wwwroot\react\**" />
+    <Content Remove="wwwroot\AdminPanel\assets\**" />
     <Content Remove="wwwroot\react\**" />
+    <EmbeddedResource Remove="wwwroot\AdminPanel\assets\**" />
     <EmbeddedResource Remove="wwwroot\react\**" />
+    <None Remove="wwwroot\AdminPanel\assets\**" />
     <None Remove="wwwroot\react\**" />
   </ItemGroup>
 
@@ -38,7 +42,6 @@
   </ItemGroup>
 
   <ItemGroup>
-    <Folder Include="wwwroot\AdminPanel\assets\images\" />
     <Folder Include="wwwroot\css\" />
     <Folder Include="wwwroot\js\" />
     <Folder Include="wwwroot\lib\bootstrap\" />

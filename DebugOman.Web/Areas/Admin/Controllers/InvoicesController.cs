@@ -2,6 +2,7 @@
 using DebugOman.Application.ViewModels.Invoices;
 using DebugOman.Domain.Entities;
 using DebugOman.Domain.Enums;
+using DebugOman.Infrastructure.Services.Pdf;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
@@ -11,7 +12,7 @@ using System.Text.Json;
 namespace DebugOman.Web.Areas.Admin.Controllers
 {
     [Area("Admin")]
-    [Authorize] // إضافة خاصية التأمين لمنع الوصول غير المصرح به
+    [Authorize] 
     public class InvoicesController : Controller
     {
         private readonly IInvoiceService _invoiceService;
@@ -21,9 +22,8 @@ namespace DebugOman.Web.Areas.Admin.Controllers
         private readonly IProductCoreService _productService;
         private readonly IPaymentService _paymentService;
         private readonly IPaymentMethodService _paymentMethodService;
-        private readonly IAuditLogService _auditLogService; // إضافة Audit Service
-        private readonly ILogger<InvoicesController> _logger; // إضافة Logger
-
+        private readonly IAuditLogService _auditLogService; 
+        private readonly ILogger<InvoicesController> _logger;
         public InvoicesController(
             IInvoiceService invoiceService,
             IOrderService orderService,
@@ -32,8 +32,8 @@ namespace DebugOman.Web.Areas.Admin.Controllers
             IProductCoreService productService,
             IPaymentService paymentService,
             IPaymentMethodService paymentMethodService,
-            IAuditLogService auditLogService, // حقن Audit Service
-            ILogger<InvoicesController> logger) // حقن Logger
+            IAuditLogService auditLogService,
+            ILogger<InvoicesController> logger) 
         {
             _invoiceService = invoiceService;
             _orderService = orderService;
@@ -46,7 +46,6 @@ namespace DebugOman.Web.Areas.Admin.Controllers
             _logger = logger;
         }
 
-        // Helper methods to get current user info (نفس أسلوب CustomersController)
         private string GetCurrentUserId()
         {
             return User.FindFirstValue(ClaimTypes.NameIdentifier) ?? "Unknown";
@@ -482,7 +481,6 @@ namespace DebugOman.Web.Areas.Admin.Controllers
             try
             {
                 var invoice = await _invoiceService.GetInvoiceByIdAsync(id);
-
                 if (invoice == null)
                 {
                     TempData["Error"] = "Invoice not found.";
@@ -493,9 +491,9 @@ namespace DebugOman.Web.Areas.Admin.Controllers
                 ViewBag.Payments = payments;
                 ViewBag.RemainingAmount = invoice.TotalAmount - payments.Sum(p => p.Amount);
 
-                // تسجيل عملية طباعة الفاتورة
                 await _auditLogService.LogAsync(
-                    GetCurrentUserId(), GetCurrentUserName(), "Print", "Invoice", id.ToString(),
+                    GetCurrentUserId(), GetCurrentUserName(),
+                    "Print", "Invoice", id.ToString(),
                     "Invoice printed", null, null,
                     "Invoices", "Print", true, null
                 );
@@ -509,6 +507,41 @@ namespace DebugOman.Web.Areas.Admin.Controllers
                 return RedirectToAction(nameof(Details), new { id });
             }
         }
+
+        public async Task<IActionResult> Download(int id)
+        {
+            try
+            {
+                var invoice = await _invoiceService.GetInvoiceByIdAsync(id);
+                if (invoice == null)
+                {
+                    TempData["Error"] = "Invoice not found.";
+                    return NotFound();
+                }
+
+                var payments = await _paymentService.GetPaymentsByInvoiceAsync(id);
+                var remaining = invoice.TotalAmount - payments.Sum(p => p.Amount);
+
+                var pdfBytes = InvoicePdfDocument.Generate(invoice, payments, remaining);
+
+                await _auditLogService.LogAsync(
+                    GetCurrentUserId(), GetCurrentUserName(),
+                    "Download", "Invoice", id.ToString(),
+                    "Invoice downloaded as PDF", null, null,
+                    "Invoices", "Download", true, null
+                );
+
+                var fileName = $"Invoice-{invoice.InvoiceNumber}.pdf";
+                return File(pdfBytes, "application/pdf", fileName);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error downloading invoice {InvoiceId}", id);
+                TempData["Error"] = "An error occurred while generating the PDF.";
+                return RedirectToAction(nameof(Details), new { id });
+            }
+        }
+
 
         public async Task<IActionResult> Statistics()
         {
@@ -527,7 +560,6 @@ namespace DebugOman.Web.Areas.Admin.Controllers
                 statistics.PaidInvoices = statistics.StatusStats.GetValueOrDefault("Paid", 0);
                 statistics.OverdueInvoices = statistics.StatusStats.GetValueOrDefault("Overdue", 0);
 
-                // تسجيل عملية عرض الإحصائيات
                 await _auditLogService.LogViewAsync(
                     GetCurrentUserId(),
                     GetCurrentUserName(),

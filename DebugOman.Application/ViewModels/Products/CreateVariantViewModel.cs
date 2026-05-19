@@ -64,8 +64,7 @@ namespace DebugOman.Application.ViewModels.Products
 
     public class AssignFeatureToProductViewModel
     {
-        [Required]
-        public int ProductId { get; set; }
+        public int? ProductId { get; set; }
 
         [Required]
         public int FeatureId { get; set; }
@@ -76,7 +75,7 @@ namespace DebugOman.Application.ViewModels.Products
 
     public class ProductFeaturesListViewModel
     {
-        public int ProductId { get; set; }
+        public int? ProductId { get; set; }
         public string ProductName { get; set; } = string.Empty;
         public List<ProductFeatureAssignmentViewModel> AssignedFeatures { get; set; } = new();
         public List<ProductFeatureViewModel> AvailableFeatures { get; set; } = new();

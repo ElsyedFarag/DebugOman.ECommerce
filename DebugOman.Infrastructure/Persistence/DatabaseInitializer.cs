@@ -106,6 +106,12 @@ public class DatabaseInitializer
             await _userManager.AddToRoleAsync(user, role);
         }
 
+        if (role == RoleConst.Admin ||
+            role == RoleConst.Manager ||
+            role == RoleConst.Employee)
+        {
+            await CreateEmployeeRecordAsync(user, email, role);
+        }
         if (role == RoleConst.Customer)
             await CreateCustomerRecordAsync(user, email);
 
@@ -114,7 +120,71 @@ public class DatabaseInitializer
 
         _logger.LogInformation("User created: {Email} | Role: {Role}", email, role);
     }
+    private async Task CreateEmployeeRecordAsync(ApplicationUser user, string email, string role)
+    {
+        var existing = await _context.Employees
+            .FirstOrDefaultAsync(e =>
+                e.IdentityUserId == user.Id ||
+                e.Email == email);
 
+        if (existing != null)
+            return;
+
+        var name = ExtractNameFromEmail(email);
+
+        var employee = new Employee
+        {
+            IdentityUserId = user.Id,
+
+            FirstName = name.FirstName,
+            LastName = name.LastName,
+
+            Email = email,
+            PhoneNumber = user.PhoneNumber,
+
+            EmployeeCode = GenerateEmployeeCode(role),
+
+            Department = role switch
+            {
+                RoleConst.Admin => "Administration",
+                RoleConst.Manager => "Management",
+                _ => "Employees"
+            },
+
+            Position = role,
+
+            IsActive = true,
+            IsVerified = true,
+
+            CreatedAt = DateTime.UtcNow,
+            CreatedBy = "DatabaseInitializer",
+
+            HireDate = DateTime.UtcNow,
+
+            Country = "Oman",
+            City = "Muscat",
+
+            Address = "Default Address",
+
+            BaseSalary = role switch
+            {
+                RoleConst.Admin => 3000,
+                RoleConst.Manager => 2000,
+                _ => 1000
+            },
+
+            CommissionRate = 0,
+            HourlyRate = 0
+        };
+
+        await _context.Employees.AddAsync(employee);
+        await _context.SaveChangesAsync();
+
+        _logger.LogInformation(
+            "Employee record created for: {Email} | Role: {Role}",
+            email,
+            role);
+    }
     private async Task CreateCustomerRecordAsync(ApplicationUser user, string email)
     {
         var existing = await _context.Customers.FirstOrDefaultAsync(c => c.IdentityUserId == user.Id || c.Email == email);
@@ -169,6 +239,19 @@ public class DatabaseInitializer
         _logger.LogInformation("Supplier record created for: {Email}", email);
     }
 
+    private string GenerateEmployeeCode(string role)
+    {
+        var prefix = role switch
+        {
+            RoleConst.Admin => "ADM",
+            RoleConst.Manager => "MNG",
+            _ => "EMP"
+        };
+
+        var count = _context.Employees.Count() + 1;
+
+        return $"{prefix}-{count:D4}";
+    }
     private static (string FirstName, string LastName) ExtractNameFromEmail(string email)
     {
         try

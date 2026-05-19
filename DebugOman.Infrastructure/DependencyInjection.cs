@@ -16,6 +16,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.IdentityModel.Tokens;
+using QuestPDF.Infrastructure;
 
 namespace DebugOman.Infrastructure;
 
@@ -153,6 +154,9 @@ public static class DependencyInjection
 
         services.AddScoped<IEmailSender, EmailSender>();
         services.AddScoped<IJwtService, JwtService>();
+
+
+        QuestPDF.Settings.License = LicenseType.Community;
 
         return services;
     }

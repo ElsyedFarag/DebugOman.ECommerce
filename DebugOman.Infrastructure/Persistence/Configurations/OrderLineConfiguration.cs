@@ -23,7 +23,7 @@ namespace DebugOman.Infrastructure.Persistence.Configurations
                 .IsRequired();
 
             builder.Property(ol => ol.ProductId)
-                .IsRequired();
+                .HasDefaultValue(0);
 
 
             builder.Property(ol => ol.ProductNameSnapshot)

@@ -1,0 +1,1063 @@
+﻿@model DebugOman.Domain.Entities.Quotation
+@{
+    ViewData["Title"] = $"Quotation {Model.QuotationNumber}";
+    var statusColors = ViewBag.StatusColors as Dictionary<QuotationStatus, string> ?? new Dictionary<QuotationStatus, string>();
+
+    string GetStatusColor(QuotationStatus status)
+    {
+        if (statusColors.ContainsKey(status))
+            return statusColors[status];
+
+        return status switch
+        {
+            QuotationStatus.Draft => "secondary",
+            QuotationStatus.Sent => "primary",
+            QuotationStatus.Viewed => "info",
+            QuotationStatus.Negotiating => "warning",
+            QuotationStatus.Approved => "success",
+            QuotationStatus.Accepted => "success",
+            QuotationStatus.Rejected => "danger",
+            QuotationStatus.Expired => "dark",
+            QuotationStatus.Converted => "info",
+            QuotationStatus.Cancelled => "danger",
+            _ => "secondary"
+        };
+    }
+
+    ViewData["Breadcrumb"] = new List<(string Title, string Url)>
+    {
+        ("Dashboard", Url.Action("Index", "Dashboard", new { area = "Admin" })),
+        ("Quotations", Url.Action("Index", "Quotations", new { area = "Admin" })),
+        (Model.QuotationNumber, null),
+    };
+}
+
+<div class="quotation-details-page">
+    <!-- Header -->
+    <div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-3 mb-4 pb-2 border-bottom">
+        <div>
+            <h1 class="h3 fw-bold mb-1">
+                <i class="bi bi-file-text text-primary me-2"></i>Quotation Details
+            </h1>
+            <p class="text-muted mb-0 small">View and manage quotation information</p>
+        </div>
+        <div class="d-flex flex-wrap gap-2">
+            <a asp-action="Index" class="btn btn-outline-secondary btn-sm rounded-pill px-3">
+                <i class="bi bi-arrow-left me-1"></i>Back
+            </a>
+            @if (Model.Status == QuotationStatus.Draft)
+            {
+                <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-warning btn-sm rounded-pill px-3">
+                    <i class="bi bi-pencil me-1"></i>Edit
+                </a>
+                <button onclick="sendQuotation(@Model.Id)" class="btn btn-primary btn-sm rounded-pill px-3">
+                    <i class="bi bi-envelope me-1"></i>Send
+                </button>
+            }
+            <a asp-action="Print" asp-route-id="@Model.Id" class="btn btn-secondary btn-sm rounded-pill px-3" target="_blank">
+                <i class="bi bi-printer me-1"></i>Print
+            </a>
+        </div>
+    </div>
+
+    <!-- Stats Cards -->
+    <div class="row g-3 mb-4">
+        <div class="col-6 col-sm-6 col-md-3">
+            <div class="stat-card bg-primary bg-opacity-10 rounded-3 p-3 text-center">
+                <h6 class="text-primary mb-2 fw-semibold small">Quotation Status</h6>
+                <h4 class="mb-0"><span class="badge bg-@GetStatusColor(Model.Status) fs-6 px-3 py-2">@Model.Status</span></h4>
+            </div>
+        </div>
+        <div class="col-6 col-sm-6 col-md-3">
+            <div class="stat-card bg-info bg-opacity-10 rounded-3 p-3 text-center">
+                <h6 class="text-info mb-2 fw-semibold small">Validity</h6>
+                <h4 class="mb-0">
+                    @if (Model.GetDaysLeft() > 0)
+                    {
+                        <span class="badge bg-success fs-6 px-3 py-2">@Model.GetDaysLeft() days left</span>
+                    }
+                    else if (Model.ValidUntil < DateTime.UtcNow)
+                    {
+                        <span class="badge bg-danger fs-6 px-3 py-2">Expired</span>
+                    }
+                    else
+                    {
+                        <span class="badge bg-warning fs-6 px-3 py-2">@Model.GetValidityStatus()</span>
+                    }
+                </h4>
+            </div>
+        </div>
+        <div class="col-6 col-sm-6 col-md-3">
+            <div class="stat-card bg-success bg-opacity-10 rounded-3 p-3 text-center">
+                <h6 class="text-success mb-2 fw-semibold small">Total Amount</h6>
+                <h3 class="text-success mb-0 fs-4">@Model.TotalAmount.ToString("F3") OMR</h3>
+                @if (Model.SpecialDiscountPercentage > 0)
+                {
+                    <small class="text-muted">After discount: @Model.GetDiscountedTotal().ToString("F3") OMR</small>
+                }
+            </div>
+        </div>
+        <div class="col-6 col-sm-6 col-md-3">
+            <div class="stat-card bg-secondary bg-opacity-10 rounded-3 p-3 text-center">
+                <h6 class="text-secondary mb-2 fw-semibold small">Created Date</h6>
+                <h5 class="mb-0 fs-6">@Model.CreatedAt.ToString("dd MMM yyyy")</h5>
+                <small class="text-muted">@Model.CreatedAt.ToString("HH:mm")</small>
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-4">
+        <!-- Left Column -->
+        <div class="col-12 col-lg-6">
+            <div class="card border-0 shadow-sm rounded-3 mb-4">
+                <div class="card-header bg-transparent border-0 pt-3">
+                    <h5 class="mb-0 fw-semibold fs-6">
+                        <i class="bi bi-info-circle me-2 text-primary"></i>Quotation Information
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="row g-3">
+                        <div class="col-6">
+                            <div class="info-label">Quotation Number</div>
+                            <div class="info-value fw-bold">@Model.QuotationNumber</div>
+                        </div>
+                        <div class="col-6">
+                            <div class="info-label">Date</div>
+                            <div class="info-value">@Model.QuotationDate.ToString("dd MMM yyyy, HH:mm")</div>
+                        </div>
+                        <div class="col-6">
+                            <div class="info-label">Valid Until</div>
+                            <div class="info-value">@Model.ValidUntil.ToString("dd MMM yyyy")</div>
+                        </div>
+                        <div class="col-6">
+                            <div class="info-label">Created By</div>
+                            <div class="info-value">@(Model.CreatedByEmployee?.FullName ?? "System")</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card border-0 shadow-sm rounded-3 mb-4">
+                <div class="card-header bg-transparent border-0 pt-3">
+                    <h5 class="mb-0 fw-semibold fs-6">
+                        <i class="bi bi-person me-2 text-primary"></i>Customer Information
+                    </h5>
+                </div>
+                <div class="card-body">
+                    @if (Model.Customer != null)
+                    {
+                        <div class="row g-3">
+                            <div class="col-12">
+                                <div class="info-label">Name</div>
+                                <div class="info-value fw-semibold">@Model.Customer.FirstName @Model.Customer.LastName</div>
+                            </div>
+                            <div class="col-12">
+                                <div class="info-label">Email</div>
+                                <div class="info-value">@(Model.Customer.Email ?? "—")</div>
+                            </div>
+                            <div class="col-12">
+                                <div class="info-label">Phone</div>
+                                <div class="info-value">@(Model.Customer.PhoneNumber ?? "—")</div>
+                            </div>
+                            <div class="col-12">
+                                <div class="info-label">Address</div>
+                                <div class="info-value">@(Model.Customer.Address ?? "—")</div>
+                            </div>
+                        </div>
+                    }
+                    else
+                    {
+                        <p class="text-muted mb-0">No customer information available (Walk-in)</p>
+                    }
+                </div>
+            </div>
+
+            <!-- Notes & Terms (Mobile Only) -->
+            @if (!string.IsNullOrEmpty(Model.Notes) || !string.IsNullOrEmpty(Model.TermsAndConditions))
+            {
+                <div class="d-lg-none">
+                    @if (!string.IsNullOrEmpty(Model.Notes))
+                    {
+                        <div class="card border-0 shadow-sm rounded-3 mb-4">
+                            <div class="card-header bg-transparent border-0 pt-3">
+                                <h5 class="mb-0 fw-semibold fs-6">
+                                    <i class="bi bi-pencil-square me-2 text-primary"></i>Notes
+                                </h5>
+                            </div>
+                            <div class="card-body">
+                                <p class="mb-0">@Model.Notes</p>
+                            </div>
+                        </div>
+                    }
+                    @if (!string.IsNullOrEmpty(Model.TermsAndConditions))
+                    {
+                        <div class="card border-0 shadow-sm rounded-3 mb-4">
+                            <div class="card-header bg-transparent border-0 pt-3">
+                                <h5 class="mb-0 fw-semibold fs-6">
+                                    <i class="bi bi-file-text me-2 text-primary"></i>Terms & Conditions
+                                </h5>
+                            </div>
+                            <div class="card-body">
+                                <p class="mb-0">@Model.TermsAndConditions</p>
+                            </div>
+                        </div>
+                    }
+                </div>
+            }
+        </div>
+
+        <!-- Right Column -->
+        <div class="col-12 col-lg-6">
+            <div class="card border-0 shadow-sm rounded-3 mb-4">
+                <div class="card-header bg-transparent border-0 pt-3">
+                    <h5 class="mb-0 fw-semibold fs-6">
+                        <i class="bi bi-arrow-repeat me-2 text-primary"></i>Update Status
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold small">Current Status</label>
+                        <div><span class="badge bg-@GetStatusColor(Model.Status) px-3 py-2">@Model.Status</span></div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold small">Change Status</label>
+                        <select id="statusSelect" class="form-select form-select-sm">
+                            @foreach (QuotationStatus status in Enum.GetValues(typeof(QuotationStatus)))
+                            {
+                                <option value="@((int)status)" selected="@(Model.Status == status)">
+                                    @status.ToString()
+                                </option>
+                            }
+                        </select>
+                    </div>
+                    <div id="rejectionReasonDiv" style="display: @(Model.Status == QuotationStatus.Rejected ? "block" : "none")">
+                        <label class="form-label fw-semibold small">Rejection Reason</label>
+                        <textarea id="rejectionReason" class="form-control form-control-sm mb-3" rows="2" placeholder="Rejection reason...">@Model.RejectionReason</textarea>
+                    </div>
+                    <button onclick="updateStatus(@Model.Id)" class="btn btn-primary btn-sm w-100 rounded-pill">
+                        <i class="bi bi-save me-1"></i> Update Status
+                    </button>
+                </div>
+            </div>
+
+            @if (Model.Status == QuotationStatus.Sent || Model.Status == QuotationStatus.Approved || Model.Status == QuotationStatus.Accepted)
+            {
+                <div class="card border-0 shadow-sm rounded-3 mb-4">
+                    <div class="card-header bg-transparent border-0 pt-3">
+                        <h5 class="mb-0 fw-semibold fs-6">
+                            <i class="bi bi-chat-dots me-2 text-primary"></i>Follow-up
+                        </h5>
+                    </div>
+                    <div class="card-body">
+                        <textarea id="followUpNotes" class="form-control form-control-sm mb-3" rows="2" placeholder="Follow-up notes..."></textarea>
+                        <button onclick="addFollowUp(@Model.Id)" class="btn btn-info btn-sm w-100 rounded-pill mb-3">
+                            <i class="bi bi-plus-circle me-1"></i> Add Follow-up
+                        </button>
+                        @if (Model.FollowUpCount > 0)
+                        {
+                            <hr />
+                            <div class="small">
+                                <div class="mb-2">
+                                    <strong>Last Follow-up:</strong><br />
+                                    @Model.LastFollowUpNotes
+                                </div>
+                                <div class="mb-2">
+                                    <strong>Next Follow-up:</strong><br />
+                                    @(Model.FollowUpDate?.ToString("dd MMM yyyy") ?? "Not scheduled")
+                                </div>
+                                <div>
+                                    <strong>Total Follow-ups:</strong><br />
+                                    @Model.FollowUpCount
+                                </div>
+                            </div>
+                        }
+                    </div>
+                </div>
+            }
+
+            <div class="card border-0 shadow-sm rounded-3">
+                <div class="card-header bg-transparent border-0 pt-3">
+                    <h5 class="mb-0 fw-semibold fs-6">
+                        <i class="bi bi-clock-history me-2 text-info"></i>Quotation Timeline
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="timeline">
+                        <div class="timeline-item">
+                            <strong>Quotation Created</strong><br />
+                            <small class="text-muted">@Model.CreatedAt.ToString("dd MMM yyyy, HH:mm:ss")</small>
+                            <div class="small text-muted">by @(Model.CreatedByEmployee?.FullName ?? "System")</div>
+                        </div>
+                        @if (Model.SentAt.HasValue)
+                        {
+                            <div class="timeline-item">
+                                <strong>Quotation Sent</strong><br />
+                                <small class="text-muted">@Model.SentAt.Value.ToString("dd MMM yyyy, HH:mm")</small>
+                            </div>
+                        }
+                        @if (Model.ConvertedToOrderAt.HasValue)
+                        {
+                            <div class="timeline-item">
+                                <strong>Converted to Order</strong><br />
+                                <small class="text-muted">@Model.ConvertedToOrderAt.Value.ToString("dd MMM yyyy, HH:mm")</small>
+                            </div>
+                        }
+                        @if (Model.ConvertedToInvoiceAt.HasValue)
+                        {
+                            <div class="timeline-item">
+                                <strong>Converted to Invoice</strong><br />
+                                <small class="text-muted">@Model.ConvertedToInvoiceAt.Value.ToString("dd MMM yyyy, HH:mm")</small>
+                            </div>
+                        }
+                        @if (Model.RejectedAt.HasValue)
+                        {
+                            <div class="timeline-item">
+                                <strong>Quotation Rejected</strong><br />
+                                <small class="text-muted">@Model.RejectedAt.Value.ToString("dd MMM yyyy, HH:mm")</small>
+                                @if (!string.IsNullOrEmpty(Model.RejectionReason))
+                                {
+                                    <div class="small text-danger">Reason: @Model.RejectionReason</div>
+                                }
+                            </div>
+                        }
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Quotation Items -->
+    <div class="card border-0 shadow-sm rounded-3 mt-4">
+        <div class="card-header bg-transparent border-0 pt-3">
+            <h5 class="mb-0 fw-semibold fs-6">
+                <i class="bi bi-box-seam me-2 text-primary"></i>Quotation Items
+                <span class="badge bg-secondary ms-2">@Model.QuotationItems.Count items</span>
+            </h5>
+        </div>
+        <div class="card-body p-0">
+            <!-- Desktop Table -->
+            <div class="d-none d-md-block">
+                <div class="table-responsive">
+                    <table class="table table-hover mb-0">
+                        <thead>
+                            <tr>
+                                <th>Product</th>
+                                <th class="text-center" width="80">Qty</th>
+                                <th class="text-end" width="120">Unit Price</th>
+                                <th class="text-end" width="100">Discount</th>
+                                <th class="text-end" width="120">Total</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var item in Model.QuotationItems)
+                            {
+                                <tr>
+                                    <td>
+                                        <strong>@item.GetDisplayName()</strong>
+                                        @if (item.GetDisplaySku() != "N/A")
+                                        {
+                                            <br />
+                                            <small class="text-muted">SKU: @item.GetDisplaySku()</small>
+                                        }
+                                        @if (!string.IsNullOrEmpty(item.Notes))
+                                        {
+                                            <br />
+                                            <small class="text-muted">📝 @item.Notes</small>
+                                        }
+                                    </td>
+                                    <td class="text-center">@item.Quantity</td>
+                                    <td class="text-end">@item.UnitPrice.ToString("F3")</td>
+                                    <td class="text-end">
+                                        @if (item.LineDiscountPercentage > 0)
+                                        {
+                                            <span class="text-danger">@item.LineDiscountPercentage%</span>
+                                        }
+                                        else
+                                        {
+                                            <span class="text-muted">—</span>
+                                        }
+                                    </td>
+                                    <td class="text-end fw-bold">@item.TotalPrice.ToString("F3")</td>
+                                </tr>
+                            }
+                        </tbody>
+                        <tfoot>
+                            <tr>
+                                <td colspan="4" class="text-end fw-semibold">Subtotal:</td>
+                                <td class="text-end">@Model.SubTotal.ToString("F3") OMR</td>
+                            </tr>
+                            <tr>
+                                <td colspan="4" class="text-end fw-semibold">Discount:</td>
+                                <td class="text-end text-danger">-@Model.Discount.ToString("F3") OMR</td>
+                            </tr>
+                            <tr>
+                                <td colspan="4" class="text-end fw-semibold">Tax (5%):</td>
+                                <td class="text-end">+@Model.Tax.ToString("F3") OMR</td>
+                            </tr>
+                            <tr>
+                                <td colspan="4" class="text-end fw-semibold">Shipping:</td>
+                                <td class="text-end">+@Model.ShippingCost.ToString("F3") OMR</td>
+                            </tr>
+                            @if (Model.SpecialDiscountPercentage > 0)
+                            {
+                                <tr>
+                                    <td colspan="4" class="text-end">Special Discount (@Model.SpecialDiscountPercentage%):</td>
+                                    <td class="text-end text-danger">-@((Model.TotalAmount * Model.SpecialDiscountPercentage / 100).ToString("F3")) OMR</td>
+                                </tr>
+                                if (!string.IsNullOrEmpty(Model.SpecialDiscountReason))
+                                {
+                                    <tr>
+                                        <td colspan="5" class="text-end">
+                                            <small class="text-muted">Reason: @Model.SpecialDiscountReason</small>
+                                        </td>
+                                    </tr>
+                                }
+                            }
+                            <tr class="table-active">
+                                <td colspan="4" class="text-end fw-bold fs-5">Total Amount:</td>
+                                <td class="text-end fw-bold fs-5 text-success">@Model.TotalAmount.ToString("F3") OMR</td>
+                            </tr>
+                        </tfoot>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Mobile Cards -->
+            <div class="d-md-none">
+                @foreach (var item in Model.QuotationItems)
+                {
+                    <div class="order-item-card p-3 border-bottom">
+                        <div class="d-flex justify-content-between align-items-start mb-2">
+                            <div class="flex-grow-1">
+                                <strong>@item.GetDisplayName()</strong>
+                                @if (item.GetDisplaySku() != "N/A")
+                                {
+                                    <div><small class="text-muted">SKU: @item.GetDisplaySku()</small></div>
+                                }
+                                @if (!string.IsNullOrEmpty(item.Notes))
+                                {
+                                    <div><small class="text-muted">📝 @item.Notes</small></div>
+                                }
+                            </div>
+                            <div class="text-end ms-3">
+                                <div class="fw-bold text-success">@item.TotalPrice.ToString("F3")</div>
+                                <small class="text-muted">@item.Quantity × @item.UnitPrice.ToString("F3")</small>
+                                @if (item.LineDiscountPercentage > 0)
+                                {
+                                    <div><small class="text-danger">-@item.LineDiscountPercentage%</small></div>
+                                }
+                            </div>
+                        </div>
+                    </div>
+                }
+                <div class="order-summary-mobile p-3">
+                    <div class="d-flex justify-content-between mb-2">
+                        <span class="text-muted">Subtotal:</span>
+                        <span>@Model.SubTotal.ToString("F3") OMR</span>
+                    </div>
+                    <div class="d-flex justify-content-between mb-2">
+                        <span class="text-muted">Discount:</span>
+                        <span class="text-danger">-@Model.Discount.ToString("F3") OMR</span>
+                    </div>
+                    <div class="d-flex justify-content-between mb-2">
+                        <span class="text-muted">Tax:</span>
+                        <span>+@Model.Tax.ToString("F3") OMR</span>
+                    </div>
+                    <div class="d-flex justify-content-between mb-2">
+                        <span class="text-muted">Shipping:</span>
+                        <span>+@Model.ShippingCost.ToString("F3") OMR</span>
+                    </div>
+                    @if (Model.SpecialDiscountPercentage > 0)
+                    {
+                        <div class="d-flex justify-content-between mb-2">
+                            <span class="text-muted">Special Discount (@Model.SpecialDiscountPercentage%):</span>
+                            <span class="text-danger">-@((Model.TotalAmount * Model.SpecialDiscountPercentage / 100).ToString("F3")) OMR</span>
+                        </div>
+                    }
+                    <hr />
+                    <div class="d-flex justify-content-between">
+                        <span class="fw-bold">Total:</span>
+                        <span class="fw-bold text-success fs-5">@Model.TotalAmount.ToString("F3") OMR</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Notes & Terms (Desktop Only) -->
+    @if (!string.IsNullOrEmpty(Model.Notes) || !string.IsNullOrEmpty(Model.TermsAndConditions))
+    {
+        <div class="row mt-4 d-none d-lg-flex">
+            <div class="col-12">
+                @if (!string.IsNullOrEmpty(Model.Notes))
+                {
+                    <div class="card border-0 shadow-sm rounded-3 mb-4">
+                        <div class="card-header bg-transparent border-0 pt-3">
+                            <h5 class="mb-0 fw-semibold fs-6">
+                                <i class="bi bi-pencil-square me-2 text-primary"></i>Notes
+                            </h5>
+                        </div>
+                        <div class="card-body">
+                            <p class="mb-0">@Model.Notes</p>
+                        </div>
+                    </div>
+                }
+                @if (!string.IsNullOrEmpty(Model.TermsAndConditions))
+                {
+                    <div class="card border-0 shadow-sm rounded-3 mb-4">
+                        <div class="card-header bg-transparent border-0 pt-3">
+                            <h5 class="mb-0 fw-semibold fs-6">
+                                <i class="bi bi-file-text me-2 text-primary"></i>Terms & Conditions
+                            </h5>
+                        </div>
+                        <div class="card-body">
+                            <p class="mb-0">@Model.TermsAndConditions</p>
+                        </div>
+                    </div>
+                }
+            </div>
+        </div>
+    }
+
+    <!-- Action Buttons -->
+    <div class="row mt-4">
+        <div class="col-12">
+            <div class="d-flex flex-wrap justify-content-between gap-2">
+                <div>
+                    @if (Model.CanBeConvertedToOrder())
+                    {
+                        <button onclick="convertToOrder(@Model.Id)" class="btn btn-success btn-sm rounded-pill px-3">
+                            <i class="bi bi-cart me-1"></i>Convert to Order
+                        </button>
+                    }
+                    @if (Model.CanBeConvertedToInvoice())
+                    {
+                        <button onclick="convertToInvoice(@Model.Id)" class="btn btn-info btn-sm rounded-pill px-3">
+                            <i class="bi bi-file-invoice me-1"></i>Convert to Invoice
+                        </button>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <style>
+        /* ========================================
+                           QUOTATION DETAILS PAGE - DARK MODE
+                        ======================================== */
+        .quotation-details-page {
+            max-width: 100%;
+            overflow-x: hidden;
+        }
+
+        /* STAT CARDS */
+        .stat-card {
+            transition: transform 0.2s ease;
+        }
+
+            .stat-card:hover {
+                transform: translateY(-3px);
+            }
+
+        /* INFO LABELS */
+        .info-label {
+            font-size: 0.65rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            color: #64748b;
+            margin-bottom: 0.25rem;
+        }
+
+        .info-value {
+            font-size: 0.9rem;
+            color: #1e293b;
+        }
+
+        /* TIMELINE */
+        .timeline-item {
+            position: relative;
+            padding-left: 1.5rem;
+            margin-bottom: 1rem;
+        }
+
+            .timeline-item::before {
+                content: '';
+                position: absolute;
+                left: 0;
+                top: 0.3rem;
+                width: 0.6rem;
+                height: 0.6rem;
+                border-radius: 50%;
+                background-color: #f59e0b;
+            }
+
+            .timeline-item:not(:last-child)::after {
+                content: '';
+                position: absolute;
+                left: 0.25rem;
+                top: 0.9rem;
+                width: 0.125rem;
+                height: calc(100% + 0.5rem);
+                background-color: #e2e8f0;
+            }
+
+        /* MOBILE ORDER ITEMS */
+        .order-item-card {
+            background: #ffffff;
+        }
+
+        .order-summary-mobile {
+            background: #f8fafc;
+        }
+
+        /* ========================================
+                           DARK MODE STYLES
+                        ======================================== */
+        body.dark-mode .text-muted,
+        body.dark-mode .card-header .text-muted,
+        body.dark-mode .card-header small,
+        body.dark-mode .card-header .small {
+            color: #94a3b8 !important;
+        }
+
+        body.dark-mode .card-header {
+            background: transparent !important;
+            border-bottom-color: #334155 !important;
+        }
+
+            body.dark-mode .card-header h5,
+            body.dark-mode .card-header .fw-semibold {
+                color: #f1f5f9 !important;
+            }
+
+        body.dark-mode .card {
+            background: #1e293b;
+        }
+
+        body.dark-mode .info-label {
+            color: #94a3b8;
+        }
+
+        body.dark-mode .info-value {
+            color: #e2e8f0;
+        }
+
+        body.dark-mode .timeline-item:not(:last-child)::after {
+            background-color: #334155;
+        }
+
+        body.dark-mode .timeline-item strong {
+            color: #f1f5f9;
+        }
+
+        body.dark-mode .order-item-card {
+            background: #1e293b;
+            border-color: #334155 !important;
+        }
+
+        body.dark-mode .order-summary-mobile {
+            background: #0f172a;
+        }
+
+        /* TABLE DARK MODE */
+        body.dark-mode .table {
+            color: #e2e8f0 !important;
+        }
+
+            body.dark-mode .table td,
+            body.dark-mode .table th {
+                border-color: #334155 !important;
+                background-color: transparent !important;
+            }
+
+            body.dark-mode .table tr {
+                border-bottom-color: #334155 !important;
+            }
+
+            body.dark-mode .table thead th {
+                color: #f1f5f9 !important;
+                background-color: #1e293b !important;
+                border-bottom-color: #334155 !important;
+            }
+
+            body.dark-mode .table tfoot {
+                background-color: #1e293b !important;
+            }
+
+                body.dark-mode .table tfoot td,
+                body.dark-mode .table tfoot th {
+                    color: #e2e8f0 !important;
+                    border-top-color: #334155 !important;
+                }
+
+        body.dark-mode .table-active {
+            background-color: #0f172a !important;
+        }
+
+            body.dark-mode .table-active td {
+                color: #f1f5f9 !important;
+            }
+
+        body.dark-mode .table-hover > tbody > tr:hover > * {
+            background-color: rgba(51, 65, 85, 0.6) !important;
+        }
+
+        /* BADGES DARK MODE */
+        body.dark-mode .bg-primary.bg-opacity-10 {
+            background-color: rgba(245, 158, 11, 0.15) !important;
+        }
+
+        body.dark-mode .bg-success.bg-opacity-10 {
+            background-color: rgba(34, 197, 94, 0.15) !important;
+        }
+
+        body.dark-mode .bg-info.bg-opacity-10 {
+            background-color: rgba(2, 132, 199, 0.15) !important;
+        }
+
+        body.dark-mode .bg-secondary.bg-opacity-10 {
+            background-color: rgba(100, 116, 139, 0.15) !important;
+        }
+
+        /* FORM CONTROLS DARK MODE */
+        body.dark-mode .form-control,
+        body.dark-mode .form-select {
+            background: #1e293b;
+            border-color: #475569;
+            color: #e2e8f0;
+        }
+
+            body.dark-mode .form-control:focus,
+            body.dark-mode .form-select:focus {
+                background: #1e293b;
+                border-color: #f59e0b;
+                color: #e2e8f0;
+                box-shadow: 0 0 0 0.2rem rgba(245, 158, 11, 0.25);
+            }
+
+        /* BUTTONS DARK MODE */
+        body.dark-mode .btn-outline-secondary {
+            border-color: #475569;
+            color: #cbd5e1;
+        }
+
+            body.dark-mode .btn-outline-secondary:hover {
+                background-color: #334155;
+            }
+
+        /* BORDERS */
+        .border-bottom {
+            border-color: #e2e8f0 !important;
+        }
+
+        body.dark-mode .border-bottom {
+            border-color: #334155 !important;
+        }
+
+        /* SPAN FIX */
+        body.dark-mode span,
+        body.dark-mode .card-body span,
+        body.dark-mode .info-value span,
+        body.dark-mode .timeline-item span,
+        body.dark-mode .order-summary-mobile span {
+            color: #e2e8f0 !important;
+        }
+
+            body.dark-mode span.text-success {
+                color: #86efac !important;
+            }
+
+            body.dark-mode span.text-danger {
+                color: #fca5a5 !important;
+            }
+
+            body.dark-mode span.text-warning {
+                color: #fde047 !important;
+            }
+
+            body.dark-mode span.text-info {
+                color: #7dd3fc !important;
+            }
+
+            body.dark-mode span.text-primary {
+                color: #fcd34d !important;
+            }
+
+            body.dark-mode span.text-muted {
+                color: #94a3b8 !important;
+            }
+
+            body.dark-mode span.badge {
+                color: #ffffff !important;
+            }
+
+                body.dark-mode span.badge.bg-warning {
+                    color: #1e293b !important;
+                }
+        /* Fix for dark mode table text */
+        body.dark-mode .table td,
+        body.dark-mode .table tbody td,
+        body.dark-mode .table-responsive td {
+            color: #e2e8f0 !important;
+        }
+
+            body.dark-mode .table td.text-dark-mode,
+            body.dark-mode .table tbody td.text-dark-mode {
+                color: #f1f5f9 !important;
+            }
+
+            /* Fix for specific table cells */
+            body.dark-mode .table td.fw-bold,
+            body.dark-mode .table tbody td.fw-bold {
+                color: #e2e8f0 !important;
+            }
+
+            body.dark-mode .table td.text-end,
+            body.dark-mode .table tbody td.text-end {
+                color: #e2e8f0 !important;
+            }
+
+        /* Fix for table header */
+        body.dark-mode .table thead th {
+            color: #f1f5f9 !important;
+            background-color: #1e293b !important;
+        }
+
+        /* Fix for table footer */
+        body.dark-mode .table tfoot td,
+        body.dark-mode .table tfoot th {
+            color: #e2e8f0 !important;
+            background-color: #1e293b !important;
+        }
+
+        /* Fix for total amount in table */
+        body.dark-mode .table td.text-success,
+        body.dark-mode .table td.fs-5.text-success {
+            color: #86efac !important;
+        }
+
+        /* Fix for discount text */
+        body.dark-mode .table td.text-danger {
+            color: #fca5a5 !important;
+        }
+
+        /* Fix for all span elements inside table cells */
+        body.dark-mode .table td span,
+        body.dark-mode .table tbody td span {
+            color: #e2e8f0 !important;
+        }
+
+            body.dark-mode .table td span.text-muted,
+            body.dark-mode .table tbody td span.text-muted {
+                color: #94a3b8 !important;
+            }
+
+            body.dark-mode .table td span.text-danger,
+            body.dark-mode .table tbody td span.text-danger {
+                color: #fca5a5 !important;
+            }
+
+            body.dark-mode .table td span.text-success,
+            body.dark-mode .table tbody td span.text-success {
+                color: #86efac !important;
+            }
+
+        /* Additional fix for any text inside table cells */
+        body.dark-mode .table td *,
+        body.dark-mode .table tbody td * {
+            color: inherit;
+        }
+
+        /* Ensure strong tags inside table cells are visible */
+        body.dark-mode .table td strong,
+        body.dark-mode .table tbody td strong {
+            color: #f1f5f9 !important;
+        }
+
+        /* Fix for small text inside table */
+        body.dark-mode .table td small,
+        body.dark-mode .table tbody td small {
+            color: #94a3b8 !important;
+        }
+        /* PRINT STYLES */
+        @@media print {
+            .no-print, .btn, .btn-group, .btn-close
+
+        {
+            display: none !important;
+        }
+
+        .card {
+            border: 1px solid #ddd;
+            break-inside: avoid;
+        }
+
+        body.dark-mode .card {
+            background: white !important;
+            color: black !important;
+        }
+
+        }
+
+        /* RESPONSIVE */
+        @@media (max-width: 768px) {
+            .stat-card h4
+
+        {
+            font-size: 1rem !important;
+        }
+
+        .stat-card h3 {
+            font-size: 1rem !important;
+        }
+
+        .card-body {
+            padding: 1rem !important;
+        }
+
+        }
+    </style>
+
+    <script>
+        function sendQuotation(id) {
+            Swal.fire({
+                title: 'Send Quotation',
+                text: 'Send this quotation to the customer?',
+                icon: 'question',
+                showCancelButton: true,
+                confirmButtonText: 'Yes, Send',
+                cancelButtonText: 'Cancel',
+                background: document.body.classList.contains('dark-mode') ? '#1e293b' : '#ffffff',
+                color: document.body.classList.contains('dark-mode') ? '#f1f5f9' : '#1e293b'
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    $.ajax({
+                        url: `/Admin/Quotations/SendQuotation/${id}`,
+                        type: 'POST',
+                        success: function() {
+                            Swal.fire('Sent!', 'Quotation sent successfully', 'success')
+                                .then(() => location.reload());
+                        },
+                        error: function() {
+                            Swal.fire('Error!', 'Failed to send quotation', 'error');
+                        }
+                    });
+                }
+            });
+        }
+
+        function convertToOrder(id) {
+            Swal.fire({
+                title: 'Convert to Order',
+                text: 'Convert this quotation to an order?',
+                icon: 'question',
+                showCancelButton: true,
+                confirmButtonText: 'Yes, Convert',
+                cancelButtonText: 'Cancel',
+                background: document.body.classList.contains('dark-mode') ? '#1e293b' : '#ffffff',
+                color: document.body.classList.contains('dark-mode') ? '#f1f5f9' : '#1e293b'
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    $.ajax({
+                        url: `/Admin/Quotations/ConvertToOrder/${id}`,
+                        type: 'POST',
+                        success: function(response) {
+                            if (response.success) {
+                                Swal.fire('Converted!', 'Quotation converted to order successfully', 'success')
+                                    .then(() => {
+                                        window.location.href = `/Admin/Orders/Details/${response.id}`;
+                                    });
+                            } else {
+                                Swal.fire('Error!', response.message, 'error');
+                            }
+                        },
+                        error: function() {
+                            Swal.fire('Error!', 'Failed to convert quotation', 'error');
+                        }
+                    });
+                }
+            });
+        }
+
+        function convertToInvoice(id) {
+            Swal.fire({
+                title: 'Convert to Invoice',
+                text: 'Convert this quotation to an invoice?',
+                icon: 'question',
+                showCancelButton: true,
+                confirmButtonText: 'Yes, Convert',
+                cancelButtonText: 'Cancel',
+                background: document.body.classList.contains('dark-mode') ? '#1e293b' : '#ffffff',
+                color: document.body.classList.contains('dark-mode') ? '#f1f5f9' : '#1e293b'
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    $.ajax({
+                        url: `/Admin/Quotations/ConvertToInvoice/${id}`,
+                        type: 'POST',
+                        success: function(response) {
+                            if (response.success) {
+                                Swal.fire('Converted!', 'Quotation converted to invoice successfully', 'success')
+                                    .then(() => {
+                                        window.location.href = `/Admin/Invoices/Details/${response.id}`;
+                                    });
+                            } else {
+                                Swal.fire('Error!', response.message, 'error');
+                            }
+                        },
+                        error: function() {
+                            Swal.fire('Error!', 'Failed to convert quotation', 'error');
+                        }
+                    });
+                }
+            });
+        }
+
+        function updateStatus(id) {
+            let status = $('#statusSelect').val();
+            let reason = $('#rejectionReason').val();
+
+            $.ajax({
+                url: `/Admin/Quotations/UpdateStatus?id=${id}&status=${status}&reason=${encodeURIComponent(reason)}`,
+                type: 'POST',
+                success: function() {
+                    Swal.fire('Updated!', 'Status updated successfully', 'success')
+                        .then(() => location.reload());
+                },
+                error: function() {
+                    Swal.fire('Error!', 'Failed to update status', 'error');
+                }
+            });
+        }
+
+        function addFollowUp(id) {
+            let notes = $('#followUpNotes').val();
+            if (!notes) {
+                Swal.fire('Warning!', 'Please enter follow-up notes', 'warning');
+                return;
+            }
+
+            $.ajax({
+                url: `/Admin/Quotations/AddFollowUp/${id}`,
+                type: 'POST',
+                data: { notes: notes },
+                success: function() {
+                    Swal.fire('Added!', 'Follow-up added successfully', 'success')
+                        .then(() => location.reload());
+                },
+                error: function() {
+                    Swal.fire('Error!', 'Failed to add follow-up', 'error');
+                }
+            });
+        }
+
+        $('#statusSelect').change(function() {
+            if ($(this).val() === '7') { // Rejected
+                $('#rejectionReasonDiv').show();
+            } else {
+                $('#rejectionReasonDiv').hide();
+            }
+        });
+    </script>
+}

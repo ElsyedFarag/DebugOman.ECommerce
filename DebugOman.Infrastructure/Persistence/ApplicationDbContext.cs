@@ -69,6 +69,12 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
     public DbSet<Coupon> Coupons { get; set; }
     public DbSet<CouponUsage> CouponUsages { get; set; }
 
+    public DbSet<Quotation> Quotations { get; set; }
+    public DbSet<QuotationItem> QuotationItems { get; set; }
+    public DbSet<QuotationHistory> QuotationHistories { get; set; }
+    public DbSet<QuotationTemplate> QuotationTemplates { get; set; }
+    public DbSet<QuotationTemplateItem> QuotationTemplateItems { get; set; }
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);

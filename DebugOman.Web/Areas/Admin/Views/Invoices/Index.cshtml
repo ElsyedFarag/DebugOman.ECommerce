@@ -215,24 +215,36 @@
                                         <td><span class="badge bg-@paymentStatusColor">@invoice.PaymentStatus</span></td>
                                         <td class="text-center">
                                             <div class="btn-group btn-group-sm">
+
                                                 <a asp-action="Details" asp-route-id="@invoice.Id" class="btn btn-outline-primary" title="View">
                                                     <i class="bi bi-eye"></i>
                                                 </a>
+
                                                 <a asp-action="Print" asp-route-id="@invoice.Id" class="btn btn-outline-secondary" title="Print" target="_blank">
                                                     <i class="bi bi-printer"></i>
                                                 </a>
+
+                                                <a asp-action="Download" asp-route-id="@invoice.Id"
+                                                   class="btn btn-outline-success"
+                                                   title="Download Invoice">
+                                                    <i class="bi bi-download"></i>
+                                                </a>
+
                                                 @if (invoice.Status != InvoiceStatus.Paid && invoice.Status != InvoiceStatus.Cancelled)
                                                 {
                                                     <a asp-action="Edit" asp-route-id="@invoice.Id" class="btn btn-outline-warning" title="Edit">
                                                         <i class="bi bi-pencil"></i>
                                                     </a>
                                                 }
+
                                                 @if (invoice.Status != InvoiceStatus.Cancelled && invoice.Status != InvoiceStatus.Paid)
                                                 {
-                                                    <button type="button" class="btn btn-outline-danger" title="Cancel" onclick="showCancelModal(@invoice.Id, '@invoice.InvoiceNumber')">
+                                                    <button type="button" class="btn btn-outline-danger" title="Cancel"
+                                                            onclick="showCancelModal(@invoice.Id, '@invoice.InvoiceNumber')">
                                                         <i class="bi bi-x-circle"></i>
                                                     </button>
                                                 }
+
                                             </div>
                                         </td>
                                     </tr>

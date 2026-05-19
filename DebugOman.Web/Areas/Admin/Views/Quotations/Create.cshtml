@@ -1,0 +1,602 @@
+﻿@model DebugOman.Application.DTOs.Quotations.CreateQuotationDto
+@{
+    ViewData["Title"] = "New Quotation";
+    var products = ViewBag.Products as IEnumerable<dynamic> ?? new List<dynamic>();
+    ViewData["Breadcrumb"] = new List<(string Title, string Url)>
+    {
+        ("Dashboard", Url.Action("Index", "Dashboard", new { area = "Admin" })),
+        ("Quotations", Url.Action("Index", "Quotations", new { area = "Admin" })),
+        ("Create",null),
+
+    };
+}
+
+@section Styles {
+    <style>
+        .product-row {
+            background: #f8fafc;
+            padding: 1rem;
+            border-radius: 12px;
+            margin-bottom: 1rem;
+            border: 1px solid #e2e8f0;
+            transition: all 0.2s;
+        }
+
+        body.dark-mode .product-row {
+            background: #1e293b;
+            border-color: #334155;
+        }
+
+        .product-row:hover {
+            box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+        }
+
+        .remove-product-btn {
+            margin-top: 2rem;
+        }
+
+        .summary-card {
+            position: sticky;
+            top: 20px;
+        }
+
+        @@media (max-width: 768px) {
+            .summary-card {
+                position: relative;
+                top: 0;
+                margin-top: 1rem;
+            }
+        }
+    </style>
+}
+
+<div class="container-fluid">
+    <form asp-action="Create" method="post" id="quotationForm">
+        <input type="hidden" asp-for="IsNewCustomer" id="IsNewCustomer" value="false" />
+
+        @Html.AntiForgeryToken()
+
+        <div class="row">
+            <div class="col-lg-8">
+                <!-- Customer Information Card -->
+                <div class="card shadow-sm border-0 rounded-3 mb-4">
+                    <div class="card-header bg-transparent border-0 pt-3">
+                        <h5 class="mb-0"><i class="bi bi-person me-2"></i>Customer Information</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="btn-group w-100 mb-3" role="group">
+                            <input type="radio" class="btn-check" name="customerType" id="existingCustomer" value="existing" autocomplete="off" checked>
+                            <label class="btn btn-outline-primary" for="existingCustomer">Existing Customer</label>
+
+                            <input type="radio" class="btn-check" name="customerType" id="newCustomer" value="new" autocomplete="off">
+                            <label class="btn btn-outline-success" for="newCustomer">New Customer</label>
+                        </div>
+
+                        <div id="existingCustomerDiv">
+                            <div class="mb-3">
+                                <label class="form-label">Select Customer</label>
+                                <select asp-for="CustomerId" class="form-select" id="customerSelect">
+                                    <option value="">-- Select Customer --</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div id="newCustomerDiv" style="display: none;">
+                            <div class="row g-3">
+                                <div class="col-md-6">
+                                    <label class="form-label">Full Name *</label>
+                                    <input asp-for="NewCustomerName" class="form-control" placeholder="Enter customer name" />
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label">Email</label>
+                                    <input asp-for="NewCustomerEmail" class="form-control" type="email" placeholder="customer@example.com" />
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label">Phone *</label>
+                                    <input asp-for="NewCustomerPhone" class="form-control" placeholder="+968 XXXX XXXX" />
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label">Address</label>
+                                    <input asp-for="NewCustomerAddress" class="form-control" placeholder="Customer address" />
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Products Card -->
+                <div class="card shadow-sm border-0 rounded-3 mb-4">
+                    <div class="card-header bg-transparent border-0 pt-3 d-flex justify-content-between align-items-center">
+                        <h5 class="mb-0"><i class="bi bi-box-seam me-2"></i>Products & Services</h5>
+                        <div>
+                            <button type="button" class="btn btn-sm btn-success me-2" onclick="addProductRow()">
+                                <i class="bi bi-plus-lg"></i> Add Product
+                            </button>
+                            <button type="button" class="btn btn-sm btn-info" onclick="addManualProductRow()">
+                                <i class="bi bi-hand-index"></i> Add Manual Item
+                            </button>
+                        </div>
+                    </div>
+                    <div class="card-body">
+                        <div id="productsContainer">
+                            <!-- Products will be added here dynamically -->
+                        </div>
+                        <button type="button" class="btn btn-outline-secondary btn-sm w-100 mt-2" onclick="addProductRow()">
+                            <i class="bi bi-plus-circle"></i> Add Another Product
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-lg-4">
+                <!-- Quotation Details Card -->
+                <div class="card shadow-sm border-0 rounded-3 mb-4 summary-card">
+                    <div class="card-header bg-transparent border-0 pt-3">
+                        <h5 class="mb-0"><i class="bi bi-gear me-2"></i>Quotation Details</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="mb-3">
+                            <label class="form-label">Valid Until</label>
+                            <input asp-for="ValidUntil" class="form-control" type="date" />
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label">Special Discount (%)</label>
+                            <input asp-for="SpecialDiscountPercentage" class="form-control" step="0.01" min="0" max="100" id="specialDiscount" />
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label">Discount Reason</label>
+                            <input asp-for="SpecialDiscountReason" class="form-control" placeholder="Reason for discount" />
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label">Follow-up Date</label>
+                            <input asp-for="FollowUpDate" class="form-control" type="date" />
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label">Notes</label>
+                            <textarea asp-for="Notes" class="form-control" rows="2" placeholder="Additional notes..."></textarea>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label">Terms & Conditions</label>
+                            <textarea asp-for="TermsAndConditions" class="form-control" rows="3" placeholder="Terms and conditions..."></textarea>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Summary Card -->
+                <div class="card shadow-sm border-0 rounded-3 summary-card">
+                    <div class="card-header bg-gradient-primary text-white rounded-top-3">
+                        <h5 class="mb-0"><i class="bi bi-calculator me-2"></i>Summary</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between mb-2">
+                            <span class="text-muted">Subtotal:</span>
+                            <span id="subtotal" class="fw-bold">0.00</span>
+                        </div>
+                        <div class="d-flex justify-content-between mb-2">
+                            <span class="text-muted">Discount:</span>
+                            <span id="discount" class="text-danger">0.00</span>
+                        </div>
+                        <div class="d-flex justify-content-between mb-2">
+                            <span class="text-muted">Tax (5%):</span>
+                            <span id="tax" class="fw-bold">0.00</span>
+                        </div>
+                        <div class="d-flex justify-content-between mb-2">
+                            <span class="text-muted">Shipping:</span>
+                            <span id="shipping" class="fw-bold">0.00</span>
+                        </div>
+                        <hr />
+                        <div class="d-flex justify-content-between mb-3">
+                            <span class="fw-bold">Total Amount:</span>
+                            <span id="total" class="fw-bold fs-5 text-success">0.00</span>
+                        </div>
+                        <hr />
+                        <button type="submit" class="btn btn-primary w-100 mb-2">
+                            <i class="bi bi-check-circle"></i> Create Quotation
+                        </button>
+                        <a asp-action="Index" class="btn btn-outline-secondary w-100">
+                            <i class="bi bi-x-circle"></i> Cancel
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </form>
+</div>
+
+@section Scripts {
+    <script>
+        let productCounter = 0;
+        let products = [];
+
+        $(document).ready(function() {
+            loadCustomers();
+
+            $('input[name="customerType"]').change(function() {
+                if ($(this).val() === 'existing') {
+                    $('#existingCustomerDiv').show();
+                    $('#newCustomerDiv').hide();
+
+                    // Set IsNewCustomer to false
+                    $('#IsNewCustomer').val('false');
+
+                    // Update required attributes
+                    $('#customerSelect').prop('required', true);
+                    $('#customerSelect').prop('disabled', false);
+
+                    $('input[name="NewCustomerName"]').prop('required', false).removeAttr('required');
+                    $('input[name="NewCustomerPhone"]').prop('required', false).removeAttr('required');
+                    $('input[name="NewCustomerEmail"]').prop('required', false).removeAttr('required');
+                    $('input[name="NewCustomerAddress"]').prop('required', false).removeAttr('required');
+
+                    // Clear new customer fields
+                    $('input[name="NewCustomerName"]').val('');
+                    $('input[name="NewCustomerEmail"]').val('');
+                    $('input[name="NewCustomerPhone"]').val('');
+                    $('input[name="NewCustomerAddress"]').val('');
+                } else {
+                    $('#existingCustomerDiv').hide();
+                    $('#newCustomerDiv').show();
+
+                    // Set IsNewCustomer to true
+                    $('#IsNewCustomer').val('true');
+
+                    // Update required attributes
+                    $('#customerSelect').prop('required', false).removeAttr('required');
+                    $('#customerSelect').prop('disabled', true);
+                    $('#customerSelect').val('');
+
+                    $('input[name="NewCustomerName"]').prop('required', true);
+                    $('input[name="NewCustomerPhone"]').prop('required', true);
+                    // Email is optional but validate if provided
+                    $('input[name="NewCustomerEmail"]').prop('required', false);
+                    $('input[name="NewCustomerAddress"]').prop('required', false);
+                }
+            });
+
+            $('#specialDiscount').on('input', function() {
+                calculateTotals();
+            });
+
+            // Add form validation before submit
+            $('#quotationForm').on('submit', function(e) {
+                let isNewCustomer = $('#IsNewCustomer').val() === 'true';
+
+                if (isNewCustomer) {
+                    let name = $('input[name="NewCustomerName"]').val().trim();
+                    let phone = $('input[name="NewCustomerPhone"]').val().trim();
+                    let email = $('input[name="NewCustomerEmail"]').val().trim();
+
+                    if (!name) {
+                        Swal.fire({
+                            icon: 'error',
+                            title: 'Validation Error',
+                            text: 'Customer name is required for new customer',
+                            confirmButtonColor: '#d33'
+                        });
+                        e.preventDefault();
+                        return false;
+                    }
+
+                    if (!phone) {
+                        Swal.fire({
+                            icon: 'error',
+                            title: 'Validation Error',
+                            text: 'Phone number is required for new customer',
+                            confirmButtonColor: '#d33'
+                        });
+                        e.preventDefault();
+                        return false;
+                    }
+
+                    // Optional: Validate phone format
+                    let phoneRegex = /^[0-9+\-\s]{8,15}$/;
+                    if (!phoneRegex.test(phone)) {
+                        Swal.fire({
+                            icon: 'warning',
+                            title: 'Invalid Phone Format',
+                            text: 'Please enter a valid phone number',
+                            confirmButtonColor: '#d33'
+                        });
+                        e.preventDefault();
+                        return false;
+                    }
+
+                    // Validate email if provided
+                    if (email && !isValidEmail(email)) {
+                        Swal.fire({
+                            icon: 'error',
+                            title: 'Invalid Email',
+                            text: 'Please enter a valid email address',
+                            confirmButtonColor: '#d33'
+                        });
+                        e.preventDefault();
+                        return false;
+                    }
+                } else {
+                    let customerId = $('#customerSelect').val();
+                    if (!customerId) {
+                        Swal.fire({
+                            icon: 'error',
+                            title: 'Validation Error',
+                            text: 'Please select a customer',
+                            confirmButtonColor: '#d33'
+                        });
+                        e.preventDefault();
+                        return false;
+                    }
+                }
+
+                // Validate at least one product
+                if ($('.product-row').length === 0) {
+                    Swal.fire({
+                        icon: 'error',
+                        title: 'Validation Error',
+                        text: 'Please add at least one product or service',
+                        confirmButtonColor: '#d33'
+                    });
+                    e.preventDefault();
+                    return false;
+                }
+
+                return true;
+            });
+        });
+
+        function isValidEmail(email) {
+            const re = /^[^\s@@]+@@[^\s@@]+\.[^\s@@]+$/;
+            return re.test(email);
+        }
+
+        function loadCustomers() {
+            $.ajax({
+                url: '@Url.Action("GetCustomers")',
+                type: 'GET',
+                success: function(response) {
+                    let select = $('#customerSelect');
+                    select.empty();
+                    select.append('<option value="">-- Select Customer --</option>');
+                    $.each(response, function(i, customer) {
+                        select.append(`<option value="${customer.id}">${customer.name} - ${customer.email || customer.phoneNumber}</option>`);
+                    });
+                }
+            });
+        }
+
+        // ... rest of your functions (addProductRow, addManualProductRow, etc.) remain the same ...
+
+        function addProductRow() {
+            let id = productCounter++;
+            let html = `
+                <div class="product-row" data-id="${id}">
+                    <div class="row g-2">
+                        <div class="col-md-5">
+                            <label class="form-label small">Product</label>
+                            <select class="form-select product-select" data-id="${id}" onchange="loadProductPrice(${id})">
+                                <option value="">-- Select Product --</option>
+        @foreach (var product in products)
+        {
+                                                <option value="@product.Id" data-price="@product.Price">@product.Name (@product.Sku)</option>
+        }
+                            </select>
+                        </div>
+                        <div class="col-md-2">
+                            <label class="form-label small">Quantity</label>
+                            <input type="number" class="form-control quantity" data-id="${id}" value="1" min="1" onchange="calculateRowTotal(${id})" />
+                        </div>
+                        <div class="col-md-2">
+                            <label class="form-label small">Unit Price</label>
+                            <input type="number" class="form-control unit-price" data-id="${id}" step="0.01" onchange="calculateRowTotal(${id})" />
+                        </div>
+                        <div class="col-md-2">
+                            <label class="form-label small">Discount (%)</label>
+                            <input type="number" class="form-control line-discount" data-id="${id}" step="0.01" value="0" onchange="calculateRowTotal(${id})" />
+                        </div>
+                        <div class="col-md-1">
+                            <button type="button" class="btn btn-danger btn-sm mt-4" onclick="removeProduct(${id})">
+                                <i class="bi bi-trash"></i>
+                            </button>
+                        </div>
+                    </div>
+                    <div class="row mt-2">
+                        <div class="col-md-8">
+                            <input type="text" class="form-control form-control-sm item-notes" data-id="${id}" placeholder="Item notes (optional)" />
+                        </div>
+                        <div class="col-md-4">
+                            <div class="input-group input-group-sm">
+                                <span class="input-group-text">Total</span>
+                                <input type="text" class="form-control row-total" data-id="${id}" readonly />
+                            </div>
+                        </div>
+                    </div>
+                    <input type="hidden" name="Items[${id}].ProductId" class="product-id-hidden" data-id="${id}" />
+                    <input type="hidden" name="Items[${id}].IsManualProduct" value="false" />
+                    <input type="hidden" name="Items[${id}].Quantity" class="quantity-hidden" data-id="${id}" />
+                    <input type="hidden" name="Items[${id}].UnitPrice" class="unitprice-hidden" data-id="${id}" />
+                    <input type="hidden" name="Items[${id}].LineDiscountPercentage" class="discount-hidden" data-id="${id}" />
+                    <input type="hidden" name="Items[${id}].LineDiscountAmount" class="discountamount-hidden" data-id="${id}" />
+                    <input type="hidden" name="Items[${id}].Notes" class="notes-hidden" data-id="${id}" />
+                </div>
+            `;
+            $('#productsContainer').append(html);
+        }
+
+        function addManualProductRow() {
+            let id = productCounter++;
+            let html = `
+                <div class="product-row" data-id="${id}">
+                    <div class="row g-2">
+                        <div class="col-md-4">
+                            <label class="form-label small">Product Name *</label>
+                            <input type="text" class="form-control manual-name" data-id="${id}" placeholder="Enter product name" />
+                        </div>
+                        <div class="col-md-2">
+                            <label class="form-label small">SKU</label>
+                            <input type="text" class="form-control manual-sku" data-id="${id}" placeholder="Optional SKU" />
+                        </div>
+                        <div class="col-md-2">
+                            <label class="form-label small">Quantity</label>
+                            <input type="number" class="form-control quantity" data-id="${id}" value="1" min="1" onchange="calculateManualRowTotal(${id})" />
+                        </div>
+                        <div class="col-md-2">
+                            <label class="form-label small">Unit Price</label>
+                            <input type="number" class="form-control unit-price" data-id="${id}" step="0.01" onchange="calculateManualRowTotal(${id})" />
+                        </div>
+                        <div class="col-md-2">
+                            <button type="button" class="btn btn-danger btn-sm mt-4" onclick="removeProduct(${id})">
+                                <i class="bi bi-trash"></i>
+                            </button>
+                        </div>
+                    </div>
+                    <div class="row mt-2">
+                        <div class="col-md-8">
+                            <input type="text" class="form-control form-control-sm manual-description" data-id="${id}" placeholder="Product description (optional)" />
+                        </div>
+                        <div class="col-md-4">
+                            <div class="input-group input-group-sm">
+                                <span class="input-group-text">Total</span>
+                                <input type="text" class="form-control row-total" data-id="${id}" readonly />
+                            </div>
+                        </div>
+                    </div>
+                    <input type="hidden" name="Items[${id}].IsManualProduct" value="true" />
+                    <input type="hidden" name="Items[${id}].ManualProductName" class="manual-name-hidden" data-id="${id}" />
+                    <input type="hidden" name="Items[${id}].ManualProductSku" class="manual-sku-hidden" data-id="${id}" />
+                    <input type="hidden" name="Items[${id}].ManualProductDescription" class="manual-desc-hidden" data-id="${id}" />
+                    <input type="hidden" name="Items[${id}].Quantity" class="quantity-hidden" data-id="${id}" />
+                    <input type="hidden" name="Items[${id}].UnitPrice" class="unitprice-hidden" data-id="${id}" />
+                    <input type="hidden" name="Items[${id}].LineDiscountPercentage" class="discount-hidden" data-id="${id}" value="0" />
+                    <input type="hidden" name="Items[${id}].LineDiscountAmount" class="discountamount-hidden" data-id="${id}" value="0" />
+                    <input type="hidden" name="Items[${id}].SpecialPrice" class="specialprice-hidden" data-id="${id}" />
+                </div>
+            `;
+            $('#productsContainer').append(html);
+            $(`.discount-hidden[data-id="${id}"]`).val(0);
+            $(`.discountamount-hidden[data-id="${id}"]`).val(0);
+        }
+
+        function loadProductPrice(id) {
+            let productId = $(`.product-select[data-id="${id}"]`).val();
+            if (productId) {
+                $.ajax({
+                    url: `/Admin/Quotations/GetProductById/${productId}`,
+                    type: 'GET',
+                    success: function(product) {
+                        let price = product.hasActiveDiscount ? product.discountedPrice : product.price;
+                        $(`.unit-price[data-id="${id}"]`).val(price);
+                        $(`.product-id-hidden[data-id="${id}"]`).val(productId);
+                        calculateRowTotal(id);
+                    },
+                    error: function() {
+                        console.error('Failed to load product');
+                    }
+                });
+            }
+        }
+
+        function calculateRowTotal(id) {
+            let quantity = parseFloat($(`.quantity[data-id="${id}"]`).val()) || 0;
+            let unitPrice = parseFloat($(`.unit-price[data-id="${id}"]`).val()) || 0;
+            let discount = parseFloat($(`.line-discount[data-id="${id}"]`).val()) || 0;
+
+            let total = quantity * unitPrice;
+            let discountAmount = total * (discount / 100);
+            let finalTotal = total - discountAmount;
+
+            $(`.row-total[data-id="${id}"]`).val(finalTotal.toFixed(2));
+
+            $(`.quantity-hidden[data-id="${id}"]`).val(quantity);
+            $(`.unitprice-hidden[data-id="${id}"]`).val(unitPrice);
+            $(`.discount-hidden[data-id="${id}"]`).val(discount);
+            $(`.discountamount-hidden[data-id="${id}"]`).val(discountAmount);
+            $(`.notes-hidden[data-id="${id}"]`).val($(`.item-notes[data-id="${id}"]`).val());
+
+            calculateTotals();
+        }
+
+        function calculateManualRowTotal(id) {
+            let quantity = parseFloat($(`.quantity[data-id="${id}"]`).val()) || 0;
+            let unitPrice = parseFloat($(`.unit-price[data-id="${id}"]`).val()) || 0;
+
+            let total = quantity * unitPrice;
+            $(`.row-total[data-id="${id}"]`).val(total.toFixed(2));
+
+            let name = $(`.manual-name[data-id="${id}"]`).val();
+            let sku = $(`.manual-sku[data-id="${id}"]`).val();
+            let desc = $(`.manual-description[data-id="${id}"]`).val();
+
+            $(`.manual-name-hidden[data-id="${id}"]`).val(name);
+            $(`.manual-sku-hidden[data-id="${id}"]`).val(sku);
+            $(`.manual-desc-hidden[data-id="${id}"]`).val(desc);
+            $(`.quantity-hidden[data-id="${id}"]`).val(quantity);
+            $(`.unitprice-hidden[data-id="${id}"]`).val(unitPrice);
+            $(`.discount-hidden[data-id="${id}"]`).val(0);
+            $(`.discountamount-hidden[data-id="${id}"]`).val(0);
+
+            calculateTotals();
+        }
+
+        function calculateTotals() {
+            let subtotal = 0;
+            let totalDiscount = 0;
+
+            $('.row-total').each(function() {
+                let val = parseFloat($(this).val());
+                if (!isNaN(val)) {
+                    subtotal += val;
+                }
+            });
+
+            $('.line-discount').each(function() {
+                let id = $(this).data('id');
+                let quantity = parseFloat($(`.quantity[data-id="${id}"]`).val()) || 0;
+                let unitPrice = parseFloat($(`.unit-price[data-id="${id}"]`).val()) || 0;
+                let discount = parseFloat($(this).val()) || 0;
+                let total = quantity * unitPrice;
+                let discountAmount = total * (discount / 100);
+                if (!isNaN(discountAmount)) {
+                    totalDiscount += discountAmount;
+                }
+            });
+
+            let taxableAmount = subtotal - totalDiscount;
+            let tax = taxableAmount * 0.05;
+            let shipping = subtotal > 500 ? 0 : 25;
+            let specialDiscount = parseFloat($('#specialDiscount').val()) || 0;
+            let total = subtotal - totalDiscount + tax + shipping;
+
+            if (specialDiscount > 0 && total > 0) {
+                total = total - (total * specialDiscount / 100);
+            }
+
+            $('#subtotal').text(subtotal.toFixed(2));
+            $('#discount').text(totalDiscount.toFixed(2));
+            $('#tax').text(tax.toFixed(2));
+            $('#shipping').text(shipping.toFixed(2));
+            $('#total').text(total.toFixed(2));
+        }
+
+        function removeProduct(id) {
+            $(`.product-row[data-id="${id}"]`).remove();
+            calculateTotals();
+        }
+
+        $(document).on('input', '.manual-name, .manual-sku, .manual-description', function() {
+            let id = $(this).data('id');
+            calculateManualRowTotal(id);
+        });
+
+        $(document).on('input', '.item-notes', function() {
+            let id = $(this).data('id');
+            $(`.notes-hidden[data-id="${id}"]`).val($(this).val());
+        });
+
+        $(document).on('input', '#specialDiscount', function() {
+            calculateTotals();
+        });
+    </script>
+}

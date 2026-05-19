@@ -560,7 +560,7 @@ namespace DebugOman.Infrastructure.Migrations
                 {
                     Id = table.Column<int>(type: "int", nullable: false)
                         .Annotation("SqlServer:Identity", "1, 1"),
-                    ProductId = table.Column<int>(type: "int", nullable: false),
+                    ProductId = table.Column<int>(type: "int", nullable: true),
                     Quantity = table.Column<int>(type: "int", nullable: false),
                     MovementType = table.Column<string>(type: "nvarchar(50)", maxLength: 50, nullable: false),
                     Reference = table.Column<string>(type: "nvarchar(100)", maxLength: 100, nullable: false),
@@ -585,7 +585,7 @@ namespace DebugOman.Infrastructure.Migrations
                 {
                     Id = table.Column<int>(type: "int", nullable: false)
                         .Annotation("SqlServer:Identity", "1, 1"),
-                    ProductId = table.Column<int>(type: "int", nullable: false),
+                    ProductId = table.Column<int>(type: "int", nullable: true),
                     Quantity = table.Column<int>(type: "int", nullable: false),
                     Reference = table.Column<string>(type: "nvarchar(100)", maxLength: 100, nullable: false),
                     Action = table.Column<string>(type: "nvarchar(50)", maxLength: 50, nullable: false),
@@ -611,7 +611,7 @@ namespace DebugOman.Infrastructure.Migrations
                 {
                     Id = table.Column<int>(type: "int", nullable: false)
                         .Annotation("SqlServer:Identity", "1, 1"),
-                    ProductId = table.Column<int>(type: "int", nullable: false),
+                    ProductId = table.Column<int>(type: "int", nullable: true),
                     Quantity = table.Column<int>(type: "int", nullable: false),
                     OrderReference = table.Column<string>(type: "nvarchar(100)", maxLength: 100, nullable: false),
                     SaleDate = table.Column<DateTime>(type: "datetime2", nullable: false, defaultValueSql: "GETUTCDATE()")
@@ -1385,6 +1385,33 @@ namespace DebugOman.Infrastructure.Migrations
                 });
 
             migrationBuilder.CreateTable(
+                name: "QuotationTemplates",
+                columns: table => new
+                {
+                    Id = table.Column<int>(type: "int", nullable: false)
+                        .Annotation("SqlServer:Identity", "1, 1"),
+                    Name = table.Column<string>(type: "nvarchar(200)", maxLength: 200, nullable: false),
+                    Description = table.Column<string>(type: "nvarchar(500)", maxLength: 500, nullable: true),
+                    DefaultDiscountPercentage = table.Column<decimal>(type: "decimal(5,2)", precision: 18, scale: 2, nullable: false),
+                    DefaultTermsAndConditions = table.Column<string>(type: "nvarchar(1000)", maxLength: 1000, nullable: true),
+                    DefaultValidityDays = table.Column<int>(type: "int", nullable: false),
+                    IsActive = table.Column<bool>(type: "bit", nullable: false),
+                    CreatedByEmployeeId = table.Column<int>(type: "int", nullable: true),
+                    CreatedAt = table.Column<DateTime>(type: "datetime2", nullable: false),
+                    UpdatedAt = table.Column<DateTime>(type: "datetime2", nullable: true)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_QuotationTemplates", x => x.Id);
+                    table.ForeignKey(
+                        name: "FK_QuotationTemplates_Employees_CreatedByEmployeeId",
+                        column: x => x.CreatedByEmployeeId,
+                        principalTable: "Employees",
+                        principalColumn: "Id",
+                        onDelete: ReferentialAction.Restrict);
+                });
+
+            migrationBuilder.CreateTable(
                 name: "Salaries",
                 columns: table => new
                 {
@@ -1570,7 +1597,7 @@ namespace DebugOman.Infrastructure.Migrations
                     Id = table.Column<int>(type: "int", nullable: false)
                         .Annotation("SqlServer:Identity", "1, 1"),
                     OrderId = table.Column<int>(type: "int", nullable: false),
-                    ProductId = table.Column<int>(type: "int", nullable: false),
+                    ProductId = table.Column<int>(type: "int", nullable: true, defaultValue: 0),
                     VariantId = table.Column<int>(type: "int", nullable: true),
                     VariantNameSnapshot = table.Column<string>(type: "nvarchar(200)", maxLength: 200, nullable: true),
                     VariantSkuSnapshot = table.Column<string>(type: "nvarchar(50)", maxLength: 50, nullable: true),
@@ -1598,13 +1625,48 @@ namespace DebugOman.Infrastructure.Migrations
                 });
 
             migrationBuilder.CreateTable(
+                name: "QuotationTemplateItems",
+                columns: table => new
+                {
+                    Id = table.Column<int>(type: "int", nullable: false)
+                        .Annotation("SqlServer:Identity", "1, 1"),
+                    TemplateId = table.Column<int>(type: "int", nullable: false),
+                    ProductId = table.Column<int>(type: "int", nullable: true),
+                    IsManualProduct = table.Column<bool>(type: "bit", nullable: false),
+                    ManualProductName = table.Column<string>(type: "nvarchar(200)", maxLength: 200, nullable: true),
+                    ManualProductSku = table.Column<string>(type: "nvarchar(100)", maxLength: 100, nullable: true),
+                    ManualProductDescription = table.Column<string>(type: "nvarchar(500)", maxLength: 500, nullable: true),
+                    DefaultQuantity = table.Column<int>(type: "int", nullable: false),
+                    UnitPrice = table.Column<decimal>(type: "decimal(18,2)", precision: 18, scale: 2, nullable: false),
+                    LineDiscountPercentage = table.Column<decimal>(type: "decimal(5,2)", precision: 18, scale: 2, nullable: false),
+                    SortOrder = table.Column<int>(type: "int", nullable: false),
+                    Notes = table.Column<string>(type: "nvarchar(500)", maxLength: 500, nullable: true)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_QuotationTemplateItems", x => x.Id);
+                    table.ForeignKey(
+                        name: "FK_QuotationTemplateItems_Products_ProductId",
+                        column: x => x.ProductId,
+                        principalTable: "Products",
+                        principalColumn: "Id",
+                        onDelete: ReferentialAction.Restrict);
+                    table.ForeignKey(
+                        name: "FK_QuotationTemplateItems_QuotationTemplates_TemplateId",
+                        column: x => x.TemplateId,
+                        principalTable: "QuotationTemplates",
+                        principalColumn: "Id",
+                        onDelete: ReferentialAction.Cascade);
+                });
+
+            migrationBuilder.CreateTable(
                 name: "InvoiceItems",
                 columns: table => new
                 {
                     Id = table.Column<int>(type: "int", nullable: false)
                         .Annotation("SqlServer:Identity", "1, 1"),
                     InvoiceId = table.Column<int>(type: "int", nullable: false),
-                    ProductId = table.Column<int>(type: "int", nullable: false),
+                    ProductId = table.Column<int>(type: "int", nullable: true),
                     ProductNameSnapshot = table.Column<string>(type: "nvarchar(200)", maxLength: 200, nullable: false),
                     Quantity = table.Column<int>(type: "int", nullable: false),
                     UnitPrice = table.Column<decimal>(type: "decimal(18,2)", precision: 18, scale: 2, nullable: false),
@@ -1623,8 +1685,7 @@ namespace DebugOman.Infrastructure.Migrations
                         name: "FK_InvoiceItems_Products_ProductId",
                         column: x => x.ProductId,
                         principalTable: "Products",
-                        principalColumn: "Id",
-                        onDelete: ReferentialAction.Cascade);
+                        principalColumn: "Id");
                 });
 
             migrationBuilder.CreateTable(
@@ -1665,6 +1726,77 @@ namespace DebugOman.Infrastructure.Migrations
                 });
 
             migrationBuilder.CreateTable(
+                name: "Quotations",
+                columns: table => new
+                {
+                    Id = table.Column<int>(type: "int", nullable: false)
+                        .Annotation("SqlServer:Identity", "1, 1"),
+                    QuotationNumber = table.Column<string>(type: "nvarchar(50)", maxLength: 50, nullable: false),
+                    CustomerId = table.Column<int>(type: "int", nullable: true),
+                    OrderId = table.Column<int>(type: "int", nullable: true),
+                    InvoiceId = table.Column<int>(type: "int", nullable: true),
+                    CreatedByEmployeeId = table.Column<int>(type: "int", nullable: true),
+                    QuotationDate = table.Column<DateTime>(type: "datetime2", nullable: false),
+                    ValidUntil = table.Column<DateTime>(type: "datetime2", nullable: false),
+                    Status = table.Column<string>(type: "nvarchar(50)", maxLength: 50, nullable: false),
+                    SubTotal = table.Column<decimal>(type: "decimal(18,2)", precision: 18, scale: 2, nullable: false),
+                    Discount = table.Column<decimal>(type: "decimal(18,2)", precision: 18, scale: 2, nullable: false),
+                    Tax = table.Column<decimal>(type: "decimal(18,2)", precision: 18, scale: 2, nullable: false),
+                    ShippingCost = table.Column<decimal>(type: "decimal(18,2)", precision: 18, scale: 2, nullable: false),
+                    TotalAmount = table.Column<decimal>(type: "decimal(18,2)", precision: 18, scale: 2, nullable: false),
+                    SpecialDiscountPercentage = table.Column<decimal>(type: "decimal(5,2)", precision: 18, scale: 2, nullable: false),
+                    SpecialDiscountReason = table.Column<string>(type: "nvarchar(500)", maxLength: 500, nullable: true),
+                    Notes = table.Column<string>(type: "nvarchar(500)", maxLength: 500, nullable: true),
+                    TermsAndConditions = table.Column<string>(type: "nvarchar(1000)", maxLength: 1000, nullable: true),
+                    FollowUpDate = table.Column<DateTime>(type: "datetime2", nullable: true),
+                    FollowUpCount = table.Column<int>(type: "int", nullable: true),
+                    LastFollowUpNotes = table.Column<string>(type: "nvarchar(max)", nullable: true),
+                    ConvertedToOrderAt = table.Column<DateTime>(type: "datetime2", nullable: true),
+                    ConvertedToInvoiceAt = table.Column<DateTime>(type: "datetime2", nullable: true),
+                    RejectionReason = table.Column<string>(type: "nvarchar(max)", nullable: true),
+                    RejectedAt = table.Column<DateTime>(type: "datetime2", nullable: true),
+                    RejectedByEmployeeId = table.Column<int>(type: "int", nullable: true),
+                    IsArchived = table.Column<bool>(type: "bit", nullable: false),
+                    CreatedAt = table.Column<DateTime>(type: "datetime2", nullable: false),
+                    UpdatedAt = table.Column<DateTime>(type: "datetime2", nullable: true),
+                    SentAt = table.Column<DateTime>(type: "datetime2", nullable: true)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_Quotations", x => x.Id);
+                    table.ForeignKey(
+                        name: "FK_Quotations_Customers_CustomerId",
+                        column: x => x.CustomerId,
+                        principalTable: "Customers",
+                        principalColumn: "Id",
+                        onDelete: ReferentialAction.Restrict);
+                    table.ForeignKey(
+                        name: "FK_Quotations_Employees_CreatedByEmployeeId",
+                        column: x => x.CreatedByEmployeeId,
+                        principalTable: "Employees",
+                        principalColumn: "Id",
+                        onDelete: ReferentialAction.Restrict);
+                    table.ForeignKey(
+                        name: "FK_Quotations_Employees_RejectedByEmployeeId",
+                        column: x => x.RejectedByEmployeeId,
+                        principalTable: "Employees",
+                        principalColumn: "Id",
+                        onDelete: ReferentialAction.Restrict);
+                    table.ForeignKey(
+                        name: "FK_Quotations_Invoices_InvoiceId",
+                        column: x => x.InvoiceId,
+                        principalTable: "Invoices",
+                        principalColumn: "Id",
+                        onDelete: ReferentialAction.Restrict);
+                    table.ForeignKey(
+                        name: "FK_Quotations_Orders_OrderId",
+                        column: x => x.OrderId,
+                        principalTable: "Orders",
+                        principalColumn: "Id",
+                        onDelete: ReferentialAction.Restrict);
+                });
+
+            migrationBuilder.CreateTable(
                 name: "PaymentTransactions",
                 columns: table => new
                 {
@@ -1688,6 +1820,88 @@ namespace DebugOman.Infrastructure.Migrations
                         name: "FK_PaymentTransactions_Payments_PaymentId",
                         column: x => x.PaymentId,
                         principalTable: "Payments",
+                        principalColumn: "Id",
+                        onDelete: ReferentialAction.Cascade);
+                });
+
+            migrationBuilder.CreateTable(
+                name: "QuotationHistory",
+                columns: table => new
+                {
+                    Id = table.Column<int>(type: "int", nullable: false)
+                        .Annotation("SqlServer:Identity", "1, 1"),
+                    QuotationId = table.Column<int>(type: "int", nullable: false),
+                    OldStatus = table.Column<string>(type: "nvarchar(50)", maxLength: 50, nullable: false),
+                    NewStatus = table.Column<string>(type: "nvarchar(50)", maxLength: 50, nullable: false),
+                    ChangeReason = table.Column<string>(type: "nvarchar(500)", maxLength: 500, nullable: true),
+                    Notes = table.Column<string>(type: "nvarchar(1000)", maxLength: 1000, nullable: true),
+                    ChangedByEmployeeId = table.Column<int>(type: "int", nullable: true),
+                    ChangedAt = table.Column<DateTime>(type: "datetime2", nullable: false),
+                    IpAddress = table.Column<string>(type: "nvarchar(50)", maxLength: 50, nullable: true),
+                    IsSystemAction = table.Column<bool>(type: "bit", nullable: false)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_QuotationHistory", x => x.Id);
+                    table.ForeignKey(
+                        name: "FK_QuotationHistory_Employees_ChangedByEmployeeId",
+                        column: x => x.ChangedByEmployeeId,
+                        principalTable: "Employees",
+                        principalColumn: "Id",
+                        onDelete: ReferentialAction.Restrict);
+                    table.ForeignKey(
+                        name: "FK_QuotationHistory_Quotations_QuotationId",
+                        column: x => x.QuotationId,
+                        principalTable: "Quotations",
+                        principalColumn: "Id",
+                        onDelete: ReferentialAction.Cascade);
+                });
+
+            migrationBuilder.CreateTable(
+                name: "QuotationItems",
+                columns: table => new
+                {
+                    Id = table.Column<int>(type: "int", nullable: false)
+                        .Annotation("SqlServer:Identity", "1, 1"),
+                    QuotationId = table.Column<int>(type: "int", nullable: false),
+                    ProductId = table.Column<int>(type: "int", nullable: true),
+                    IsManualProduct = table.Column<bool>(type: "bit", nullable: false),
+                    ManualProductName = table.Column<string>(type: "nvarchar(200)", maxLength: 200, nullable: true),
+                    ManualProductSku = table.Column<string>(type: "nvarchar(100)", maxLength: 100, nullable: true),
+                    ManualProductDescription = table.Column<string>(type: "nvarchar(500)", maxLength: 500, nullable: true),
+                    VariantId = table.Column<int>(type: "int", nullable: true),
+                    VariantNameSnapshot = table.Column<string>(type: "nvarchar(200)", maxLength: 200, nullable: true),
+                    VariantSkuSnapshot = table.Column<string>(type: "nvarchar(50)", maxLength: 50, nullable: true),
+                    ProductNameSnapshot = table.Column<string>(type: "nvarchar(200)", maxLength: 200, nullable: true),
+                    ProductSkuSnapshot = table.Column<string>(type: "nvarchar(50)", maxLength: 50, nullable: true),
+                    ProductDescriptionSnapshot = table.Column<string>(type: "nvarchar(500)", maxLength: 500, nullable: true),
+                    Quantity = table.Column<int>(type: "int", nullable: false),
+                    UnitPrice = table.Column<decimal>(type: "decimal(18,2)", precision: 18, scale: 2, nullable: false),
+                    TotalPrice = table.Column<decimal>(type: "decimal(18,2)", precision: 18, scale: 2, nullable: false),
+                    SpecialPrice = table.Column<decimal>(type: "decimal(18,2)", precision: 18, scale: 2, nullable: true),
+                    LineDiscountPercentage = table.Column<decimal>(type: "decimal(5,2)", precision: 18, scale: 2, nullable: false),
+                    LineDiscountAmount = table.Column<decimal>(type: "decimal(18,2)", precision: 18, scale: 2, nullable: false),
+                    Notes = table.Column<string>(type: "nvarchar(500)", maxLength: 500, nullable: true),
+                    ExpectedDeliveryDays = table.Column<int>(type: "int", nullable: true),
+                    EstimatedCostPerUnit = table.Column<decimal>(type: "decimal(18,2)", precision: 18, scale: 2, nullable: true),
+                    ProductImageUrl = table.Column<string>(type: "nvarchar(500)", maxLength: 500, nullable: true),
+                    CreatedAt = table.Column<DateTime>(type: "datetime2", nullable: false)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_QuotationItems", x => x.Id);
+                    table.CheckConstraint("CK_QuotationItem_Quantity", "[Quantity] > 0");
+                    table.CheckConstraint("CK_QuotationItem_UnitPrice", "[UnitPrice] >= 0");
+                    table.ForeignKey(
+                        name: "FK_QuotationItems_Products_ProductId",
+                        column: x => x.ProductId,
+                        principalTable: "Products",
+                        principalColumn: "Id",
+                        onDelete: ReferentialAction.Restrict);
+                    table.ForeignKey(
+                        name: "FK_QuotationItems_Quotations_QuotationId",
+                        column: x => x.QuotationId,
+                        principalTable: "Quotations",
                         principalColumn: "Id",
                         onDelete: ReferentialAction.Cascade);
                 });
@@ -2392,6 +2606,132 @@ namespace DebugOman.Infrastructure.Migrations
                 column: "PurchaseOrderId");
 
             migrationBuilder.CreateIndex(
+                name: "IX_QuotationHistory_ChangedAt",
+                table: "QuotationHistory",
+                column: "ChangedAt");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_QuotationHistory_ChangedByEmployeeId",
+                table: "QuotationHistory",
+                column: "ChangedByEmployeeId");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_QuotationHistory_QuotationId",
+                table: "QuotationHistory",
+                column: "QuotationId");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_QuotationHistory_QuotationId_ChangedAt",
+                table: "QuotationHistory",
+                columns: new[] { "QuotationId", "ChangedAt" });
+
+            migrationBuilder.CreateIndex(
+                name: "IX_QuotationItems_IsManualProduct",
+                table: "QuotationItems",
+                column: "IsManualProduct");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_QuotationItems_ProductId",
+                table: "QuotationItems",
+                column: "ProductId");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_QuotationItems_QuotationId",
+                table: "QuotationItems",
+                column: "QuotationId");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_Quotations_CreatedAt",
+                table: "Quotations",
+                column: "CreatedAt");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_Quotations_CreatedByEmployeeId",
+                table: "Quotations",
+                column: "CreatedByEmployeeId");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_Quotations_CustomerId",
+                table: "Quotations",
+                column: "CustomerId");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_Quotations_InvoiceId",
+                table: "Quotations",
+                column: "InvoiceId");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_Quotations_IsArchived",
+                table: "Quotations",
+                column: "IsArchived");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_Quotations_OrderId",
+                table: "Quotations",
+                column: "OrderId");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_Quotations_QuotationDate",
+                table: "Quotations",
+                column: "QuotationDate");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_Quotations_QuotationNumber",
+                table: "Quotations",
+                column: "QuotationNumber",
+                unique: true);
+
+            migrationBuilder.CreateIndex(
+                name: "IX_Quotations_RejectedByEmployeeId",
+                table: "Quotations",
+                column: "RejectedByEmployeeId");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_Quotations_Status",
+                table: "Quotations",
+                column: "Status");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_Quotations_ValidUntil",
+                table: "Quotations",
+                column: "ValidUntil");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_QuotationTemplateItems_ProductId",
+                table: "QuotationTemplateItems",
+                column: "ProductId");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_QuotationTemplateItems_TemplateId",
+                table: "QuotationTemplateItems",
+                column: "TemplateId");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_QuotationTemplateItems_TemplateId_SortOrder",
+                table: "QuotationTemplateItems",
+                columns: new[] { "TemplateId", "SortOrder" });
+
+            migrationBuilder.CreateIndex(
+                name: "IX_QuotationTemplates_CreatedAt",
+                table: "QuotationTemplates",
+                column: "CreatedAt");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_QuotationTemplates_CreatedByEmployeeId",
+                table: "QuotationTemplates",
+                column: "CreatedByEmployeeId");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_QuotationTemplates_IsActive",
+                table: "QuotationTemplates",
+                column: "IsActive");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_QuotationTemplates_Name",
+                table: "QuotationTemplates",
+                column: "Name");
+
+            migrationBuilder.CreateIndex(
                 name: "IX_RefreshTokens_UserId",
                 table: "RefreshTokens",
                 column: "UserId");
@@ -2584,6 +2924,15 @@ namespace DebugOman.Infrastructure.Migrations
                 name: "PurchaseReturnLines");
 
             migrationBuilder.DropTable(
+                name: "QuotationHistory");
+
+            migrationBuilder.DropTable(
+                name: "QuotationItems");
+
+            migrationBuilder.DropTable(
+                name: "QuotationTemplateItems");
+
+            migrationBuilder.DropTable(
                 name: "RefreshTokens");
 
             migrationBuilder.DropTable(
@@ -2617,13 +2966,16 @@ namespace DebugOman.Infrastructure.Migrations
                 name: "PurchaseReturns");
 
             migrationBuilder.DropTable(
+                name: "Quotations");
+
+            migrationBuilder.DropTable(
+                name: "QuotationTemplates");
+
+            migrationBuilder.DropTable(
                 name: "Wishlists");
 
             migrationBuilder.DropTable(
                 name: "Products");
-
-            migrationBuilder.DropTable(
-                name: "Invoices");
 
             migrationBuilder.DropTable(
                 name: "PaymentMethods");
@@ -2632,16 +2984,19 @@ namespace DebugOman.Infrastructure.Migrations
                 name: "PurchaseOrders");
 
             migrationBuilder.DropTable(
+                name: "Invoices");
+
+            migrationBuilder.DropTable(
                 name: "Brands");
 
             migrationBuilder.DropTable(
                 name: "Categories");
 
             migrationBuilder.DropTable(
-                name: "Orders");
+                name: "Suppliers");
 
             migrationBuilder.DropTable(
-                name: "Suppliers");
+                name: "Orders");
 
             migrationBuilder.DropTable(
                 name: "Employees");

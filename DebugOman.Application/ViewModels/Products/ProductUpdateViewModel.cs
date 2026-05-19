@@ -5,7 +5,7 @@ namespace DebugOman.Application.ViewModels.Products
 {
     public class ProductUpdateViewModel
     {
-        public int Id { get; set; }
+        public int? Id { get; set; }
 
         [Required(ErrorMessage = "SKU is required")]
         [MaxLength(50)]

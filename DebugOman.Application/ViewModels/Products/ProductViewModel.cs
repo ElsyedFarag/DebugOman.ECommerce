@@ -4,7 +4,7 @@ namespace DebugOman.Application.ViewModels.Products
 {
     public class ProductViewModel
     {
-        public int Id { get; set; }
+        public int? Id { get; set; }
         public string Sku { get; set; } = string.Empty;
         public string Name { get; set; } = string.Empty;
         public string Slug { get; set; } = string.Empty;

@@ -71,7 +71,7 @@ namespace DebugOman.Web.Areas.Admin.Controllers.Products
             Directory.CreateDirectory(Path.Combine(uploadsFolder, "medium"));
 
             var uploadedImages = await _imageService.AddImagesAsync(
-                model.ProductId, model.Images, uploadsFolder,
+                model.ProductId.Value, model.Images, uploadsFolder,
                 model.GlobalAltText, model.SetFirstAsPrimary);
 
             TempData["SuccessMessage"] = $"{uploadedImages.Count()} image(s) uploaded successfully!";

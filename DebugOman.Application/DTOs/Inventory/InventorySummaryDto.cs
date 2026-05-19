@@ -19,7 +19,7 @@ namespace DebugOman.Application.DTOs.Inventory
     public class InventoryMovementDto
     {
         public int Id { get; set; }
-        public int ProductId { get; set; }
+        public int? ProductId { get; set; }
         public int Quantity { get; set; }
         public string MovementType { get; set; } = string.Empty;
         public string Reference { get; set; } = string.Empty;
