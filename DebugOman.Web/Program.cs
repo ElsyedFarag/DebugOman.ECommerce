@@ -6,14 +6,19 @@ using DebugOman.Domain.Entities;
 using DebugOman.Infrastructure;
 using DebugOman.Infrastructure.Data;
 using DebugOman.Infrastructure.Payments.Thawani;
+using DebugOman.Web.Logging;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
+using Serilog;
 using System.Globalization;
 using System.Text;
 
 var builder = WebApplication.CreateBuilder(args);
+
+builder.Host.UseSerilog((context, _, configuration) =>
+    configuration.ReadFrom.Configuration(context.Configuration));
 
 // 1. إضافة Services
 var connectionString = builder.Configuration.GetConnectionString("DefaultConnection")
@@ -201,6 +206,8 @@ app.UseRequestLocalization();
 // Routing - مهم جداً
 app.UseRouting();
 
+app.UseStructuredRequestLogging();
+
 // CORS
 app.UseCors("AllowReactApp");
 
@@ -238,4 +245,17 @@ app.MapControllerRoute(
 app.MapControllers(); // API Controllers
 app.MapRazorPages();
 
-app.Run();
+try
+{
+    Log.Information("DebugOman starting up");
+    app.Run();
+}
+catch (Exception ex)
+{
+    Log.Fatal(ex, "DebugOman terminated unexpectedly");
+    throw;
+}
+finally
+{
+    await Log.CloseAndFlushAsync();
+}
