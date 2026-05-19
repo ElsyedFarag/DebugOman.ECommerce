@@ -47,12 +47,12 @@ namespace DebugOman.Application
             services.AddScoped<INotificationService, NotificationService>();
             services.AddScoped<IAuditLogService, AuditLogService>();
             services.AddScoped<IRoleService, RoleService>();
-            services.AddScoped<IPaymentMethodService, PaymentMethodService>();
             services.AddScoped<IProductFeatureService, ProductFeatureService>();
 
             services.AddScoped<IAccountService, AccountService>();
             services.AddScoped<ICacheService, CacheService>();
             services.AddScoped<ISettingsService, SettingsService>();
+            services.AddScoped<ICouponService, CouponService>();
 
 
             return services;

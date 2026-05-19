@@ -30,6 +30,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\DebugOman.Application\DebugOman.Application.csproj" />
     <ProjectReference Include="..\DebugOman.Domain\DebugOman.Domain.csproj" />
     <ProjectReference Include="..\DebugOman.Infrastructure\DebugOman.Infrastructure.csproj" />
   </ItemGroup>
