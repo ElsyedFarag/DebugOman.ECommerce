@@ -1,13 +1,14 @@
 ﻿using System.Text;
 using DebugOman.Application.DTOs.Thawani;
+using DebugOman.Application.Helpers.Settings;
 using DebugOman.Application.Interfaces;
 using DebugOman.Domain.Entities;
 using DebugOman.Infrastructure.BackgroundJobs;
-using DebugOman.Infrastructure.EmailServices;
 using DebugOman.Infrastructure.Payments.Thawani;
 using DebugOman.Infrastructure.Persistence;
 using DebugOman.Infrastructure.Repositories;
 using DebugOman.Infrastructure.Services;
+using DebugOman.Infrastructure.Services.Email;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Identity;
@@ -148,10 +149,12 @@ public static class DependencyInjection
         this IServiceCollection services,
         IConfiguration configuration)
     {
+        services.Configure<EmailSettings>(configuration.GetSection("EmailSettings"));
         services.Configure<ThawaniSettings>(configuration.GetSection("Thawani"));
         services.AddScoped<ThawaniGateway>();
         services.AddScoped<IPaymentGateway, ThawaniGateway>();
 
+        services.AddScoped<IEmailService, EmailService>();
         services.AddScoped<IEmailSender, EmailSender>();
         services.AddScoped<IJwtService, JwtService>();
 

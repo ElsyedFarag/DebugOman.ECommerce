@@ -212,8 +212,6 @@ public class DatabaseInitializer
         await _context.Customers.AddAsync(customer);
         await _context.SaveChangesAsync();
 
-        user.Customer = customer;
-        await _userManager.UpdateAsync(user);
 
         _logger.LogInformation("Customer record created for: {Email}", email);
     }

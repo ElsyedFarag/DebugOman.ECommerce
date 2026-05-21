@@ -54,8 +54,12 @@
                     <i class="bi bi-envelope me-1"></i>Send
                 </button>
             }
-            <a asp-action="Print" asp-route-id="@Model.Id" class="btn btn-secondary btn-sm rounded-pill px-3" target="_blank">
-                <i class="bi bi-printer me-1"></i>Print
+            <a asp-action="Download"
+               asp-route-id="@Model.Id"
+               class="btn btn-outline-secondary btn-sm rounded-pill px-3"
+               target="_blank">
+                <i class="bi bi-download me-1"></i>
+                Download
             </a>
         </div>
     </div>

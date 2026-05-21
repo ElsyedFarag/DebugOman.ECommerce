@@ -11,30 +11,14 @@ namespace DebugOman.Web.Areas.Admin.Controllers
 {
     [Area("Admin")]
     [Authorize] 
-    public class OrdersController : Controller
+    public class OrdersController(
+        IOrderService orderService,
+        IProductCoreService productService,
+        ICustomerService customerService,
+        IEmployeeService employeeService,
+        IAuditLogService auditLogService,
+        ILogger<OrdersController> logger) : Controller
     {
-        private readonly IOrderService _orderService;
-        private readonly IProductCoreService _productService;
-        private readonly ICustomerService _customerService;
-        private readonly IEmployeeService _employeeService;
-        private readonly IAuditLogService _auditLogService; 
-        private readonly ILogger<OrdersController> _logger; 
-
-        public OrdersController(
-            IOrderService orderService,
-            IProductCoreService productService,
-            ICustomerService customerService,
-            IEmployeeService employeeService,
-            IAuditLogService auditLogService, 
-            ILogger<OrdersController> logger) 
-        {
-            _orderService = orderService;
-            _productService = productService;
-            _customerService = customerService;
-            _employeeService = employeeService;
-            _auditLogService = auditLogService;
-            _logger = logger;
-        }
 
         // Helper methods to get current user info
         private string GetCurrentUserId()
@@ -53,18 +37,18 @@ namespace DebugOman.Web.Areas.Admin.Controllers
         {
             try
             {
-                var orders = await _orderService.GetAllOrdersAsync(fromDate, toDate, status);
+                var orders = await orderService.GetAllOrdersAsync(fromDate, toDate, status);
 
                 ViewBag.FromDate = fromDate?.ToString("yyyy-MM-dd");
                 ViewBag.ToDate = toDate?.ToString("yyyy-MM-dd");
                 ViewBag.SelectedStatus = status;
-                ViewBag.TotalSales = await _orderService.GetTotalSalesAsync(fromDate, toDate);
+                ViewBag.TotalSales = await orderService.GetTotalSalesAsync(fromDate, toDate);
                 ViewBag.OrdersCount = orders.Count();
                 ViewBag.StatusList = Enum.GetValues(typeof(OrderStatus));
                 ViewBag.StatusColors = GetStatusColors();
 
                 // تسجيل عملية عرض قائمة الطلبات
-                await _auditLogService.LogViewAsync(
+                await auditLogService.LogViewAsync(
                     GetCurrentUserId(),
                     GetCurrentUserName(),
                     "Order",
@@ -75,8 +59,8 @@ namespace DebugOman.Web.Areas.Admin.Controllers
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Error loading orders index");
-                await _auditLogService.LogAsync(
+                logger.LogError(ex, "Error loading orders index");
+                await auditLogService.LogAsync(
                     GetCurrentUserId(), GetCurrentUserName(), "View", "Order", null,
                     $"Failed to load orders list: {ex.Message}", null, null,
                     "Orders", "Index", false, ex.Message
@@ -90,11 +74,11 @@ namespace DebugOman.Web.Areas.Admin.Controllers
         {
             try
             {
-                var order = await _orderService.GetOrderByIdAsync(id);
+                var order = await orderService.GetOrderByIdAsync(id);
 
                 if (order == null || order.Id == 0)
                 {
-                    await _auditLogService.LogAsync(
+                    await auditLogService.LogAsync(
                         GetCurrentUserId(), GetCurrentUserName(), "View", "Order", id.ToString(),
                         $"Order with ID {id} not found", null, null,
                         "Orders", "Details", false, "Order not found"
@@ -104,7 +88,7 @@ namespace DebugOman.Web.Areas.Admin.Controllers
                 }
 
                 // تسجيل عملية عرض تفاصيل الطلب
-                await _auditLogService.LogViewAsync(
+                await auditLogService.LogViewAsync(
                     GetCurrentUserId(),
                     GetCurrentUserName(),
                     "Order",
@@ -115,8 +99,8 @@ namespace DebugOman.Web.Areas.Admin.Controllers
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Error viewing order details for ID {OrderId}", id);
-                await _auditLogService.LogAsync(
+                logger.LogError(ex, "Error viewing order details for ID {OrderId}", id);
+                await auditLogService.LogAsync(
                     GetCurrentUserId(), GetCurrentUserName(), "View", "Order", id.ToString(),
                     $"Failed to load order details: {ex.Message}", null, null,
                     "Orders", "Details", false, ex.Message
@@ -148,7 +132,7 @@ namespace DebugOman.Web.Areas.Admin.Controllers
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Error loading create order form");
+                logger.LogError(ex, "Error loading create order form");
                 TempData["Error"] = "An error occurred while loading the form.";
                 return RedirectToAction(nameof(Index));
             }
@@ -162,10 +146,10 @@ namespace DebugOman.Web.Areas.Admin.Controllers
             {
                 try
                 {
-                    var newOrder = await _orderService.CreateOrderAsync(viewModel);
+                    var newOrder = await orderService.CreateOrderAsync(viewModel);
 
                     // تسجيل عملية إنشاء الطلب
-                    await _auditLogService.LogCreateAsync(
+                    await auditLogService.LogCreateAsync(
                         newOrder,
                         GetCurrentUserId(),
                         GetCurrentUserName(),
@@ -178,8 +162,8 @@ namespace DebugOman.Web.Areas.Admin.Controllers
                 }
                 catch (Exception ex)
                 {
-                    _logger.LogError(ex, "Error creating order");
-                    await _auditLogService.LogAsync(
+                    logger.LogError(ex, "Error creating order");
+                    await auditLogService.LogAsync(
                         GetCurrentUserId(), GetCurrentUserName(), "Create", "Order", null,
                         $"Failed to create order: {ex.Message}",
                         JsonSerializer.Serialize(viewModel), null,
@@ -202,7 +186,7 @@ namespace DebugOman.Web.Areas.Admin.Controllers
         {
             try
             {
-                var order = await _orderService.GetOrderByIdAsync(id);
+                var order = await orderService.GetOrderByIdAsync(id);
 
                 if (order == null || order.Id == 0)
                 {
@@ -244,8 +228,8 @@ namespace DebugOman.Web.Areas.Admin.Controllers
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Error loading edit form for order {OrderId}", id);
-                await _auditLogService.LogAsync(
+                logger.LogError(ex, "Error loading edit form for order {OrderId}", id);
+                await auditLogService.LogAsync(
                     GetCurrentUserId(), GetCurrentUserName(), "View", "Order", id.ToString(),
                     $"Failed to load edit form: {ex.Message}", null, null,
                     "Orders", "Edit", false, ex.Message
@@ -261,7 +245,7 @@ namespace DebugOman.Web.Areas.Admin.Controllers
         {
             if (id != viewModel.Id)
             {
-                await _auditLogService.LogAsync(
+                await auditLogService.LogAsync(
                     GetCurrentUserId(), GetCurrentUserName(), "Update", "Order", id.ToString(),
                     $"ID mismatch: URL ID ({id}) != Model ID ({viewModel.Id})", null, null,
                     "Orders", "Edit", false, "ID mismatch"
@@ -273,14 +257,14 @@ namespace DebugOman.Web.Areas.Admin.Controllers
             {
                 try
                 {
-                    var oldOrder = await _orderService.GetOrderByIdAsync(id);
+                    var oldOrder = await orderService.GetOrderByIdAsync(id);
 
-                    var updatedOrder = await _orderService.UpdateOrderAsync(viewModel);
+                    var updatedOrder = await orderService.UpdateOrderAsync(viewModel);
 
-                    var newOrder = await _orderService.GetOrderByIdAsync(id);
+                    var newOrder = await orderService.GetOrderByIdAsync(id);
 
                     // تسجيل عملية تحديث الطلب
-                    await _auditLogService.LogUpdateAsync(
+                    await auditLogService.LogUpdateAsync(
                         oldOrder,
                         newOrder,
                         GetCurrentUserId(),
@@ -294,8 +278,8 @@ namespace DebugOman.Web.Areas.Admin.Controllers
                 }
                 catch (Exception ex)
                 {
-                    _logger.LogError(ex, "Error updating order {OrderId}", id);
-                    await _auditLogService.LogAsync(
+                    logger.LogError(ex, "Error updating order {OrderId}", id);
+                    await auditLogService.LogAsync(
                         GetCurrentUserId(), GetCurrentUserName(), "Update", "Order", id.ToString(),
                         $"Failed to update order: {ex.Message}",
                         JsonSerializer.Serialize(viewModel), null,
@@ -319,19 +303,19 @@ namespace DebugOman.Web.Areas.Admin.Controllers
         {
             try
             {
-                var oldOrder = await _orderService.GetOrderByIdAsync(id);
+                var oldOrder = await orderService.GetOrderByIdAsync(id);
                 if (oldOrder == null)
                 {
                     TempData["Error"] = "Order not found.";
                     return RedirectToAction(nameof(Index));
                 }
 
-                await _orderService.UpdateOrderStatusAsync(id, status);
+                await orderService.UpdateOrderStatusAsync(id, status);
 
-                var newOrder = await _orderService.GetOrderByIdAsync(id);
+                var newOrder = await orderService.GetOrderByIdAsync(id);
 
                 // تسجيل عملية تغيير حالة الطلب
-                await _auditLogService.LogUpdateAsync(
+                await auditLogService.LogUpdateAsync(
                     oldOrder,
                     newOrder,
                     GetCurrentUserId(),
@@ -345,8 +329,8 @@ namespace DebugOman.Web.Areas.Admin.Controllers
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Error changing order status for {OrderId}", id);
-                await _auditLogService.LogAsync(
+                logger.LogError(ex, "Error changing order status for {OrderId}", id);
+                await auditLogService.LogAsync(
                     GetCurrentUserId(), GetCurrentUserName(), "Update", "Order", id.ToString(),
                     $"Failed to change order status: {ex.Message}", null, null,
                     "Orders", "ChangeStatus", false, ex.Message
@@ -362,19 +346,19 @@ namespace DebugOman.Web.Areas.Admin.Controllers
         {
             try
             {
-                var oldOrder = await _orderService.GetOrderByIdAsync(id);
+                var oldOrder = await orderService.GetOrderByIdAsync(id);
                 if (oldOrder == null)
                 {
                     TempData["Error"] = "Order not found.";
                     return RedirectToAction(nameof(Index));
                 }
 
-                await _orderService.SubmitOrderAsync(id);
+                await orderService.SubmitOrderAsync(id);
 
-                var newOrder = await _orderService.GetOrderByIdAsync(id);
+                var newOrder = await orderService.GetOrderByIdAsync(id);
 
                 // تسجيل عملية تقديم الطلب
-                await _auditLogService.LogUpdateAsync(
+                await auditLogService.LogUpdateAsync(
                     oldOrder,
                     newOrder,
                     GetCurrentUserId(),
@@ -383,7 +367,7 @@ namespace DebugOman.Web.Areas.Admin.Controllers
                     id.ToString()
                 );
 
-                await _auditLogService.LogAsync(
+                await auditLogService.LogAsync(
                     GetCurrentUserId(), GetCurrentUserName(), "Submit", "Order", id.ToString(),
                     "Order submitted successfully", null, null,
                     "Orders", "SubmitOrder", true, null
@@ -394,8 +378,8 @@ namespace DebugOman.Web.Areas.Admin.Controllers
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Error submitting order {OrderId}", id);
-                await _auditLogService.LogAsync(
+                logger.LogError(ex, "Error submitting order {OrderId}", id);
+                await auditLogService.LogAsync(
                     GetCurrentUserId(), GetCurrentUserName(), "Submit", "Order", id.ToString(),
                     $"Failed to submit order: {ex.Message}", null, null,
                     "Orders", "SubmitOrder", false, ex.Message
@@ -411,19 +395,19 @@ namespace DebugOman.Web.Areas.Admin.Controllers
         {
             try
             {
-                var oldOrder = await _orderService.GetOrderByIdAsync(id);
+                var oldOrder = await orderService.GetOrderByIdAsync(id);
                 if (oldOrder == null)
                 {
                     TempData["Error"] = "Order not found.";
                     return RedirectToAction(nameof(Index));
                 }
 
-                await _orderService.ConfirmOrderAsync(id);
+                await orderService.ConfirmOrderAsync(id);
 
-                var newOrder = await _orderService.GetOrderByIdAsync(id);
+                var newOrder = await orderService.GetOrderByIdAsync(id);
 
                 // تسجيل عملية تأكيد الطلب
-                await _auditLogService.LogUpdateAsync(
+                await auditLogService.LogUpdateAsync(
                     oldOrder,
                     newOrder,
                     GetCurrentUserId(),
@@ -437,8 +421,8 @@ namespace DebugOman.Web.Areas.Admin.Controllers
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Error confirming order {OrderId}", id);
-                await _auditLogService.LogAsync(
+                logger.LogError(ex, "Error confirming order {OrderId}", id);
+                await auditLogService.LogAsync(
                     GetCurrentUserId(), GetCurrentUserName(), "Confirm", "Order", id.ToString(),
                     $"Failed to confirm order: {ex.Message}", null, null,
                     "Orders", "ConfirmOrder", false, ex.Message
@@ -454,21 +438,21 @@ namespace DebugOman.Web.Areas.Admin.Controllers
         {
             try
             {
-                var oldOrder = await _orderService.GetOrderByIdAsync(id);
+                var oldOrder = await orderService.GetOrderByIdAsync(id);
                 if (oldOrder == null)
                 {
                     TempData["Error"] = "Order not found.";
                     return RedirectToAction(nameof(Index));
                 }
 
-                var result = await _orderService.CancelOrderAsync(id, reason);
+                var result = await orderService.CancelOrderAsync(id, reason);
 
-                var newOrder = await _orderService.GetOrderByIdAsync(id);
+                var newOrder = await orderService.GetOrderByIdAsync(id);
 
                 if (result)
                 {
                     // تسجيل عملية إلغاء الطلب
-                    await _auditLogService.LogUpdateAsync(
+                    await auditLogService.LogUpdateAsync(
                         oldOrder,
                         newOrder,
                         GetCurrentUserId(),
@@ -477,7 +461,7 @@ namespace DebugOman.Web.Areas.Admin.Controllers
                         id.ToString()
                     );
 
-                    await _auditLogService.LogAsync(
+                    await auditLogService.LogAsync(
                         GetCurrentUserId(), GetCurrentUserName(), "Cancel", "Order", id.ToString(),
                         $"Order cancelled. Reason: {reason}", null, null,
                         "Orders", "CancelOrder", true, null
@@ -490,8 +474,8 @@ namespace DebugOman.Web.Areas.Admin.Controllers
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Error cancelling order {OrderId}", id);
-                await _auditLogService.LogAsync(
+                logger.LogError(ex, "Error cancelling order {OrderId}", id);
+                await auditLogService.LogAsync(
                     GetCurrentUserId(), GetCurrentUserName(), "Cancel", "Order", id.ToString(),
                     $"Failed to cancel order: {ex.Message}", null, null,
                     "Orders", "CancelOrder", false, ex.Message
@@ -511,19 +495,19 @@ namespace DebugOman.Web.Areas.Admin.Controllers
         {
             try
             {
-                var oldOrder = await _orderService.GetOrderByIdAsync(id);
+                var oldOrder = await orderService.GetOrderByIdAsync(id);
                 if (oldOrder == null)
                 {
                     TempData["Error"] = "Order not found.";
                     return RedirectToAction(nameof(Index));
                 }
 
-                await _orderService.UpdatePaymentStatusAsync(id, paymentStatus, paymentMethod);
+                await orderService.UpdatePaymentStatusAsync(id, paymentStatus, paymentMethod);
 
-                var newOrder = await _orderService.GetOrderByIdAsync(id);
+                var newOrder = await orderService.GetOrderByIdAsync(id);
 
                 // تسجيل عملية تحديث حالة الدفع
-                await _auditLogService.LogUpdateAsync(
+                await auditLogService.LogUpdateAsync(
                     oldOrder,
                     newOrder,
                     GetCurrentUserId(),
@@ -532,7 +516,7 @@ namespace DebugOman.Web.Areas.Admin.Controllers
                     id.ToString()
                 );
 
-                await _auditLogService.LogAsync(
+                await auditLogService.LogAsync(
                     GetCurrentUserId(), GetCurrentUserName(), "PaymentUpdate", "Order", id.ToString(),
                     $"Payment status updated to {paymentStatus}. Method: {paymentMethod ?? "N/A"}", null, null,
                     "Orders", "UpdatePayment", true, null
@@ -543,8 +527,8 @@ namespace DebugOman.Web.Areas.Admin.Controllers
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Error updating payment status for order {OrderId}", id);
-                await _auditLogService.LogAsync(
+                logger.LogError(ex, "Error updating payment status for order {OrderId}", id);
+                await auditLogService.LogAsync(
                     GetCurrentUserId(), GetCurrentUserName(), "PaymentUpdate", "Order", id.ToString(),
                     $"Failed to update payment status: {ex.Message}", null, null,
                     "Orders", "UpdatePayment", false, ex.Message
@@ -562,7 +546,7 @@ namespace DebugOman.Web.Areas.Admin.Controllers
         {
             try
             {
-                var order = await _orderService.GetOrderByIdAsync(id);
+                var order = await orderService.GetOrderByIdAsync(id);
                 if (order == null || order.Id == 0)
                 {
                     TempData["Error"] = "Order not found.";
@@ -573,7 +557,7 @@ namespace DebugOman.Web.Areas.Admin.Controllers
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Error loading delete confirmation for order {OrderId}", id);
+                logger.LogError(ex, "Error loading delete confirmation for order {OrderId}", id);
                 TempData["Error"] = "An error occurred.";
                 return RedirectToAction(nameof(Index));
             }
@@ -585,10 +569,10 @@ namespace DebugOman.Web.Areas.Admin.Controllers
         {
             try
             {
-                var order = await _orderService.GetOrderByIdAsync(id);
+                var order = await orderService.GetOrderByIdAsync(id);
                 if (order == null)
                 {
-                    await _auditLogService.LogAsync(
+                    await auditLogService.LogAsync(
                         GetCurrentUserId(), GetCurrentUserName(), "Delete", "Order", id.ToString(),
                         $"Attempted to delete non-existent order with ID {id}", null, null,
                         "Orders", "DeleteConfirmed", false, "Order not found"
@@ -598,7 +582,7 @@ namespace DebugOman.Web.Areas.Admin.Controllers
                 }
 
                 // تسجيل عملية حذف الطلب (Soft Delete)
-                await _auditLogService.LogDeleteAsync(
+                await auditLogService.LogDeleteAsync(
                     order,
                     GetCurrentUserId(),
                     GetCurrentUserName(),
@@ -606,7 +590,7 @@ namespace DebugOman.Web.Areas.Admin.Controllers
                     id.ToString()
                 );
 
-                var result = await _orderService.DeleteOrderAsync(id);
+                var result = await orderService.DeleteOrderAsync(id);
 
                 if (result)
                 {
@@ -617,8 +601,8 @@ namespace DebugOman.Web.Areas.Admin.Controllers
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Error deleting order {OrderId}", id);
-                await _auditLogService.LogAsync(
+                logger.LogError(ex, "Error deleting order {OrderId}", id);
+                await auditLogService.LogAsync(
                     GetCurrentUserId(), GetCurrentUserName(), "Delete", "Order", id.ToString(),
                     $"Failed to delete order: {ex.Message}", null, null,
                     "Orders", "DeleteConfirmed", false, ex.Message
@@ -638,17 +622,17 @@ namespace DebugOman.Web.Areas.Admin.Controllers
         {
             try
             {
-                var order = await _orderService.GetOrderByIdAsync(id);
+                var order = await orderService.GetOrderByIdAsync(id);
                 if (order == null)
                 {
                     TempData["Error"] = "Order not found.";
                     return RedirectToAction(nameof(Index));
                 }
 
-                var invoice = await _orderService.GenerateInvoiceFromOrderAsync(id);
+                var invoice = await orderService.GenerateInvoiceFromOrderAsync(id);
 
                 // تسجيل عملية إنشاء فاتورة من طلب
-                await _auditLogService.LogCreateAsync(
+                await auditLogService.LogCreateAsync(
                     invoice,
                     GetCurrentUserId(),
                     GetCurrentUserName(),
@@ -656,7 +640,7 @@ namespace DebugOman.Web.Areas.Admin.Controllers
                     invoice.Id.ToString()
                 );
 
-                await _auditLogService.LogAsync(
+                await auditLogService.LogAsync(
                     GetCurrentUserId(), GetCurrentUserName(), "GenerateInvoice", "Order", id.ToString(),
                     $"Invoice {invoice.InvoiceNumber} generated from order {order.OrderNumber}", null, null,
                     "Orders", "GenerateInvoice", true, null
@@ -667,8 +651,8 @@ namespace DebugOman.Web.Areas.Admin.Controllers
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Error generating invoice for order {OrderId}", id);
-                await _auditLogService.LogAsync(
+                logger.LogError(ex, "Error generating invoice for order {OrderId}", id);
+                await auditLogService.LogAsync(
                     GetCurrentUserId(), GetCurrentUserName(), "GenerateInvoice", "Order", id.ToString(),
                     $"Failed to generate invoice: {ex.Message}", null, null,
                     "Orders", "GenerateInvoice", false, ex.Message
@@ -689,21 +673,21 @@ namespace DebugOman.Web.Areas.Admin.Controllers
             try
             {
                 // تسجيل عملية التصدير
-                await _auditLogService.LogExportAsync(
+                await auditLogService.LogExportAsync(
                     GetCurrentUserId(),
                     GetCurrentUserName(),
                     "Order",
                     "CSV"
                 );
 
-                var excelData = await _orderService.ExportOrdersToExcelAsync(fromDate, toDate);
+                var excelData = await orderService.ExportOrdersToExcelAsync(fromDate, toDate);
                 TempData["Success"] = "Orders exported successfully!";
                 return File(excelData, "text/csv", $"Orders_{DateTime.Now:yyyyMMdd}.csv");
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Error exporting orders");
-                await _auditLogService.LogAsync(
+                logger.LogError(ex, "Error exporting orders");
+                await auditLogService.LogAsync(
                     GetCurrentUserId(), GetCurrentUserName(), "Export", "Order", null,
                     $"Failed to export orders: {ex.Message}", null, null,
                     "Orders", "Export", false, ex.Message
@@ -717,10 +701,10 @@ namespace DebugOman.Web.Areas.Admin.Controllers
         {
             try
             {
-                var totalSales = await _orderService.GetTotalSalesAsync();
-                var ordersCount = await _orderService.GetOrdersCountAsync();
-                var ordersByStatus = await _orderService.GetOrdersByStatusAsync();
-                var dailySales = await _orderService.GetDailySalesAsync(30);
+                var totalSales = await orderService.GetTotalSalesAsync();
+                var ordersCount = await orderService.GetOrdersCountAsync();
+                var ordersByStatus = await orderService.GetOrdersByStatusAsync();
+                var dailySales = await orderService.GetDailySalesAsync(30);
 
                 ViewBag.TotalSales = totalSales;
                 ViewBag.OrdersCount = ordersCount;
@@ -729,7 +713,7 @@ namespace DebugOman.Web.Areas.Admin.Controllers
                 ViewBag.DailySales = dailySales;
 
                 // تسجيل عملية عرض الإحصائيات
-                await _auditLogService.LogViewAsync(
+                await auditLogService.LogViewAsync(
                     GetCurrentUserId(),
                     GetCurrentUserName(),
                     "OrderStatistics",
@@ -740,8 +724,8 @@ namespace DebugOman.Web.Areas.Admin.Controllers
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Error loading order statistics");
-                await _auditLogService.LogAsync(
+                logger.LogError(ex, "Error loading order statistics");
+                await auditLogService.LogAsync(
                     GetCurrentUserId(), GetCurrentUserName(), "View", "OrderStatistics", null,
                     $"Failed to load statistics: {ex.Message}", null, null,
                     "Orders", "Statistics", false, ex.Message
@@ -760,7 +744,7 @@ namespace DebugOman.Web.Areas.Admin.Controllers
         {
             try
             {
-                var order = await _orderService.GetOrderByIdAsync(id);
+                var order = await orderService.GetOrderByIdAsync(id);
                 if (order == null)
                     return Json(new { success = false });
 
@@ -775,7 +759,7 @@ namespace DebugOman.Web.Areas.Admin.Controllers
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Error getting status history for order {OrderId}", id);
+                logger.LogError(ex, "Error getting status history for order {OrderId}", id);
                 return Json(new { success = false, error = ex.Message });
             }
         }
@@ -785,7 +769,7 @@ namespace DebugOman.Web.Areas.Admin.Controllers
         {
             try
             {
-                var product = await _productService.GetByIdAsync(productId);
+                var product = await productService.GetByIdAsync(productId);
                 if (product == null)
                     return Json(new { success = false });
 
@@ -793,7 +777,7 @@ namespace DebugOman.Web.Areas.Admin.Controllers
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Error getting product price for {ProductId}", productId);
+                logger.LogError(ex, "Error getting product price for {ProductId}", productId);
                 return Json(new { success = false, error = ex.Message });
             }
         }
@@ -806,7 +790,7 @@ namespace DebugOman.Web.Areas.Admin.Controllers
         {
             try
             {
-                var customers = await _customerService.GetCustomersSelectList();
+                var customers = await customerService.GetCustomersSelectList();
                 viewModel.Customers = customers.Select(c => new SelectListItem
                 {
                     Value = c.Id.ToString(),
@@ -815,19 +799,19 @@ namespace DebugOman.Web.Areas.Admin.Controllers
                 }).ToList();
                 viewModel.Customers.Insert(0, new SelectListItem { Value = "", Text = "-- Walk-in Customer --" });
 
-                var products = await _productService.GetAllAsync();
+                var products = await productService.GetAllAsync();
 
                 viewModel.Products = products.Select(p => new SelectListItem
                 {
                     Value = p.Id.ToString(),
-                    Text = $"{p.Name} - {p.Price:F3} OMR",
+                    Text = $"{p.Name} - {p.Price:F2} OMR",
                     Selected = false
                 }).ToList();
 
                 var productPricesDict = products.ToDictionary(p => p.Id.ToString(), p => p.Price);
                 ViewBag.ProductPrices = productPricesDict;
 
-                var cashiers = await _employeeService.GetActiveEmployeesAsync();
+                var cashiers = await employeeService.GetActiveEmployeesAsync();
                 viewModel.Cashiers = cashiers.Select(c => new SelectListItem
                 {
                     Value = c.Id.ToString(),
@@ -838,7 +822,7 @@ namespace DebugOman.Web.Areas.Admin.Controllers
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Error loading create dropdowns");
+                logger.LogError(ex, "Error loading create dropdowns");
                 throw;
             }
         }
@@ -847,7 +831,7 @@ namespace DebugOman.Web.Areas.Admin.Controllers
         {
             try
             {
-                var customers = await _customerService.GetCustomersSelectList();
+                var customers = await customerService.GetCustomersSelectList();
                 viewModel.Customers = customers.Select(c => new SelectListItem
                 {
                     Value = c.Id.ToString(),
@@ -856,7 +840,7 @@ namespace DebugOman.Web.Areas.Admin.Controllers
                 }).ToList();
                 viewModel.Customers.Insert(0, new SelectListItem { Value = "", Text = "-- Walk-in Customer --" });
 
-                var products = await _productService.GetAllAsync();
+                var products = await productService.GetAllAsync();
 
                 var productIdsInOrder = viewModel.OrderItems.Select(x => x.ProductId).ToHashSet();
 
@@ -871,7 +855,7 @@ namespace DebugOman.Web.Areas.Admin.Controllers
                 ViewBag.ProductPrices = productPricesDict;
                 viewModel.ProductPrices = productPricesDict;
 
-                var cashiers = await _employeeService.GetActiveEmployeesAsync();
+                var cashiers = await employeeService.GetActiveEmployeesAsync();
                 viewModel.Cashiers = cashiers.Select(c => new SelectListItem
                 {
                     Value = c.Id.ToString(),
@@ -882,7 +866,7 @@ namespace DebugOman.Web.Areas.Admin.Controllers
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Error loading edit dropdowns");
+                logger.LogError(ex, "Error loading edit dropdowns");
                 throw;
             }
         }

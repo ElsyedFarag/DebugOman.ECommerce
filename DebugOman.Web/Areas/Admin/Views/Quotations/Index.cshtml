@@ -235,37 +235,70 @@
                         </div>
 
                         <!-- Action Buttons -->
-                        <div class="quotation-actions">
-                            <a asp-action="Details" asp-route-id="@quotation.Id" class="action-btn action-view">
-                                <i class="bi bi-eye"></i> View
+                        <div class="quotation-actions d-flex flex-wrap gap-2">
+
+                            <a asp-action="Details"
+                               asp-route-id="@quotation.Id"
+                               class="btn btn-outline-primary btn-sm rounded-pill px-3">
+                                <i class="bi bi-eye me-1"></i>
+                                View
                             </a>
+
+                            <a asp-action="Download"
+                               asp-route-id="@quotation.Id"
+                               class="btn btn-outline-secondary btn-sm rounded-pill px-3"
+                               target="_blank">
+                                <i class="bi bi-download me-1"></i>
+                                Download
+                            </a>
+
                             @if (quotation.Status == QuotationStatus.Draft)
                             {
-                                <a asp-action="Edit" asp-route-id="@quotation.Id" class="action-btn action-edit">
-                                    <i class="bi bi-pencil"></i> Edit
+                                <a asp-action="Edit"
+                                   asp-route-id="@quotation.Id"
+                                   class="btn btn-outline-warning btn-sm rounded-pill px-3">
+                                    <i class="bi bi-pencil-square me-1"></i>
+                                    Edit
                                 </a>
-                                <button type="button" class="action-btn action-send" onclick="sendQuotation(@quotation.Id, '@quotation.QuotationNumber')">
-                                    <i class="bi bi-envelope"></i> Send
+
+                                <button type="button"
+                                        class="btn btn-outline-info btn-sm rounded-pill px-3"
+                                        onclick="sendQuotation(@quotation.Id, '@quotation.QuotationNumber')">
+                                    <i class="bi bi-envelope me-1"></i>
+                                    Send
                                 </button>
                             }
+
                             @if (quotation.CanBeConvertedToOrder())
                             {
-                                <button type="button" class="action-btn action-convert" onclick="convertToOrder(@quotation.Id, '@quotation.QuotationNumber')">
-                                    <i class="bi bi-cart"></i> Convert to Order
+                                <button type="button"
+                                        class="btn btn-outline-success btn-sm rounded-pill px-3"
+                                        onclick="convertToOrder(@quotation.Id, '@quotation.QuotationNumber')">
+                                    <i class="bi bi-cart-check me-1"></i>
+                                    Convert to Order
                                 </button>
                             }
+
                             @if (quotation.CanBeConvertedToInvoice())
                             {
-                                <button type="button" class="action-btn action-invoice" onclick="convertToInvoice(@quotation.Id, '@quotation.QuotationNumber')">
-                                    <i class="bi bi-file-invoice"></i> Convert to Invoice
+                                <button type="button"
+                                        class="btn btn-outline-dark btn-sm rounded-pill px-3"
+                                        onclick="convertToInvoice(@quotation.Id, '@quotation.QuotationNumber')">
+                                    <i class="bi bi-receipt me-1"></i>
+                                    Convert to Invoice
                                 </button>
                             }
+
                             @if (quotation.Status == QuotationStatus.Draft || quotation.Status == QuotationStatus.Rejected)
                             {
-                                <button type="button" class="action-btn action-delete" onclick="deleteQuotation(@quotation.Id, '@quotation.QuotationNumber')">
-                                    <i class="bi bi-trash"></i> Delete
+                                <button type="button"
+                                        class="btn btn-outline-danger btn-sm rounded-pill px-3"
+                                        onclick="deleteQuotation(@quotation.Id, '@quotation.QuotationNumber')">
+                                    <i class="bi bi-trash me-1"></i>
+                                    Delete
                                 </button>
                             }
+
                         </div>
                     </div>
                 </div>

@@ -1,8 +1,8 @@
 ﻿using DebugOman.Application.Interfaces;
+using DebugOman.Application.Pdf;
 using DebugOman.Application.ViewModels.Invoices;
 using DebugOman.Domain.Entities;
 using DebugOman.Domain.Enums;
-using DebugOman.Infrastructure.Services.Pdf;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
@@ -475,39 +475,6 @@ namespace DebugOman.Web.Areas.Admin.Controllers
                 return RedirectToAction(nameof(Delete), new { id });
             }
         }
-
-        public async Task<IActionResult> Print(int id)
-        {
-            try
-            {
-                var invoice = await _invoiceService.GetInvoiceByIdAsync(id);
-                if (invoice == null)
-                {
-                    TempData["Error"] = "Invoice not found.";
-                    return NotFound();
-                }
-
-                var payments = await _paymentService.GetPaymentsByInvoiceAsync(id);
-                ViewBag.Payments = payments;
-                ViewBag.RemainingAmount = invoice.TotalAmount - payments.Sum(p => p.Amount);
-
-                await _auditLogService.LogAsync(
-                    GetCurrentUserId(), GetCurrentUserName(),
-                    "Print", "Invoice", id.ToString(),
-                    "Invoice printed", null, null,
-                    "Invoices", "Print", true, null
-                );
-
-                return View(invoice);
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, "Error printing invoice {InvoiceId}", id);
-                TempData["Error"] = "An error occurred while printing.";
-                return RedirectToAction(nameof(Details), new { id });
-            }
-        }
-
         public async Task<IActionResult> Download(int id)
         {
             try

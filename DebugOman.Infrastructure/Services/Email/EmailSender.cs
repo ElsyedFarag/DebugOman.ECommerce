@@ -1,27 +1,28 @@
-﻿using Microsoft.AspNetCore.Identity.UI.Services;
-using Microsoft.Extensions.Configuration;
+﻿using DebugOman.Application.Helpers.Settings;
+using Microsoft.AspNetCore.Identity.UI.Services;
+using Microsoft.Extensions.Options;
 using System.Net;
 using System.Net.Mail;
 
-namespace DebugOman.Infrastructure.EmailServices
+namespace DebugOman.Infrastructure.Services.Email
 {
     public class EmailSender : IEmailSender
     {
-        private readonly IConfiguration _configuration;
+        private readonly EmailSettings _emailSettings;
 
-        public EmailSender(IConfiguration configuration)
+        public EmailSender(IOptions<EmailSettings> options)
         {
-            _configuration = configuration;
+            _emailSettings = options.Value;
         }
 
         public async Task SendEmailAsync(string email, string subject, string htmlMessage)
         {
-            var smtpHost = _configuration["EmailSettings:SmtpHost"];
-            var smtpPort = int.Parse(_configuration["EmailSettings:SmtpPort"]);
-            var smtpUser = _configuration["EmailSettings:SmtpUser"];
-            var smtpPass = _configuration["EmailSettings:SmtpPass"];
-            var fromEmail = _configuration["EmailSettings:FromEmail"];
-            var fromName = _configuration["EmailSettings:FromName"];
+            var smtpHost = _emailSettings.Host;
+            var smtpPort = _emailSettings.Port;
+            var smtpUser = _emailSettings.FromEmail;
+            var smtpPass = _emailSettings.Password;
+            var fromEmail = _emailSettings.FromEmail;
+            var fromName = _emailSettings.FromName;
 
             using var client = new SmtpClient(smtpHost, smtpPort)
             {

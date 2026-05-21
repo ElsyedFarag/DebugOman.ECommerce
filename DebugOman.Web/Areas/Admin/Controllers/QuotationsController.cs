@@ -1,223 +1,169 @@
 ﻿using System.Security.Claims;
 using DebugOman.Application.DTOs.Quotations;
 using DebugOman.Application.Interfaces;
+using DebugOman.Application.Pdf;
 using DebugOman.Domain.Entities;
 using DebugOman.Domain.Enums;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
 
-namespace DebugOman.Web.Controllers
+namespace DebugOman.Web.Areas.Admin.Controllers   // ✅ FIX: namespace يطابق مجلد Areas/Admin
 {
     [Area("Admin")]
     [Authorize]
-    public class QuotationsController : Controller
+    public class QuotationsController(
+        IQuotationService quotationService,
+        IUnitOfWork unitOfWork,
+        ILogger<QuotationsController> logger)
+        : Controller
     {
-        private readonly IQuotationService _quotationService;
-        private readonly IUnitOfWork _unitOfWork;
-
-        public QuotationsController(IQuotationService quotationService, IUnitOfWork unitOfWork)
+        // ─── ألوان الحالات — تُعاد في أكثر من Action ──────
+        private static readonly Dictionary<QuotationStatus, string> StatusColors = new()
         {
-            _quotationService = quotationService;
-            _unitOfWork = unitOfWork;
-        }
+            { QuotationStatus.Draft,       "secondary" },
+            { QuotationStatus.Sent,        "primary"   },
+            { QuotationStatus.Viewed,      "info"      },
+            { QuotationStatus.Negotiating, "warning"   },
+            { QuotationStatus.Approved,    "success"   },
+            { QuotationStatus.Accepted,    "success"   },
+            { QuotationStatus.Rejected,    "danger"    },
+            { QuotationStatus.Expired,     "dark"      },
+            { QuotationStatus.Converted,   "success"   },
+            { QuotationStatus.Cancelled,   "danger"    }
+        };
 
-        // GET: Admin/Quotations
-        public async Task<IActionResult> Index(DateTime? fromDate, DateTime? toDate, QuotationStatus? status)
+        // ═══════════════════════════════════════════════════
+        //  Index
+        // ═══════════════════════════════════════════════════
+        public async Task<IActionResult> Index(
+            DateTime? fromDate, DateTime? toDate, QuotationStatus? status)
         {
-            var query = _unitOfWork.Repository<Quotation>().Query()
+            var query = unitOfWork.Repository<Quotation>().Query()
                 .Include(q => q.Customer)
                 .Include(q => q.QuotationItems)
                 .Include(q => q.CreatedByEmployee)
                 .Where(q => !q.IsArchived);
 
-            if (fromDate.HasValue)
-                query = query.Where(q => q.CreatedAt >= fromDate.Value);
-
-            if (toDate.HasValue)
-                query = query.Where(q => q.CreatedAt <= toDate.Value);
-
-            if (status.HasValue)
-                query = query.Where(q => q.Status == status.Value);
+            if (fromDate.HasValue) query = query.Where(q => q.CreatedAt >= fromDate.Value);
+            if (toDate.HasValue) query = query.Where(q => q.CreatedAt <= toDate.Value);
+            if (status.HasValue) query = query.Where(q => q.Status == status.Value);
 
             var quotations = await query.OrderByDescending(q => q.CreatedAt).ToListAsync();
 
-            // Calculate statistics
-            var totalAmount = quotations.Sum(q => q.TotalAmount);
-            var quotationsCount = quotations.Count;
+            // ✅ FIX: Count > 0 بدل Any()
+            var total = quotations.Count;
             var convertedCount = quotations.Count(q => q.Status == QuotationStatus.Converted);
-            var conversionRate = quotationsCount > 0 ? (double)convertedCount / quotationsCount * 100 : 0;
-
-            // Status colors for badges
-            var statusColors = new Dictionary<QuotationStatus, string>
-            {
-                { QuotationStatus.Draft, "secondary" },
-                { QuotationStatus.Sent, "primary" },
-                { QuotationStatus.Viewed, "info" },
-                { QuotationStatus.Negotiating, "warning" },
-                { QuotationStatus.Approved, "success" },
-                { QuotationStatus.Accepted, "success" },
-                { QuotationStatus.Rejected, "danger" },
-                { QuotationStatus.Expired, "dark" },
-                { QuotationStatus.Converted, "success" },
-                { QuotationStatus.Cancelled, "danger" }
-            };
 
             ViewBag.FromDate = fromDate?.ToString("yyyy-MM-dd");
             ViewBag.ToDate = toDate?.ToString("yyyy-MM-dd");
             ViewBag.SelectedStatus = status;
-            ViewBag.TotalAmount = totalAmount;
-            ViewBag.QuotationsCount = quotationsCount;
-            ViewBag.ConversionRate = conversionRate;
-            ViewBag.StatusColors = statusColors;
+            ViewBag.TotalAmount = quotations.Sum(q => q.TotalAmount);
+            ViewBag.QuotationsCount = total;
+            ViewBag.ConversionRate = total > 0 ? (double)convertedCount / total * 100 : 0;
+            ViewBag.StatusColors = StatusColors;
 
             return View(quotations);
         }
 
-        // GET: Admin/Quotations/Details/5
+        // ═══════════════════════════════════════════════════
+        //  Details
+        // ═══════════════════════════════════════════════════
         public async Task<IActionResult> Details(int id)
         {
-            var quotation = await _quotationService.GetQuotationByIdAsync(id);
-            if (quotation == null)
-                return NotFound();
+            var quotation = await quotationService.GetQuotationByIdAsync(id);
+            if (quotation is null) return NotFound();
 
-            var statusColors = new Dictionary<QuotationStatus, string>
-            {
-                { QuotationStatus.Draft, "secondary" },
-                { QuotationStatus.Sent, "primary" },
-                { QuotationStatus.Viewed, "info" },
-                { QuotationStatus.Negotiating, "warning" },
-                { QuotationStatus.Approved, "success" },
-                { QuotationStatus.Accepted, "success" },
-                { QuotationStatus.Rejected, "danger" },
-                { QuotationStatus.Expired, "dark" },
-                { QuotationStatus.Converted, "success" },
-                { QuotationStatus.Cancelled, "danger" }
-            };
-
-            ViewBag.StatusColors = statusColors;
+            ViewBag.StatusColors = StatusColors;
             return View(quotation);
         }
 
-        // GET: Admin/Quotations/Create
+        // ═══════════════════════════════════════════════════
+        //  Create
+        // ═══════════════════════════════════════════════════
         public async Task<IActionResult> Create()
         {
-            var products = await _unitOfWork.Repository<Product>().Query()
-                .Where(p => p.IsActive && !p.IsDeleted)
-                .Select(p => new { p.Id, p.Name, p.Sku, p.Price })
-                .ToListAsync();
-
-            ViewBag.Products = products;
+            ViewBag.Products = await GetProductsSelectListAsync();
             return View(new CreateQuotationDto
             {
                 ValidUntil = DateTime.UtcNow.AddDays(30),
-                Items = new List<CreateQuotationItemDto>()
+                Items = []
             });
         }
 
-        // POST: Admin/Quotations/Create
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Create(CreateQuotationDto dto)
         {
             if (!ModelState.IsValid)
             {
-                var products = await _unitOfWork.Repository<Product>().Query()
-                    .Where(p => p.IsActive && !p.IsDeleted)
-                    .Select(p => new { p.Id, p.Name, p.Sku, p.Price })
-                    .ToListAsync();
-                ViewBag.Products = products;
+                ViewBag.Products = await GetProductsSelectListAsync();
                 return View(dto);
             }
 
             try
             {
-                var employeeId = GetCurrentEmployeeId();
-                var quotation = await _quotationService.CreateQuotationAsync(dto, employeeId);
+                var quotation = await quotationService.CreateQuotationAsync(dto, GetCurrentEmployeeId());
                 TempData["Success"] = $"Quotation {quotation.QuotationNumber} created successfully!";
                 return RedirectToAction(nameof(Details), new { id = quotation.Id });
             }
             catch (Exception ex)
             {
                 ModelState.AddModelError("", ex.Message);
-                var products = await _unitOfWork.Repository<Product>().Query()
-                    .Where(p => p.IsActive && !p.IsDeleted)
-                    .Select(p => new { p.Id, p.Name, p.Sku, p.Price })
-                    .ToListAsync();
-                ViewBag.Products = products;
+                ViewBag.Products = await GetProductsSelectListAsync();
                 return View(dto);
             }
         }
 
-        // GET: Admin/Quotations/Edit/5
+        // ═══════════════════════════════════════════════════
+        //  Edit
+        // ═══════════════════════════════════════════════════
         public async Task<IActionResult> Edit(int id)
         {
-            var quotation = await _quotationService.GetQuotationByIdAsync(id);
-            if (quotation == null)
-                return NotFound();
+            var quotation = await quotationService.GetQuotationByIdAsync(id);
+            if (quotation is null) return NotFound();
 
             if (quotation.Status != QuotationStatus.Draft)
             {
-                TempData["Error"] = "Only draft quotations can be edited";
+                TempData["Error"] = "Only draft quotations can be edited.";
                 return RedirectToAction(nameof(Details), new { id });
             }
 
-            var products = await _unitOfWork.Repository<Product>().Query()
-                .Where(p => p.IsActive && !p.IsDeleted)
-                .Select(p => new { p.Id, p.Name, p.Sku, p.Price })
-                .ToListAsync();
-
-            ViewBag.Products = products;
+            ViewBag.Products = await GetProductsSelectListAsync();
             ViewBag.Quotation = quotation;
-
             return View(quotation);
         }
 
-        //// POST: Admin/Quotations/Edit/5
-        //[HttpPost]
-        //[ValidateAntiForgeryToken]
-        //public async Task<IActionResult> Edit(int id, [FromBody] UpdateQuotationDto dto)
-        //{
-        //    if (id != dto.Id)
-        //        return BadRequest();
-
-        //    try
-        //    {
-        //        var employeeId = GetCurrentEmployeeId();
-        //        var quotation = await _quotationService.UpdateQuotationAsync(id, dto, employeeId);
-        //        return Json(new { success = true, message = "Quotation updated successfully", quotation });
-        //    }
-        //    catch (Exception ex)
-        //    {
-        //        return Json(new { success = false, message = ex.Message });
-        //    }
-        //}
-
-        // POST: Admin/Quotations/SendQuotation/5
+        // ═══════════════════════════════════════════════════
+        //  Send
+        // ═══════════════════════════════════════════════════
         [HttpPost]
         public async Task<IActionResult> SendQuotation(int id)
         {
             try
             {
-                var employeeId = GetCurrentEmployeeId();
-                var quotation = await _quotationService.SendQuotationAsync(id, employeeId);
+                var quotation = await quotationService.SendQuotationAsync(id, GetCurrentEmployeeId());
                 TempData["Success"] = $"Quotation {quotation.QuotationNumber} sent successfully!";
-                return RedirectToAction(nameof(Details), new { id });
             }
             catch (Exception ex)
             {
+                logger.LogError(ex, "Error sending quotation {Id}", id);
                 TempData["Error"] = ex.Message;
-                return RedirectToAction(nameof(Details), new { id });
             }
+
+            return RedirectToAction(nameof(Details), new { id });
         }
 
-        // POST: Admin/Quotations/UpdateStatus
+        // ═══════════════════════════════════════════════════
+        //  Update Status
+        // ═══════════════════════════════════════════════════
         [HttpPost]
-        public async Task<IActionResult> UpdateStatus(int id, QuotationStatus status, string? reason = null)
+        public async Task<IActionResult> UpdateStatus(
+            int id, QuotationStatus status, string? reason = null)
         {
             try
             {
-                var employeeId = GetCurrentEmployeeId();
                 var dto = new UpdateQuotationStatusDto
                 {
                     Status = status,
@@ -226,156 +172,175 @@ namespace DebugOman.Web.Controllers
                     ChangeReason = $"Status changed to {status}"
                 };
 
-                var quotation = await _quotationService.UpdateQuotationStatusAsync(id, dto, employeeId);
-                TempData["Success"] = $"Quotation status updated to {GetStatusText(status)}";
-                return RedirectToAction(nameof(Details), new { id });
+                await quotationService.UpdateQuotationStatusAsync(id, dto, GetCurrentEmployeeId());
+                TempData["Success"] = $"Status updated to {GetStatusText(status)}.";
             }
             catch (Exception ex)
             {
+                logger.LogError(ex, "Error updating status for quotation {Id}", id);
                 TempData["Error"] = ex.Message;
-                return RedirectToAction(nameof(Details), new { id });
             }
+
+            return RedirectToAction(nameof(Details), new { id });
         }
 
-        // POST: Admin/Quotations/AddFollowUp
+        // ═══════════════════════════════════════════════════
+        //  Follow-up
+        // ═══════════════════════════════════════════════════
         [HttpPost]
         public async Task<IActionResult> AddFollowUp(int id, string notes)
         {
             try
             {
-                var employeeId = GetCurrentEmployeeId();
-                var quotation = await _quotationService.AddFollowUpAsync(id, notes, employeeId);
-                TempData["Success"] = "Follow-up added successfully";
-                return RedirectToAction(nameof(Details), new { id });
+                await quotationService.AddFollowUpAsync(id, notes, GetCurrentEmployeeId());
+                TempData["Success"] = "Follow-up added successfully.";
             }
             catch (Exception ex)
             {
                 TempData["Error"] = ex.Message;
-                return RedirectToAction(nameof(Details), new { id });
             }
+
+            return RedirectToAction(nameof(Details), new { id });
         }
 
-        // POST: Admin/Quotations/ConvertToOrder/5
+        // ═══════════════════════════════════════════════════
+        //  Convert
+        // ═══════════════════════════════════════════════════
         [HttpPost]
         public async Task<IActionResult> ConvertToOrder(int id)
         {
             try
             {
-                var employeeId = GetCurrentEmployeeId();
-                var order = await _quotationService.ConvertToOrderAsync(id, employeeId);
-                TempData["Success"] = $"Quotation converted to Order #{order.OrderNumber} successfully!";
+                var order = await quotationService.ConvertToOrderAsync(id, GetCurrentEmployeeId());
+                TempData["Success"] = $"Converted to Order #{order.OrderNumber} successfully!";
                 return Json(new { success = true, id = order.Id, orderNumber = order.OrderNumber });
             }
             catch (Exception ex)
             {
+                logger.LogError(ex, "Error converting quotation {Id} to order", id);
                 return Json(new { success = false, message = ex.Message });
             }
         }
 
-        // POST: Admin/Quotations/ConvertToInvoice/5
         [HttpPost]
         public async Task<IActionResult> ConvertToInvoice(int id)
         {
             try
             {
-                var employeeId = GetCurrentEmployeeId();
-                var invoice = await _quotationService.ConvertToInvoiceAsync(id, employeeId);
-                TempData["Success"] = $"Quotation converted to Invoice #{invoice.InvoiceNumber} successfully!";
+                var invoice = await quotationService.ConvertToInvoiceAsync(id, GetCurrentEmployeeId());
+                TempData["Success"] = $"Converted to Invoice #{invoice.InvoiceNumber} successfully!";
                 return Json(new { success = true, id = invoice.Id, invoiceNumber = invoice.InvoiceNumber });
             }
             catch (Exception ex)
             {
+                logger.LogError(ex, "Error converting quotation {Id} to invoice", id);
                 return Json(new { success = false, message = ex.Message });
             }
         }
 
-        // POST: Admin/Quotations/Delete/5
+        // ═══════════════════════════════════════════════════
+        //  Delete / Archive
+        // ═══════════════════════════════════════════════════
         [HttpPost]
         public async Task<IActionResult> Delete(int id)
         {
             try
             {
-                var result = await _quotationService.DeleteQuotationAsync(id);
-                if (result)
+                if (await quotationService.DeleteQuotationAsync(id))
                 {
-                    TempData["Success"] = "Quotation deleted successfully";
+                    TempData["Success"] = "Quotation deleted successfully.";
                     return RedirectToAction(nameof(Index));
                 }
-                TempData["Error"] = "Could not delete quotation";
-                return RedirectToAction(nameof(Details), new { id });
+                TempData["Error"] = "Could not delete quotation.";
             }
             catch (Exception ex)
             {
                 TempData["Error"] = ex.Message;
-                return RedirectToAction(nameof(Details), new { id });
             }
+
+            return RedirectToAction(nameof(Details), new { id });
         }
 
-        // POST: Admin/Quotations/Archive/5
         [HttpPost]
         public async Task<IActionResult> Archive(int id)
         {
             try
             {
-                var result = await _quotationService.ArchiveQuotationAsync(id);
-                if (result)
+                if (await quotationService.ArchiveQuotationAsync(id))
                 {
-                    TempData["Success"] = "Quotation archived successfully";
+                    TempData["Success"] = "Quotation archived successfully.";
                     return RedirectToAction(nameof(Index));
                 }
-                TempData["Error"] = "Could not archive quotation";
-                return RedirectToAction(nameof(Details), new { id });
+                TempData["Error"] = "Could not archive quotation.";
             }
             catch (Exception ex)
             {
                 TempData["Error"] = ex.Message;
+            }
+
+            return RedirectToAction(nameof(Details), new { id });
+        }
+
+        // ═══════════════════════════════════════════════════
+        //  Download PDF
+        // ═══════════════════════════════════════════════════
+        public async Task<IActionResult> Download(int id)
+        {
+            try
+            {
+                var quotation = await quotationService.GetQuotationByIdAsync(id);
+                if (quotation is null) return NotFound();
+
+                var pdfBytes = QuotationPdfDocument.Generate(quotation);
+                return File(pdfBytes, "application/pdf",
+                    $"Quotation-{quotation.QuotationNumber}.pdf");
+            }
+            catch (Exception ex)
+            {
+                logger.LogError(ex, "Error downloading quotation {Id}", id);
+                TempData["Error"] = "An error occurred while generating the PDF.";
                 return RedirectToAction(nameof(Details), new { id });
             }
         }
 
-        // GET: Admin/Quotations/Print/5
-        public async Task<IActionResult> Print(int id)
-        {
-            var quotation = await _quotationService.GetQuotationByIdAsync(id);
-            if (quotation == null)
-                return NotFound();
-
-            return View(quotation);
-        }
-
-        // GET: Admin/Quotations/GetCustomers
+        // ═══════════════════════════════════════════════════
+        //  API Endpoints (AJAX)
+        // ═══════════════════════════════════════════════════
         [HttpGet]
-        public async Task<IActionResult> GetCustomers(string search = null)
+        public async Task<IActionResult> GetCustomers(string? search = null)
         {
-            var query = _unitOfWork.Repository<Customer>().Query();
+            var query = unitOfWork.Repository<Customer>().Query();
 
             if (!string.IsNullOrWhiteSpace(search))
-            {
-                query = query.Where(c => c.FirstName.Contains(search) ||
-                                         c.LastName.Contains(search) ||
-                                         c.Email.Contains(search) ||
-                                         c.PhoneNumber.Contains(search));
-            }
+                query = query.Where(c =>
+                    c.FirstName.Contains(search) ||
+                    c.LastName.Contains(search) ||
+                    c.Email.Contains(search) ||
+                    c.PhoneNumber.Contains(search));
 
             var customers = await query
-                .Select(c => new { c.Id, Name = c.FirstName + " " + c.LastName, c.Email, c.PhoneNumber })
+                .Select(c => new
+                {
+                    c.Id,
+                    Name = c.FirstName + " " + c.LastName,
+                    c.Email,
+                    c.PhoneNumber
+                })
                 .Take(20)
                 .ToListAsync();
 
             return Json(customers);
         }
 
-        // GET: Admin/Quotations/GetProducts
         [HttpGet]
-        public async Task<IActionResult> GetProducts(string search = null)
+        public async Task<IActionResult> GetProducts(string? search = null)
         {
-            var query = _unitOfWork.Repository<Product>().Query()
+            var query = unitOfWork.Repository<Product>().Query()
                 .Where(p => p.IsActive && !p.IsDeleted);
 
             if (!string.IsNullOrWhiteSpace(search))
-            {
-                query = query.Where(p => p.Name.Contains(search) || p.Sku.Contains(search));
-            }
+                query = query.Where(p =>
+                    p.Name.Contains(search) || p.Sku.Contains(search));
 
             var products = await query
                 .Select(p => new { p.Id, p.Name, p.Sku, p.Price, p.CompareAtPrice })
@@ -385,103 +350,122 @@ namespace DebugOman.Web.Controllers
             return Json(products);
         }
 
-        // GET: Admin/Quotations/GetProductById/5
         [HttpGet]
         public async Task<IActionResult> GetProductById(int id)
         {
-            var product = await _unitOfWork.Repository<Product>().Query()
+            var product = await unitOfWork.Repository<Product>().Query()
                 .Where(p => p.Id == id && p.IsActive && !p.IsDeleted)
-                .Select(p => new { p.Id, p.Name, p.Sku, p.Price, p.CompareAtPrice, HasActiveDiscount = p.HasActiveDiscount(), DiscountedPrice = p.GetDiscountedPrice() })
+                .Select(p => new
+                {
+                    p.Id,
+                    p.Name,
+                    p.Sku,
+                    p.Price,
+                    p.CompareAtPrice,
+                    HasActiveDiscount = p.HasActiveDiscount(),
+                    DiscountedPrice = p.GetDiscountedPrice()
+                })
                 .FirstOrDefaultAsync();
 
-            if (product == null)
-                return NotFound();
-
-            return Json(product);
+            return product is null ? NotFound() : Json(product);
         }
 
-        // POST: Admin/Quotations/Export
-        [HttpPost]
-        public async Task<IActionResult> Export(DateTime? fromDate, DateTime? toDate, QuotationStatus? status)
+        [HttpGet]
+        public async Task<IActionResult> GetStatistics(
+            DateTime? fromDate = null, DateTime? toDate = null)
         {
-            var query = _unitOfWork.Repository<Quotation>().Query()
+            var stats = await quotationService.GetQuotationStatisticsAsync(fromDate, toDate);
+            return Json(stats);
+        }
+
+        [HttpGet]
+        public async Task<IActionResult> GetExpiringQuotations(int days = 7)
+        {
+            var quotations = await quotationService.GetExpiringQuotationsAsync(days);
+            return PartialView("_ExpiringQuotationsPartial", quotations);
+        }
+
+        // ═══════════════════════════════════════════════════
+        //  Export CSV
+        // ═══════════════════════════════════════════════════
+        [HttpPost]
+        public async Task<IActionResult> Export(
+            DateTime? fromDate, DateTime? toDate, QuotationStatus? status)
+        {
+            var query = unitOfWork.Repository<Quotation>().Query()
                 .Include(q => q.Customer)
                 .Include(q => q.QuotationItems)
                 .Where(q => !q.IsArchived);
 
-            if (fromDate.HasValue)
-                query = query.Where(q => q.CreatedAt >= fromDate.Value);
-
-            if (toDate.HasValue)
-                query = query.Where(q => q.CreatedAt <= toDate.Value);
-
-            if (status.HasValue)
-                query = query.Where(q => q.Status == status.Value);
+            if (fromDate.HasValue) query = query.Where(q => q.CreatedAt >= fromDate.Value);
+            if (toDate.HasValue) query = query.Where(q => q.CreatedAt <= toDate.Value);
+            if (status.HasValue) query = query.Where(q => q.Status == status.Value);
 
             var quotations = await query.OrderByDescending(q => q.CreatedAt).ToListAsync();
 
-            // Build CSV
             var csv = new System.Text.StringBuilder();
             csv.AppendLine("Quotation #,Date,Valid Until,Status,Customer,Total Amount,Items Count,Created At");
 
             foreach (var q in quotations)
             {
-                csv.AppendLine($"\"{q.QuotationNumber}\",{q.QuotationDate:yyyy-MM-dd},{q.ValidUntil:yyyy-MM-dd},{GetStatusText(q.Status)},\"{(q.Customer != null ? q.Customer.FirstName + " " + q.Customer.LastName : "Walk-in")}\",{q.TotalAmount:F2},{q.QuotationItems.Count},{q.CreatedAt:yyyy-MM-dd HH:mm}");
+                var customerName = q.Customer is not null
+                    ? $"{q.Customer.FirstName} {q.Customer.LastName}"
+                    : "Walk-in";
+
+                csv.AppendLine(
+                    $"\"{q.QuotationNumber}\"," +
+                    $"{q.QuotationDate:yyyy-MM-dd}," +
+                    $"{q.ValidUntil:yyyy-MM-dd}," +
+                    $"{GetStatusText(q.Status)}," +
+                    $"\"{customerName}\"," +
+                    $"{q.TotalAmount:F2}," +
+                    $"{q.QuotationItems.Count}," +
+                    $"{q.CreatedAt:yyyy-MM-dd HH:mm}");
             }
 
             var bytes = System.Text.Encoding.UTF8.GetBytes(csv.ToString());
-            return File(bytes, "text/csv", $"Quotations_{DateTime.UtcNow:yyyyMMdd_HHmmss}.csv");
+            return File(bytes, "text/csv",
+                $"Quotations_{DateTime.UtcNow:yyyyMMdd_HHmmss}.csv");
         }
 
-        // GET: Admin/Quotations/GetStatistics
-        [HttpGet]
-        public async Task<IActionResult> GetStatistics(DateTime? fromDate = null, DateTime? toDate = null)
-        {
-            var stats = await _quotationService.GetQuotationStatisticsAsync(fromDate, toDate);
-            return Json(stats);
-        }
-
-        // GET: Admin/Quotations/GetExpiringQuotations
-        [HttpGet]
-        public async Task<IActionResult> GetExpiringQuotations(int days = 7)
-        {
-            var quotations = await _quotationService.GetExpiringQuotationsAsync(days);
-            return PartialView("_ExpiringQuotationsPartial", quotations);
-        }
-
+        // ═══════════════════════════════════════════════════
+        //  Private Helpers
+        // ═══════════════════════════════════════════════════
         private int GetCurrentEmployeeId()
         {
-            var userId = User.FindFirstValue(System.Security.Claims.ClaimTypes.NameIdentifier);
+            // ✅ FIX: استخدام ClaimTypes مباشرة بدل string literal
+            var userId = User.FindFirstValue(ClaimTypes.NameIdentifier)
+                ?? throw new InvalidOperationException("User is not authenticated.");
 
-            if (string.IsNullOrEmpty(userId))
-                throw new InvalidOperationException("User is not authenticated");
-
-            var employee = _unitOfWork.Repository<Employee>()
-                .Query()
-                .FirstOrDefault(e => e.IdentityUserId == userId);
-
-            if (employee == null)
-                throw new InvalidOperationException("Employee not found for this user");
-
-            return employee.Id;
+            return unitOfWork.Repository<Employee>().Query()
+                .Where(e => e.IdentityUserId == userId)
+                .Select(e => e.Id)
+                .FirstOrDefault()
+                is int eid and > 0
+                    ? eid
+                    : throw new InvalidOperationException("Employee not found for this user.");
         }
 
-        private string GetStatusText(QuotationStatus status)
+        // ✅ FIX: static — لا تصل لـ instance data
+        private static string GetStatusText(QuotationStatus status) => status switch
         {
-            return status switch
-            {
-                QuotationStatus.Draft => "Draft",
-                QuotationStatus.Sent => "Sent",
-                QuotationStatus.Viewed => "Viewed",
-                QuotationStatus.Negotiating => "Negotiating",
-                QuotationStatus.Approved => "Approved",
-                QuotationStatus.Accepted => "Accepted",
-                QuotationStatus.Rejected => "Rejected",
-                QuotationStatus.Expired => "Expired",
-                QuotationStatus.Converted => "Converted",
-                QuotationStatus.Cancelled => "Cancelled",
-                _ => "Unknown"
-            };
-        }
+            QuotationStatus.Draft => "Draft",
+            QuotationStatus.Sent => "Sent",
+            QuotationStatus.Viewed => "Viewed",
+            QuotationStatus.Negotiating => "Negotiating",
+            QuotationStatus.Approved => "Approved",
+            QuotationStatus.Accepted => "Accepted",
+            QuotationStatus.Rejected => "Rejected",
+            QuotationStatus.Expired => "Expired",
+            QuotationStatus.Converted => "Converted",
+            QuotationStatus.Cancelled => "Cancelled",
+            _ => "Unknown"
+        };
+
+        private async Task<object> GetProductsSelectListAsync()
+            => await unitOfWork.Repository<Product>().Query()
+                .Where(p => p.IsActive && !p.IsDeleted)
+                .Select(p => new { p.Id, p.Name, p.Sku, p.Price })
+                .ToListAsync();
     }
 }

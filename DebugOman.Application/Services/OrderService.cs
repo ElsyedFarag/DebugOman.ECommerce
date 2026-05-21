@@ -9,22 +9,14 @@ using Microsoft.EntityFrameworkCore;
 
 namespace DebugOman.Application.Services
 {
-    public class OrderService : IOrderService
+    public class OrderService(
+        IEmployeeCommissionService commissionService,
+        IUnitOfWork unitOfWork,
+        IOrderNotificationService orderNotificationService) : IOrderService
     {
-        private readonly IEmployeeCommissionService _commissionService;
-        private readonly IUnitOfWork _unitOfWork;
-
-        public OrderService(
-            IEmployeeCommissionService commissionService,
-            IUnitOfWork unitOfWork)
-        {
-            _commissionService = commissionService;
-            _unitOfWork = unitOfWork;
-        }
-
         public async Task<OrderDetailsViewModel?> GetOrderByIdAsync(int id)
         {
-            var order = await _unitOfWork.Repository<Order>().FirstOrDefaultAsync(
+            var order = await unitOfWork.Repository<Order>().FirstOrDefaultAsync(
                 predicate: o => o.Id == id && !o.IsDeleted,
                 include: q => q
                     .Include(o => o.Customer)
@@ -41,7 +33,7 @@ namespace DebugOman.Application.Services
 
         public async Task<IEnumerable<OrderDetailsViewModel>> GetAllOrdersAsync(DateTime? fromDate = null, DateTime? toDate = null, OrderStatus? status = null)
         {
-            var ordersQuery = await _unitOfWork.Repository<Order>().GetAllAsync(
+            var ordersQuery = await unitOfWork.Repository<Order>().GetAllAsync(
                 predicate: o => !o.IsDeleted,
                 include: q => q
                     .Include(o => o.Customer)
@@ -64,7 +56,7 @@ namespace DebugOman.Application.Services
 
         public async Task<List<SelectListItem>> GetOrdersSelectListAsync()
         {
-            return await _unitOfWork.Repository<Order>()
+            return await unitOfWork.Repository<Order>()
                 .Query()
                 .Where(o => o.Status == OrderStatus.Pending || o.Status == OrderStatus.Processing)
                 .OrderByDescending(o => o.OrderDate)
@@ -77,7 +69,7 @@ namespace DebugOman.Application.Services
         }
         public async Task<IEnumerable<OrderLine>> GetOrderLinesAsync(int orderId)
         {
-            return await _unitOfWork.Repository<OrderLine>().GetAllAsync(
+            return await unitOfWork.Repository<OrderLine>().GetAllAsync(
                 predicate: ol => ol.OrderId == orderId,
                 include: q => q.Include(ol => ol.Product),
                 asNoTracking: true);
@@ -85,14 +77,31 @@ namespace DebugOman.Application.Services
 
         public async Task<OrderDetailsViewModel> CreateOrderAsync(CreateOrderViewModel model)
         {
-            using var transaction = await _unitOfWork.BeginTransactionAsync();
+            using var transaction = await unitOfWork.BeginTransactionAsync();
 
             try
             {
+                Customer? customer = null;
+                if(model.CustomerId.HasValue)
+                {
+                    customer = await unitOfWork.Repository<Customer>()
+                        .GetByIdAsync(model.CustomerId.Value);
+                }
                 var order = new Order
                 {
                     OrderDate = DateTime.UtcNow,
                     CustomerId = model.CustomerId,
+                    CustomerEmail = customer.Email,
+                    CustomerName = customer.FullName,
+                    CustomerPhone = customer.PhoneNumber,
+                    PaymentMethod = model.PaymentMethod,
+                    PaymentStatus = PaymentStatus.Pending,
+                    ShippingAddress = model.ShippingAddress,
+                    ShippingMethod = model.ShippingMethod,
+                    ShippingCity = model.ShippingCity,
+                    ShippingState = model.ShippingState,
+                    ShippingZipCode = model.ShippingZipCode,
+                    CreatedAt = DateTime.UtcNow,
                     Discount = model.Discount,
                     Tax = model.Tax,
                     ShippingCost = model.ShippingCost,
@@ -104,7 +113,7 @@ namespace DebugOman.Application.Services
 
                 if (model.CashierId.HasValue)
                 {
-                    var cashier = await _unitOfWork.Repository<Employee>()
+                    var cashier = await unitOfWork.Repository<Employee>()
                         .GetByIdAsync(model.CashierId.Value);
 
                     if (cashier != null)
@@ -115,7 +124,7 @@ namespace DebugOman.Application.Services
 
                 foreach (var item in model.OrderItems)
                 {
-                    var product = await _unitOfWork.Repository<Product>()
+                    var product = await unitOfWork.Repository<Product>()
                         .GetByIdAsync(item.ProductId);
 
                     if (product == null)
@@ -127,7 +136,7 @@ namespace DebugOman.Application.Services
                     if (!product.IsActive || !product.IsPublished)
                         throw new Exception($"Product '{product.Name}' is not available");
 
-                    var inventory = await _unitOfWork.Repository<Inventory>()
+                    var inventory = await unitOfWork.Repository<Inventory>()
                         .FirstOrDefaultAsync(i => i.ProductId == item.ProductId, asNoTracking: false);
 
                     if (inventory == null)
@@ -142,7 +151,7 @@ namespace DebugOman.Application.Services
                             StockStatus = StockStatus.OutOfStock,
                             UpdatedAt = DateTime.UtcNow
                         };
-                        await _unitOfWork.Repository<Inventory>().AddAsync(inventory);
+                        await unitOfWork.Repository<Inventory>().AddAsync(inventory);
                     }
 
                     int available = inventory.Quantity - inventory.ReservedQuantity;
@@ -153,7 +162,7 @@ namespace DebugOman.Application.Services
                     inventory.ReservedQuantity += item.Quantity;
                     inventory.UpdatedAt = DateTime.UtcNow;
                     UpdateStockStatus(inventory);
-                    _unitOfWork.Repository<Inventory>().Update(inventory);
+                    unitOfWork.Repository<Inventory>().Update(inventory);
 
                     var line = new OrderLine
                     {
@@ -167,21 +176,21 @@ namespace DebugOman.Application.Services
                     orderLines.Add(line);
                 }
 
-                await _unitOfWork.SaveChangesAsync();
+                await unitOfWork.SaveChangesAsync();
 
                 order.SubTotal = orderLines.Sum(x => x.TotalPrice);
                 order.TotalAmount = order.SubTotal - order.Discount + order.Tax + order.ShippingCost;
 
-                await _unitOfWork.Repository<Order>().AddAsync(order);
-                await _unitOfWork.SaveChangesAsync();
+                await unitOfWork.Repository<Order>().AddAsync(order);
+                await unitOfWork.SaveChangesAsync();
 
                 foreach (var line in orderLines)
                 {
                     line.OrderId = order.Id;
-                    await _unitOfWork.Repository<OrderLine>().AddAsync(line);
+                    await unitOfWork.Repository<OrderLine>().AddAsync(line);
                 }
 
-                await _unitOfWork.SaveChangesAsync();
+                await unitOfWork.SaveChangesAsync();
                 await transaction.CommitAsync();
 
                 var createdOrder = await GetOrderByIdAsync(order.Id);
@@ -195,11 +204,11 @@ namespace DebugOman.Application.Services
         }
         public async Task<OrderDetailsViewModel> UpdateOrderAsync(EditOrderViewModel model)
         {
-            using var transaction = await _unitOfWork.BeginTransactionAsync();
+            using var transaction = await unitOfWork.BeginTransactionAsync();
 
             try
             {
-                var order = await _unitOfWork.Repository<Order>().FirstOrDefaultAsync(
+                var order = await unitOfWork.Repository<Order>().FirstOrDefaultAsync(
                     predicate: o => o.Id == model.Id && !o.IsDeleted,
                     include: q => q
                         .Include(o => o.OrderLines)
@@ -229,14 +238,14 @@ namespace DebugOman.Application.Services
                 var existingItems = order.OrderLines.ToList();
                 foreach (var item in existingItems)
                 {
-                    _unitOfWork.Repository<OrderLine>().Delete(item);
+                    unitOfWork.Repository<OrderLine>().Delete(item);
                 }
 
                 // إضافة العناصر الجديدة
                 var orderLines = new List<OrderLine>();
                 foreach (var item in model.OrderItems)
                 {
-                    var product = await _unitOfWork.Repository<Product>().GetByIdAsync(item.ProductId);
+                    var product = await unitOfWork.Repository<Product>().GetByIdAsync(item.ProductId);
                     if (product == null)
                         throw new Exception($"Product {item.ProductId} not found");
 
@@ -251,14 +260,14 @@ namespace DebugOman.Application.Services
                     };
 
                     orderLines.Add(line);
-                    await _unitOfWork.Repository<OrderLine>().AddAsync(line);
+                    await unitOfWork.Repository<OrderLine>().AddAsync(line);
                 }
 
                 // إعادة حساب المجاميع
                 order.SubTotal = orderLines.Sum(x => x.TotalPrice);
                 order.TotalAmount = order.SubTotal - order.Discount + order.Tax + order.ShippingCost;
 
-                await _unitOfWork.SaveChangesAsync();
+                await unitOfWork.SaveChangesAsync();
                 await transaction.CommitAsync();
 
                 return await GetOrderByIdAsync(order.Id);
@@ -271,11 +280,11 @@ namespace DebugOman.Application.Services
         }
         public async Task<OrderDetailsViewModel> UpdateOrderStatusAsync(int orderId, OrderStatus status)
         {
-            using var transaction = await _unitOfWork.BeginTransactionAsync();
+            using var transaction = await unitOfWork.BeginTransactionAsync();
 
             try
             {
-                var order = await _unitOfWork.Repository<Order>().FirstOrDefaultAsync(
+                var order = await unitOfWork.Repository<Order>().FirstOrDefaultAsync(
                     predicate: o => o.Id == orderId && !o.IsDeleted,
                     include: q => q
                         .Include(o => o.OrderLines)
@@ -296,7 +305,7 @@ namespace DebugOman.Application.Services
                     if (order.CashierId.HasValue && order.AppliedCommissionRate > 0)
                     {
                         order.CashierCommission = order.TotalAmount * (order.AppliedCommissionRate / 100);
-                        await _commissionService.AddOrderCommissionAsync(
+                        await commissionService.AddOrderCommissionAsync(
                             order.CashierId.Value,
                             order.Id,
                             order.TotalAmount);
@@ -322,9 +331,31 @@ namespace DebugOman.Application.Services
                 order.Status = status;
                 order.UpdatedAt = DateTime.UtcNow;
 
-                _unitOfWork.Repository<Order>().Update(order);
-                await _unitOfWork.SaveChangesAsync();
+                unitOfWork.Repository<Order>().Update(order);
+                await unitOfWork.SaveChangesAsync();
                 await transaction.CommitAsync();
+
+                try
+                {
+                    var orderForNotification = await unitOfWork.Repository<Order>().FirstOrDefaultAsync(
+                        predicate: o => o.Id == orderId,
+                        include: q => q
+                            .Include(o => o.OrderLines)
+                            .Include(o => o.Customer),
+                        asNoTracking: true);
+
+                    if (orderForNotification != null)
+                    {
+                        await orderNotificationService.SendOrderStatusChangedNotificationAsync(
+                            orderForNotification,
+                            oldStatus,
+                            status);
+                    }
+                }
+                catch (Exception emailEx)
+                {
+                }
+                // ======================================================
 
                 return (await GetOrderByIdAsync(orderId))!;
             }
@@ -334,14 +365,13 @@ namespace DebugOman.Application.Services
                 throw;
             }
         }
-
         public async Task<OrderDetailsViewModel> UpdatePaymentStatusAsync(int orderId, PaymentStatus paymentStatus, string? paymentMethod = null)
         {
-            using var transaction = await _unitOfWork.BeginTransactionAsync();
+            using var transaction = await unitOfWork.BeginTransactionAsync();
 
             try
             {
-                var order = await _unitOfWork.Repository<Order>().FirstOrDefaultAsync(
+                var order = await unitOfWork.Repository<Order>().FirstOrDefaultAsync(
                     predicate: o => o.Id == orderId && !o.IsDeleted,
                     include: q => q.Include(o => o.OrderLines),
                     asNoTracking: false);
@@ -360,14 +390,14 @@ namespace DebugOman.Application.Services
                         if (order.CashierId.HasValue && order.AppliedCommissionRate > 0)
                         {
                             order.CashierCommission = order.TotalAmount * (order.AppliedCommissionRate / 100);
-                            await _commissionService.AddOrderCommissionAsync(
+                            await commissionService.AddOrderCommissionAsync(
                                 order.CashierId.Value,
                                 order.Id,
                                 order.TotalAmount);
                         }
                     }
 
-                    var existingInvoice = await _unitOfWork.Repository<Invoice>().FirstOrDefaultAsync(
+                    var existingInvoice = await unitOfWork.Repository<Invoice>().FirstOrDefaultAsync(
                         predicate: i => i.OrderId == orderId,
                         asNoTracking: true);
 
@@ -380,8 +410,8 @@ namespace DebugOman.Application.Services
                     order.PaymentMethod = paymentMethod;
                 order.UpdatedAt = DateTime.UtcNow;
 
-                _unitOfWork.Repository<Order>().Update(order);
-                await _unitOfWork.SaveChangesAsync();
+                unitOfWork.Repository<Order>().Update(order);
+                await unitOfWork.SaveChangesAsync();
                 await transaction.CommitAsync();
 
                 return (await GetOrderByIdAsync(orderId))!;
@@ -401,10 +431,10 @@ namespace DebugOman.Application.Services
 
         public async Task<bool> CancelOrderAsync(int orderId, string reason)
         {
-            using var transaction = await _unitOfWork.BeginTransactionAsync();
+            using var transaction = await unitOfWork.BeginTransactionAsync();
             try
             {
-                var order = await _unitOfWork.Repository<Order>().FirstOrDefaultAsync(
+                var order = await unitOfWork.Repository<Order>().FirstOrDefaultAsync(
                     predicate: o => o.Id == orderId && !o.IsDeleted,
                     include: q => q.Include(o => o.OrderLines),
                     asNoTracking: false);
@@ -423,8 +453,8 @@ namespace DebugOman.Application.Services
                 order.Notes = string.IsNullOrEmpty(order.Notes) ? $"Cancelled: {reason}" : $"{order.Notes}\nCancelled: {reason}";
                 order.UpdatedAt = DateTime.UtcNow;
 
-                _unitOfWork.Repository<Order>().Update(order);
-                await _unitOfWork.SaveChangesAsync();
+                unitOfWork.Repository<Order>().Update(order);
+                await unitOfWork.SaveChangesAsync();
                 await transaction.CommitAsync();
 
                 return true;
@@ -438,7 +468,7 @@ namespace DebugOman.Application.Services
 
         public async Task<bool> DeleteOrderAsync(int id)
         {
-            var order = await _unitOfWork.Repository<Order>().GetByIdAsync(id);
+            var order = await unitOfWork.Repository<Order>().GetByIdAsync(id);
             if (order == null)
                 return false;
 
@@ -446,8 +476,8 @@ namespace DebugOman.Application.Services
             order.DeletedAt = DateTime.UtcNow;
             order.UpdatedAt = DateTime.UtcNow;
 
-            _unitOfWork.Repository<Order>().Update(order);
-            await _unitOfWork.SaveChangesAsync();
+            unitOfWork.Repository<Order>().Update(order);
+            await unitOfWork.SaveChangesAsync();
             return true;
         }
 
@@ -590,7 +620,7 @@ namespace DebugOman.Application.Services
 
         private async Task<Invoice?> GenerateInvoiceForOrderAsync(int orderId)
         {
-            var order = await _unitOfWork.Repository<Order>().FirstOrDefaultAsync(
+            var order = await unitOfWork.Repository<Order>().FirstOrDefaultAsync(
                 predicate: x => x.Id == orderId,
                 include: q => q.Include(o => o.OrderLines).ThenInclude(ol => ol.Product),
                 asNoTracking: false);
@@ -598,7 +628,7 @@ namespace DebugOman.Application.Services
             if (order == null || order.Id == 0)
                 return null;
 
-            var existingInvoice = await _unitOfWork.Repository<Invoice>().FirstOrDefaultAsync(
+            var existingInvoice = await unitOfWork.Repository<Invoice>().FirstOrDefaultAsync(
                 predicate: i => i.OrderId == orderId,
                 asNoTracking: true);
 
@@ -628,8 +658,8 @@ namespace DebugOman.Application.Services
                 CreatedAt = DateTime.UtcNow
             };
 
-            await _unitOfWork.Repository<Invoice>().AddAsync(invoice);
-            await _unitOfWork.SaveChangesAsync();
+            await unitOfWork.Repository<Invoice>().AddAsync(invoice);
+            await unitOfWork.SaveChangesAsync();
 
             foreach (var orderLine in orderLines)
             {
@@ -642,10 +672,10 @@ namespace DebugOman.Application.Services
                     UnitPrice = orderLine.UnitPrice,
                     TotalPrice = orderLine.TotalPrice
                 };
-                await _unitOfWork.Repository<InvoiceItem>().AddAsync(invoiceItem);
+                await unitOfWork.Repository<InvoiceItem>().AddAsync(invoiceItem);
             }
 
-            await _unitOfWork.SaveChangesAsync();
+            await unitOfWork.SaveChangesAsync();
             return invoice;
         }
 
@@ -654,7 +684,7 @@ namespace DebugOman.Application.Services
             var orderLines = await GetOrderLinesAsync(orderId);
             foreach (var line in orderLines)
             {
-                var inventory = await _unitOfWork.Repository<Inventory>().FirstOrDefaultAsync(
+                var inventory = await unitOfWork.Repository<Inventory>().FirstOrDefaultAsync(
                     predicate: i => i.ProductId == line.ProductId,
                     asNoTracking: false);
                 if (inventory != null)
@@ -664,10 +694,10 @@ namespace DebugOman.Application.Services
                         inventory.ReservedQuantity = 0;
                     inventory.UpdatedAt = DateTime.UtcNow;
                     UpdateStockStatus(inventory);
-                    _unitOfWork.Repository<Inventory>().Update(inventory);
+                    unitOfWork.Repository<Inventory>().Update(inventory);
                 }
             }
-            await _unitOfWork.SaveChangesAsync();
+            await unitOfWork.SaveChangesAsync();
         }
 
         private async Task UpdateSoldQuantitiesAsync(int orderId)
@@ -675,7 +705,7 @@ namespace DebugOman.Application.Services
             var orderLines = await GetOrderLinesAsync(orderId);
             foreach (var line in orderLines)
             {
-                var inventory = await _unitOfWork.Repository<Inventory>().FirstOrDefaultAsync(
+                var inventory = await unitOfWork.Repository<Inventory>().FirstOrDefaultAsync(
                     predicate: i => i.ProductId == line.ProductId,
                     asNoTracking: false);
                 if (inventory != null)
@@ -683,10 +713,10 @@ namespace DebugOman.Application.Services
                     inventory.SoldQuantity += line.Quantity;
                     inventory.UpdatedAt = DateTime.UtcNow;
                     UpdateStockStatus(inventory);
-                    _unitOfWork.Repository<Inventory>().Update(inventory);
+                    unitOfWork.Repository<Inventory>().Update(inventory);
                 }
             }
-            await _unitOfWork.SaveChangesAsync();
+            await unitOfWork.SaveChangesAsync();
         }
 
         private async Task ReverseSoldQuantitiesAsync(int orderId)
@@ -694,7 +724,7 @@ namespace DebugOman.Application.Services
             var orderLines = await GetOrderLinesAsync(orderId);
             foreach (var line in orderLines)
             {
-                var inventory = await _unitOfWork.Repository<Inventory>().FirstOrDefaultAsync(
+                var inventory = await unitOfWork.Repository<Inventory>().FirstOrDefaultAsync(
                     predicate: i => i.ProductId == line.ProductId,
                     asNoTracking: false);
                 if (inventory != null)
@@ -704,10 +734,10 @@ namespace DebugOman.Application.Services
                         inventory.SoldQuantity = 0;
                     inventory.UpdatedAt = DateTime.UtcNow;
                     UpdateStockStatus(inventory);
-                    _unitOfWork.Repository<Inventory>().Update(inventory);
+                    unitOfWork.Repository<Inventory>().Update(inventory);
                 }
             }
-            await _unitOfWork.SaveChangesAsync();
+            await unitOfWork.SaveChangesAsync();
         }
 
         private void UpdateStockStatus(Inventory inventory)
@@ -720,6 +750,8 @@ namespace DebugOman.Application.Services
             else
                 inventory.StockStatus = StockStatus.InStock;
         }
+
+        
 
 
         #endregion

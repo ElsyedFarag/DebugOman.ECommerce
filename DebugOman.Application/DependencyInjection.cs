@@ -28,6 +28,7 @@ namespace DebugOman.Application
             services.AddScoped<IPurchaseOrderService, PurchaseOrderService>();
             services.AddScoped<IPurchaseReturnService, PurchaseReturnService>();
             services.AddScoped<IOrderService, OrderService>();
+            services.AddScoped<IOrderNotificationService, OrderNotificationService>();
             services.AddScoped<IQuotationService, QuotationService>();
             services.AddScoped<IInvoiceService, InvoiceService>();
             services.AddScoped<IPaymentService, PaymentService>();

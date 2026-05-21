@@ -58,22 +58,17 @@ namespace DebugOman.Application.Services
                 throw new Exception(errors);
             }
 
-            // 4. Create Customer entity and associate with user
             var customer = new Customer
             {
-                IdentityUserId = user.Id, // ربط الـ Customer مع ApplicationUser
+                IdentityUserId = user.Id,
                 FirstName = firstName,
                 LastName = lastName,
                 Email = dto.Email,
                 CreatedAt = DateTime.UtcNow
             };
 
-            // إضافة العميل باستخدام UnitOfWork أو DbContext مباشرة
             await _unitOfWork.Repository<Customer>().AddAsync(customer);
 
-            // تحديث الـ User بربط الـ Customer
-            user.Customer = customer;
-            await _userManager.UpdateAsync(user);
 
             // 5. Assign role
             await _userManager.AddToRoleAsync(user, RoleConst.Customer);

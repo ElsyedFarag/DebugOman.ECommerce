@@ -2,10 +2,9 @@
 using QuestPDF.Helpers;
 using QuestPDF.Infrastructure;
 using DebugOman.Application.ViewModels.Invoices;
-using DebugOman.Domain.Entities;
 using DebugOman.Application.ViewModels.Payments;
 
-namespace DebugOman.Infrastructure.Services.Pdf
+namespace DebugOman.Application.Pdf
 {
     public static class InvoicePdfDocument
     {
