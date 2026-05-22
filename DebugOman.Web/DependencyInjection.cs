@@ -1,3 +1,5 @@
+using DebugOman.Application.Interfaces;
+using DebugOman.Web.Services;
 using Microsoft.AspNetCore.Identity;
 using System.Globalization;
 
@@ -13,6 +15,7 @@ public static class DependencyInjection
         services.AddHttpClient();
         services.AddMemoryCache();
         services.AddHttpContextAccessor();
+        services.AddScoped<ICurrentUserContext, CurrentUserContext>();
 
         services.AddAuthorization(options =>
         {

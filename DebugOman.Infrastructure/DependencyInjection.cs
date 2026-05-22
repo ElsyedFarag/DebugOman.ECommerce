@@ -47,6 +47,8 @@ public static class DependencyInjection
         services.AddScoped<DatabaseInitializer>();
 
         services.AddHostedService<ExpiredReservationsCleanupService>();
+        services.AddHostedService<LowStockCheckService>();
+
 
         return services;
     }

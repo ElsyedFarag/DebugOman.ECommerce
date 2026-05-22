@@ -8,25 +8,15 @@ using Microsoft.EntityFrameworkCore;
 
 namespace DebugOman.Application.Services
 {
-    public class InvoiceService : IInvoiceService
+    public class InvoiceService(
+        IUnitOfWork unitOfWork,
+        IPaymentService paymentService,
+        IPaymentMethodService paymentMethodService) 
+        : IInvoiceService
     {
-        private readonly IUnitOfWork _unitOfWork;
-        private readonly IPaymentService _paymentService;
-        private readonly IPaymentMethodService _paymentMethodService;
-
-        public InvoiceService(
-            IUnitOfWork unitOfWork,
-            IPaymentService paymentService,
-            IPaymentMethodService paymentMethodService)
-        {
-            _unitOfWork = unitOfWork;
-            _paymentService = paymentService;
-            _paymentMethodService = paymentMethodService;
-        }
-
         public async Task<InvoiceDetailsViewModel?> GetInvoiceByIdAsync(int id)
         {
-            var invoice = await _unitOfWork.Repository<Invoice>().FirstOrDefaultAsync(
+            var invoice = await unitOfWork.Repository<Invoice>().FirstOrDefaultAsync(
                 predicate: i => i.Id == id,
                 include: q => q
                     .Include(i => i.Customer)
@@ -46,7 +36,7 @@ namespace DebugOman.Application.Services
 
         public async Task<IEnumerable<Invoice>> GetAllInvoicesAsync(DateTime? fromDate = null, DateTime? toDate = null, InvoiceStatus? status = null)
         {
-            var invoices = await _unitOfWork.Repository<Invoice>().GetAllAsync(
+            var invoices = await unitOfWork.Repository<Invoice>().GetAllAsync(
                 predicate: i => (fromDate == null || i.InvoiceDate.Date >= fromDate.Value.Date) &&
                                 (toDate == null || i.InvoiceDate.Date <= toDate.Value.Date) &&
                                 (status == null || i.Status == status),
@@ -62,7 +52,7 @@ namespace DebugOman.Application.Services
 
         public async Task<IEnumerable<Invoice>> GetFilteredInvoicesAsync(InvoiceFilterViewModel filter)
         {
-            var query = _unitOfWork.Repository<Invoice>()
+            var query = unitOfWork.Repository<Invoice>()
                 .Query()
                 .Include(i => i.Customer)
                 .Include(i => i.Cashier)
@@ -89,11 +79,11 @@ namespace DebugOman.Application.Services
 
         public async Task<InvoiceDetailsViewModel> CreateInvoiceFromOrderAsync(int orderId)
         {
-            using var transaction = await _unitOfWork.BeginTransactionAsync();
+            using var transaction = await unitOfWork.BeginTransactionAsync();
 
             try
             {
-                var order = await _unitOfWork.Repository<Order>().FirstOrDefaultAsync(
+                var order = await unitOfWork.Repository<Order>().FirstOrDefaultAsync(
                     predicate: o => o.Id == orderId,
                     include: q => q
                         .Include(o => o.Customer)
@@ -105,7 +95,7 @@ namespace DebugOman.Application.Services
                 if (order == null)
                     throw new Exception($"Order with ID {orderId} not found");
 
-                var existingInvoice = await _unitOfWork.Repository<Invoice>().FirstOrDefaultAsync(
+                var existingInvoice = await unitOfWork.Repository<Invoice>().FirstOrDefaultAsync(
                     predicate: i => i.OrderId == orderId,
                     asNoTracking: true);
 
@@ -131,8 +121,8 @@ namespace DebugOman.Application.Services
                     CreatedAt = DateTime.UtcNow
                 };
 
-                await _unitOfWork.Repository<Invoice>().AddAsync(invoice);
-                await _unitOfWork.SaveChangesAsync();
+                await unitOfWork.Repository<Invoice>().AddAsync(invoice);
+                await unitOfWork.SaveChangesAsync();
 
                 foreach (var orderItem in order.OrderLines)
                 {
@@ -145,10 +135,10 @@ namespace DebugOman.Application.Services
                         UnitPrice = orderItem.UnitPrice,
                         TotalPrice = orderItem.TotalPrice
                     };
-                    await _unitOfWork.Repository<InvoiceItem>().AddAsync(invoiceItem);
+                    await unitOfWork.Repository<InvoiceItem>().AddAsync(invoiceItem);
                 }
 
-                await _unitOfWork.SaveChangesAsync();
+                await unitOfWork.SaveChangesAsync();
                 await transaction.CommitAsync();
 
                 return await GetInvoiceDetailsAsync(invoice.Id);
@@ -162,7 +152,7 @@ namespace DebugOman.Application.Services
 
         public async Task<InvoiceDetailsViewModel> CreateInvoiceAsync(CreateInvoiceViewModel model)
         {
-            using var transaction = await _unitOfWork.BeginTransactionAsync();
+            using var transaction = await unitOfWork.BeginTransactionAsync();
 
             try
             {
@@ -193,8 +183,8 @@ namespace DebugOman.Application.Services
                     CreatedAt = DateTime.UtcNow
                 };
 
-                await _unitOfWork.Repository<Invoice>().AddAsync(invoice);
-                await _unitOfWork.SaveChangesAsync();
+                await unitOfWork.Repository<Invoice>().AddAsync(invoice);
+                await unitOfWork.SaveChangesAsync();
 
                 foreach (var item in model.InvoiceItems)
                 {
@@ -207,10 +197,10 @@ namespace DebugOman.Application.Services
                         TotalPrice = item.TotalPrice,
                         ProductNameSnapshot = item.ProductNameSnapshot ?? item.ProductName ?? string.Empty
                     };
-                    await _unitOfWork.Repository<InvoiceItem>().AddAsync(invoiceItem);
+                    await unitOfWork.Repository<InvoiceItem>().AddAsync(invoiceItem);
                 }
 
-                await _unitOfWork.SaveChangesAsync();
+                await unitOfWork.SaveChangesAsync();
                 await transaction.CommitAsync();
 
                 return await GetInvoiceDetailsAsync(invoice.Id);
@@ -224,7 +214,7 @@ namespace DebugOman.Application.Services
 
         public async Task<InvoiceDetailsViewModel> UpdateInvoiceStatusAsync(int invoiceId, InvoiceStatus status)
         {
-            var invoice = await _unitOfWork.Repository<Invoice>().GetByIdAsync(invoiceId);
+            var invoice = await unitOfWork.Repository<Invoice>().GetByIdAsync(invoiceId);
             if (invoice == null)
                 throw new Exception("Invoice not found");
 
@@ -237,15 +227,15 @@ namespace DebugOman.Application.Services
                 invoice.PaymentStatus = PaymentStatus.Paid;
             }
 
-            _unitOfWork.Repository<Invoice>().Update(invoice);
-            await _unitOfWork.SaveChangesAsync();
+            unitOfWork.Repository<Invoice>().Update(invoice);
+            await unitOfWork.SaveChangesAsync();
 
             return await GetInvoiceDetailsAsync(invoiceId);
         }
 
         public async Task<bool> CancelInvoiceAsync(int id, string reason)
         {
-            var invoice = await _unitOfWork.Repository<Invoice>().GetByIdAsync(id);
+            var invoice = await unitOfWork.Repository<Invoice>().GetByIdAsync(id);
             if (invoice == null)
                 return false;
 
@@ -253,31 +243,31 @@ namespace DebugOman.Application.Services
             invoice.Notes = string.IsNullOrEmpty(invoice.Notes) ? $"Cancelled: {reason}" : $"{invoice.Notes}\nCancelled: {reason}";
             invoice.UpdatedAt = DateTime.UtcNow;
 
-            _unitOfWork.Repository<Invoice>().Update(invoice);
-            await _unitOfWork.SaveChangesAsync();
+            unitOfWork.Repository<Invoice>().Update(invoice);
+            await unitOfWork.SaveChangesAsync();
 
             return true;
         }
 
         public async Task<bool> DeleteInvoiceAsync(int id)
         {
-            var invoice = await _unitOfWork.Repository<Invoice>().GetByIdAsync(id);
+            var invoice = await unitOfWork.Repository<Invoice>().GetByIdAsync(id);
             if (invoice == null)
                 return false;
 
-            var payments = await _paymentService.GetPaymentsByInvoiceAsync(id);
+            var payments = await paymentService.GetPaymentsByInvoiceAsync(id);
             if (payments.Any())
                 throw new Exception("Cannot delete invoice with existing payments");
 
-            _unitOfWork.Repository<Invoice>().Delete(invoice);
-            await _unitOfWork.SaveChangesAsync();
+            unitOfWork.Repository<Invoice>().Delete(invoice);
+            await unitOfWork.SaveChangesAsync();
 
             return true;
         }
 
         public async Task<InvoiceItem> AddInvoiceItemAsync(InvoiceItem item)
         {
-            var product = await _unitOfWork.Repository<Product>().GetByIdAsync(item.ProductId);
+            var product = await unitOfWork.Repository<Product>().GetByIdAsync(item.ProductId);
             if (product == null)
                 throw new Exception("Product not found");
 
@@ -286,8 +276,8 @@ namespace DebugOman.Application.Services
                 item.UnitPrice = product.Price;
             item.TotalPrice = item.Quantity * item.UnitPrice;
 
-            await _unitOfWork.Repository<InvoiceItem>().AddAsync(item);
-            await _unitOfWork.SaveChangesAsync();
+            await unitOfWork.Repository<InvoiceItem>().AddAsync(item);
+            await unitOfWork.SaveChangesAsync();
 
             await RecalculateInvoiceTotalAsync(item.InvoiceId);
 
@@ -296,7 +286,7 @@ namespace DebugOman.Application.Services
 
         public async Task<InvoiceItem> UpdateInvoiceItemAsync(InvoiceItem item)
         {
-            var existing = await _unitOfWork.Repository<InvoiceItem>().GetByIdAsync(item.Id);
+            var existing = await unitOfWork.Repository<InvoiceItem>().GetByIdAsync(item.Id);
             if (existing == null)
                 throw new Exception("Invoice item not found");
 
@@ -304,8 +294,8 @@ namespace DebugOman.Application.Services
             existing.UnitPrice = item.UnitPrice > 0 ? item.UnitPrice : existing.UnitPrice;
             existing.TotalPrice = existing.Quantity * existing.UnitPrice;
 
-            _unitOfWork.Repository<InvoiceItem>().Update(existing);
-            await _unitOfWork.SaveChangesAsync();
+            unitOfWork.Repository<InvoiceItem>().Update(existing);
+            await unitOfWork.SaveChangesAsync();
 
             await RecalculateInvoiceTotalAsync(existing.InvoiceId);
 
@@ -314,13 +304,13 @@ namespace DebugOman.Application.Services
 
         public async Task<bool> RemoveInvoiceItemAsync(int itemId)
         {
-            var item = await _unitOfWork.Repository<InvoiceItem>().GetByIdAsync(itemId);
+            var item = await unitOfWork.Repository<InvoiceItem>().GetByIdAsync(itemId);
             if (item == null)
                 return false;
 
             var invoiceId = item.InvoiceId;
-            _unitOfWork.Repository<InvoiceItem>().Delete(item);
-            await _unitOfWork.SaveChangesAsync();
+            unitOfWork.Repository<InvoiceItem>().Delete(item);
+            await unitOfWork.SaveChangesAsync();
 
             await RecalculateInvoiceTotalAsync(invoiceId);
 
@@ -329,7 +319,7 @@ namespace DebugOman.Application.Services
 
         public async Task<IEnumerable<InvoiceItem>> GetInvoiceItemsAsync(int invoiceId)
         {
-            return await _unitOfWork.Repository<InvoiceItem>().GetAllAsync(
+            return await unitOfWork.Repository<InvoiceItem>().GetAllAsync(
                 predicate: ii => ii.InvoiceId == invoiceId,
                 include: q => q.Include(ii => ii.Product),
                 orderBy: q => q.OrderBy(ii => ii.Id),
@@ -338,28 +328,28 @@ namespace DebugOman.Application.Services
 
         private async Task RecalculateInvoiceTotalAsync(int invoiceId)
         {
-            var invoice = await _unitOfWork.Repository<Invoice>().GetByIdAsync(invoiceId);
+            var invoice = await unitOfWork.Repository<Invoice>().GetByIdAsync(invoiceId);
             if (invoice == null) return;
 
             var items = await GetInvoiceItemsAsync(invoiceId);
             invoice.SubTotal = items.Sum(i => i.TotalPrice);
             invoice.TotalAmount = invoice.SubTotal - invoice.Discount + invoice.Tax + invoice.ShippingCost;
 
-            _unitOfWork.Repository<Invoice>().Update(invoice);
-            await _unitOfWork.SaveChangesAsync();
+            unitOfWork.Repository<Invoice>().Update(invoice);
+            await unitOfWork.SaveChangesAsync();
         }
 
         public async Task<Payment> AddPaymentAsync(int invoiceId, int paymentMethodId, decimal amount, string? referenceNumber = null, string? createdBy = null)
         {
-            using var transaction = await _unitOfWork.BeginTransactionAsync();
+            using var transaction = await unitOfWork.BeginTransactionAsync();
 
             try
             {
-                var invoice = await _unitOfWork.Repository<Invoice>().GetByIdAsync(invoiceId);
+                var invoice = await unitOfWork.Repository<Invoice>().GetByIdAsync(invoiceId);
                 if (invoice == null)
                     throw new Exception("Invoice not found");
 
-                var paymentMethod = await _paymentMethodService.GetPaymentMethodByIdAsync(paymentMethodId);
+                var paymentMethod = await paymentMethodService.GetPaymentMethodByIdAsync(paymentMethodId);
                 if (paymentMethod == null)
                     throw new Exception("Payment method not found");
 
@@ -382,10 +372,10 @@ namespace DebugOman.Application.Services
                     CreatedAt = DateTime.UtcNow
                 };
 
-                await _unitOfWork.Repository<Payment>().AddAsync(payment);
-                await _unitOfWork.SaveChangesAsync();
+                await unitOfWork.Repository<Payment>().AddAsync(payment);
+                await unitOfWork.SaveChangesAsync();
 
-                var allPayments = await _paymentService.GetPaymentsByInvoiceAsync(invoiceId);
+                var allPayments = await paymentService.GetPaymentsByInvoiceAsync(invoiceId);
                 invoice.PaidAmount = allPayments.Where(p => !p.IsRefund).Sum(p => p.Amount);
                 invoice.UpdatedAt = DateTime.UtcNow;
 
@@ -402,8 +392,8 @@ namespace DebugOman.Application.Services
                         invoice.Status = InvoiceStatus.PartiallyPaid;
                 }
 
-                _unitOfWork.Repository<Invoice>().Update(invoice);
-                await _unitOfWork.SaveChangesAsync();
+                unitOfWork.Repository<Invoice>().Update(invoice);
+                await unitOfWork.SaveChangesAsync();
 
                 await transaction.CommitAsync();
                 return payment;
@@ -433,7 +423,7 @@ namespace DebugOman.Application.Services
 
         public async Task<Dictionary<string, decimal>> GetPaymentMethodSummaryAsync(DateTime? fromDate = null, DateTime? toDate = null)
         {
-            var payments = await _unitOfWork.Repository<Payment>().GetAllAsync(
+            var payments = await unitOfWork.Repository<Payment>().GetAllAsync(
                 predicate: p => p.Status == PaymentStatus.Paid && p.Amount > 0,
                 include: q => q.Include(p => p.PaymentMethod),
                 asNoTracking: true);
@@ -453,7 +443,7 @@ namespace DebugOman.Application.Services
             var summary = new Dictionary<string, decimal>();
             foreach (var item in result)
             {
-                var method = await _paymentMethodService.GetPaymentMethodByIdAsync(item.MethodId);
+                var method = await paymentMethodService.GetPaymentMethodByIdAsync(item.MethodId);
                 var methodName = method?.Name ?? $"Method {item.MethodId}";
                 summary[methodName] = item.Total;
             }
@@ -463,7 +453,7 @@ namespace DebugOman.Application.Services
 
         public async Task<decimal> GetTotalRevenueAsync(DateTime? fromDate = null, DateTime? toDate = null)
         {
-            var payments = await _unitOfWork.Repository<Payment>().GetAllAsync(
+            var payments = await unitOfWork.Repository<Payment>().GetAllAsync(
                 predicate: p => p.Status == PaymentStatus.Paid && p.Amount > 0,
                 asNoTracking: true);
 
@@ -494,7 +484,7 @@ namespace DebugOman.Application.Services
         public async Task<Dictionary<string, decimal>> GetDailyRevenueAsync(int days = 30)
         {
             var fromDate = DateTime.UtcNow.AddDays(-days);
-            var payments = await _unitOfWork.Repository<Payment>().GetAllAsync(
+            var payments = await unitOfWork.Repository<Payment>().GetAllAsync(
                 predicate: p => p.PaymentDate >= fromDate && p.Status == PaymentStatus.Paid && p.Amount > 0,
                 asNoTracking: true);
 
@@ -508,7 +498,7 @@ namespace DebugOman.Application.Services
             var fromDate = new DateTime(year, 1, 1);
             var toDate = new DateTime(year, 12, 31, 23, 59, 59);
 
-            var payments = await _unitOfWork.Repository<Payment>().GetAllAsync(
+            var payments = await unitOfWork.Repository<Payment>().GetAllAsync(
                 predicate: p => p.PaymentDate >= fromDate && p.PaymentDate <= toDate && p.Status == PaymentStatus.Paid && p.Amount > 0,
                 asNoTracking: true);
 
@@ -519,7 +509,7 @@ namespace DebugOman.Application.Services
 
         public async Task<string> GenerateInvoiceNumberAsync()
         {
-            var allInvoices = await _unitOfWork.Repository<Invoice>().GetAllAsync(
+            var allInvoices = await unitOfWork.Repository<Invoice>().GetAllAsync(
                 orderBy: q => q.OrderByDescending(i => i.Id),
                 asNoTracking: true);
 
@@ -540,7 +530,7 @@ namespace DebugOman.Application.Services
 
         public async Task<InvoiceDetailsViewModel> GetInvoiceDetailsAsync(int id)
         {
-            var invoice = await _unitOfWork.Repository<Invoice>()
+            var invoice = await unitOfWork.Repository<Invoice>()
                 .Query()
                 .Include(i => i.Customer)
                 .Include(i => i.Cashier)
@@ -654,6 +644,25 @@ namespace DebugOman.Application.Services
                 PaymentStatus.Refunded => "info",
                 _ => "secondary"
             };
+        }
+
+        public async Task<InvoiceDetailsViewModel?> GetInvoiceByOrderIdAsync(int orderId)
+        {
+            var invoice = await unitOfWork.Repository<Invoice>()
+                            .Query()
+                            .Include(i => i.Customer)
+                            .Include(i => i.Cashier)
+                            .Include(i => i.Order)
+                            .Include(i => i.InvoiceItems)
+                                .ThenInclude(ii => ii.Product)
+                            .Include(i => i.Payments)
+                                .ThenInclude(p => p.PaymentMethod)
+                            .FirstOrDefaultAsync(i => i.OrderId == orderId);
+
+            if (invoice == null)
+                throw new KeyNotFoundException($"Invoice with Order ID {orderId} not found.");
+
+            return MapToDetailsViewModel(invoice);
         }
     }
 }

@@ -8,6 +8,7 @@ namespace DebugOman.Application.Interfaces
     {
         // Invoice CRUD
         Task<InvoiceDetailsViewModel?> GetInvoiceByIdAsync(int id);
+        Task<InvoiceDetailsViewModel?> GetInvoiceByOrderIdAsync(int orderId);
         Task<IEnumerable<Invoice>> GetAllInvoicesAsync(DateTime? fromDate = null, DateTime? toDate = null, InvoiceStatus? status = null);
         Task<InvoiceDetailsViewModel> CreateInvoiceFromOrderAsync(int orderId);
         Task<InvoiceDetailsViewModel> CreateInvoiceAsync(CreateInvoiceViewModel model);

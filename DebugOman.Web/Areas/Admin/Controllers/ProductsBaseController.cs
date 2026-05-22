@@ -1,12 +1,10 @@
 ﻿using AutoMapper;
 using DebugOman.Application.Interfaces;
 using Microsoft.AspNetCore.Mvc;
-using System.Security.Claims;
 
 namespace DebugOman.Web.Areas.Admin.Controllers.Products
 {
-    [Area("Admin")]
-    public abstract class ProductsBaseController : Controller
+    public abstract class ProductsBaseController : AdminControllerBase
     {
         protected readonly IProductCoreService _productCoreService;
         protected readonly IInventoryService _inventoryService;
@@ -20,10 +18,8 @@ namespace DebugOman.Web.Areas.Admin.Controllers.Products
         protected readonly ICategoryService _categoryService;
         protected readonly IBrandService _brandService;
         protected readonly ISupplierService _supplierService;
-        protected readonly IAuditLogService _auditLogService;
         protected readonly IMapper _mapper;
         protected readonly IWebHostEnvironment _webHostEnvironment;
-        protected readonly ILogger<ProductsBaseController> _logger;
 
         protected ProductsBaseController(
             IProductCoreService productCoreService,
@@ -37,11 +33,11 @@ namespace DebugOman.Web.Areas.Admin.Controllers.Products
             ICategoryService categoryService,
             IBrandService brandService,
             ISupplierService supplierService,
-            IAuditLogService auditLogService,
             IMapper mapper,
             IWebHostEnvironment webHostEnvironment,
-            ILogger<ProductsBaseController> logger,
+            ILogger logger,
             IProductFeatureService productFeatureService)
+            : base(logger)
         {
             _productCoreService = productCoreService;
             _inventoryService = inventoryService;
@@ -54,21 +50,14 @@ namespace DebugOman.Web.Areas.Admin.Controllers.Products
             _categoryService = categoryService;
             _brandService = brandService;
             _supplierService = supplierService;
-            _auditLogService = auditLogService;
             _mapper = mapper;
             _webHostEnvironment = webHostEnvironment;
-            _logger = logger;
             _productFeatureService = productFeatureService;
         }
 
-        protected string GetCurrentUserId()
-        {
-            return User.FindFirstValue(ClaimTypes.NameIdentifier) ?? "Unknown";
-        }
-
-        protected string GetCurrentUserName()
-        {
-            return User.Identity?.Name ?? "System";
-        }
+        // Backward-compatible aliases for split product controllers (migrate gradually).
+        protected ILogger _logger => Logger;
+        protected string GetCurrentUserId() => CurrentUserId;
+        protected string GetCurrentUserName() => CurrentUserName;
     }
 }

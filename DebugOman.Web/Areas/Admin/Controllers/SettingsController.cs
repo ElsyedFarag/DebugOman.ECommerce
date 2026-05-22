@@ -8,16 +8,8 @@ namespace DebugOman.Web.Areas.Admin.Controllers
 {
     [Area("Admin")]
     [Authorize(Roles = "Admin")]
-    public class SettingsController : Controller
+    public class SettingsController(ISettingsService settingsService, ILogger<SettingsController> logger) : Controller
     {
-        private readonly ISettingsService _settingsService;
-        private readonly ILogger<SettingsController> _logger;
-
-        public SettingsController(ISettingsService settingsService, ILogger<SettingsController> logger)
-        {
-            _settingsService = settingsService ?? throw new ArgumentNullException(nameof(settingsService));
-            _logger = logger ?? throw new ArgumentNullException(nameof(logger));
-        }
 
         // ──────────────────────────────────────────────
         // INDEX
@@ -25,7 +17,7 @@ namespace DebugOman.Web.Areas.Admin.Controllers
 
         public async Task<IActionResult> Index(string activeTab = "general")
         {
-            var settings = await _settingsService.GetSettingsAsync();
+            var settings = await settingsService.GetSettingsAsync();
             ViewBag.ActiveTab = activeTab;
 
             return View(settings);
@@ -201,12 +193,12 @@ namespace DebugOman.Web.Areas.Admin.Controllers
 
             try
             {
-                var value = await _settingsService.GetSettingValueAsync<object>(name);
+                var value = await settingsService.GetSettingValueAsync<object>(name);
                 return Ok(new { name, value, success = true });
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Error getting setting {SettingName}", name);
+                logger.LogError(ex, "Error getting setting {SettingName}", name);
                 return BadRequest(new { success = false, message = "Setting not found" });
             }
         }
@@ -219,7 +211,7 @@ namespace DebugOman.Web.Areas.Admin.Controllers
 
             try
             {
-                var success = await _settingsService.UpdateSettingAsync(model.Name, model.Value);
+                var success = await settingsService.UpdateSettingAsync(model.Name, model.Value);
 
                 return success
                     ? Ok(new { success = true, message = "Setting updated successfully" })
@@ -227,7 +219,7 @@ namespace DebugOman.Web.Areas.Admin.Controllers
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Error updating single setting {SettingName}", model.Name);
+                logger.LogError(ex, "Error updating single setting {SettingName}", model.Name);
                 return ServerError("An error occurred while updating the setting");
             }
         }
@@ -241,7 +233,7 @@ namespace DebugOman.Web.Areas.Admin.Controllers
         {
             try
             {
-                var success = await _settingsService.ResetToDefaultAsync();
+                var success = await settingsService.ResetToDefaultAsync();
 
                 if (success)
                 {
@@ -253,7 +245,7 @@ namespace DebugOman.Web.Areas.Admin.Controllers
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Error resetting settings");
+                logger.LogError(ex, "Error resetting settings");
                 return ServerError("An error occurred while resetting settings");
             }
         }
@@ -263,7 +255,7 @@ namespace DebugOman.Web.Areas.Admin.Controllers
         {
             try
             {
-                var json = await _settingsService.ExportSettingsAsJsonAsync();
+                var json = await settingsService.ExportSettingsAsJsonAsync();
                 var bytes = System.Text.Encoding.UTF8.GetBytes(json);
                 var fileName = $"settings_backup_{DateTime.UtcNow:yyyyMMdd_HHmmss}.json";
 
@@ -271,7 +263,7 @@ namespace DebugOman.Web.Areas.Admin.Controllers
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Error exporting settings");
+                logger.LogError(ex, "Error exporting settings");
                 TempData["Error"] = "An error occurred while exporting settings";
                 return RedirectToAction(nameof(Index));
             }
@@ -297,7 +289,7 @@ namespace DebugOman.Web.Areas.Admin.Controllers
                 using var reader = new StreamReader(file.OpenReadStream());
                 var json = await reader.ReadToEndAsync();
 
-                var success = await _settingsService.ImportSettingsFromJsonAsync(json);
+                var success = await settingsService.ImportSettingsFromJsonAsync(json);
 
                 TempData[success ? "Success" : "Error"] = success
                     ? "Settings imported successfully"
@@ -305,7 +297,7 @@ namespace DebugOman.Web.Areas.Admin.Controllers
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Error importing settings");
+                logger.LogError(ex, "Error importing settings");
                 TempData["Error"] = "An error occurred while importing settings";
             }
 
@@ -327,11 +319,11 @@ namespace DebugOman.Web.Areas.Admin.Controllers
         {
             try
             {
-                var settings = await _settingsService.GetSettingsAsync();
+                var settings = await settingsService.GetSettingsAsync();
 
                 await applyChanges(settings);
 
-                await _settingsService.UpdateSettingsAsync(settings);
+                await settingsService.UpdateSettingsAsync(settings);
 
                 return Ok(new
                 {
@@ -341,7 +333,7 @@ namespace DebugOman.Web.Areas.Admin.Controllers
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, logMessage);
+                logger.LogError(ex, logMessage);
                 return ServerError("An error occurred while updating settings");
             }
         }

@@ -1,5 +1,6 @@
 ﻿using DebugOman.Application.DTOs.Dashboard;
 using DebugOman.Application.Interfaces;
+using DebugOman.Application.ViewModels.Dashboard;
 using DebugOman.Domain.Entities;
 using DebugOman.Domain.Enums;
 using Microsoft.EntityFrameworkCore;
@@ -244,6 +245,66 @@ namespace DebugOman.Application.Services
                 OutOfStockCount = outOfStockProducts.Count,
                 LowStockProducts = lowStockProducts,
                 OutOfStockProducts = outOfStockProducts
+            };
+        }
+
+        public async Task<List<RecentQuotationDto>> GetRecentQuotationsAsync(int count = 5)
+        {
+            return await _unitOfWork.Repository<Quotation>()
+                .Query()
+                .Include(q => q.Customer)
+                .Where(q => !q.IsArchived)
+                .OrderByDescending(q => q.QuotationDate)
+                .Take(count)
+                .Select(q => new RecentQuotationDto
+                {
+                    Id = q.Id,
+                    QuotationNumber = q.QuotationNumber,
+                    CustomerName = q.Customer != null
+                        ? q.Customer.FirstName + " " + q.Customer.LastName
+                        : "Unknown",
+                    TotalAmount = q.TotalAmount,
+                    Status = q.Status.ToString(),
+                    QuotationDate = q.QuotationDate,
+                    ValidUntil = q.ValidUntil,
+                    DaysLeft = q.ValidUntil < DateTime.UtcNow
+                        ? 0
+                        : (int)(q.ValidUntil - DateTime.UtcNow).TotalDays
+                })
+                .ToListAsync();
+        }
+
+        public async Task<QuotationStatsDto> GetQuotationStatsAsync()
+        {
+            var now = DateTime.UtcNow;
+
+            var total = await _unitOfWork.Repository<Quotation>().CountAsync(q => !q.IsArchived);
+            var draft = await _unitOfWork.Repository<Quotation>().CountAsync(q => q.Status == QuotationStatus.Draft);
+            var sent = await _unitOfWork.Repository<Quotation>().CountAsync(q => q.Status == QuotationStatus.Sent);
+            var accepted = await _unitOfWork.Repository<Quotation>().CountAsync(q => q.Status == QuotationStatus.Accepted);
+            var rejected = await _unitOfWork.Repository<Quotation>().CountAsync(q => q.Status == QuotationStatus.Rejected);
+            var expiringSoon = await _unitOfWork.Repository<Quotation>().CountAsync(q =>
+                !q.IsArchived &&
+                (q.Status == QuotationStatus.Sent || q.Status == QuotationStatus.Approved) &&
+                q.ValidUntil >= now &&
+                q.ValidUntil <= now.AddDays(7));
+
+            var totalValue = await _unitOfWork.Repository<Quotation>()
+                .Where(q => !q.IsArchived)
+                .SumAsync(q => q.TotalAmount);
+
+            var conversionRate = total > 0 ? (accepted * 100m / total) : 0;
+
+            return new QuotationStatsDto
+            {
+                Total = total,
+                Draft = draft,
+                Sent = sent,
+                Accepted = accepted,
+                Rejected = rejected,
+                ExpiringSoon = expiringSoon,
+                TotalValue = totalValue,
+                ConversionRate = conversionRate
             };
         }
     }

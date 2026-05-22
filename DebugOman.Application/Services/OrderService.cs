@@ -278,7 +278,7 @@ namespace DebugOman.Application.Services
                 throw;
             }
         }
-        public async Task<OrderDetailsViewModel> UpdateOrderStatusAsync(int orderId, OrderStatus status)
+        public async Task<OrderDetailsViewModel> UpdateOrderStatusAsync(int orderId, OrderStatus status, bool sendNotification = true)
         {
             using var transaction = await unitOfWork.BeginTransactionAsync();
 
@@ -337,19 +337,22 @@ namespace DebugOman.Application.Services
 
                 try
                 {
-                    var orderForNotification = await unitOfWork.Repository<Order>().FirstOrDefaultAsync(
-                        predicate: o => o.Id == orderId,
-                        include: q => q
-                            .Include(o => o.OrderLines)
-                            .Include(o => o.Customer),
-                        asNoTracking: true);
-
-                    if (orderForNotification != null)
+                    if (sendNotification)
                     {
-                        await orderNotificationService.SendOrderStatusChangedNotificationAsync(
-                            orderForNotification,
-                            oldStatus,
-                            status);
+                        var orderForNotification = await unitOfWork.Repository<Order>().FirstOrDefaultAsync(
+                            predicate: o => o.Id == orderId,
+                            include: q => q
+                                .Include(o => o.OrderLines)
+                                .Include(o => o.Customer),
+                            asNoTracking: true);
+
+                        if (orderForNotification != null)
+                        {
+                            await orderNotificationService.SendOrderStatusChangedNotificationAsync(
+                                orderForNotification,
+                                oldStatus,
+                                status);
+                        }
                     }
                 }
                 catch (Exception emailEx)
@@ -548,6 +551,8 @@ namespace DebugOman.Application.Services
                 SubTotal = order.SubTotal,
                 Discount = order.Discount,
                 Tax = order.Tax,
+                CouponDiscountAmount = order.CouponDiscountAmount,
+                CouponCode = order.CouponCode,
                 ShippingCost = order.ShippingCost,
                 TotalAmount = order.TotalAmount,
                 ShippingMethod = order.ShippingMethod,

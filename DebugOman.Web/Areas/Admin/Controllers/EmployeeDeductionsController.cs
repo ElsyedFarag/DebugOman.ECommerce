@@ -6,21 +6,11 @@ using Microsoft.AspNetCore.Mvc;
 namespace DebugOman.Web.Areas.Admin.Controllers
 {
     [Area("Admin")]
-    public class EmployeeDeductionsController : Controller
+    public class EmployeeDeductionsController(
+        IEmployeeDeductionService deductionService,
+        IEmployeeService employeeService,
+        IEmployeeAttendanceService attendanceService) : Controller
     {
-        private readonly IEmployeeDeductionService _deductionService;
-        private readonly IEmployeeService _employeeService;
-        private readonly IEmployeeAttendanceService _attendanceService;
-
-        public EmployeeDeductionsController(
-            IEmployeeDeductionService deductionService,
-            IEmployeeService employeeService,
-            IEmployeeAttendanceService attendanceService)
-        {
-            _deductionService = deductionService;
-            _employeeService = employeeService;
-            _attendanceService = attendanceService;
-        }
 
         // ========================
         // Deduction Views
@@ -31,12 +21,12 @@ namespace DebugOman.Web.Areas.Admin.Controllers
             if (!employeeId.HasValue)
             {
                 // Show list of employees with deduction summary
-                var employees = await _employeeService.GetAllAsync();
+                var employees = await employeeService.GetAllAsync();
                 var summary = new List<EmployeeDeductionSummary>();
 
                 foreach (var emp in employees)
                 {
-                    var total = await _deductionService.GetEmployeeTotalDeductionsAsync(emp.Id);
+                    var total = await deductionService.GetEmployeeTotalDeductionsAsync(emp.Id);
                     if (total > 0)
                     {
                         summary.Add(new EmployeeDeductionSummary
@@ -51,17 +41,17 @@ namespace DebugOman.Web.Areas.Admin.Controllers
                 return View("EmployeeList", summary);
             }
 
-            var employee = await _employeeService.GetByIdAsync(employeeId.Value);
+            var employee = await employeeService.GetByIdAsync(employeeId.Value);
             if (employee == null || employee.Id == 0)
                 return NotFound();
 
-            var deductions = await _deductionService.GetEmployeeDeductionsAsync(employeeId.Value, isDeducted);
+            var deductions = await deductionService.GetEmployeeDeductionsAsync(employeeId.Value, isDeducted);
 
             ViewBag.EmployeeName = employee.FullName;
             ViewBag.EmployeeId = employee.Id;
-            ViewBag.TotalDeductions = await _deductionService.GetEmployeeTotalDeductionsAsync(employeeId.Value);
-            ViewBag.PendingDeductions = await _deductionService.GetEmployeeTotalDeductionsAsync(employeeId.Value, false);
-            ViewBag.DeductedAmount = await _deductionService.GetEmployeeTotalDeductionsAsync(employeeId.Value, true);
+            ViewBag.TotalDeductions = await deductionService.GetEmployeeTotalDeductionsAsync(employeeId.Value);
+            ViewBag.PendingDeductions = await deductionService.GetEmployeeTotalDeductionsAsync(employeeId.Value, false);
+            ViewBag.DeductedAmount = await deductionService.GetEmployeeTotalDeductionsAsync(employeeId.Value, true);
             ViewBag.CurrentFilter = isDeducted;
 
             return View("Index", deductions);
@@ -69,8 +59,8 @@ namespace DebugOman.Web.Areas.Admin.Controllers
 
         public async Task<IActionResult> Details(int id)
         {
-            var deductions = await _deductionService.GetEmployeeDeductionsAsync(id);
-            var employee = await _employeeService.GetByIdAsync(id);
+            var deductions = await deductionService.GetEmployeeDeductionsAsync(id);
+            var employee = await employeeService.GetByIdAsync(id);
 
             if (employee == null || employee.Id == 0)
                 return NotFound();
@@ -88,7 +78,7 @@ namespace DebugOman.Web.Areas.Admin.Controllers
 
         public async Task<IActionResult> Create(int employeeId)
         {
-            var employee = await _employeeService.GetByIdAsync(employeeId);
+            var employee = await employeeService.GetByIdAsync(employeeId);
             if (employee == null || employee.Id == 0)
                 return NotFound();
 
@@ -110,7 +100,7 @@ namespace DebugOman.Web.Areas.Admin.Controllers
             {
                 try
                 {
-                    await _deductionService.AddDeductionAsync(deduction);
+                    await deductionService.AddDeductionAsync(deduction);
                     TempData["Success"] = "Deduction added successfully";
                     return RedirectToAction(nameof(Index), new { employeeId = deduction.EmployeeId });
                 }
@@ -120,7 +110,7 @@ namespace DebugOman.Web.Areas.Admin.Controllers
                 }
             }
 
-            var employee = await _employeeService.GetByIdAsync(deduction.EmployeeId);
+            var employee = await employeeService.GetByIdAsync(deduction.EmployeeId);
             ViewBag.EmployeeName = employee?.FullName;
             ViewBag.DeductionTypes = Enum.GetValues(typeof(DeductionType));
 
@@ -129,13 +119,13 @@ namespace DebugOman.Web.Areas.Admin.Controllers
 
         public async Task<IActionResult> Edit(int id,int empId)
         {
-            var deductions = await _deductionService.GetEmployeeDeductionsAsync(empId);
+            var deductions = await deductionService.GetEmployeeDeductionsAsync(empId);
             var deduction = deductions.FirstOrDefault(d => d.Id == id);
 
             if (deduction == null)
                 return NotFound();
 
-            var employee = await _employeeService.GetByIdAsync(deduction.EmployeeId);
+            var employee = await employeeService.GetByIdAsync(deduction.EmployeeId);
             ViewBag.EmployeeName = employee?.FullName;
             ViewBag.DeductionTypes = Enum.GetValues(typeof(DeductionType));
 
@@ -153,7 +143,7 @@ namespace DebugOman.Web.Areas.Admin.Controllers
             {
                 try
                 {
-                    await _deductionService.UpdateDeductionAsync(deduction);
+                    await deductionService.UpdateDeductionAsync(deduction);
                     TempData["Success"] = "Deduction updated successfully";
                     return RedirectToAction(nameof(Index), new { employeeId = deduction.EmployeeId });
                 }
@@ -163,7 +153,7 @@ namespace DebugOman.Web.Areas.Admin.Controllers
                 }
             }
 
-            var employee = await _employeeService.GetByIdAsync(deduction.EmployeeId);
+            var employee = await employeeService.GetByIdAsync(deduction.EmployeeId);
             ViewBag.EmployeeName = employee?.FullName;
             ViewBag.DeductionTypes = Enum.GetValues(typeof(DeductionType));
 
@@ -172,13 +162,13 @@ namespace DebugOman.Web.Areas.Admin.Controllers
 
         public async Task<IActionResult> Delete(int id)
         {
-            var deductions = await _deductionService.GetEmployeeDeductionsAsync(0);
+            var deductions = await deductionService.GetEmployeeDeductionsAsync(0);
             var deduction = deductions.FirstOrDefault(d => d.Id == id);
 
             if (deduction == null)
                 return NotFound();
 
-            var employee = await _employeeService.GetByIdAsync(deduction.EmployeeId);
+            var employee = await employeeService.GetByIdAsync(deduction.EmployeeId);
             ViewBag.EmployeeName = employee?.FullName;
 
             return View(deduction);
@@ -188,13 +178,13 @@ namespace DebugOman.Web.Areas.Admin.Controllers
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> DeleteConfirmed(int id)
         {
-            var deductions = await _deductionService.GetEmployeeDeductionsAsync(0);
+            var deductions = await deductionService.GetEmployeeDeductionsAsync(0);
             var deduction = deductions.FirstOrDefault(d => d.Id == id);
 
             if (deduction != null)
             {
                 var employeeId = deduction.EmployeeId;
-                await _deductionService.DeleteDeductionAsync(id);
+                await deductionService.DeleteDeductionAsync(id);
                 TempData["Success"] = "Deduction deleted successfully";
                 return RedirectToAction(nameof(Index), new { employeeId });
             }
@@ -212,17 +202,17 @@ namespace DebugOman.Web.Areas.Admin.Controllers
         {
             try
             {
-                var employee = await _employeeService.GetByIdAsync(employeeId);
+                var employee = await employeeService.GetByIdAsync(employeeId);
                 if (employee == null || employee.Id == 0)
                     return Json(new { success = false, message = "Employee not found" });
 
-                var absentDays = await _attendanceService.GetAbsentDaysCountAsync(employeeId, year, month);
+                var absentDays = await attendanceService.GetAbsentDaysCountAsync(employeeId, year, month);
                 var dailyRate = employee.BaseSalary / DateTime.DaysInMonth(year, month);
                 var deductionAmount = absentDays * dailyRate;
 
                 if (absentDays > 0)
                 {
-                    var deduction = await _deductionService.AddAbsenceDeductionAsync(employeeId, absentDays, dailyRate);
+                    var deduction = await deductionService.AddAbsenceDeductionAsync(employeeId, absentDays, dailyRate);
                     return Json(new
                     {
                         success = true,
@@ -248,17 +238,17 @@ namespace DebugOman.Web.Areas.Admin.Controllers
         {
             try
             {
-                var employee = await _employeeService.GetByIdAsync(employeeId);
+                var employee = await employeeService.GetByIdAsync(employeeId);
                 if (employee == null || employee.Id == 0)
                     return Json(new { success = false, message = "Employee not found" });
 
-                var lateDays = await _attendanceService.GetLateDaysCountAsync(employeeId, year, month);
+                var lateDays = await attendanceService.GetLateDaysCountAsync(employeeId, year, month);
                 var hourlyRate = employee.BaseSalary / (20 * 8); // 20 working days * 8 hours
                 var deductionAmount = lateDays * hourlyRate * 2; // 2 hours deduction per late day
 
                 if (lateDays > 0)
                 {
-                    var deduction = await _deductionService.AddLateDeductionAsync(employeeId, lateDays * 60, hourlyRate);
+                    var deduction = await deductionService.AddLateDeductionAsync(employeeId, lateDays * 60, hourlyRate);
                     return Json(new
                     {
                         success = true,
@@ -284,7 +274,7 @@ namespace DebugOman.Web.Areas.Admin.Controllers
         {
             try
             {
-                var deduction = await _deductionService.AddLoanDeductionAsync(employeeId, amount, reason);
+                var deduction = await deductionService.AddLoanDeductionAsync(employeeId, amount, reason);
                 return Json(new { success = true, message = "Loan deduction added successfully" });
             }
             catch (Exception ex)
@@ -299,11 +289,11 @@ namespace DebugOman.Web.Areas.Admin.Controllers
 
         public async Task<IActionResult> Report(int employeeId, DateTime? fromDate, DateTime? toDate)
         {
-            var employee = await _employeeService.GetByIdAsync(employeeId);
+            var employee = await employeeService.GetByIdAsync(employeeId);
             if (employee == null || employee.Id == 0)
                 return NotFound();
 
-            var deductions = await _deductionService.GetEmployeeDeductionsAsync(employeeId, null, fromDate, toDate);
+            var deductions = await deductionService.GetEmployeeDeductionsAsync(employeeId, null, fromDate, toDate);
 
             ViewBag.EmployeeName = employee.FullName;
             ViewBag.EmployeeId = employeeId;
@@ -318,13 +308,13 @@ namespace DebugOman.Web.Areas.Admin.Controllers
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Export(int employeeId, DateTime? fromDate, DateTime? toDate)
         {
-            var report = await _deductionService.ExportDeductionReportAsync(employeeId, fromDate, toDate);
+            var report = await deductionService.ExportDeductionReportAsync(employeeId, fromDate, toDate);
             return File(report, "text/csv", $"Deductions_{employeeId}_{DateTime.Now:yyyyMMdd}.csv");
         }
 
         public async Task<IActionResult> TopDeductions(int count = 10)
         {
-            var topDeductions = await _deductionService.GetTopDeductionsAsync(count);
+            var topDeductions = await deductionService.GetTopDeductionsAsync(count);
             return View(topDeductions);
         }
 
@@ -335,8 +325,8 @@ namespace DebugOman.Web.Areas.Admin.Controllers
         [HttpGet]
         public async Task<IActionResult> GetEmployeeDeductionSummary(int employeeId)
         {
-            var total = await _deductionService.GetEmployeeTotalDeductionsAsync(employeeId);
-            var pending = await _deductionService.GetEmployeeTotalDeductionsAsync(employeeId, false);
+            var total = await deductionService.GetEmployeeTotalDeductionsAsync(employeeId);
+            var pending = await deductionService.GetEmployeeTotalDeductionsAsync(employeeId, false);
             var deducted = total - pending;
 
             return Json(new

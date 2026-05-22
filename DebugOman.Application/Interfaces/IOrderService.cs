@@ -12,7 +12,7 @@ namespace DebugOman.Application.Interfaces
         Task<List<SelectListItem>> GetOrdersSelectListAsync();
         Task<OrderDetailsViewModel> CreateOrderAsync(CreateOrderViewModel model); 
         Task<OrderDetailsViewModel> UpdateOrderAsync(EditOrderViewModel model);
-        Task<OrderDetailsViewModel> UpdateOrderStatusAsync(int orderId, OrderStatus status);
+        Task<OrderDetailsViewModel> UpdateOrderStatusAsync(int orderId, OrderStatus status, bool sendNotification = true);
         Task<OrderDetailsViewModel> UpdatePaymentStatusAsync(int orderId, PaymentStatus paymentStatus, string? paymentMethod = null);
         Task<OrderDetailsViewModel> SubmitOrderAsync(int orderId);
         Task<OrderDetailsViewModel> ConfirmOrderAsync(int orderId);

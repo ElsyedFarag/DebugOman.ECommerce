@@ -13,39 +13,16 @@ namespace DebugOman.Web.Areas.Admin.Controllers
 {
     [Area("Admin")]
     [Authorize] 
-    public class InvoicesController : Controller
+    public class InvoicesController(
+        IInvoiceService invoiceService,
+        IOrderService orderService,
+        ICustomerService customerService,
+        IEmployeeService employeeService,
+        IProductCoreService productService,
+        IPaymentService paymentService,
+        IPaymentMethodService paymentMethodService,
+        ILogger<InvoicesController> logger) : Controller
     {
-        private readonly IInvoiceService _invoiceService;
-        private readonly IOrderService _orderService;
-        private readonly ICustomerService _customerService;
-        private readonly IEmployeeService _employeeService;
-        private readonly IProductCoreService _productService;
-        private readonly IPaymentService _paymentService;
-        private readonly IPaymentMethodService _paymentMethodService;
-        private readonly IAuditLogService _auditLogService; 
-        private readonly ILogger<InvoicesController> _logger;
-        public InvoicesController(
-            IInvoiceService invoiceService,
-            IOrderService orderService,
-            ICustomerService customerService,
-            IEmployeeService employeeService,
-            IProductCoreService productService,
-            IPaymentService paymentService,
-            IPaymentMethodService paymentMethodService,
-            IAuditLogService auditLogService,
-            ILogger<InvoicesController> logger) 
-        {
-            _invoiceService = invoiceService;
-            _orderService = orderService;
-            _customerService = customerService;
-            _employeeService = employeeService;
-            _productService = productService;
-            _paymentService = paymentService;
-            _paymentMethodService = paymentMethodService;
-            _auditLogService = auditLogService;
-            _logger = logger;
-        }
-
         private string GetCurrentUserId()
         {
             return User.FindFirstValue(ClaimTypes.NameIdentifier) ?? "Unknown";
@@ -85,9 +62,9 @@ namespace DebugOman.Web.Areas.Admin.Controllers
         {
             try
             {
-                var invoices = await _invoiceService.GetFilteredInvoicesAsync(filter);
-                var totalRevenue = await _invoiceService.GetTotalRevenueAsync(filter.FromDate, filter.ToDate);
-                var outstandingAmount = await _invoiceService.GetOutstandingAmountAsync();
+                var invoices = await invoiceService.GetFilteredInvoicesAsync(filter);
+                var totalRevenue = await invoiceService.GetTotalRevenueAsync(filter.FromDate, filter.ToDate);
+                var outstandingAmount = await invoiceService.GetOutstandingAmountAsync();
 
                 ViewBag.Filter = filter;
                 ViewBag.TotalRevenue = totalRevenue;
@@ -96,25 +73,11 @@ namespace DebugOman.Web.Areas.Admin.Controllers
                 ViewBag.StatusList = Enum.GetValues(typeof(InvoiceStatus));
                 ViewBag.GetStatusColor = new Func<InvoiceStatus, string>(GetStatusColor);
                 ViewBag.GetPaymentStatusColor = new Func<PaymentStatus, string>(GetPaymentStatusColor);
-
-                // تسجيل عملية عرض قائمة الفواتير
-                await _auditLogService.LogViewAsync(
-                    GetCurrentUserId(),
-                    GetCurrentUserName(),
-                    "Invoice",
-                    null
-                );
-
                 return View(invoices);
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Error loading invoices index");
-                await _auditLogService.LogAsync(
-                    GetCurrentUserId(), GetCurrentUserName(), "View", "Invoice", null,
-                    $"Failed to load invoices list: {ex.Message}", null, null,
-                    "Invoices", "Index", false, ex.Message
-                );
+                logger.LogError(ex, "Error loading invoices index");
                 TempData["Error"] = "An error occurred while loading invoices list.";
                 return View(new List<Invoice>());
             }
@@ -124,21 +87,16 @@ namespace DebugOman.Web.Areas.Admin.Controllers
         {
             try
             {
-                var invoice = await _invoiceService.GetInvoiceByIdAsync(id);
+                var invoice = await invoiceService.GetInvoiceByIdAsync(id);
 
                 if (invoice == null)
                 {
-                    await _auditLogService.LogAsync(
-                        GetCurrentUserId(), GetCurrentUserName(), "View", "Invoice", id.ToString(),
-                        $"Invoice with ID {id} not found", null, null,
-                        "Invoices", "Details", false, "Invoice not found"
-                    );
                     TempData["Error"] = $"Invoice with ID {id} not found.";
                     return NotFound();
                 }
 
-                var payments = await _paymentService.GetPaymentsByInvoiceAsync(id);
-                var paymentMethods = await _paymentMethodService.GetAllPaymentMethodsAsync();
+                var payments = await paymentService.GetPaymentsByInvoiceAsync(id);
+                var paymentMethods = await paymentMethodService.GetAllPaymentMethodsAsync();
 
                 ViewBag.Payments = payments;
                 ViewBag.PaymentMethods = new SelectList(paymentMethods, "Id", "Name");
@@ -146,24 +104,12 @@ namespace DebugOman.Web.Areas.Admin.Controllers
                 ViewBag.GetStatusColor = new Func<InvoiceStatus, string>(GetStatusColor);
                 ViewBag.GetPaymentStatusColor = new Func<PaymentStatus, string>(GetPaymentStatusColor);
 
-                // تسجيل عملية عرض تفاصيل الفاتورة
-                await _auditLogService.LogViewAsync(
-                    GetCurrentUserId(),
-                    GetCurrentUserName(),
-                    "Invoice",
-                    id.ToString()
-                );
-
                 return View(invoice);
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Error viewing invoice details for ID {InvoiceId}", id);
-                await _auditLogService.LogAsync(
-                    GetCurrentUserId(), GetCurrentUserName(), "View", "Invoice", id.ToString(),
-                    $"Failed to load invoice details: {ex.Message}", null, null,
-                    "Invoices", "Details", false, ex.Message
-                );
+                logger.LogError(ex, "Error viewing invoice details for ID {InvoiceId}", id);
+               
                 TempData["Error"] = "An error occurred while loading invoice details.";
                 return RedirectToAction(nameof(Index));
             }
@@ -203,29 +149,16 @@ namespace DebugOman.Web.Areas.Admin.Controllers
                         return View(model);
                     }
 
-                    var createdInvoice = await _invoiceService.CreateInvoiceAsync(model);
+                    var createdInvoice = await invoiceService.CreateInvoiceAsync(model);
 
-                    // تسجيل عملية إنشاء الفاتورة
-                    await _auditLogService.LogCreateAsync(
-                        createdInvoice,
-                        GetCurrentUserId(),
-                        GetCurrentUserName(),
-                        "Invoice",
-                        createdInvoice.Id.ToString()
-                    );
 
                     TempData["Success"] = $"Invoice {createdInvoice.InvoiceNumber} created successfully!";
                     return RedirectToAction(nameof(Details), new { id = createdInvoice.Id });
                 }
                 catch (Exception ex)
                 {
-                    _logger.LogError(ex, "Error creating invoice");
-                    await _auditLogService.LogAsync(
-                        GetCurrentUserId(), GetCurrentUserName(), "Create", "Invoice", null,
-                        $"Failed to create invoice: {ex.Message}",
-                        JsonSerializer.Serialize(model), null,
-                        "Invoices", "Create", false, ex.Message
-                    );
+                    logger.LogError(ex, "Error creating invoice");
+                 
                     ModelState.AddModelError("", ex.Message);
                 }
             }
@@ -238,28 +171,15 @@ namespace DebugOman.Web.Areas.Admin.Controllers
         {
             try
             {
-                var invoice = await _invoiceService.CreateInvoiceFromOrderAsync(orderId);
+                var invoice = await invoiceService.CreateInvoiceFromOrderAsync(orderId);
 
-                // تسجيل عملية إنشاء فاتورة من طلب
-                await _auditLogService.LogCreateAsync(
-                    invoice,
-                    GetCurrentUserId(),
-                    GetCurrentUserName(),
-                    "Invoice",
-                    invoice.Id.ToString()
-                );
-
+              
                 TempData["Success"] = $"Invoice {invoice.InvoiceNumber} created successfully from order!";
                 return RedirectToAction(nameof(Details), new { id = invoice.Id });
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Error creating invoice from order {OrderId}", orderId);
-                await _auditLogService.LogAsync(
-                    GetCurrentUserId(), GetCurrentUserName(), "Create", "Invoice", null,
-                    $"Failed to create invoice from order {orderId}: {ex.Message}", null, null,
-                    "Invoices", "CreateFromOrder", false, ex.Message
-                );
+                logger.LogError(ex, "Error creating invoice from order {OrderId}", orderId);
                 TempData["Error"] = ex.Message;
                 return RedirectToAction(nameof(Index));
             }
@@ -271,44 +191,15 @@ namespace DebugOman.Web.Areas.Admin.Controllers
         {
             try
             {
-                // جلب الفاتورة قبل الدفع لتسجيل الحالة القديمة
-                var oldInvoice = await _invoiceService.GetInvoiceByIdAsync(invoiceId);
+                var oldInvoice = await invoiceService.GetInvoiceByIdAsync(invoiceId);
 
-                var payment = await _invoiceService.AddPaymentAsync(invoiceId, paymentMethodId, amount, referenceNumber, GetCurrentUserName());
-
-                // جلب الفاتورة بعد الدفع لتسجيل الحالة الجديدة
-                var newInvoice = await _invoiceService.GetInvoiceByIdAsync(invoiceId);
-
-                // تسجيل عملية الدفع (تحديث الفاتورة)
-                await _auditLogService.LogUpdateAsync(
-                    oldInvoice,
-                    newInvoice,
-                    GetCurrentUserId(),
-                    GetCurrentUserName(),
-                    "Invoice",
-                    invoiceId.ToString()
-                );
-
-                // تسجيل منفصل لعملية الدفع نفسها
-                await _auditLogService.LogAsync(
-                    GetCurrentUserId(), GetCurrentUserName(), "Payment", "Invoice", invoiceId.ToString(),
-                    $"Payment of {amount} OMR added via payment method ID {paymentMethodId}. Reference: {referenceNumber ?? "N/A"}",
-                    JsonSerializer.Serialize(new { invoiceId, amount, paymentMethodId, referenceNumber }), null,
-                    "Invoices", "AddPayment", true, null
-                );
-
+                var payment = await invoiceService.AddPaymentAsync(invoiceId, paymentMethodId, amount, referenceNumber, GetCurrentUserName());
                 TempData["Success"] = $"Payment of {amount:F3} OMR added successfully!";
                 return RedirectToAction(nameof(Details), new { id = invoiceId });
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Error adding payment to invoice {InvoiceId}", invoiceId);
-                await _auditLogService.LogAsync(
-                    GetCurrentUserId(), GetCurrentUserName(), "Payment", "Invoice", invoiceId.ToString(),
-                    $"Failed to add payment: {ex.Message}",
-                    JsonSerializer.Serialize(new { invoiceId, amount, paymentMethodId, referenceNumber }), null,
-                    "Invoices", "AddPayment", false, ex.Message
-                );
+                logger.LogError(ex, "Error adding payment to invoice {InvoiceId}", invoiceId);
                 TempData["Error"] = ex.Message;
                 return RedirectToAction(nameof(Details), new { id = invoiceId });
             }
@@ -320,37 +211,21 @@ namespace DebugOman.Web.Areas.Admin.Controllers
         {
             try
             {
-                var oldInvoice = await _invoiceService.GetInvoiceByIdAsync(id);
+                var oldInvoice = await invoiceService.GetInvoiceByIdAsync(id);
                 if (oldInvoice == null)
                 {
                     TempData["Error"] = "Invoice not found.";
                     return RedirectToAction(nameof(Index));
                 }
 
-                var invoice = await _invoiceService.UpdateInvoiceStatusAsync(id, status);
-                var newInvoice = await _invoiceService.GetInvoiceByIdAsync(id);
-
-                // تسجيل عملية تغيير الحالة
-                await _auditLogService.LogUpdateAsync(
-                    oldInvoice,
-                    newInvoice,
-                    GetCurrentUserId(),
-                    GetCurrentUserName(),
-                    "Invoice",
-                    id.ToString()
-                );
+                var invoice = await invoiceService.UpdateInvoiceStatusAsync(id, status);
 
                 TempData["Success"] = $"Invoice status updated to {status}";
                 return RedirectToAction(nameof(Details), new { id });
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Error updating invoice status for {InvoiceId}", id);
-                await _auditLogService.LogAsync(
-                    GetCurrentUserId(), GetCurrentUserName(), "Update", "Invoice", id.ToString(),
-                    $"Failed to update invoice status: {ex.Message}", null, null,
-                    "Invoices", "UpdateStatus", false, ex.Message
-                );
+                logger.LogError(ex, "Error updating invoice status for {InvoiceId}", id);
                 TempData["Error"] = ex.Message;
                 return RedirectToAction(nameof(Details), new { id });
             }
@@ -362,33 +237,14 @@ namespace DebugOman.Web.Areas.Admin.Controllers
         {
             try
             {
-                var oldInvoice = await _invoiceService.GetInvoiceByIdAsync(id);
+                var oldInvoice = await invoiceService.GetInvoiceByIdAsync(id);
                 if (oldInvoice == null)
                 {
                     TempData["Error"] = "Invoice not found.";
                     return RedirectToAction(nameof(Index));
                 }
 
-                var result = await _invoiceService.CancelInvoiceAsync(id, reason);
-                var newInvoice = await _invoiceService.GetInvoiceByIdAsync(id);
-
-                // تسجيل عملية إلغاء الفاتورة
-                await _auditLogService.LogUpdateAsync(
-                    oldInvoice,
-                    newInvoice,
-                    GetCurrentUserId(),
-                    GetCurrentUserName(),
-                    "Invoice",
-                    id.ToString()
-                );
-
-                // تسجيل سبب الإلغاء بشكل منفصل
-                await _auditLogService.LogAsync(
-                    GetCurrentUserId(), GetCurrentUserName(), "Cancel", "Invoice", id.ToString(),
-                    $"Invoice cancelled. Reason: {reason}", null, null,
-                    "Invoices", "Cancel", true, null
-                );
-
+                var result = await invoiceService.CancelInvoiceAsync(id, reason);
                 if (result)
                     TempData["Success"] = "Invoice cancelled successfully!";
 
@@ -396,12 +252,7 @@ namespace DebugOman.Web.Areas.Admin.Controllers
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Error cancelling invoice {InvoiceId}", id);
-                await _auditLogService.LogAsync(
-                    GetCurrentUserId(), GetCurrentUserName(), "Cancel", "Invoice", id.ToString(),
-                    $"Failed to cancel invoice: {ex.Message}", null, null,
-                    "Invoices", "Cancel", false, ex.Message
-                );
+                logger.LogError(ex, "Error cancelling invoice {InvoiceId}", id);
                 TempData["Error"] = ex.Message;
                 return RedirectToAction(nameof(Details), new { id });
             }
@@ -411,7 +262,7 @@ namespace DebugOman.Web.Areas.Admin.Controllers
         {
             try
             {
-                var invoice = await _invoiceService.GetInvoiceByIdAsync(id);
+                var invoice = await invoiceService.GetInvoiceByIdAsync(id);
 
                 if (invoice == null)
                 {
@@ -423,7 +274,7 @@ namespace DebugOman.Web.Areas.Admin.Controllers
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Error loading delete confirmation for invoice {InvoiceId}", id);
+                logger.LogError(ex, "Error loading delete confirmation for invoice {InvoiceId}", id);
                 TempData["Error"] = "An error occurred.";
                 return RedirectToAction(nameof(Index));
             }
@@ -435,28 +286,13 @@ namespace DebugOman.Web.Areas.Admin.Controllers
         {
             try
             {
-                var invoice = await _invoiceService.GetInvoiceByIdAsync(id);
+                var invoice = await invoiceService.GetInvoiceByIdAsync(id);
                 if (invoice == null)
                 {
-                    await _auditLogService.LogAsync(
-                        GetCurrentUserId(), GetCurrentUserName(), "Delete", "Invoice", id.ToString(),
-                        $"Attempted to delete non-existent invoice with ID {id}", null, null,
-                        "Invoices", "DeleteConfirmed", false, "Invoice not found"
-                    );
                     TempData["Error"] = $"Invoice with ID {id} not found.";
                     return RedirectToAction(nameof(Index));
                 }
-
-                // تسجيل عملية حذف الفاتورة (Soft Delete)
-                await _auditLogService.LogDeleteAsync(
-                    invoice,
-                    GetCurrentUserId(),
-                    GetCurrentUserName(),
-                    "Invoice",
-                    id.ToString()
-                );
-
-                var result = await _invoiceService.DeleteInvoiceAsync(id);
+                var result = await invoiceService.DeleteInvoiceAsync(id);
 
                 if (result)
                     TempData["Success"] = $"Invoice {invoice?.InvoiceNumber} deleted successfully!";
@@ -465,12 +301,7 @@ namespace DebugOman.Web.Areas.Admin.Controllers
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Error deleting invoice {InvoiceId}", id);
-                await _auditLogService.LogAsync(
-                    GetCurrentUserId(), GetCurrentUserName(), "Delete", "Invoice", id.ToString(),
-                    $"Failed to delete invoice: {ex.Message}", null, null,
-                    "Invoices", "DeleteConfirmed", false, ex.Message
-                );
+                logger.LogError(ex, "Error deleting invoice {InvoiceId}", id);
                 TempData["Error"] = ex.Message;
                 return RedirectToAction(nameof(Delete), new { id });
             }
@@ -479,31 +310,23 @@ namespace DebugOman.Web.Areas.Admin.Controllers
         {
             try
             {
-                var invoice = await _invoiceService.GetInvoiceByIdAsync(id);
+                var invoice = await invoiceService.GetInvoiceByIdAsync(id);
                 if (invoice == null)
                 {
                     TempData["Error"] = "Invoice not found.";
                     return NotFound();
                 }
 
-                var payments = await _paymentService.GetPaymentsByInvoiceAsync(id);
+                var payments = await paymentService.GetPaymentsByInvoiceAsync(id);
                 var remaining = invoice.TotalAmount - payments.Sum(p => p.Amount);
 
                 var pdfBytes = InvoicePdfDocument.Generate(invoice, payments, remaining);
-
-                await _auditLogService.LogAsync(
-                    GetCurrentUserId(), GetCurrentUserName(),
-                    "Download", "Invoice", id.ToString(),
-                    "Invoice downloaded as PDF", null, null,
-                    "Invoices", "Download", true, null
-                );
-
                 var fileName = $"Invoice-{invoice.InvoiceNumber}.pdf";
                 return File(pdfBytes, "application/pdf", fileName);
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Error downloading invoice {InvoiceId}", id);
+                logger.LogError(ex, "Error downloading invoice {InvoiceId}", id);
                 TempData["Error"] = "An error occurred while generating the PDF.";
                 return RedirectToAction(nameof(Details), new { id });
             }
@@ -516,29 +339,22 @@ namespace DebugOman.Web.Areas.Admin.Controllers
             {
                 var statistics = new InvoiceStatisticsViewModel
                 {
-                    TotalRevenue = await _invoiceService.GetTotalRevenueAsync(),
-                    OutstandingAmount = await _invoiceService.GetOutstandingAmountAsync(),
-                    StatusStats = await _invoiceService.GetInvoiceStatusStatisticsAsync(),
-                    PaymentMethodStats = await _invoiceService.GetPaymentMethodSummaryAsync(),
-                    DailyRevenue = await _invoiceService.GetDailyRevenueAsync(30)
+                    TotalRevenue = await invoiceService.GetTotalRevenueAsync(),
+                    OutstandingAmount = await invoiceService.GetOutstandingAmountAsync(),
+                    StatusStats = await invoiceService.GetInvoiceStatusStatisticsAsync(),
+                    PaymentMethodStats = await invoiceService.GetPaymentMethodSummaryAsync(),
+                    DailyRevenue = await invoiceService.GetDailyRevenueAsync(30)
                 };
 
                 statistics.TotalInvoices = statistics.StatusStats.Values.Sum();
                 statistics.PaidInvoices = statistics.StatusStats.GetValueOrDefault("Paid", 0);
                 statistics.OverdueInvoices = statistics.StatusStats.GetValueOrDefault("Overdue", 0);
 
-                await _auditLogService.LogViewAsync(
-                    GetCurrentUserId(),
-                    GetCurrentUserName(),
-                    "InvoiceStatistics",
-                    null
-                );
-
                 return View(statistics);
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Error loading statistics");
+                logger.LogError(ex, "Error loading statistics");
                 TempData["Error"] = "An error occurred while loading statistics.";
                 return View(new InvoiceStatisticsViewModel());
             }
@@ -550,26 +366,14 @@ namespace DebugOman.Web.Areas.Admin.Controllers
         {
             try
             {
-                // تسجيل عملية التصدير
-                await _auditLogService.LogExportAsync(
-                    GetCurrentUserId(),
-                    GetCurrentUserName(),
-                    "Invoice",
-                    "CSV"
-                );
 
-                var data = await _invoiceService.ExportInvoicesToExcelAsync(fromDate, toDate);
+                var data = await invoiceService.ExportInvoicesToExcelAsync(fromDate, toDate);
                 TempData["Success"] = "Invoices exported successfully!";
                 return File(data, "text/csv", $"Invoices_{DateTime.Now:yyyyMMdd}.csv");
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Error exporting invoices");
-                await _auditLogService.LogAsync(
-                    GetCurrentUserId(), GetCurrentUserName(), "Export", "Invoice", null,
-                    $"Failed to export invoices: {ex.Message}", null, null,
-                    "Invoices", "Export", false, ex.Message
-                );
+                logger.LogError(ex, "Error exporting invoices");
                 TempData["Error"] = "Failed to export invoices.";
                 return RedirectToAction(nameof(Index));
             }
@@ -578,11 +382,11 @@ namespace DebugOman.Web.Areas.Admin.Controllers
         [HttpGet]
         public async Task<IActionResult> GetInvoiceSummary(int id)
         {
-            var invoice = await _invoiceService.GetInvoiceByIdAsync(id);
+            var invoice = await invoiceService.GetInvoiceByIdAsync(id);
             if (invoice == null)
                 return Json(new { exists = false });
 
-            var payments = await _paymentService.GetPaymentsByInvoiceAsync(id);
+            var payments = await paymentService.GetPaymentsByInvoiceAsync(id);
             var paidAmount = payments.Sum(p => p.Amount);
 
             return Json(new
@@ -600,7 +404,7 @@ namespace DebugOman.Web.Areas.Admin.Controllers
         [HttpGet]
         public async Task<IActionResult> GetProductPrice(int productId)
         {
-            var product = await _productService.GetByIdAsync(productId);
+            var product = await productService.GetByIdAsync(productId);
             if (product == null)
                 return Json(new { success = false });
 
@@ -609,19 +413,19 @@ namespace DebugOman.Web.Areas.Admin.Controllers
 
         private async Task LoadDropdowns()
         {
-            var customers = await _customerService.GetCustomersSelectList();
+            var customers = await customerService.GetCustomersSelectList();
             ViewBag.Customers = new SelectList(customers, "Id", "FullName");
 
-            var cashiers = await _employeeService.GetActiveEmployeesAsync();
+            var cashiers = await employeeService.GetActiveEmployeesAsync();
             ViewBag.Cashiers = new SelectList(cashiers, "Id", "FullName");
 
-            var products = await _productService.GetAllAsync();
+            var products = await productService.GetAllAsync();
             ViewBag.Products = new SelectList(products, "Id", "Name");
 
             var productPrices = products.ToDictionary(p => p.Id.ToString(), p => p.Price);
             ViewBag.ProductPrices = productPrices;
 
-            var orders = await _orderService.GetAllOrdersAsync();
+            var orders = await orderService.GetAllOrdersAsync();
             ViewBag.Orders = new SelectList(orders, "Id", "OrderNumber");
         }
     }

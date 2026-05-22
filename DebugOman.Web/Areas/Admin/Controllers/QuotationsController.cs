@@ -7,9 +7,8 @@ using DebugOman.Domain.Enums;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Logging;
 
-namespace DebugOman.Web.Areas.Admin.Controllers   // ✅ FIX: namespace يطابق مجلد Areas/Admin
+namespace DebugOman.Web.Areas.Admin.Controllers   
 {
     [Area("Admin")]
     [Authorize]
@@ -19,7 +18,6 @@ namespace DebugOman.Web.Areas.Admin.Controllers   // ✅ FIX: namespace يطاب
         ILogger<QuotationsController> logger)
         : Controller
     {
-        // ─── ألوان الحالات — تُعاد في أكثر من Action ──────
         private static readonly Dictionary<QuotationStatus, string> StatusColors = new()
         {
             { QuotationStatus.Draft,       "secondary" },

@@ -45,7 +45,6 @@ namespace DebugOman.Application.Services
                 await _unitOfWork.SaveChangesAsync();
 
 
-                // إرسال إشعار فوري عبر SignalR
                 await _hubContext.Clients.User(userId)
                      .SendAsync("ReceiveNotification", new
                      {
@@ -96,7 +95,6 @@ namespace DebugOman.Application.Services
                 await _unitOfWork.Repository<Notification>().AddRangeAsync(notifications);
                 await _unitOfWork.SaveChangesAsync();
 
-                // إرسال إشعارات فورية لجميع المستخدمين
                 foreach (var userId in userIds)
                 {
                     await _hubContext.Clients.User(userId)
@@ -131,7 +129,6 @@ namespace DebugOman.Application.Services
                     .Take(count)
                     .ToListAsync();
 
-                // لا نسجل عمليات القراءة المتكررة في Audit Log لتجنب التضخم
                 return notifications;
             }
             catch (Exception ex)
@@ -173,7 +170,6 @@ namespace DebugOman.Application.Services
                     _unitOfWork.Repository<Notification>().Update(notification);
                     await _unitOfWork.SaveChangesAsync();
 
-                    // إعلام المستخدم بتحديث حالة الإشعار
                     await _hubContext.Clients.User(notification.UserId)
                         .SendAsync("NotificationMarkedAsRead", notificationId);
                 }

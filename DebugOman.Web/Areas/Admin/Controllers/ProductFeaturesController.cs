@@ -25,13 +25,12 @@ namespace DebugOman.Web.Areas.Admin.Controllers
             ICategoryService categoryService,
             IBrandService brandService,
             ISupplierService supplierService,
-            IAuditLogService auditLogService,
             IMapper mapper,
             IWebHostEnvironment webHostEnvironment,
             ILogger<ProductsBaseController> logger)
             : base(productCoreService, inventoryService, imageService, ratingService,
                   variantService, tagService, pricingService, productSupplierService,
-                  categoryService, brandService, supplierService, auditLogService,
+                  categoryService, brandService, supplierService,
                   mapper, webHostEnvironment, logger , featureService)
         {
         }
@@ -98,11 +97,6 @@ namespace DebugOman.Web.Areas.Admin.Controllers
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error loading features for product ID: {ProductId}", id);
-                await _auditLogService.LogAsync(
-                    GetCurrentUserId(), GetCurrentUserName(), "View", "ProductFeature", id.ToString(),
-                    $"Failed to load features: {ex.Message}", null, null,
-                    "Products", "Features", false, ex.Message
-                );
                 TempData["ErrorMessage"] = "An error occurred while loading features.";
                 return RedirectToAction("Index", "Products");
             }
@@ -123,14 +117,6 @@ namespace DebugOman.Web.Areas.Admin.Controllers
                 if (result)
                 {
                     var feature = await _productFeatureService.GetFeatureByIdAsync(model.FeatureId);
-
-                    await _auditLogService.LogAsync(
-                        GetCurrentUserId(), GetCurrentUserName(), "AssignFeature", "ProductFeature", model.ProductId.ToString(),
-                        $"Assigned feature '{feature?.Name}' (ID: {model.FeatureId}) to product with value: {model.Value}",
-                        null, null,
-                        "Products", "AssignFeature", true, null
-                    );
-
                     return Json(new { success = true, message = "Feature assigned successfully!" });
                 }
 
@@ -139,11 +125,6 @@ namespace DebugOman.Web.Areas.Admin.Controllers
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error assigning feature to product");
-                await _auditLogService.LogAsync(
-                    GetCurrentUserId(), GetCurrentUserName(), "AssignFeature", "ProductFeature", model?.ProductId.ToString(),
-                    $"Failed to assign feature: {ex.Message}", JsonSerializer.Serialize(model), null,
-                    "Products", "AssignFeature", false, ex.Message
-                );
                 return Json(new { success = false, message = ex.Message });
             }
         }
@@ -159,12 +140,6 @@ namespace DebugOman.Web.Areas.Admin.Controllers
 
                 if (result)
                 {
-                    await _auditLogService.LogAsync(
-                        GetCurrentUserId(), GetCurrentUserName(), "RemoveFeature", "ProductFeature", productId.ToString(),
-                        $"Removed feature '{feature?.Name}' (ID: {featureId}) from product",
-                        null, null,
-                        "Products", "RemoveFeature", true, null
-                    );
 
                     return Json(new { success = true, message = "Feature removed successfully!" });
                 }
@@ -174,11 +149,6 @@ namespace DebugOman.Web.Areas.Admin.Controllers
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error removing feature from product");
-                await _auditLogService.LogAsync(
-                    GetCurrentUserId(), GetCurrentUserName(), "RemoveFeature", "ProductFeature", productId.ToString(),
-                    $"Failed to remove feature: {ex.Message}", null, null,
-                    "Products", "RemoveFeature", false, ex.Message
-                );
                 return Json(new { success = false, message = ex.Message });
             }
         }
@@ -194,14 +164,6 @@ namespace DebugOman.Web.Areas.Admin.Controllers
                 if (result)
                 {
                     var feature = await _productFeatureService.GetFeatureByIdAsync(featureId);
-
-                    await _auditLogService.LogAsync(
-                        GetCurrentUserId(), GetCurrentUserName(), "UpdateFeatureValue", "ProductFeature", productId.ToString(),
-                        $"Updated feature '{feature?.Name}' value to: {value}",
-                        null, null,
-                        "Products", "UpdateFeatureValue", true, null
-                    );
-
                     return Json(new { success = true, message = "Feature value updated successfully!" });
                 }
 
@@ -267,26 +229,12 @@ namespace DebugOman.Web.Areas.Admin.Controllers
             {
                 var feature = _mapper.Map<ProductFeature>(model);
                 var createdFeature = await _productFeatureService.CreateFeatureAsync(model);
-
-                await _auditLogService.LogCreateAsync(
-                    createdFeature,
-                    GetCurrentUserId(),
-                    GetCurrentUserName(),
-                    "ProductFeature",
-                    createdFeature.Id.ToString()
-                );
-
                 TempData["SuccessMessage"] = $"Feature '{model.Name}' created successfully!";
                 return RedirectToAction(nameof(ManageFeatures));
             }
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error creating feature");
-                await _auditLogService.LogAsync(
-                    GetCurrentUserId(), GetCurrentUserName(), "Create", "ProductFeature", null,
-                    $"Failed to create feature: {ex.Message}", JsonSerializer.Serialize(model), null,
-                    "Products", "CreateFeature", false, ex.Message
-                );
                 ModelState.AddModelError("", "An error occurred while creating the feature.");
                 return View(model);
             }
@@ -336,28 +284,12 @@ namespace DebugOman.Web.Areas.Admin.Controllers
                 var feature = _mapper.Map<ProductFeature>(model);
                 await _productFeatureService.UpdateFeatureAsync(feature);
 
-                var newFeature = await _productFeatureService.GetFeatureByIdAsync(model.Id);
-
-                await _auditLogService.LogUpdateAsync(
-                    oldFeature,
-                    newFeature,
-                    GetCurrentUserId(),
-                    GetCurrentUserName(),
-                    "ProductFeature",
-                    model.Id.ToString()
-                );
-
                 TempData["SuccessMessage"] = "Feature updated successfully!";
                 return RedirectToAction(nameof(ManageFeatures));
             }
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error updating feature");
-                await _auditLogService.LogAsync(
-                    GetCurrentUserId(), GetCurrentUserName(), "Update", "ProductFeature", model.Id.ToString(),
-                    $"Failed to update feature: {ex.Message}", JsonSerializer.Serialize(model), null,
-                    "Products", "EditFeature", false, ex.Message
-                );
                 ModelState.AddModelError("", "An error occurred while updating the feature.");
                 return View(model);
             }
@@ -374,15 +306,6 @@ namespace DebugOman.Web.Areas.Admin.Controllers
                 {
                     return Json(new { success = false, message = "Feature not found." });
                 }
-
-                await _auditLogService.LogDeleteAsync(
-                    feature,
-                    GetCurrentUserId(),
-                    GetCurrentUserName(),
-                    "ProductFeature",
-                    id.ToString()
-                );
-
                 await _productFeatureService.DeleteFeatureAsync(id);
 
                 return Json(new { success = true, message = "Feature deleted successfully!" });

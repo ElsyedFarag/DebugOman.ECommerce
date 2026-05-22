@@ -1,47 +1,184 @@
-﻿using DebugOman.Application.Interfaces;
+﻿using DebugOman.Application.Helpers.Constants;
+using DebugOman.Application.Interfaces;
 using DebugOman.Domain.Entities;
 using DebugOman.Domain.Enums;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.Logging;
 using System.Text;
 
 namespace DebugOman.Application.Services
 {
-    public class OrderNotificationService : IOrderNotificationService
+    public class OrderNotificationService(
+        IEmailService emailService,
+        INotificationService notificationService,
+        ILogger<OrderNotificationService> logger,
+        UserManager<ApplicationUser> userManager) : IOrderNotificationService
     {
-        private readonly IEmailService _emailService;
-        private readonly ILogger<OrderNotificationService> _logger;
-
-        public OrderNotificationService(
-            IEmailService emailService,
-            ILogger<OrderNotificationService> logger)
-        {
-            _emailService = emailService;
-            _logger = logger;
-        }
-
         public async Task SendOrderStatusChangedNotificationAsync(
             Order order,
             OrderStatus oldStatus,
             OrderStatus newStatus)
         {
-            // التحقق من وجود بريد إلكتروني للعميل
-            if (string.IsNullOrEmpty(order.CustomerEmail))
+            if (!string.IsNullOrEmpty(order.CustomerEmail))
             {
-                _logger.LogWarning(
-                    "Cannot send status notification for order {OrderId}: Customer email is missing",
-                    order.Id);
-                return;
+                try
+                {
+                    var customerName = order.Customer?.FullName ?? order.CustomerName ?? "Customer";
+                    var subject = GetEmailSubject(order.OrderNumber, newStatus);
+                    var htmlBody = BuildStatusChangeHtml(customerName, order, oldStatus, newStatus);
+
+                    await emailService.SendAsync(
+                        toEmail: order.CustomerEmail,
+                        toName: customerName,
+                        subject: subject,
+                        htmlBody: htmlBody);
+
+                    logger.LogInformation("Email sent to customer {CustomerEmail} for order {OrderNumber}",
+                        order.CustomerEmail, order.OrderNumber);
+                }
+                catch (Exception ex)
+                {
+                    logger.LogError(ex, "Failed to send email to customer for order {OrderNumber}", order.OrderNumber);
+                }
+            }
+            else
+            {
+                logger.LogWarning("Cannot send status notification for order {OrderId}: Customer email is missing", order.Id);
             }
 
-            var customerName = order.Customer?.FullName ?? order.CustomerName ?? "Customer";
-            var subject = GetEmailSubject(order.OrderNumber, newStatus);
-            var htmlBody = BuildStatusChangeHtml(customerName, order, oldStatus, newStatus);
+            await SendCustomerSignalRNotificationAsync(order, oldStatus, newStatus);
 
-            await _emailService.SendAsync(
-                toEmail: order.CustomerEmail,
-                toName: customerName,
-                subject: subject,
-                htmlBody: htmlBody);
+            await SendAdminNotificationsAsync(order, oldStatus, newStatus);
+        }
+
+        private async Task SendCustomerSignalRNotificationAsync(Order order, OrderStatus oldStatus, OrderStatus newStatus)
+        {
+            try
+            {
+                if (!string.IsNullOrEmpty(order.Customer.IdentityUserId))
+                {
+                    var title = $"Order {order.OrderNumber} Status Update";
+                    var message = $"Your order status has changed from {GetStatusArabicName(oldStatus)} to {GetStatusArabicName(newStatus)}";
+                    var notificationType = GetNotificationTypeByStatus(newStatus);
+                    var link = $"/orders/details/{order.Id}";
+
+                    await notificationService.SendNotificationAsync(
+                        userId: order.Customer.IdentityUserId,
+                        title: title,
+                        message: message,
+                        type: notificationType,
+                        link: link);
+
+                    logger.LogInformation("SignalR notification sent to customer {UserId} for order {OrderNumber}",
+                        order.Customer.IdentityUserId, order.OrderNumber);
+                }
+            }
+            catch (Exception ex)
+            {
+                logger.LogError(ex, "Failed to send SignalR notification to customer for order {OrderNumber}", order.OrderNumber);
+            }
+        }
+
+        private async Task SendAdminNotificationsAsync(Order order, OrderStatus oldStatus, OrderStatus newStatus)
+        {
+            try
+            {
+                var adminUserIds = await GetAdminUserIdsAsync();
+
+                if (adminUserIds.Any())
+                {
+                    var title = GetAdminNotificationTitle(order.OrderNumber, newStatus);
+                    var message = GetAdminNotificationMessage(order, oldStatus, newStatus);
+                    var notificationType = GetNotificationTypeByStatus(newStatus);
+                    var link = $"/admin/orders/details/{order.Id}";
+
+                    await notificationService.SendBulkNotificationAsync(
+                        userIds: adminUserIds,
+                        title: title,
+                        message: message,
+                        type: notificationType,
+                        link: link);
+
+                    logger.LogInformation("Admin notifications sent for order {OrderNumber} status change from {OldStatus} to {NewStatus}",
+                        order.OrderNumber, oldStatus, newStatus);
+                }
+            }
+            catch (Exception ex)
+            {
+                logger.LogError(ex, "Failed to send admin notifications for order {OrderNumber}", order.OrderNumber);
+            }
+        }
+
+        private async Task<List<string>> GetAdminUserIdsAsync()
+        {
+            // الحصول على المستخدمين في دور Admin
+            var admins = await userManager.GetUsersInRoleAsync(RoleConst.Admin);
+            return admins.Select(a => a.Id).ToList();
+        }
+
+        private string GetAdminNotificationTitle(string orderNumber, OrderStatus newStatus)
+        {
+            var statusArabicName = GetStatusArabicName(newStatus);
+            return $"📦 Order {orderNumber} - Status Changed to {statusArabicName}";
+        }
+
+        private string GetAdminNotificationMessage(Order order, OrderStatus oldStatus, OrderStatus newStatus)
+        {
+            var customerName = order.Customer?.FullName ?? order.CustomerName ?? "Unknown Customer";
+
+            var message = new StringBuilder();
+            message.AppendLine($"**Order Details:**");
+            message.AppendLine($"• Order Number: {order.OrderNumber}");
+            message.AppendLine($"• Customer: {customerName}");
+            message.AppendLine($"• Email: {order.CustomerEmail ?? "N/A"}");
+            message.AppendLine($"• Status: {GetStatusArabicName(oldStatus)} → {GetStatusArabicName(newStatus)}");
+            message.AppendLine($"• Total Amount: {order.TotalAmount:F3} OMR");
+            message.AppendLine($"• Order Date: {order.CreatedAt:yyyy-MM-dd HH:mm}");
+
+            if (order.OrderLines != null && order.OrderLines.Any())
+            {
+                message.AppendLine($"\n**Items ({order.OrderLines.Count}):**");
+                foreach (var line in order.OrderLines.Take(5))
+                {
+                    message.AppendLine($"  • {line.Quantity} x {line.ProductNameSnapshot} = {(line.UnitPrice * line.Quantity):F3} OMR");
+                }
+                if (order.OrderLines.Count > 5)
+                {
+                    message.AppendLine($"  • ... and {order.OrderLines.Count - 5} more items");
+                }
+            }
+
+            if (newStatus == OrderStatus.Shipped)
+            {
+                message.AppendLine($"\n**Tracking Info:**");
+                // يمكن إضافة معلومات التتبع إذا كانت موجودة
+                // message.AppendLine($"• Tracking Number: {order.TrackingNumber}");
+            }
+
+            if (newStatus == OrderStatus.Cancelled)
+            {
+                message.AppendLine($"\n⚠️ **Action Required:** This order was cancelled. Please check if any refund is needed.");
+            }
+            else if (newStatus == OrderStatus.Delivered)
+            {
+                message.AppendLine($"\n✅ **Action Required:** Confirm delivery and update inventory if needed.");
+            }
+
+            return message.ToString();
+        }
+
+        private NotificationType GetNotificationTypeByStatus(OrderStatus status)
+        {
+            return status switch
+            {
+                OrderStatus.Cancelled => NotificationType.Danger,
+                OrderStatus.Delivered => NotificationType.Success,
+                OrderStatus.Shipped => NotificationType.Info,
+                OrderStatus.Confirmed => NotificationType.Success,
+                OrderStatus.ReadyToShip => NotificationType.Warning,
+                OrderStatus.Pending => NotificationType.Warning,
+                _ => NotificationType.Info
+            };
         }
 
         private string GetEmailSubject(string orderNumber, OrderStatus newStatus)

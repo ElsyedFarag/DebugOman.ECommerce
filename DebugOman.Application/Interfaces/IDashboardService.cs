@@ -1,4 +1,5 @@
 ﻿using DebugOman.Application.DTOs.Dashboard;
+using DebugOman.Application.ViewModels.Dashboard;
 
 namespace DebugOman.Application.Interfaces
 {
@@ -10,5 +11,7 @@ namespace DebugOman.Application.Interfaces
         Task<List<RecentOrderDto>> GetRecentOrdersAsync(int count = 10);
         Task<List<RecentCustomerDto>> GetRecentCustomersAsync(int count = 5);
         Task<InventoryAlertDto> GetInventoryAlertsAsync();
+        Task<List<RecentQuotationDto>> GetRecentQuotationsAsync(int count = 5);
+        Task<QuotationStatsDto> GetQuotationStatsAsync();
     }
 }

@@ -13,16 +13,13 @@ namespace DebugOman.Web.Areas.Admin.Controllers
     public class EmployeesController : Controller
     {
         private readonly IEmployeeService _employeeService;
-        private readonly IAuditLogService _auditLogService;
         private readonly ILogger<EmployeesController> _logger;
 
         public EmployeesController(
             IEmployeeService employeeService,
-            IAuditLogService auditLogService,
             ILogger<EmployeesController> logger)
         {
             _employeeService = employeeService;
-            _auditLogService = auditLogService;
             _logger = logger;
         }
 
@@ -98,23 +95,11 @@ namespace DebugOman.Web.Areas.Admin.Controllers
                     }).ToList()
                 };
 
-                await _auditLogService.LogViewAsync(
-                    GetCurrentUserId(),
-                    GetCurrentUserName(),
-                    "Employee",
-                    null
-                );
-
                 return View(viewModel);
             }
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error loading employees index");
-                await _auditLogService.LogAsync(
-                    GetCurrentUserId(), GetCurrentUserName(), "View", "Employee", null,
-                    $"Failed to load employees list: {ex.Message}", null, null,
-                    "Employees", "Index", false, ex.Message
-                );
                 TempData["Error"] = "An error occurred while loading employees list.";
                 return View(new EmployeeIndexViewModel());
             }
@@ -130,32 +115,16 @@ namespace DebugOman.Web.Areas.Admin.Controllers
                 var employee = await _employeeService.GetByIdAsync(id);
                 if (employee == null || employee.Id == 0)
                 {
-                    await _auditLogService.LogAsync(
-                        GetCurrentUserId(), GetCurrentUserName(), "View", "Employee", id.ToString(),
-                        $"Employee with ID {id} not found", null, null,
-                        "Employees", "Details", false, "Employee not found"
-                    );
                     TempData["Error"] = $"Employee with ID {id} not found.";
                     return NotFound();
                 }
 
-                await _auditLogService.LogViewAsync(
-                    GetCurrentUserId(),
-                    GetCurrentUserName(),
-                    "Employee",
-                    id.ToString()
-                );
 
                 return View(employee);
             }
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error viewing employee details for ID {EmployeeId}", id);
-                await _auditLogService.LogAsync(
-                    GetCurrentUserId(), GetCurrentUserName(), "View", "Employee", id.ToString(),
-                    $"Failed to load employee details: {ex.Message}", null, null,
-                    "Employees", "Details", false, ex.Message
-                );
                 TempData["Error"] = "An error occurred while loading employee details.";
                 return RedirectToAction(nameof(Index));
             }
@@ -197,13 +166,6 @@ namespace DebugOman.Web.Areas.Admin.Controllers
                 // Get the created employee for audit log
                 var createdEmployee = await _employeeService.GetByIdAsync(newEmployee.Id);
 
-                await _auditLogService.LogCreateAsync(
-                    createdEmployee,
-                    GetCurrentUserId(),
-                    GetCurrentUserName(),
-                    "Employee",
-                    newEmployee.Id.ToString()
-                );
 
                 TempData["Success"] = $"Employee '{newEmployee.FullName}' created successfully!";
                 return RedirectToAction(nameof(Index));
@@ -211,12 +173,6 @@ namespace DebugOman.Web.Areas.Admin.Controllers
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error creating employee");
-                await _auditLogService.LogAsync(
-                    GetCurrentUserId(), GetCurrentUserName(), "Create", "Employee", null,
-                    $"Failed to create employee: {ex.Message}",
-                    JsonSerializer.Serialize(model), null,
-                    "Employees", "Create", false, ex.Message
-                );
                 TempData["Error"] = $"Failed to create employee: {ex.Message}";
                 ModelState.AddModelError("", ex.Message);
             }
@@ -237,11 +193,6 @@ namespace DebugOman.Web.Areas.Admin.Controllers
                 var employee = await _employeeService.GetByIdAsync(id);
                 if (employee == null || employee.Id == 0)
                 {
-                    await _auditLogService.LogAsync(
-                        GetCurrentUserId(), GetCurrentUserName(), "View", "Employee", id.ToString(),
-                        $"Attempted to edit non-existent employee with ID {id}", null, null,
-                        "Employees", "Edit", false, "Employee not found"
-                    );
                     TempData["Error"] = $"Employee with ID {id} not found.";
                     return NotFound();
                 }
@@ -283,11 +234,6 @@ namespace DebugOman.Web.Areas.Admin.Controllers
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error loading edit form for employee ID {EmployeeId}", id);
-                await _auditLogService.LogAsync(
-                    GetCurrentUserId(), GetCurrentUserName(), "View", "Employee", id.ToString(),
-                    $"Failed to load edit form: {ex.Message}", null, null,
-                    "Employees", "Edit", false, ex.Message
-                );
                 TempData["Error"] = "An error occurred while loading the edit form.";
                 return RedirectToAction(nameof(Index));
             }
@@ -299,11 +245,6 @@ namespace DebugOman.Web.Areas.Admin.Controllers
         {
             if (id != model.Id)
             {
-                await _auditLogService.LogAsync(
-                    GetCurrentUserId(), GetCurrentUserName(), "Update", "Employee", id.ToString(),
-                    $"ID mismatch: URL ID ({id}) != Model ID ({model.Id})", null, null,
-                    "Employees", "Edit", false, "ID mismatch"
-                );
                 TempData["Error"] = "ID mismatch occurred.";
                 return NotFound();
             }
@@ -326,14 +267,6 @@ namespace DebugOman.Web.Areas.Admin.Controllers
                 await _employeeService.UpdateAsync(model);
 
                 var newEmployee = await _employeeService.GetByIdAsync(id);
-                await _auditLogService.LogUpdateAsync(
-                    oldEmployee,
-                    newEmployee,
-                    GetCurrentUserId(),
-                    GetCurrentUserName(),
-                    "Employee",
-                    id.ToString()
-                );
 
                 TempData["Success"] = $"Employee '{model.FullName}' updated successfully!";
                 return RedirectToAction(nameof(Details), new { id = model.Id });
@@ -341,12 +274,6 @@ namespace DebugOman.Web.Areas.Admin.Controllers
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error updating employee {EmployeeId}", id);
-                await _auditLogService.LogAsync(
-                    GetCurrentUserId(), GetCurrentUserName(), "Update", "Employee", id.ToString(),
-                    $"Failed to update employee: {ex.Message}",
-                    JsonSerializer.Serialize(model), null,
-                    "Employees", "Edit", false, ex.Message
-                );
                 TempData["Error"] = $"Failed to update employee: {ex.Message}";
                 ModelState.AddModelError("", ex.Message);
                 return View(model);
@@ -363,11 +290,6 @@ namespace DebugOman.Web.Areas.Admin.Controllers
                 var employee = await _employeeService.GetByIdAsync(id);
                 if (employee == null || employee.Id == 0)
                 {
-                    await _auditLogService.LogAsync(
-                        GetCurrentUserId(), GetCurrentUserName(), "View", "Employee", id.ToString(),
-                        $"Attempted to delete non-existent employee with ID {id}", null, null,
-                        "Employees", "Delete", false, "Employee not found"
-                    );
                     TempData["Error"] = $"Employee with ID {id} not found.";
                     return NotFound();
                 }
@@ -377,11 +299,6 @@ namespace DebugOman.Web.Areas.Admin.Controllers
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error loading delete confirmation for employee ID {EmployeeId}", id);
-                await _auditLogService.LogAsync(
-                    GetCurrentUserId(), GetCurrentUserName(), "View", "Employee", id.ToString(),
-                    $"Failed to load delete confirmation: {ex.Message}", null, null,
-                    "Employees", "Delete", false, ex.Message
-                );
                 TempData["Error"] = "An error occurred while loading delete confirmation.";
                 return RedirectToAction(nameof(Index));
             }
@@ -396,22 +313,10 @@ namespace DebugOman.Web.Areas.Admin.Controllers
                 var employee = await _employeeService.GetByIdAsync(id);
                 if (employee == null || employee.Id == 0)
                 {
-                    await _auditLogService.LogAsync(
-                        GetCurrentUserId(), GetCurrentUserName(), "Delete", "Employee", id.ToString(),
-                        $"Attempted to delete non-existent employee with ID {id}", null, null,
-                        "Employees", "DeleteConfirmed", false, "Employee not found"
-                    );
                     TempData["Error"] = $"Employee with ID {id} not found.";
                     return RedirectToAction(nameof(Index));
                 }
 
-                await _auditLogService.LogDeleteAsync(
-                    employee,
-                    GetCurrentUserId(),
-                    GetCurrentUserName(),
-                    "Employee",
-                    id.ToString()
-                );
 
                 await _employeeService.DeleteAsync(id);
                 TempData["Success"] = $"Employee '{employee.FullName}' deleted successfully!";
@@ -419,11 +324,6 @@ namespace DebugOman.Web.Areas.Admin.Controllers
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error deleting employee {EmployeeId}", id);
-                await _auditLogService.LogAsync(
-                    GetCurrentUserId(), GetCurrentUserName(), "Delete", "Employee", id.ToString(),
-                    $"Failed to delete employee: {ex.Message}", null, null,
-                    "Employees", "DeleteConfirmed", false, ex.Message
-                );
                 TempData["Error"] = $"Failed to delete employee: {ex.Message}";
             }
 
@@ -503,17 +403,6 @@ namespace DebugOman.Web.Areas.Admin.Controllers
 
                     await _employeeService.BulkDeleteAsync(ids);
 
-                    foreach (var employee in employeesToDelete)
-                    {
-                        await _auditLogService.LogDeleteAsync(
-                            employee,
-                            GetCurrentUserId(),
-                            GetCurrentUserName(),
-                            "Employee",
-                            employee.Id.ToString()
-                        );
-                    }
-
                     TempData["Success"] = $"{ids.Count()} employees deleted successfully!";
                 }
                 catch (Exception ex)
@@ -536,21 +425,6 @@ namespace DebugOman.Web.Areas.Admin.Controllers
                     var ids = employeeIds.Split(',').Select(int.Parse);
                     await _employeeService.BulkUpdateStatusAsync(ids, isActive);
 
-                    await _auditLogService.LogAsync(
-                        GetCurrentUserId(),
-                        GetCurrentUserName(),
-                        "BulkUpdate",
-                        "Employee",
-                        string.Join(",", ids),
-                        $"Bulk status update: {ids.Count()} employees set to {(isActive ? "Active" : "Inactive")}",
-                        null,
-                        null,
-                        "Employees",
-                        "BulkUpdateStatus",
-                        true,
-                        null
-                    );
-
                     TempData["Success"] = $"{ids.Count()} employees updated successfully!";
                 }
                 catch (Exception ex)
@@ -572,22 +446,6 @@ namespace DebugOman.Web.Areas.Admin.Controllers
                 {
                     var ids = employeeIds.Split(',').Select(int.Parse);
                     await _employeeService.BulkUpdateVerificationAsync(ids, isVerified);
-
-                    await _auditLogService.LogAsync(
-                        GetCurrentUserId(),
-                        GetCurrentUserName(),
-                        "BulkUpdate",
-                        "Employee",
-                        string.Join(",", ids),
-                        $"Bulk verification update: {ids.Count()} employees set to {(isVerified ? "Verified" : "Unverified")}",
-                        null,
-                        null,
-                        "Employees",
-                        "BulkVerify",
-                        true,
-                        null
-                    );
-
                     TempData["Success"] = $"{ids.Count()} employees verified status updated!";
                 }
                 catch (Exception ex)
@@ -616,16 +474,6 @@ namespace DebugOman.Web.Areas.Admin.Controllers
 
                 var oldStatus = employee.IsActive;
                 await _employeeService.BulkUpdateStatusAsync(new[] { id }, !oldStatus);
-
-                await _auditLogService.LogUpdateAsync(
-                    new { IsActive = oldStatus },
-                    new { IsActive = !oldStatus },
-                    GetCurrentUserId(),
-                    GetCurrentUserName(),
-                    "Employee",
-                    id.ToString()
-                );
-
                 return Json(new { success = true, isActive = !oldStatus });
             }
             catch (Exception ex)
@@ -649,16 +497,6 @@ namespace DebugOman.Web.Areas.Admin.Controllers
 
                 var oldStatus = employee.IsVerified;
                 await _employeeService.BulkUpdateVerificationAsync(new[] { id }, !oldStatus);
-
-                await _auditLogService.LogUpdateAsync(
-                    new { IsVerified = oldStatus },
-                    new { IsVerified = !oldStatus },
-                    GetCurrentUserId(),
-                    GetCurrentUserName(),
-                    "Employee",
-                    id.ToString()
-                );
-
                 return Json(new { success = true, isVerified = !oldStatus });
             }
             catch (Exception ex)
@@ -676,13 +514,6 @@ namespace DebugOman.Web.Areas.Admin.Controllers
         {
             try
             {
-                await _auditLogService.LogExportAsync(
-                    GetCurrentUserId(),
-                    GetCurrentUserName(),
-                    "Employee",
-                    format
-                );
-
                 var excelData = await _employeeService.ExportEmployeesToExcelAsync();
                 TempData["Success"] = "Employees exported successfully!";
                 return File(excelData, "text/csv", $"Employees_{DateTime.Now:yyyyMMdd_HHmmss}.csv");
@@ -690,11 +521,6 @@ namespace DebugOman.Web.Areas.Admin.Controllers
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error exporting employees");
-                await _auditLogService.LogAsync(
-                    GetCurrentUserId(), GetCurrentUserName(), "Export", "Employee", null,
-                    $"Failed to export employees: {ex.Message}", null, null,
-                    "Employees", "Export", false, ex.Message
-                );
                 TempData["Error"] = $"Failed to export employees: {ex.Message}";
                 return RedirectToAction(nameof(Index));
             }
@@ -721,13 +547,6 @@ namespace DebugOman.Web.Areas.Admin.Controllers
                     TopEarners = topEarners,
                     EmployeesByJoinMonth = employeesByMonth
                 };
-
-                await _auditLogService.LogViewAsync(
-                    GetCurrentUserId(),
-                    GetCurrentUserName(),
-                    "EmployeeStatistics",
-                    null
-                );
 
                 return View(viewModel);
             }

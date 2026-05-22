@@ -5,18 +5,11 @@ using Microsoft.AspNetCore.Mvc;
 namespace DebugOman.Web.Areas.Admin.Controllers
 {
     [Area("Admin")]
-    public class PaymentMethodsController : Controller
+    public class PaymentMethodsController(IPaymentMethodService paymentMethodService) : Controller
     {
-        private readonly IPaymentMethodService _paymentMethodService;
-
-        public PaymentMethodsController(IPaymentMethodService paymentMethodService)
-        {
-            _paymentMethodService = paymentMethodService;
-        }
-
         public async Task<IActionResult> Index()
         {
-            var methods = await _paymentMethodService.GetAllPaymentMethodsAsync();
+            var methods = await paymentMethodService.GetAllPaymentMethodsAsync();
 
             return View(methods);
         }
@@ -41,7 +34,7 @@ namespace DebugOman.Web.Areas.Admin.Controllers
             {
                 try
                 {
-                    var newMethod = await _paymentMethodService.CreatePaymentMethodAsync(paymentMethod);
+                    var newMethod = await paymentMethodService.CreatePaymentMethodAsync(paymentMethod);
 
 
                     TempData["Success"] = $"Payment method '{newMethod.Name}' created successfully!";
@@ -59,7 +52,7 @@ namespace DebugOman.Web.Areas.Admin.Controllers
         [HttpGet]
         public async Task<IActionResult> Edit(int id)
         {
-            var method = await _paymentMethodService.GetPaymentMethodByIdAsync(id);
+            var method = await paymentMethodService.GetPaymentMethodByIdAsync(id);
             if (method == null)
                 return NotFound();
 
@@ -78,8 +71,8 @@ namespace DebugOman.Web.Areas.Admin.Controllers
             {
                 try
                 {
-                    var oldMethod = await _paymentMethodService.GetPaymentMethodByIdAsync(id);
-                    var updatedMethod = await _paymentMethodService.UpdatePaymentMethodAsync(paymentMethod);
+                    var oldMethod = await paymentMethodService.GetPaymentMethodByIdAsync(id);
+                    var updatedMethod = await paymentMethodService.UpdatePaymentMethodAsync(paymentMethod);
 
 
                     TempData["Success"] = $"Payment method '{updatedMethod.Name}' updated successfully!";
@@ -100,8 +93,8 @@ namespace DebugOman.Web.Areas.Admin.Controllers
         {
             try
             {
-                var method = await _paymentMethodService.GetPaymentMethodByIdAsync(id);
-                var result = await _paymentMethodService.DeletePaymentMethodAsync(id);
+                var method = await paymentMethodService.GetPaymentMethodByIdAsync(id);
+                var result = await paymentMethodService.DeletePaymentMethodAsync(id);
 
                 if (result)
                 {

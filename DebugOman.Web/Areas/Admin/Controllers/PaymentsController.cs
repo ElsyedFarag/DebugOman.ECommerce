@@ -11,31 +11,13 @@ namespace DebugOman.Web.Areas.Admin.Controllers
 {
     [Area("Admin")]
     [Authorize] 
-    public class PaymentsController : Controller
+    public class PaymentsController(
+        IPaymentService paymentService,
+        IInvoiceService invoiceService,
+        ICustomerService customerService,
+        IPaymentMethodService paymentMethodService,
+        ILogger<PaymentsController> logger) : Controller
     {
-        private readonly IPaymentService _paymentService;
-        private readonly IPaymentMethodService _paymentMethodService;
-        private readonly IInvoiceService _invoiceService;
-        private readonly ICustomerService _customerService;
-        private readonly IAuditLogService _auditLogService;
-        private readonly ILogger<PaymentsController> _logger;
-
-        public PaymentsController(
-            IPaymentService paymentService,
-            IInvoiceService invoiceService,
-            ICustomerService customerService,
-            IPaymentMethodService paymentMethodService,
-            IAuditLogService auditLogService, 
-            ILogger<PaymentsController> logger)
-        {
-            _paymentService = paymentService;
-            _invoiceService = invoiceService;
-            _customerService = customerService;
-            _paymentMethodService = paymentMethodService;
-            _auditLogService = auditLogService;
-            _logger = logger;
-        }
-
         private string GetCurrentUserId()
         {
             return User.FindFirstValue(ClaimTypes.NameIdentifier) ?? "Unknown";
@@ -51,29 +33,18 @@ namespace DebugOman.Web.Areas.Admin.Controllers
         {
             try
             {
-                var model = await _paymentService.GetFilteredPaymentsAsync(filter);
+                var model = await paymentService.GetFilteredPaymentsAsync(filter);
 
-                var paymentMethods = await _paymentMethodService.GetAllPaymentMethodsAsync();
+                var paymentMethods = await paymentMethodService.GetAllPaymentMethodsAsync();
                 ViewBag.PaymentMethods = new SelectList(paymentMethods, "Id", "Name", filter.PaymentMethodId);
                 ViewBag.StatusList = Enum.GetValues(typeof(PaymentStatus));
 
-                await _auditLogService.LogViewAsync(
-                    GetCurrentUserId(),
-                    GetCurrentUserName(),
-                    "Payment",
-                    null
-                );
 
                 return View(model);
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Error loading payments index");
-                await _auditLogService.LogAsync(
-                    GetCurrentUserId(), GetCurrentUserName(), "View", "Payment", null,
-                    $"Failed to load payments list: {ex.Message}", null, null,
-                    "Payments", "Index", false, ex.Message
-                );
+                logger.LogError(ex, "Error loading payments index");
                 TempData["Error"] = "An error occurred while loading payments list.";
                 return View(new PaymentListViewModel());
             }
@@ -84,37 +55,20 @@ namespace DebugOman.Web.Areas.Admin.Controllers
         {
             try
             {
-                var model = await _paymentService.GetPaymentDetailsAsync(id);
+                var model = await paymentService.GetPaymentDetailsAsync(id);
 
                 if (model == null)
                 {
-                    await _auditLogService.LogAsync(
-                        GetCurrentUserId(), GetCurrentUserName(), "View", "Payment", id.ToString(),
-                        $"Payment with ID {id} not found", null, null,
-                        "Payments", "Details", false, "Payment not found"
-                    );
                     TempData["Error"] = $"Payment with ID {id} not found.";
                     return NotFound();
                 }
 
-                // تسجيل عملية عرض تفاصيل الدفعة
-                await _auditLogService.LogViewAsync(
-                    GetCurrentUserId(),
-                    GetCurrentUserName(),
-                    "Payment",
-                    id.ToString()
-                );
 
                 return View(model);
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Error viewing payment details for ID {PaymentId}", id);
-                await _auditLogService.LogAsync(
-                    GetCurrentUserId(), GetCurrentUserName(), "View", "Payment", id.ToString(),
-                    $"Failed to load payment details: {ex.Message}", null, null,
-                    "Payments", "Details", false, ex.Message
-                );
+                logger.LogError(ex, "Error viewing payment details for ID {PaymentId}", id);
                 TempData["Error"] = ex.Message;
                 return RedirectToAction(nameof(Index));
             }
@@ -125,12 +79,12 @@ namespace DebugOman.Web.Areas.Admin.Controllers
         {
             try
             {
-                var model = await _paymentService.GetCreatePaymentViewModelAsync(invoiceId);
+                var model = await paymentService.GetCreatePaymentViewModelAsync(invoiceId);
                 return View(model);
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Error loading create payment form");
+                logger.LogError(ex, "Error loading create payment form");
                 TempData["Error"] = "An error occurred while loading the form.";
                 return RedirectToAction(nameof(Index));
             }
@@ -142,8 +96,8 @@ namespace DebugOman.Web.Areas.Admin.Controllers
         {
             if (!ModelState.IsValid)
             {
-                var invoices = await _invoiceService.GetAllInvoicesAsync();
-                var paymentMethods = await _paymentMethodService.GetAllPaymentMethodsAsync();
+                var invoices = await invoiceService.GetAllInvoicesAsync();
+                var paymentMethods = await paymentMethodService.GetAllPaymentMethodsAsync();
                 model.Invoices = new SelectList(invoices.Where(i => i.RemainingAmount > 0), "Id", "InvoiceNumber", model.InvoiceId).ToList();
                 model.PaymentMethods = new SelectList(paymentMethods, "Id", "Name", model.PaymentMethodId).ToList();
                 return View(model);
@@ -151,45 +105,16 @@ namespace DebugOman.Web.Areas.Admin.Controllers
 
             try
             {
-                // جلب الفاتورة قبل الدفع لتسجيل الحالة القديمة
-                var oldInvoice = await _invoiceService.GetInvoiceByIdAsync(model.InvoiceId);
+                var oldInvoice = await invoiceService.GetInvoiceByIdAsync(model.InvoiceId);
 
-                var payment = await _paymentService.ProcessPaymentAsync(model, GetCurrentUserName());
-
-                // جلب الفاتورة بعد الدفع لتسجيل الحالة الجديدة
-                var newInvoice = await _invoiceService.GetInvoiceByIdAsync(model.InvoiceId);
-
-                // تسجيل تحديث الفاتورة
-                await _auditLogService.LogUpdateAsync(
-                    oldInvoice,
-                    newInvoice,
-                    GetCurrentUserId(),
-                    GetCurrentUserName(),
-                    "Invoice",
-                    model.InvoiceId.ToString()
-                );
-
-                // تسجيل عملية إنشاء الدفعة
-                await _auditLogService.LogCreateAsync(
-                    payment,
-                    GetCurrentUserId(),
-                    GetCurrentUserName(),
-                    "Payment",
-                    payment.Id.ToString()
-                );
+                var payment = await paymentService.ProcessPaymentAsync(model, GetCurrentUserName());
 
                 TempData["Success"] = $"Payment of {model.Amount:F3} OMR processed successfully!";
                 return RedirectToAction(nameof(Details), new { id = payment.Id });
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Error creating payment for invoice {InvoiceId}", model.InvoiceId);
-                await _auditLogService.LogAsync(
-                    GetCurrentUserId(), GetCurrentUserName(), "Create", "Payment", null,
-                    $"Failed to create payment: {ex.Message}",
-                    JsonSerializer.Serialize(model), null,
-                    "Payments", "Create", false, ex.Message
-                );
+                logger.LogError(ex, "Error creating payment for invoice {InvoiceId}", model.InvoiceId);
                 TempData["Error"] = ex.Message;
                 return RedirectToAction(nameof(Create), new { invoiceId = model.InvoiceId });
             }
@@ -201,56 +126,20 @@ namespace DebugOman.Web.Areas.Admin.Controllers
         {
             try
             {
-                // جلب الفاتورة قبل الدفع
-                var oldInvoice = await _invoiceService.GetInvoiceByIdAsync(invoiceId);
+                var oldInvoice = await invoiceService.GetInvoiceByIdAsync(invoiceId);
                 if (oldInvoice == null)
                 {
                     TempData["Error"] = "Invoice not found.";
                     return RedirectToAction("Details", "Invoices", new { id = invoiceId });
                 }
 
-                var payment = await _paymentService.ProcessCashPaymentAsync(invoiceId, amount, GetCurrentUserName());
-
-                // جلب الفاتورة بعد الدفع
-                var newInvoice = await _invoiceService.GetInvoiceByIdAsync(invoiceId);
-
-                // تسجيل تحديث الفاتورة
-                await _auditLogService.LogUpdateAsync(
-                    oldInvoice,
-                    newInvoice,
-                    GetCurrentUserId(),
-                    GetCurrentUserName(),
-                    "Invoice",
-                    invoiceId.ToString()
-                );
-
-                // تسجيل عملية الدفعة السريعة
-                await _auditLogService.LogCreateAsync(
-                    payment,
-                    GetCurrentUserId(),
-                    GetCurrentUserName(),
-                    "Payment",
-                    payment.Id.ToString()
-                );
-
-                await _auditLogService.LogAsync(
-                    GetCurrentUserId(), GetCurrentUserName(), "QuickPayment", "Invoice", invoiceId.ToString(),
-                    $"Quick cash payment of {amount} OMR processed", null, null,
-                    "Payments", "QuickCashPayment", true, null
-                );
-
+                var payment = await paymentService.ProcessCashPaymentAsync(invoiceId, amount, GetCurrentUserName());
                 TempData["Success"] = $"Cash payment of {amount:F3} OMR processed successfully!";
                 return RedirectToAction("Details", "Invoices", new { id = invoiceId });
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Error processing quick cash payment for invoice {InvoiceId}", invoiceId);
-                await _auditLogService.LogAsync(
-                    GetCurrentUserId(), GetCurrentUserName(), "QuickPayment", "Invoice", invoiceId.ToString(),
-                    $"Failed to process quick cash payment: {ex.Message}",
-                    JsonSerializer.Serialize(new { invoiceId, amount }), null,
-                    "Payments", "QuickCashPayment", false, ex.Message
-                );
+                logger.LogError(ex, "Error processing quick cash payment for invoice {InvoiceId}", invoiceId);
                 TempData["Error"] = ex.Message;
                 return RedirectToAction("Details", "Invoices", new { id = invoiceId });
             }
@@ -261,7 +150,7 @@ namespace DebugOman.Web.Areas.Admin.Controllers
         {
             try
             {
-                var model = await _paymentService.GetProcessRefundViewModelAsync(id);
+                var model = await paymentService.GetProcessRefundViewModelAsync(id);
 
                 if (model == null)
                 {
@@ -279,7 +168,7 @@ namespace DebugOman.Web.Areas.Admin.Controllers
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Error loading refund form for payment {PaymentId}", id);
+                logger.LogError(ex, "Error loading refund form for payment {PaymentId}", id);
                 TempData["Error"] = ex.Message;
                 return RedirectToAction(nameof(Index));
             }
@@ -296,59 +185,20 @@ namespace DebugOman.Web.Areas.Admin.Controllers
 
             try
             {
-                var oldPayment = await _paymentService.GetPaymentDetailsAsync(model.PaymentId);
-                var oldInvoice = await _invoiceService.GetInvoiceByIdAsync(oldPayment?.InvoiceId ?? 0);
+                var oldPayment = await paymentService.GetPaymentDetailsAsync(model.PaymentId);
+                var oldInvoice = await invoiceService.GetInvoiceByIdAsync(oldPayment?.InvoiceId ?? 0);
 
-                var refundPayment = await _paymentService.ProcessRefundAsync(model, GetCurrentUserName());
+                var refundPayment = await paymentService.ProcessRefundAsync(model, GetCurrentUserName());
 
-                var newInvoice = await _invoiceService.GetInvoiceByIdAsync(oldPayment?.InvoiceId ?? 0);
-                var newPayment = await _paymentService.GetPaymentDetailsAsync(model.PaymentId);
-
-                await _auditLogService.LogUpdateAsync(
-                    oldInvoice,
-                    newInvoice,
-                    GetCurrentUserId(),
-                    GetCurrentUserName(),
-                    "Invoice",
-                    oldPayment?.InvoiceId.ToString()
-                );
-
-                await _auditLogService.LogUpdateAsync(
-                    oldPayment,
-                    newPayment,
-                    GetCurrentUserId(),
-                    GetCurrentUserName(),
-                    "Payment",
-                    model.PaymentId.ToString()
-                );
-
-                await _auditLogService.LogCreateAsync(
-                    refundPayment,
-                    GetCurrentUserId(),
-                    GetCurrentUserName(),
-                    "Payment",
-                    refundPayment.Id.ToString()
-                );
-
-                await _auditLogService.LogAsync(
-                    GetCurrentUserId(), GetCurrentUserName(), "Refund", "Payment", model.PaymentId.ToString(),
-                    $"Refund of {model.Amount} OMR processed. Reason: {model.Reason ?? "N/A"}",
-                    JsonSerializer.Serialize(model), null,
-                    "Payments", "Refund", true, null
-                );
+                var newInvoice = await invoiceService.GetInvoiceByIdAsync(oldPayment?.InvoiceId ?? 0);
+                var newPayment = await paymentService.GetPaymentDetailsAsync(model.PaymentId);
 
                 TempData["Success"] = $"Refund of {model.Amount:F3} OMR processed successfully!";
                 return RedirectToAction(nameof(Details), new { id = refundPayment.Id });
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Error processing refund for payment {PaymentId}", model.PaymentId);
-                await _auditLogService.LogAsync(
-                    GetCurrentUserId(), GetCurrentUserName(), "Refund", "Payment", model.PaymentId.ToString(),
-                    $"Failed to process refund: {ex.Message}",
-                    JsonSerializer.Serialize(model), null,
-                    "Payments", "Refund", false, ex.Message
-                );
+                logger.LogError(ex, "Error processing refund for payment {PaymentId}", model.PaymentId);
                 TempData["Error"] = ex.Message;
                 return RedirectToAction(nameof(Refund), new { id = model.PaymentId });
             }
@@ -359,29 +209,17 @@ namespace DebugOman.Web.Areas.Admin.Controllers
         {
             try
             {
-                var model = await _paymentService.GetStatisticsAsync(fromDate, toDate);
+                var model = await paymentService.GetStatisticsAsync(fromDate, toDate);
 
                 ViewBag.FromDate = fromDate?.ToString("yyyy-MM-dd");
                 ViewBag.ToDate = toDate?.ToString("yyyy-MM-dd");
-
-                // تسجيل عملية عرض الإحصائيات
-                await _auditLogService.LogViewAsync(
-                    GetCurrentUserId(),
-                    GetCurrentUserName(),
-                    "PaymentStatistics",
-                    null
-                );
 
                 return View(model);
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Error loading payment statistics");
-                await _auditLogService.LogAsync(
-                    GetCurrentUserId(), GetCurrentUserName(), "View", "PaymentStatistics", null,
-                    $"Failed to load statistics: {ex.Message}", null, null,
-                    "Payments", "Statistics", false, ex.Message
-                );
+                logger.LogError(ex, "Error loading payment statistics");
+                
                 TempData["Error"] = "An error occurred while loading statistics.";
                 return View(new PaymentStatisticsViewModel());
             }
@@ -393,15 +231,8 @@ namespace DebugOman.Web.Areas.Admin.Controllers
         {
             try
             {
-                // تسجيل عملية التصدير
-                await _auditLogService.LogExportAsync(
-                    GetCurrentUserId(),
-                    GetCurrentUserName(),
-                    "Payment",
-                    "CSV"
-                );
-
-                var data = await _paymentService.ExportPaymentsToExcelAsync(filter);
+               
+                var data = await paymentService.ExportPaymentsToExcelAsync(filter);
 
                 var fileName = $"Payments_{DateTime.Now:yyyyMMdd_HHmmss}.csv";
                 TempData["Success"] = "Payments exported successfully!";
@@ -409,13 +240,7 @@ namespace DebugOman.Web.Areas.Admin.Controllers
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Error exporting payments");
-                await _auditLogService.LogAsync(
-                    GetCurrentUserId(), GetCurrentUserName(), "Export", "Payment", null,
-                    $"Failed to export payments: {ex.Message}",
-                    JsonSerializer.Serialize(filter), null,
-                    "Payments", "Export", false, ex.Message
-                );
+                logger.LogError(ex, "Error exporting payments");
                 TempData["Error"] = "Failed to export payments.";
                 return RedirectToAction(nameof(Index));
             }
@@ -426,12 +251,12 @@ namespace DebugOman.Web.Areas.Admin.Controllers
         {
             try
             {
-                var remainingAmount = await _paymentService.GetInvoiceRemainingAmountAsync(invoiceId);
+                var remainingAmount = await paymentService.GetInvoiceRemainingAmountAsync(invoiceId);
                 return Json(new { success = true, remainingAmount });
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Error getting remaining amount for invoice {InvoiceId}", invoiceId);
+                logger.LogError(ex, "Error getting remaining amount for invoice {InvoiceId}", invoiceId);
                 return Json(new { success = false, message = ex.Message });
             }
         }
@@ -441,28 +266,13 @@ namespace DebugOman.Web.Areas.Admin.Controllers
         {
             try
             {
-                var isValid = await _paymentService.VerifyPaymentAsync(id);
-
-                // تسجيل عملية التحقق (اختياري - قد لا تريد تسجيل كل عملية تحقق لتجنب كمية البيانات)
-                if (isValid)
-                {
-                    await _auditLogService.LogAsync(
-                        GetCurrentUserId(), GetCurrentUserName(), "Verify", "Payment", id.ToString(),
-                        "Payment verified successfully", null, null,
-                        "Payments", "VerifyPayment", true, null
-                    );
-                }
+                var isValid = await paymentService.VerifyPaymentAsync(id);
 
                 return Json(new { success = true, isValid });
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Error verifying payment {PaymentId}", id);
-                await _auditLogService.LogAsync(
-                    GetCurrentUserId(), GetCurrentUserName(), "Verify", "Payment", id.ToString(),
-                    $"Failed to verify payment: {ex.Message}", null, null,
-                    "Payments", "VerifyPayment", false, ex.Message
-                );
+                logger.LogError(ex, "Error verifying payment {PaymentId}", id);
                 return Json(new { success = false, message = ex.Message });
             }
         }

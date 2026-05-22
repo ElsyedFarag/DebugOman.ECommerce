@@ -7,20 +7,10 @@ using Microsoft.AspNetCore.Mvc.Rendering;
 namespace DebugOman.Web.Areas.Admin.Controllers
 {
     [Area("Admin")]
-    public class UsersController : Controller
+    public class UsersController(IUserService userService,
+        RoleManager<IdentityRole> roleManager,
+        IRoleService roleService) : Controller
     {
-        private readonly IUserService _userService;
-        private readonly IRoleService _roleService;
-        private readonly RoleManager<IdentityRole> _roleManager;
-
-        public UsersController(IUserService userService,
-            RoleManager<IdentityRole> roleManager, 
-            IRoleService roleService)
-        {
-            _userService = userService;
-            _roleManager = roleManager;
-            _roleService = roleService;
-        }
 
         // ========================
         // Index - List all users
@@ -28,24 +18,24 @@ namespace DebugOman.Web.Areas.Admin.Controllers
         public async Task<IActionResult> Index(string search = "", string role = "", int page = 1)
         {
             int pageSize = 10;
-            IEnumerable<IdentityUser> users;
+            IEnumerable<ApplicationUser> users;
 
             if (!string.IsNullOrWhiteSpace(search))
             {
-                users = await _userService.SearchUsersAsync(search);
+                users = await userService.SearchUsersAsync(search);
             }
             else if (!string.IsNullOrWhiteSpace(role))
             {
-                users = await _userService.GetUsersInRoleAsync(role);
+                users = await userService.GetUsersInRoleAsync(role);
             }
             else
             {
-                users = await _userService.GetAllUsersAsync();
+                users = await userService.GetAllUsersAsync();
             }
 
             var totalCount = users.Count();
             var pagedUsers = users.Skip((page - 1) * pageSize).Take(pageSize);
-            var roles = await _roleService.GetAllRolesAsync();
+            var roles = await roleService.GetAllRolesAsync();
 
             ViewBag.CurrentPage = page;
             ViewBag.TotalPages = (int)Math.Ceiling(totalCount / (double)pageSize);
@@ -53,7 +43,7 @@ namespace DebugOman.Web.Areas.Admin.Controllers
             ViewBag.RoleFilter = role;
             ViewBag.Roles = new SelectList(roles, "Name", "Name", role);
             ViewBag.TotalCount = totalCount;
-            ViewBag.Statistics = await _userService.GetUsersByRoleStatisticsAsync();
+            ViewBag.Statistics = await userService.GetUsersByRoleStatisticsAsync();
 
             return View(pagedUsers);
         }
@@ -66,19 +56,19 @@ namespace DebugOman.Web.Areas.Admin.Controllers
             if (string.IsNullOrEmpty(id))
                 return NotFound();
 
-            var user = await _userService.GetByIdAsync(id);
+            var user = await userService.GetByIdAsync(id);
             if (user == null)
                 return NotFound();
 
-            var userRoles = await _userService.GetUserRolesAsync(id);
-            var allRoles =await _roleService.GetAllRolesAsync();
-            var userClaims = await _userService.GetUserClaimsAsync(id);
+            var userRoles = await userService.GetUserRolesAsync(id);
+            var allRoles =await roleService.GetAllRolesAsync();
+            var userClaims = await userService.GetUserClaimsAsync(id);
 
             ViewBag.UserRoles = userRoles;
             ViewBag.AllRoles = new SelectList(allRoles, "Name", "Name");
             ViewBag.UserClaims = userClaims;
-            ViewBag.IsLockedOut = await _userService.IsUserLockedOutAsync(id);
-            ViewBag.IsEmailConfirmed = await _userService.IsEmailConfirmedAsync(id);
+            ViewBag.IsLockedOut = await userService.IsUserLockedOutAsync(id);
+            ViewBag.IsEmailConfirmed = await userService.IsEmailConfirmedAsync(id);
 
             return View(user);
         }
@@ -88,7 +78,7 @@ namespace DebugOman.Web.Areas.Admin.Controllers
         // ========================
         public async Task<IActionResult> Create()
         {
-            var roles =await _roleService.GetAllRolesAsync();
+            var roles =await roleService.GetAllRolesAsync();
             ViewBag.Roles = new SelectList(roles, "Name", "Name");
             return View();
         }
@@ -100,7 +90,7 @@ namespace DebugOman.Web.Areas.Admin.Controllers
             if (ModelState.IsValid)
             {
                 user.UserName = user.Email;
-                var result = await _userService.CreateUserAsync(user, password, role);
+                var result = await userService.CreateUserAsync(user, password, role);
 
                 if (result.Succeeded)
                 {
@@ -114,7 +104,7 @@ namespace DebugOman.Web.Areas.Admin.Controllers
                 }
             }
 
-            var roles =await _roleService.GetAllRolesAsync();
+            var roles =await roleService.GetAllRolesAsync();
             ViewBag.Roles = new SelectList(roles, "Name", "Name", role);
             return View(user);
         }
@@ -127,12 +117,12 @@ namespace DebugOman.Web.Areas.Admin.Controllers
             if (string.IsNullOrEmpty(id))
                 return NotFound();
 
-            var user = await _userService.GetByIdAsync(id);
+            var user = await userService.GetByIdAsync(id);
             if (user == null)
                 return NotFound();
 
-            var roles =await _roleService.GetAllRolesAsync();
-            var userRoles = await _userService.GetUserRolesAsync(id);
+            var roles =await roleService.GetAllRolesAsync();
+            var userRoles = await userService.GetUserRolesAsync(id);
 
             ViewBag.Roles = new SelectList(roles, "Name", "Name");
             ViewBag.UserRoles = userRoles;
@@ -151,20 +141,20 @@ namespace DebugOman.Web.Areas.Admin.Controllers
             {
                 // Update user basic info
                 user.UserName = user.Email;
-                var result = await _userService.UpdateUserAsync(user);
+                var result = await userService.UpdateUserAsync(user);
 
                 if (result.Succeeded)
                 {
                     // Update roles
-                    var currentRoles = await _userService.GetUserRolesAsync(id);
+                    var currentRoles = await userService.GetUserRolesAsync(id);
                     var rolesToAdd = roles.Except(currentRoles).ToList();
                     var rolesToRemove = currentRoles.Except(roles).ToList();
 
                     if (rolesToAdd.Any())
-                        await _userService.AddUserToRolesAsync(id, rolesToAdd);
+                        await userService.AddUserToRolesAsync(id, rolesToAdd);
 
                     if (rolesToRemove.Any())
-                        await _userService.RemoveUserFromRolesAsync(id, rolesToRemove);
+                        await userService.RemoveUserFromRolesAsync(id, rolesToRemove);
 
                     TempData["Success"] = "User updated successfully!";
                     return RedirectToAction(nameof(Index));
@@ -176,7 +166,7 @@ namespace DebugOman.Web.Areas.Admin.Controllers
                 }
             }
 
-            var allRoles =await _roleService.GetAllRolesAsync();
+            var allRoles =await roleService.GetAllRolesAsync();
             ViewBag.Roles = new SelectList(allRoles, "Name", "Name");
             ViewBag.UserRoles = roles;
 
@@ -191,11 +181,11 @@ namespace DebugOman.Web.Areas.Admin.Controllers
             if (string.IsNullOrEmpty(id))
                 return NotFound();
 
-            var user = await _userService.GetByIdAsync(id);
+            var user = await userService.GetByIdAsync(id);
             if (user == null)
                 return NotFound();
 
-            var userRoles = await _userService.GetUserRolesAsync(id);
+            var userRoles = await userService.GetUserRolesAsync(id);
             ViewBag.UserRoles = string.Join(", ", userRoles);
 
             return View(user);
@@ -205,7 +195,7 @@ namespace DebugOman.Web.Areas.Admin.Controllers
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> DeleteConfirmed(string id)
         {
-            var result = await _userService.DeleteUserAsync(id);
+            var result = await userService.DeleteUserAsync(id);
 
             if (result.Succeeded)
                 TempData["Success"] = "User deleted successfully!";
@@ -221,7 +211,7 @@ namespace DebugOman.Web.Areas.Admin.Controllers
         [HttpPost]
         public async Task<IActionResult> LockUser(string id, int days = 30)
         {
-            var result = await _userService.LockUserAsync(id, days);
+            var result = await userService.LockUserAsync(id, days);
 
             if (result.Succeeded)
                 TempData["Success"] = $"User locked for {days} days!";
@@ -234,7 +224,7 @@ namespace DebugOman.Web.Areas.Admin.Controllers
         [HttpPost]
         public async Task<IActionResult> UnlockUser(string id)
         {
-            var result = await _userService.UnlockUserAsync(id);
+            var result = await userService.UnlockUserAsync(id);
 
             if (result.Succeeded)
                 TempData["Success"] = "User unlocked successfully!";
@@ -250,7 +240,7 @@ namespace DebugOman.Web.Areas.Admin.Controllers
         [HttpPost]
         public async Task<IActionResult> ConfirmEmail(string id)
         {
-            var result = await _userService.ConfirmEmailAsync(id);
+            var result = await userService.ConfirmEmailAsync(id);
 
             if (result.Succeeded)
                 TempData["Success"] = "Email confirmed successfully!";
@@ -269,7 +259,7 @@ namespace DebugOman.Web.Areas.Admin.Controllers
             if (string.IsNullOrEmpty(id))
                 return NotFound();
 
-            var user = await _userService.GetByIdAsync(id);
+            var user = await userService.GetByIdAsync(id);
             if (user == null)
                 return NotFound();
 
@@ -290,7 +280,7 @@ namespace DebugOman.Web.Areas.Admin.Controllers
                 return View();
             }
 
-            var result = await _userService.ResetPasswordAsync(id, newPassword);
+            var result = await userService.ResetPasswordAsync(id, newPassword);
 
             if (result.Succeeded)
             {
@@ -320,7 +310,7 @@ namespace DebugOman.Web.Areas.Admin.Controllers
                 return RedirectToAction(nameof(Index));
             }
 
-            var result = await _userService.BulkDeleteUsersAsync(userIds);
+            var result = await userService.BulkDeleteUsersAsync(userIds);
 
             if (result.Succeeded)
                 TempData["Success"] = $"{userIds.Length} users deleted successfully!";
@@ -340,7 +330,7 @@ namespace DebugOman.Web.Areas.Admin.Controllers
                 return RedirectToAction(nameof(Index));
             }
 
-            var result = await _userService.BulkLockUsersAsync(userIds, days);
+            var result = await userService.BulkLockUsersAsync(userIds, days);
 
             if (result.Succeeded)
                 TempData["Success"] = $"{userIds.Length} users locked for {days} days!";
@@ -360,7 +350,7 @@ namespace DebugOman.Web.Areas.Admin.Controllers
                 return RedirectToAction(nameof(Index));
             }
 
-            var result = await _userService.BulkUnlockUsersAsync(userIds);
+            var result = await userService.BulkUnlockUsersAsync(userIds);
 
             if (result.Succeeded)
                 TempData["Success"] = $"{userIds.Length} users unlocked successfully!";
@@ -376,7 +366,7 @@ namespace DebugOman.Web.Areas.Admin.Controllers
         [HttpPost]
         public async Task<IActionResult> Export()
         {
-            var data = await _userService.ExportUsersToExcelAsync();
+            var data = await userService.ExportUsersToExcelAsync();
             return File(data, "text/csv", $"Users_{DateTime.Now:yyyyMMdd}.csv");
         }
     }

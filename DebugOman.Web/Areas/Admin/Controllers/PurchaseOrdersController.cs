@@ -9,21 +9,11 @@ using Microsoft.AspNetCore.Mvc.Rendering;
 namespace DebugOman.Web.Areas.Admin.Controllers
 {
     [Area("Admin")]
-    public class PurchaseOrdersController : Controller
+    public class PurchaseOrdersController(
+        IPurchaseOrderService purchaseOrderService,
+        ISupplierService supplierService,
+        IProductCoreService productService) : Controller
     {
-        private readonly IPurchaseOrderService _purchaseOrderService;
-        private readonly ISupplierService _supplierService;
-        private readonly IProductCoreService _productService;
-
-        public PurchaseOrdersController(
-            IPurchaseOrderService purchaseOrderService,
-            ISupplierService supplierService,
-            IProductCoreService productService)
-        {
-            _purchaseOrderService = purchaseOrderService;
-            _supplierService = supplierService;
-            _productService = productService;
-        }
 
         // ========================
         // Index - List all orders
@@ -42,15 +32,15 @@ namespace DebugOman.Web.Areas.Admin.Controllers
 
             if (hasSearch || hasDateFilter)
             {
-                orders = await _purchaseOrderService.SearchOrdersAsync(search, fromDate, toDate);
+                orders = await purchaseOrderService.SearchOrdersAsync(search, fromDate, toDate);
             }
             else if (hasStatus)
             {
-                orders = await _purchaseOrderService.GetOrdersByStatusAsync(statusEnum);
+                orders = await purchaseOrderService.GetOrdersByStatusAsync(statusEnum);
             }
             else
             {
-                orders = await _purchaseOrderService.GetAllAsync();
+                orders = await purchaseOrderService.GetAllAsync();
             }
 
             // =====================
@@ -77,16 +67,16 @@ namespace DebugOman.Web.Areas.Admin.Controllers
         // ========================
         public async Task<IActionResult> Details(int id)
         {
-            var order = await _purchaseOrderService.GetOrderWithDetailsAsync(id);
+            var order = await purchaseOrderService.GetOrderWithDetailsAsync(id);
             if (order == null)
                 return NotFound();
 
-            var receiveNotes = await _purchaseOrderService.GetReceiveNotesByOrderAsync(id);
-            var returns = await _purchaseOrderService.GetReturnsByOrderAsync(id);
+            var receiveNotes = await purchaseOrderService.GetReceiveNotesByOrderAsync(id);
+            var returns = await purchaseOrderService.GetReturnsByOrderAsync(id);
 
             ViewBag.ReceiveNotes = receiveNotes;
             ViewBag.Returns = returns;
-            ViewBag.CanReceive = await _purchaseOrderService.CanReceiveGoodsAsync(id);
+            ViewBag.CanReceive = await purchaseOrderService.CanReceiveGoodsAsync(id);
 
             return View(order);
         }
@@ -142,7 +132,7 @@ namespace DebugOman.Web.Areas.Admin.Controllers
 
             try
             {
-                var createdOrder = await _purchaseOrderService.CreateAsync(order);
+                var createdOrder = await purchaseOrderService.CreateAsync(order);
                 TempData["Success"] = $"Purchase Order {createdOrder.PONumber} created successfully!";
                 return RedirectToAction(nameof(Details), new { id = createdOrder.Id });
             }
@@ -159,7 +149,7 @@ namespace DebugOman.Web.Areas.Admin.Controllers
         // ========================
         public async Task<IActionResult> Edit(int id)
         {
-            var order = await _purchaseOrderService.GetOrderWithDetailsAsync(id);
+            var order = await purchaseOrderService.GetOrderWithDetailsAsync(id);
             if (order == null)
                 return NotFound();
 
@@ -182,7 +172,7 @@ namespace DebugOman.Web.Areas.Admin.Controllers
 
             try
             {
-                await _purchaseOrderService.UpdateAsync(order);
+                await purchaseOrderService.UpdateAsync(order);
                 TempData["Success"] = "Purchase Order updated successfully!";
                 return RedirectToAction(nameof(Details), new { id });
             }
@@ -199,7 +189,7 @@ namespace DebugOman.Web.Areas.Admin.Controllers
         // ========================
         public async Task<IActionResult> Delete(int id)
         {
-            var order = await _purchaseOrderService.GetOrderWithDetailsAsync(id);
+            var order = await purchaseOrderService.GetOrderWithDetailsAsync(id);
             if (order == null)
                 return NotFound();
 
@@ -212,7 +202,7 @@ namespace DebugOman.Web.Areas.Admin.Controllers
         {
             try
             {
-                await _purchaseOrderService.DeleteAsync(id);
+                await purchaseOrderService.DeleteAsync(id);
                 TempData["Success"] = "Purchase Order deleted successfully!";
                 return RedirectToAction(nameof(Index));
             }
@@ -232,7 +222,7 @@ namespace DebugOman.Web.Areas.Admin.Controllers
         {
             try
             {
-                var order = await _purchaseOrderService.SubmitOrderAsync(id);
+                var order = await purchaseOrderService.SubmitOrderAsync(id);
                 TempData["Success"] = $"Purchase Order {order.PONumber} submitted successfully!";
             }
             catch (Exception ex)
@@ -258,7 +248,7 @@ namespace DebugOman.Web.Areas.Admin.Controllers
 
             try
             {
-                var order = await _purchaseOrderService.CancelOrderAsync(id, reason);
+                var order = await purchaseOrderService.CancelOrderAsync(id, reason);
                 TempData["Success"] = $"Purchase Order {order.PONumber} cancelled successfully!";
             }
             catch (Exception ex)
@@ -274,11 +264,11 @@ namespace DebugOman.Web.Areas.Admin.Controllers
         // ========================
         public async Task<IActionResult> Receive(int id)
         {
-            var order = await _purchaseOrderService.GetOrderWithDetailsAsync(id);
+            var order = await purchaseOrderService.GetOrderWithDetailsAsync(id);
             if (order == null)
                 return NotFound();
 
-            if (!await _purchaseOrderService.CanReceiveGoodsAsync(id))
+            if (!await purchaseOrderService.CanReceiveGoodsAsync(id))
             {
                 TempData["Error"] = "This order cannot receive goods at this time";
                 return RedirectToAction(nameof(Details), new { id });
@@ -329,7 +319,7 @@ namespace DebugOman.Web.Areas.Admin.Controllers
 
             try
             {
-                var receiveNote = await _purchaseOrderService.ReceiveGoodsAsync(id, receiveDto, User.Identity?.Name ?? "System");
+                var receiveNote = await purchaseOrderService.ReceiveGoodsAsync(id, receiveDto, User.Identity?.Name ?? "System");
                 TempData["Success"] = $"Goods received successfully! Receive Note #{receiveNote.Id}";
             }
             catch (Exception ex)
@@ -343,7 +333,7 @@ namespace DebugOman.Web.Areas.Admin.Controllers
         // GET: Admin/PurchaseOrders/ReceiveNoteDetails
         public async Task<IActionResult> ReceiveNoteDetails(int id, bool print = false)
         {
-            var receiveNote = await _purchaseOrderService.GetReceiveNoteByIdAsync(id);
+            var receiveNote = await purchaseOrderService.GetReceiveNoteByIdAsync(id);
             if (receiveNote == null || receiveNote.Id == 0)
                 return NotFound();
 
@@ -358,7 +348,7 @@ namespace DebugOman.Web.Areas.Admin.Controllers
         // GET: Admin/PurchaseOrders/PrintReceiveNote
         public async Task<IActionResult> PrintReceiveNote(int id)
         {
-            var receiveNote = await _purchaseOrderService.GetReceiveNoteByIdAsync(id);
+            var receiveNote = await purchaseOrderService.GetReceiveNoteByIdAsync(id);
             if (receiveNote == null || receiveNote.Id == 0)
                 return NotFound();
 
@@ -371,7 +361,7 @@ namespace DebugOman.Web.Areas.Admin.Controllers
         [HttpGet]
         public async Task<IActionResult> GetProductDetails(int productId)
         {
-            var product = await _productService.GetByIdAsync(productId);
+            var product = await productService.GetByIdAsync(productId);
             if (product == null)
                 return Json(new { success = false });
 
@@ -387,7 +377,7 @@ namespace DebugOman.Web.Areas.Admin.Controllers
         [HttpGet]
         public async Task<IActionResult> GetSupplierProducts(int supplierId)
         {
-            var products = await _productService.GetAllAsync();
+            var products = await productService.GetAllAsync();
             // You can filter by supplier if you have ProductSupplier relationship
             return Json(products.Select(p => new { id = p.Id, name = p.Name, sku = p.Sku }));
         }
@@ -397,9 +387,9 @@ namespace DebugOman.Web.Areas.Admin.Controllers
         // ========================
         public async Task<IActionResult> Reports(DateTime? fromDate, DateTime? toDate)
         {
-            var totalValue = await _purchaseOrderService.GetTotalPurchaseValueAsync(fromDate, toDate);
-            var statusStats = await _purchaseOrderService.GetOrderStatusStatisticsAsync();
-            var monthlyStats = await _purchaseOrderService.GetMonthlyOrderCountAsync(DateTime.Now.Year);
+            var totalValue = await purchaseOrderService.GetTotalPurchaseValueAsync(fromDate, toDate);
+            var statusStats = await purchaseOrderService.GetOrderStatusStatisticsAsync();
+            var monthlyStats = await purchaseOrderService.GetMonthlyOrderCountAsync(DateTime.Now.Year);
 
             ViewBag.TotalValue = totalValue;
             ViewBag.StatusStats = statusStats;
@@ -415,8 +405,8 @@ namespace DebugOman.Web.Areas.Admin.Controllers
         // ========================
         private async Task LoadSelectLists(int? selectedSupplierId = null)
         {
-            var suppliers = await _supplierService.GetActiveSuppliersAsync();
-            var products = await _productService.GetAllAsync();
+            var suppliers = await supplierService.GetActiveSuppliersAsync();
+            var products = await productService.GetAllAsync();
 
             ViewBag.SupplierId = new SelectList(suppliers, "Id", "Name", selectedSupplierId);
             ViewBag.Products = new SelectList(products, "Id", "Name");

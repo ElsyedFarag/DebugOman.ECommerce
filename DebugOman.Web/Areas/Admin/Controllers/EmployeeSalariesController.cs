@@ -6,18 +6,10 @@ using Microsoft.AspNetCore.Mvc;
 namespace DebugOman.Web.Areas.Admin.Controllers
 {
     [Area("Admin")]
-    public class EmployeeSalariesController : Controller
+    public class EmployeeSalariesController(
+        IEmployeeSalaryService salaryService,
+        IEmployeeService employeeService) : Controller
     {
-        private readonly IEmployeeSalaryService _salaryService;
-        private readonly IEmployeeService _employeeService;
-
-        public EmployeeSalariesController(
-            IEmployeeSalaryService salaryService,
-            IEmployeeService employeeService)
-        {
-            _salaryService = salaryService;
-            _employeeService = employeeService;
-        }
 
         // ========================
         // Salary Views
@@ -31,11 +23,11 @@ namespace DebugOman.Web.Areas.Admin.Controllers
                 var currentYear = year ?? DateTime.Now.Year;
                 var currentMonth = DateTime.Now.Month;
 
-                var payrollSummary = await _salaryService.GetMonthlyPayrollSummaryAsync(currentYear, currentMonth);
-                var totalPayroll = await _salaryService.GetTotalPayrollAsync(currentYear, currentMonth);
+                var payrollSummary = await salaryService.GetMonthlyPayrollSummaryAsync(currentYear, currentMonth);
+                var totalPayroll = await salaryService.GetTotalPayrollAsync(currentYear, currentMonth);
 
                 // Get employee count for average calculation
-                var employees = await _employeeService.GetAllAsync();
+                var employees = await employeeService.GetAllAsync();
                 var employeeCount = employees.Count();
 
                 ViewBag.Year = currentYear;
@@ -48,11 +40,11 @@ namespace DebugOman.Web.Areas.Admin.Controllers
                 return View("PayrollSummary");
             }
 
-            var employee = await _employeeService.GetByIdAsync(employeeId.Value);
+            var employee = await employeeService.GetByIdAsync(employeeId.Value);
             if (employee == null || employee.Id == 0)
                 return NotFound();
 
-            var salaries = await _salaryService.GetEmployeeSalariesAsync(employeeId.Value, year);
+            var salaries = await salaryService.GetEmployeeSalariesAsync(employeeId.Value, year);
 
             ViewBag.EmployeeName = employee.FullName;
             ViewBag.EmployeeId = employee.Id;
@@ -63,14 +55,14 @@ namespace DebugOman.Web.Areas.Admin.Controllers
 
         public async Task<IActionResult> Details(int id)
         {
-            var salaries = await _salaryService.GetEmployeeSalariesAsync(0);
+            var salaries = await salaryService.GetEmployeeSalariesAsync(0);
             var salaryItem = salaries.FirstOrDefault(s => s.Id == id);
 
             if (salaryItem == null)
                 return NotFound();
 
-            var employee = await _employeeService.GetByIdAsync(salaryItem.EmployeeId);
-            var breakdown = await _salaryService.GetSalaryBreakdownAsync(salaryItem.EmployeeId, salaryItem.Year, salaryItem.Month);
+            var employee = await employeeService.GetByIdAsync(salaryItem.EmployeeId);
+            var breakdown = await salaryService.GetSalaryBreakdownAsync(salaryItem.EmployeeId, salaryItem.Year, salaryItem.Month);
 
             ViewBag.EmployeeName = employee?.FullName;
             ViewBag.EmployeeId = salaryItem.EmployeeId;
@@ -87,7 +79,7 @@ namespace DebugOman.Web.Areas.Admin.Controllers
         {
             try
             {
-                var salary = await _salaryService.GenerateSalaryAsync(employeeId, year, month);
+                var salary = await salaryService.GenerateSalaryAsync(employeeId, year, month);
                 TempData["Success"] = $"Salary for {new DateTime(year, month, 1):MMMM yyyy} generated successfully";
                 return RedirectToAction(nameof(Index), new { employeeId });
             }
@@ -104,7 +96,7 @@ namespace DebugOman.Web.Areas.Admin.Controllers
         {
             try
             {
-                var salaries = await _salaryService.GenerateMonthlySalariesAsync(year, month);
+                var salaries = await salaryService.GenerateMonthlySalariesAsync(year, month);
                 TempData["Success"] = $"Salaries for {new DateTime(year, month, 1):MMMM yyyy} generated for {salaries.Count()} employees";
                 return RedirectToAction(nameof(Index));
             }
@@ -119,8 +111,8 @@ namespace DebugOman.Web.Areas.Admin.Controllers
         {
             try
             {
-                var breakdown = await _salaryService.GetSalaryBreakdownAsync(employeeId, year, month);
-                var employee = await _employeeService.GetByIdAsync(employeeId);
+                var breakdown = await salaryService.GetSalaryBreakdownAsync(employeeId, year, month);
+                var employee = await employeeService.GetByIdAsync(employeeId);
 
                 ViewBag.EmployeeName = employee?.FullName;
                 ViewBag.EmployeeId = employeeId;
@@ -147,7 +139,7 @@ namespace DebugOman.Web.Areas.Admin.Controllers
         {
             try
             {
-                await _salaryService.ApproveSalaryAsync(salaryId, User.Identity?.Name ?? "System");
+                await salaryService.ApproveSalaryAsync(salaryId, User.Identity?.Name ?? "System");
                 TempData["Success"] = "Salary approved successfully";
                 return RedirectToAction(nameof(Index), new { employeeId });
             }
@@ -164,7 +156,7 @@ namespace DebugOman.Web.Areas.Admin.Controllers
         {
             if (salaryIds != null && salaryIds.Any())
             {
-                await _salaryService.BulkApproveSalariesAsync(salaryIds, User.Identity?.Name ?? "System");
+                await salaryService.BulkApproveSalariesAsync(salaryIds, User.Identity?.Name ?? "System");
                 TempData["Success"] = $"{salaryIds.Length} salaries approved successfully";
             }
             return RedirectToAction(nameof(Index));
@@ -176,7 +168,7 @@ namespace DebugOman.Web.Areas.Admin.Controllers
         {
             try
             {
-                await _salaryService.PaySalaryAsync(salaryId, paymentMethod, paymentReference);
+                await salaryService.PaySalaryAsync(salaryId, paymentMethod, paymentReference);
                 TempData["Success"] = "Salary paid successfully";
                 return RedirectToAction(nameof(Index), new { employeeId });
             }
@@ -193,7 +185,7 @@ namespace DebugOman.Web.Areas.Admin.Controllers
         {
             if (salaryIds != null && salaryIds.Any())
             {
-                await _salaryService.BulkPaySalariesAsync(salaryIds, paymentMethod);
+                await salaryService.BulkPaySalariesAsync(salaryIds, paymentMethod);
                 TempData["Success"] = $"{salaryIds.Length} salaries paid successfully";
             }
             return RedirectToAction(nameof(Index));
@@ -227,9 +219,9 @@ namespace DebugOman.Web.Areas.Admin.Controllers
                 month = DateTime.Now.Month;
             }
 
-            var payrollSummary = await _salaryService.GetMonthlyPayrollSummaryAsync(year, month);
-            var totalPayroll = await _salaryService.GetTotalPayrollAsync(year, month);
-            var topSalaries = await _salaryService.GetTopSalariesAsync(10);
+            var payrollSummary = await salaryService.GetMonthlyPayrollSummaryAsync(year, month);
+            var totalPayroll = await salaryService.GetTotalPayrollAsync(year, month);
+            var topSalaries = await salaryService.GetTopSalariesAsync(10);
 
             ViewBag.Year = year;
             ViewBag.Month = month;
@@ -243,11 +235,11 @@ namespace DebugOman.Web.Areas.Admin.Controllers
 
         public async Task<IActionResult> Statistics()
         {
-            var averageSalary = await _salaryService.GetAverageSalaryAsync();
+            var averageSalary = await salaryService.GetAverageSalaryAsync();
             var currentYear = DateTime.Now.Year;
             var currentMonth = DateTime.Now.Month;
-            var totalPayroll = await _salaryService.GetTotalPayrollAsync(currentYear, currentMonth);
-            var topSalaries = await _salaryService.GetTopSalariesAsync(10);
+            var totalPayroll = await salaryService.GetTotalPayrollAsync(currentYear, currentMonth);
+            var topSalaries = await salaryService.GetTopSalariesAsync(10);
 
             ViewBag.AverageSalary = averageSalary;
             ViewBag.TotalPayroll = totalPayroll;
@@ -284,9 +276,9 @@ namespace DebugOman.Web.Areas.Admin.Controllers
                 validDate = new DateTime(currentYear, currentMonth, 1);
             }
 
-            var payrollSummary = await _salaryService.GetMonthlyPayrollSummaryAsync(currentYear, currentMonth);
-            var totalPayroll = await _salaryService.GetTotalPayrollAsync(currentYear, currentMonth);
-            var topSalaries = await _salaryService.GetTopSalariesAsync(10);
+            var payrollSummary = await salaryService.GetMonthlyPayrollSummaryAsync(currentYear, currentMonth);
+            var totalPayroll = await salaryService.GetTotalPayrollAsync(currentYear, currentMonth);
+            var topSalaries = await salaryService.GetTopSalariesAsync(10);
 
             ViewBag.Year = currentYear;
             ViewBag.Month = currentMonth;
@@ -301,7 +293,7 @@ namespace DebugOman.Web.Areas.Admin.Controllers
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Export(int year, int month)
         {
-            var report = await _salaryService.ExportSalaryReportAsync(year, month);
+            var report = await salaryService.ExportSalaryReportAsync(year, month);
             return File(report, "text/csv", $"Payroll_{year}_{month}_{DateTime.Now:yyyyMMdd}.csv");
         }
 
@@ -309,14 +301,14 @@ namespace DebugOman.Web.Areas.Admin.Controllers
         {
             try
             {
-                var salary = await _salaryService.GetSalaryAsync(employeeId, year, month);
+                var salary = await salaryService.GetSalaryAsync(employeeId, year, month);
                 if (salary == null)
                 {
                     TempData["Error"] = "Salary not found for the specified period";
                     return RedirectToAction(nameof(Index), new { employeeId });
                 }
 
-                var employee = await _employeeService.GetByIdAsync(employeeId);
+                var employee = await employeeService.GetByIdAsync(employeeId);
 
                 ViewBag.EmployeeName = employee?.FullName;
                 ViewBag.EmployeeCode = employee?.EmployeeCode;
@@ -342,7 +334,7 @@ namespace DebugOman.Web.Areas.Admin.Controllers
         [HttpGet]
         public async Task<IActionResult> GetEmployeeSalarySummary(int employeeId, int year, int month)
         {
-            var salary = await _salaryService.GetSalaryAsync(employeeId, year, month);
+            var salary = await salaryService.GetSalaryAsync(employeeId, year, month);
 
             if (salary == null)
             {
@@ -364,7 +356,7 @@ namespace DebugOman.Web.Areas.Admin.Controllers
         [HttpGet]
         public async Task<IActionResult> GetYearlySummary(int employeeId, int year)
         {
-            var salaries = await _salaryService.GetEmployeeSalariesAsync(employeeId, year);
+            var salaries = await salaryService.GetEmployeeSalariesAsync(employeeId, year);
 
             var summary = new
             {
@@ -381,14 +373,14 @@ namespace DebugOman.Web.Areas.Admin.Controllers
         [HttpGet]
         public async Task<IActionResult> GetPendingSalaries()
         {
-            var employees = await _employeeService.GetAllAsync();
+            var employees = await employeeService.GetAllAsync();
             var pendingSalaries = new List<object>();
 
             foreach (var employee in employees)
             {
                 var currentYear = DateTime.Now.Year;
                 var currentMonth = DateTime.Now.Month;
-                var salary = await _salaryService.GetSalaryAsync(employee.Id, currentYear, currentMonth);
+                var salary = await salaryService.GetSalaryAsync(employee.Id, currentYear, currentMonth);
 
                 if (salary != null && salary.Status == SalaryStatus.Pending)
                 {

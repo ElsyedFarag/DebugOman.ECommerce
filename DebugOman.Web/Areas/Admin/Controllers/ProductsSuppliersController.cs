@@ -20,13 +20,12 @@ namespace DebugOman.Web.Areas.Admin.Controllers.Products
             ICategoryService categoryService,
             IBrandService brandService,
             ISupplierService supplierService,
-            IAuditLogService auditLogService,
             IMapper mapper,
             IWebHostEnvironment webHostEnvironment,
             ILogger<ProductsBaseController> logger)
             : base(productCoreService, inventoryService, imageService, ratingService,
                   variantService, tagService, pricingService, productSupplierService,
-                  categoryService, brandService, supplierService, auditLogService,
+                  categoryService, brandService, supplierService,
                   mapper, webHostEnvironment, logger, featureService)
         {
         }
@@ -80,11 +79,6 @@ namespace DebugOman.Web.Areas.Admin.Controllers.Products
         {
             var supplier = await _productSupplierService.GetProductSupplierAsync(productId, supplierId);
             await _productSupplierService.RemoveSupplierFromProductAsync(productId, supplierId);
-
-            if (supplier != null)
-            {
-                await _auditLogService.LogDeleteAsync(supplier, GetCurrentUserId(), GetCurrentUserName(), "ProductSupplier", $"{productId}-{supplierId}");
-            }
 
             TempData["SuccessMessage"] = "Supplier removed successfully!";
             return RedirectToAction(nameof(Suppliers), new { id = productId });

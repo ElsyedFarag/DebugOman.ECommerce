@@ -4,10 +4,6 @@
 }
 
 <style>
-    /* ============================================ */
-    /* DASHBOARD STYLES - DARK MODE SUPPORT */
-    /* ============================================ */
-    
     :root {
         --primary: #6366f1;
         --primary-rgb: 99, 102, 241;
@@ -56,11 +52,11 @@
         font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
     }
 
-    body.dark-mode {
-        background: #0f172a;
-    }
+        body.dark-mode {
+            background: #0f172a;
+        }
 
-    /* Dashboard Header */
+    /* ── Header ── */
     .dashboard-header {
         display: flex;
         justify-content: space-between;
@@ -70,15 +66,15 @@
         gap: 1rem;
     }
 
-    .dashboard-header h1 {
-        font-size: 1.5rem;
-        font-weight: 600;
-        margin: 0;
-        display: flex;
-        align-items: center;
-        gap: 0.75rem;
-        color: var(--text-primary);
-    }
+        .dashboard-header h1 {
+            font-size: 1.5rem;
+            font-weight: 600;
+            margin: 0;
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            color: var(--text-primary);
+        }
 
     .live-badge {
         background: #ef4444;
@@ -105,12 +101,12 @@
         color: var(--text-muted);
     }
 
-    /* Stats Grid */
+    /* ── Stats Grid ── */
     .stats-grid {
         display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
-        gap: 1.5rem;
-        margin-bottom: 2rem;
+        grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+        gap: 1.25rem;
+        margin-bottom: 1.5rem;
     }
 
     .stat-card {
@@ -122,10 +118,26 @@
         border-left: 4px solid var(--primary);
     }
 
-    .stat-card:hover {
-        transform: translateY(-2px);
-        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
-    }
+        .stat-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+        }
+
+        .stat-card.border-success {
+            border-left-color: var(--success);
+        }
+
+        .stat-card.border-warning {
+            border-left-color: var(--warning);
+        }
+
+        .stat-card.border-info {
+            border-left-color: var(--info);
+        }
+
+        .stat-card.border-purple {
+            border-left-color: #8b5cf6;
+        }
 
     .stat-header {
         display: flex;
@@ -147,10 +159,30 @@
         flex-shrink: 0;
     }
 
-    .stat-icon.primary { background: rgba(99, 102, 241, 0.1); color: var(--primary); }
-    .stat-icon.success { background: rgba(16, 185, 129, 0.1); color: var(--success); }
-    .stat-icon.warning { background: rgba(245, 158, 11, 0.1); color: var(--warning); }
-    .stat-icon.info { background: rgba(6, 182, 212, 0.1); color: var(--info); }
+        .stat-icon.primary {
+            background: rgba(99,102,241,0.1);
+            color: var(--primary);
+        }
+
+        .stat-icon.success {
+            background: rgba(16,185,129,0.1);
+            color: var(--success);
+        }
+
+        .stat-icon.warning {
+            background: rgba(245,158,11,0.1);
+            color: var(--warning);
+        }
+
+        .stat-icon.info {
+            background: rgba(6,182,212,0.1);
+            color: var(--info);
+        }
+
+        .stat-icon.purple {
+            background: rgba(139,92,246,0.1);
+            color: #8b5cf6;
+        }
 
     .stat-label {
         font-size: 0.75rem;
@@ -175,19 +207,28 @@
         align-items: center;
         gap: 0.25rem;
         flex-wrap: wrap;
+        color: var(--text-muted);
     }
 
-    .stat-change.positive { color: var(--success); }
-    .stat-change.negative { color: var(--danger); }
-    .stat-change.neutral { color: var(--text-muted); }
+        .stat-change.positive {
+            color: var(--success);
+        }
 
-    /* Progress Bar */
+        .stat-change.negative {
+            color: var(--danger);
+        }
+
+    /* ── Progress ── */
     .progress {
         background: var(--border-color);
         border-radius: 0.5rem;
         overflow: hidden;
         height: 6px;
     }
+
+        .progress.mb-2 {
+            margin-bottom: 0.5rem;
+        }
 
     .progress-bar {
         background: var(--primary);
@@ -196,7 +237,19 @@
         transition: width 0.3s;
     }
 
-    /* Cards */
+        .progress-bar.success {
+            background: var(--success);
+        }
+
+        .progress-bar.warning {
+            background: var(--warning);
+        }
+
+        .progress-bar.purple {
+            background: #8b5cf6;
+        }
+
+    /* ── Cards ── */
     .card {
         background: var(--card-bg);
         border-radius: 1rem;
@@ -216,21 +269,25 @@
         gap: 0.5rem;
     }
 
-    .card-header h4 {
-        margin: 0;
-        font-size: 1rem;
-        font-weight: 600;
-        display: flex;
-        align-items: center;
-        gap: 0.5rem;
-        color: var(--text-primary);
-    }
+        .card-header h4 {
+            margin: 0;
+            font-size: 1rem;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            color: var(--text-primary);
+        }
 
     .card-body {
         padding: 1.25rem;
     }
 
-    /* Two Columns Layout */
+        .card-body.p-0 {
+            padding: 0;
+        }
+
+    /* ── Grid Layouts ── */
     .two-columns {
         display: grid;
         grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
@@ -238,14 +295,21 @@
         margin-bottom: 1.5rem;
     }
 
-    /* Chart Container */
+    .three-columns {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+        gap: 1.25rem;
+        margin-bottom: 1.5rem;
+    }
+
+    /* ── Chart ── */
     .chart-container {
         height: auto;
         min-height: 300px;
         position: relative;
     }
 
-    /* Product Item */
+    /* ── Top Products ── */
     .product-item {
         margin-bottom: 1rem;
     }
@@ -271,7 +335,7 @@
         margin-top: 0.25rem;
     }
 
-    /* Alert Items */
+    /* ── Alert Items ── */
     .alert-item {
         padding: 0.75rem;
         border-radius: 0.5rem;
@@ -281,34 +345,62 @@
         align-items: center;
         flex-wrap: wrap;
         gap: 0.5rem;
+        font-size: 0.85rem;
     }
 
-    .alert-item.warning {
-        background: rgba(245, 158, 11, 0.1);
-        border-left: 3px solid var(--warning);
-    }
+        .alert-item.warning {
+            background: rgba(245,158,11,0.1);
+            border-left: 3px solid var(--warning);
+        }
 
-    .alert-item.danger {
-        background: rgba(239, 68, 68, 0.1);
-        border-left: 3px solid var(--danger);
-    }
+        .alert-item.danger {
+            background: rgba(239,68,68,0.1);
+            border-left: 3px solid var(--danger);
+        }
 
-    /* Badges */
+    /* ── Badges ── */
     .badge {
-        display: inline-block;
-        padding: 0.25rem 0.5rem;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.25rem;
+        padding: 0.25rem 0.6rem;
         border-radius: 0.25rem;
         font-size: 0.7rem;
         font-weight: 500;
+        white-space: nowrap;
     }
 
-    .badge-success { background: rgba(16, 185, 129, 0.15); color: var(--success); }
-    .badge-warning { background: rgba(245, 158, 11, 0.15); color: var(--warning); }
-    .badge-danger { background: rgba(239, 68, 68, 0.15); color: var(--danger); }
-    .badge-info { background: rgba(6, 182, 212, 0.15); color: var(--info); }
-    .badge-secondary { background: var(--light-gray); color: var(--text-muted); }
+    .badge-success {
+        background: rgba(16,185,129,0.15);
+        color: var(--success);
+    }
 
-    /* Tables - Mobile First */
+    .badge-warning {
+        background: rgba(245,158,11,0.15);
+        color: var(--warning);
+    }
+
+    .badge-danger {
+        background: rgba(239,68,68,0.15);
+        color: var(--danger);
+    }
+
+    .badge-info {
+        background: rgba(6,182,212,0.15);
+        color: var(--info);
+    }
+
+    .badge-secondary {
+        background: var(--light-gray);
+        color: var(--text-muted);
+    }
+
+    .badge-purple {
+        background: rgba(139,92,246,0.15);
+        color: #8b5cf6;
+    }
+
+    /* ── Tables ── */
     .data-table-wrapper {
         overflow-x: auto;
         -webkit-overflow-scrolling: touch;
@@ -320,175 +412,87 @@
         min-width: 500px;
     }
 
-    .data-table th,
-    .data-table td {
-        padding: 0.75rem 1rem;
-        text-align: left;
-        border-bottom: 1px solid var(--border-color);
-        color: var(--text-secondary);
+        .data-table th,
+        .data-table td {
+            padding: 0.75rem 1rem;
+            text-align: left;
+            border-bottom: 1px solid var(--border-color);
+            color: var(--text-secondary);
+            font-size: 0.85rem;
+        }
+
+        .data-table th {
+            background: var(--light-gray);
+            font-weight: 600;
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            color: var(--text-muted);
+        }
+
+        .data-table tr:hover {
+            background: var(--hover-bg);
+        }
+
+        .data-table a {
+            color: var(--primary);
+            text-decoration: none;
+            font-weight: 500;
+        }
+
+            .data-table a:hover {
+                text-decoration: underline;
+            }
+
+    /* ── Quotation Mini Stats ── */
+    .quot-mini-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+        gap: 0.75rem;
+        margin-bottom: 1.25rem;
     }
 
-    .data-table th {
-        background: var(--light-gray);
-        font-weight: 600;
-        font-size: 0.75rem;
-        text-transform: uppercase;
-        letter-spacing: 0.5px;
-        color: var(--text-muted);
-    }
-
-    .data-table tr:hover {
-        background: var(--hover-bg);
-    }
-
-    /* Activity Feed */
-    .activity-feed {
-        background: var(--card-bg);
-        border-radius: 1rem;
-        overflow: hidden;
-        box-shadow: var(--shadow);
-        margin-top: 1.5rem;
-    }
-
-    .activity-feed-header {
-        padding: 1rem 1.25rem;
-        background: var(--card-bg);
-        border-bottom: 1px solid var(--border-color);
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        flex-wrap: wrap;
-        gap: 1rem;
-    }
-
-    .activity-feed-header h3 {
-        margin: 0;
-        font-size: 1rem;
-        font-weight: 600;
-        display: flex;
-        align-items: center;
-        gap: 0.5rem;
-        color: var(--text-primary);
-    }
-
-    .activity-stats {
-        display: flex;
-        gap: 1rem;
-        flex-wrap: wrap;
-    }
-
-    .stat-badge {
-        background: var(--light-gray);
-        padding: 0.25rem 0.75rem;
-        border-radius: 2rem;
-        font-size: 0.75rem;
-        display: flex;
-        align-items: center;
-        gap: 0.25rem;
-        color: var(--text-secondary);
-        white-space: nowrap;
-    }
-
-    .activity-list {
-        max-height: 500px;
-        overflow-y: auto;
-        padding: 0.5rem;
-    }
-
-    .activity-item {
-        display: flex;
-        gap: 1rem;
-        padding: 0.75rem;
+    .quot-mini-card {
+        text-align: center;
+        padding: 0.875rem 0.5rem;
         border-radius: 0.75rem;
-        margin-bottom: 0.5rem;
-        transition: all 0.2s;
-        animation: slideIn 0.3s ease-out;
-        flex-wrap: wrap;
+        background: var(--light-gray);
     }
 
-    .activity-item:hover {
-        background: var(--hover-bg);
-    }
-
-    .activity-icon {
-        width: 36px;
-        height: 36px;
-        border-radius: 50%;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        flex-shrink: 0;
-    }
-
-    .activity-icon.success { background: rgba(16, 185, 129, 0.15); color: var(--success); }
-    .activity-icon.primary { background: rgba(99, 102, 241, 0.15); color: var(--primary); }
-    .activity-icon.danger { background: rgba(239, 68, 68, 0.15); color: var(--danger); }
-    .activity-icon.warning { background: rgba(245, 158, 11, 0.15); color: var(--warning); }
-    .activity-icon.info { background: rgba(6, 182, 212, 0.15); color: var(--info); }
-    .activity-icon.purple { background: rgba(139, 92, 246, 0.15); color: #8b5cf6; }
-
-    .activity-content {
-        flex: 1;
-        min-width: 200px;
-    }
-
-    .activity-header {
-        display: flex;
-        align-items: center;
-        gap: 0.5rem;
-        flex-wrap: wrap;
-        margin-bottom: 0.25rem;
-    }
-
-    .activity-user {
-        font-weight: 600;
-        font-size: 0.85rem;
+    .quot-mini-value {
+        font-size: 1.4rem;
+        font-weight: 700;
         color: var(--text-primary);
     }
 
-    .activity-action {
-        font-size: 0.7rem;
-        padding: 0.125rem 0.5rem;
-        border-radius: 1rem;
-        font-weight: 500;
-    }
-
-    .activity-action.success { background: rgba(16, 185, 129, 0.15); color: var(--success); }
-    .activity-action.primary { background: rgba(99, 102, 241, 0.15); color: var(--primary); }
-    .activity-action.danger { background: rgba(239, 68, 68, 0.15); color: var(--danger); }
-    .activity-action.warning { background: rgba(245, 158, 11, 0.15); color: var(--warning); }
-    .activity-action.info { background: rgba(6, 182, 212, 0.15); color: var(--info); }
-
-    .activity-time {
-        font-size: 0.7rem;
-        color: var(--text-muted);
-    }
-
-    .activity-description {
-        font-size: 0.8rem;
-        color: var(--text-secondary);
-        margin-bottom: 0.25rem;
-        word-break: break-word;
-    }
-
-    .activity-entity {
-        font-weight: 500;
-        color: var(--primary);
-    }
-
-    .activity-error {
-        font-size: 0.7rem;
-        color: var(--danger);
-        margin-top: 0.25rem;
-    }
-
-    .activity-meta {
+    .quot-mini-label {
         font-size: 0.65rem;
         color: var(--text-muted);
-        margin-top: 0.25rem;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        margin-top: 0.2rem;
     }
 
-    /* Buttons */
+    /* ── Empty State ── */
+    .empty-state {
+        text-align: center;
+        padding: 2rem 1rem;
+        color: var(--text-muted);
+    }
+
+        .empty-state i {
+            font-size: 2rem;
+            opacity: 0.3;
+            display: block;
+            margin-bottom: 0.5rem;
+        }
+
+        .empty-state p {
+            font-size: 0.85rem;
+            margin: 0;
+        }
+
+    /* ── Buttons ── */
     .btn-link {
         background: none;
         border: none;
@@ -496,13 +500,15 @@
         cursor: pointer;
         font-size: 0.75rem;
         padding: 0.5rem;
+        text-decoration: none;
+        display: inline-block;
     }
 
-    .btn-link:hover {
-        text-decoration: underline;
-    }
+        .btn-link:hover {
+            text-decoration: underline;
+        }
 
-    .refresh-all-btn {
+    .refresh-btn {
         background: var(--primary);
         border: none;
         padding: 0.5rem 1rem;
@@ -513,56 +519,151 @@
         align-items: center;
         gap: 0.5rem;
         cursor: pointer;
-        transition: all 0.2s;
+        transition: opacity 0.2s;
     }
 
-    .refresh-all-btn:hover {
-        opacity: 0.9;
+        .refresh-btn:hover {
+            opacity: 0.9;
+        }
+
+    /* ── Section Divider ── */
+    .section-title {
+        font-size: 0.7rem;
+        text-transform: uppercase;
+        letter-spacing: 1px;
+        color: var(--text-muted);
+        font-weight: 600;
+        margin-bottom: 1rem;
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
     }
 
-    /* Animations */
+        .section-title::after {
+            content: '';
+            flex: 1;
+            height: 1px;
+            background: var(--border-color);
+        }
+
+    /* ── Animations ── */
     @@keyframes pulse {
-        0% { opacity: 1; transform: scale(1); }
-        50% { opacity: 0.5; transform: scale(1.2); }
-        100% { opacity: 1; transform: scale(1); }
+        0% {
+            opacity: 1;
+            transform: scale(1);
+        }
+
+        50% {
+            opacity: 0.5;
+            transform: scale(1.2);
+        }
+
+        100% {
+            opacity: 1;
+            transform: scale(1);
+        }
     }
 
     @@keyframes slideIn {
-        from { opacity: 0; transform: translateX(-20px); }
-        to { opacity: 1; transform: translateX(0); }
+        from {
+            opacity: 0;
+            transform: translateX(-20px);
+        }
+
+        to {
+            opacity: 1;
+            transform: translateX(0);
+        }
     }
 
-    /* Responsive */
+    /* ── Responsive ── */
     @@media (max-width: 768px) {
-        .stats-grid { grid-template-columns: repeat(2, 1fr); gap: 1rem; }
-        .stat-value { font-size: 1.25rem; }
-        .stat-icon { width: 40px; height: 40px; font-size: 1.25rem; }
-        .two-columns { grid-template-columns: 1fr; gap: 1rem; }
-        .dashboard-header { flex-direction: column; align-items: stretch; }
-        .activity-feed-header { flex-direction: column; align-items: flex-start; }
-        .activity-stats { width: 100%; overflow-x: auto; padding-bottom: 0.5rem; }
-        .chart-container { min-height: 250px; }
+        .stats-grid {
+            grid-template-columns: repeat(2, 1fr);
+            gap: 1rem;
+        }
+
+        .stat-value {
+            font-size: 1.25rem;
+        }
+
+        .stat-icon {
+            width: 40px;
+            height: 40px;
+            font-size: 1.25rem;
+        }
+
+        .two-columns {
+            grid-template-columns: 1fr;
+            gap: 1rem;
+        }
+
+        .three-columns {
+            grid-template-columns: repeat(2, 1fr);
+        }
+
+        .dashboard-header {
+            flex-direction: column;
+            align-items: stretch;
+        }
+
+        .chart-container {
+            min-height: 250px;
+        }
+
+        .quot-mini-grid {
+            grid-template-columns: repeat(3, 1fr);
+        }
     }
 
     @@media (max-width: 640px) {
-        .stats-grid { grid-template-columns: 1fr; }
-        .activity-icon { width: 32px; height: 32px; font-size: 0.875rem; }
+        .stats-grid {
+            grid-template-columns: 1fr;
+        }
+
+        .three-columns {
+            grid-template-columns: repeat(2, 1fr);
+        }
+
+        .quot-mini-grid {
+            grid-template-columns: repeat(2, 1fr);
+        }
     }
 
     @@media (max-width: 480px) {
-        .stat-card { padding: 0.875rem; }
-        .stat-value { font-size: 1rem; }
-        .chart-container { min-height: 200px; }
-        .activity-item { gap: 0.5rem; padding: 0.5rem; }
+        .stat-card {
+            padding: 0.875rem;
+        }
+
+        .stat-value {
+            font-size: 1rem;
+        }
+
+        .chart-container {
+            min-height: 200px;
+        }
+
+        .quot-mini-grid {
+            grid-template-columns: repeat(2, 1fr);
+        }
     }
 
-    /* Print */
     @@media print {
-        .refresh-all-btn, .live-badge, .btn-link { display: none !important; }
-        .stat-card, .card, .activity-feed { break-inside: avoid; box-shadow: none; border: 1px solid #ddd; }
+        .refresh-btn, .live-badge, .btn-link {
+            display: none !important;
+        }
+
+        .stat-card, .card {
+            break-inside: avoid;
+            box-shadow: none;
+            border: 1px solid #ddd;
+        }
     }
 </style>
 
+<!-- ══════════════════════════════════════════════════════════ -->
+<!-- HEADER -->
+<!-- ══════════════════════════════════════════════════════════ -->
 <div class="dashboard-header">
     <h1>
         <i class="bi bi-speedometer2"></i>
@@ -574,15 +675,19 @@
     </h1>
     <div style="display: flex; align-items: center; gap: 1rem; flex-wrap: wrap;">
         <span class="last-update" id="last-update-time">Updating...</span>
-        <button class="refresh-all-btn" title="Refresh All Data" onclick="location.reload()">
-            <i class="bi bi-arrow-repeat"></i>
-            Refresh All
+        <button class="refresh-btn" onclick="location.reload()">
+            <i class="bi bi-arrow-repeat"></i> Refresh
         </button>
     </div>
 </div>
 
-<!-- Stats Cards -->
+<!-- ══════════════════════════════════════════════════════════ -->
+<!-- SECTION: KPI STATS -->
+<!-- ══════════════════════════════════════════════════════════ -->
+<div class="section-title"><i class="bi bi-bar-chart-line"></i> Key Metrics</div>
+
 <div class="stats-grid">
+    <!-- Products -->
     <div class="stat-card">
         <div class="stat-header">
             <div>
@@ -591,17 +696,20 @@
             </div>
             <div class="stat-icon primary"><i class="bi bi-box-seam"></i></div>
         </div>
-        <div class="progress mb-2"><div class="progress-bar" style="width: @Model.Stats.Products.ActivePercentage%"></div></div>
-        <div class="stat-change neutral">
-            <span>Active: @Model.Stats.Products.Active</span>
+        <div class="progress mb-2">
+            <div class="progress-bar" style="width: @Model.Stats.Products.ActivePercentage%"></div>
+        </div>
+        <div class="stat-change">
+            <span>Active: <strong>@Model.Stats.Products.Active</strong></span>
             @if (Model.Stats.Products.OutOfStock > 0)
             {
-                <span class="text-danger"> | Out of stock: @Model.Stats.Products.OutOfStock</span>
+                <span style="color: var(--danger)"> &nbsp;| Out of stock: @Model.Stats.Products.OutOfStock</span>
             }
         </div>
     </div>
 
-    <div class="stat-card">
+    <!-- Orders -->
+    <div class="stat-card border-success">
         <div class="stat-header">
             <div>
                 <div class="stat-label">Total Orders</div>
@@ -609,14 +717,21 @@
             </div>
             <div class="stat-icon success"><i class="bi bi-cart-check"></i></div>
         </div>
-        <div class="progress mb-2"><div class="progress-bar" style="width: @Model.Stats.Orders.CompletionRate%"></div></div>
-        <div class="stat-change neutral">
-            <span>Completed: @Model.Stats.Orders.Completed</span>
-            <span class="text-warning"> | Pending: @Model.Stats.Orders.Pending</span>
+        <div class="progress mb-2">
+            <div class="progress-bar success" style="width: @Model.Stats.Orders.CompletionRate%"></div>
+        </div>
+        <div class="stat-change">
+            <span>Completed: <strong>@Model.Stats.Orders.Completed</strong></span>
+            <span style="color: var(--warning)">&nbsp;| Pending: @Model.Stats.Orders.Pending</span>
+            @if (Model.Stats.Orders.Cancelled > 0)
+            {
+                <span style="color: var(--danger)">&nbsp;| Cancelled: @Model.Stats.Orders.Cancelled</span>
+            }
         </div>
     </div>
 
-    <div class="stat-card">
+    <!-- Revenue -->
+    <div class="stat-card border-warning">
         <div class="stat-header">
             <div>
                 <div class="stat-label">Total Revenue</div>
@@ -626,15 +741,16 @@
         </div>
         <div class="stat-change @(Model.Stats.Revenue.GrowthPercentage >= 0 ? "positive" : "negative")">
             <i class="bi bi-arrow-@(Model.Stats.Revenue.GrowthPercentage >= 0 ? "up" : "down")"></i>
-            @Math.Abs(Model.Stats.Revenue.GrowthPercentage).ToString("F1")% from last month
+            @Math.Abs(Model.Stats.Revenue.GrowthPercentage).ToString("F1")% vs last month
         </div>
-        <div class="stat-change neutral mt-1">
-            Today: @Model.Stats.Revenue.Today.ToString("C") |
-            This month: @Model.Stats.Revenue.ThisMonth.ToString("C")
+        <div class="stat-change" style="margin-top: 0.35rem;">
+            Today: <strong>@Model.Stats.Revenue.Today.ToString("C")</strong>
+            &nbsp;| Month: <strong>@Model.Stats.Revenue.ThisMonth.ToString("C")</strong>
         </div>
     </div>
 
-    <div class="stat-card">
+    <!-- Customers -->
+    <div class="stat-card border-info">
         <div class="stat-header">
             <div>
                 <div class="stat-label">Total Customers</div>
@@ -645,15 +761,59 @@
         <div class="stat-change positive">
             <i class="bi bi-person-plus"></i> @Model.Stats.Customers.NewThisMonth new this month
         </div>
-        <div class="stat-change neutral">Active: @Model.Stats.Customers.Active</div>
+        <div class="stat-change">Active: <strong>@Model.Stats.Customers.Active</strong></div>
+    </div>
+
+    <!-- Quotations -->
+    <div class="stat-card border-purple">
+        <div class="stat-header">
+            <div>
+                <div class="stat-label">Quotations</div>
+                <div class="stat-value">@Model.QuotationStats.Total.ToString("N0")</div>
+            </div>
+            <div class="stat-icon purple"><i class="bi bi-file-earmark-text"></i></div>
+        </div>
+        <div class="progress mb-2">
+            <div class="progress-bar purple" style="width: @Model.QuotationStats.ConversionRate%"></div>
+        </div>
+        <div class="stat-change">
+            Conversion: <strong>@Model.QuotationStats.ConversionRate.ToString("F1")%</strong>
+            @if (Model.QuotationStats.ExpiringSoon > 0)
+            {
+                <span style="color: var(--warning)">&nbsp;| ⚠ @Model.QuotationStats.ExpiringSoon expiring</span>
+            }
+        </div>
+    </div>
+
+    <!-- Invoices -->
+    <div class="stat-card">
+        <div class="stat-header">
+            <div>
+                <div class="stat-label">Invoices</div>
+                <div class="stat-value">@Model.Stats.Invoices.Total.ToString("N0")</div>
+            </div>
+            <div class="stat-icon warning"><i class="bi bi-receipt"></i></div>
+        </div>
+        <div class="stat-change">
+            Unpaid: <strong style="color: var(--warning)">@Model.Stats.Invoices.Unpaid</strong>
+            @if (Model.Stats.Invoices.Overdue > 0)
+            {
+                <span style="color: var(--danger)">&nbsp;| Overdue: @Model.Stats.Invoices.Overdue</span>
+            }
+        </div>
     </div>
 </div>
 
-<!-- Chart + Top Products -->
+<!-- ══════════════════════════════════════════════════════════ -->
+<!-- SECTION: CHARTS + TOP PRODUCTS -->
+<!-- ══════════════════════════════════════════════════════════ -->
+<div class="section-title"><i class="bi bi-graph-up"></i> Sales Analytics</div>
+
 <div class="two-columns">
+    <!-- Monthly Sales Chart -->
     <div class="card">
         <div class="card-header">
-            <h4><i class="bi bi-graph-up"></i> Monthly Sales</h4>
+            <h4><i class="bi bi-graph-up-arrow"></i> Monthly Sales</h4>
             <span class="badge badge-info">Last 6 months</span>
         </div>
         <div class="card-body">
@@ -663,50 +823,76 @@
         </div>
     </div>
 
+    <!-- Top Selling Products -->
     <div class="card">
         <div class="card-header">
             <h4><i class="bi bi-trophy"></i> Top Selling Products</h4>
+            <span class="badge badge-secondary">Top 5</span>
         </div>
         <div class="card-body">
             @if (Model.TopProducts.Any())
             {
-                var maxQuantity = Model.TopProducts.Max(p => p.TotalQuantitySold);
+                var maxQty = Model.TopProducts.Max(p => p.TotalQuantitySold);
                 foreach (var product in Model.TopProducts)
                 {
-                    var percentage = maxQuantity > 0 ? (product.TotalQuantitySold * 100m / maxQuantity) : 0;
+                    var pct = maxQty > 0 ? (product.TotalQuantitySold * 100m / maxQty) : 0;
                     <div class="product-item">
                         <div class="product-info">
                             <span class="product-name">@product.ProductName</span>
                             <span><strong>@product.TotalQuantitySold</strong> units</span>
                         </div>
-                        <div class="progress"><div class="progress-bar" style="width: @percentage%"></div></div>
+                        <div class="progress">
+                            <div class="progress-bar" style="width: @pct%"></div>
+                        </div>
                         <div class="product-stats">Revenue: @product.TotalRevenue.ToString("C")</div>
                     </div>
                 }
             }
             else
             {
-                <div class="text-center text-muted py-4"><i class="bi bi-inbox"></i> No sales data available</div>
+                <div class="empty-state">
+                    <i class="bi bi-inbox"></i>
+                    <p>No sales data available</p>
+                </div>
             }
         </div>
     </div>
 </div>
 
-<!-- Inventory Alerts -->
+<!-- ══════════════════════════════════════════════════════════ -->
+<!-- SECTION: INVENTORY ALERTS -->
+<!-- ══════════════════════════════════════════════════════════ -->
 @if (Model.InventoryAlerts.LowStockCount > 0 || Model.InventoryAlerts.OutOfStockCount > 0)
 {
+    <div class="section-title"><i class="bi bi-exclamation-triangle"></i> Inventory Alerts</div>
+
     <div class="card">
-        <div class="card-header"><h4><i class="bi bi-exclamation-triangle"></i> Inventory Alerts</h4></div>
+        <div class="card-header">
+            <h4><i class="bi bi-exclamation-triangle" style="color: var(--warning)"></i> Stock Warnings</h4>
+            <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
+                @if (Model.InventoryAlerts.OutOfStockCount > 0)
+                {
+                    <span class="badge badge-danger"><i class="bi bi-x-circle"></i> @Model.InventoryAlerts.OutOfStockCount Out of Stock</span>
+                }
+                @if (Model.InventoryAlerts.LowStockCount > 0)
+                {
+                    <span class="badge badge-warning"><i class="bi bi-exclamation-circle"></i> @Model.InventoryAlerts.LowStockCount Low Stock</span>
+                }
+                <a class="btn-link" href="@Url.Action("Index", "Inventory", new { area = "Admin" })">Manage Inventory →</a>
+            </div>
+        </div>
         <div class="card-body">
             <div class="two-columns" style="margin-bottom: 0;">
                 @if (Model.InventoryAlerts.OutOfStockProducts.Any())
                 {
                     <div>
-                        <h6 class="text-danger">Out of Stock (@Model.InventoryAlerts.OutOfStockCount)</h6>
-                        @foreach (var product in Model.InventoryAlerts.OutOfStockProducts.Take(5))
+                        <p style="font-size: 0.8rem; font-weight: 600; color: var(--danger); margin-bottom: 0.75rem;">
+                            <i class="bi bi-x-circle-fill"></i> Out of Stock (@Model.InventoryAlerts.OutOfStockCount)
+                        </p>
+                        @foreach (var p in Model.InventoryAlerts.OutOfStockProducts.Take(5))
                         {
                             <div class="alert-item danger">
-                                <span>@product.ProductName</span>
+                                <span>@p.ProductName</span>
                                 <span class="badge badge-danger">Stock: 0</span>
                             </div>
                         }
@@ -715,12 +901,16 @@
                 @if (Model.InventoryAlerts.LowStockProducts.Any())
                 {
                     <div>
-                        <h6 class="text-warning">Low Stock (@Model.InventoryAlerts.LowStockCount)</h6>
-                        @foreach (var product in Model.InventoryAlerts.LowStockProducts.Take(5))
+                        <p style="font-size: 0.8rem; font-weight: 600; color: var(--warning); margin-bottom: 0.75rem;">
+                            <i class="bi bi-exclamation-triangle-fill"></i> Low Stock (@Model.InventoryAlerts.LowStockCount)
+                        </p>
+                        @foreach (var p in Model.InventoryAlerts.LowStockProducts.Take(5))
                         {
                             <div class="alert-item warning">
-                                <span>@product.ProductName</span>
-                                <span>Stock: @product.CurrentStock / Min: @product.MinimumThreshold</span>
+                                <span>@p.ProductName</span>
+                                <span style="font-size: 0.75rem; color: var(--text-muted)">
+                                    @p.CurrentStock / Min: @p.MinimumThreshold
+                                </span>
                             </div>
                         }
                     </div>
@@ -730,14 +920,132 @@
     </div>
 }
 
-<!-- Recent Orders + Recent Customers -->
+<!-- ══════════════════════════════════════════════════════════ -->
+<!-- SECTION: QUOTATIONS -->
+<!-- ══════════════════════════════════════════════════════════ -->
+<div class="section-title"><i class="bi bi-file-earmark-text"></i> Quotations</div>
+
+<div class="card">
+    <div class="card-header">
+        <h4><i class="bi bi-file-earmark-text"></i> Quotations Overview</h4>
+        <div style="display: flex; gap: 0.5rem; flex-wrap: wrap; align-items: center;">
+            @if (Model.QuotationStats.ExpiringSoon > 0)
+            {
+                <span class="badge badge-warning">
+                    <i class="bi bi-clock"></i> @Model.QuotationStats.ExpiringSoon Expiring Soon
+                </span>
+            }
+            <span class="badge badge-info">
+                <i class="bi bi-arrow-repeat"></i> @Model.QuotationStats.ConversionRate.ToString("F1")% Conversion
+            </span>
+            <a class="btn-link" href="@Url.Action("Index", "Quotations", new { area = "Admin" })">View All →</a>
+        </div>
+    </div>
+    <div class="card-body">
+
+        <!-- Mini Stats -->
+        <div class="quot-mini-grid">
+            <div class="quot-mini-card">
+                <div class="quot-mini-value">@Model.QuotationStats.Total</div>
+                <div class="quot-mini-label">Total</div>
+            </div>
+            <div class="quot-mini-card" style="background: rgba(100,116,139,0.1);">
+                <div class="quot-mini-value" style="color: var(--gray);">@Model.QuotationStats.Draft</div>
+                <div class="quot-mini-label">Draft</div>
+            </div>
+            <div class="quot-mini-card" style="background: rgba(6,182,212,0.1);">
+                <div class="quot-mini-value" style="color: var(--info);">@Model.QuotationStats.Sent</div>
+                <div class="quot-mini-label">Sent</div>
+            </div>
+            <div class="quot-mini-card" style="background: rgba(16,185,129,0.1);">
+                <div class="quot-mini-value" style="color: var(--success);">@Model.QuotationStats.Accepted</div>
+                <div class="quot-mini-label">Accepted</div>
+            </div>
+            <div class="quot-mini-card" style="background: rgba(239,68,68,0.1);">
+                <div class="quot-mini-value" style="color: var(--danger);">@Model.QuotationStats.Rejected</div>
+                <div class="quot-mini-label">Rejected</div>
+            </div>
+            <div class="quot-mini-card" style="background: rgba(99,102,241,0.1);">
+                <div class="quot-mini-value" style="color: var(--primary); font-size: 1rem;">
+                    @Model.QuotationStats.TotalValue.ToString("C")
+                </div>
+                <div class="quot-mini-label">Total Value</div>
+            </div>
+        </div>
+
+        <!-- Recent Quotations Table -->
+        @if (Model.RecentQuotations.Any())
+        {
+            <div class="data-table-wrapper">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>Quotation #</th>
+                            <th>Customer</th>
+                            <th>Amount</th>
+                            <th>Status</th>
+                            <th>Valid Until</th>
+                            <th>Days Left</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var q in Model.RecentQuotations)
+                        {
+                            <tr>
+                                <td>
+                                    <a href="@Url.Action("Details", "Quotations", new { area = "Admin", id = q.Id })">
+                                        @q.QuotationNumber
+                                    </a>
+                                </td>
+                                <td>@q.CustomerName</td>
+                                <td><strong>@q.TotalAmount.ToString("C")</strong></td>
+                                <td>
+                                    <span class="badge @GetQuotationBadgeClass(q.Status)">
+                                        @GetQuotationStatusIcon(q.Status) @q.Status
+                                    </span>
+                                </td>
+                                <td>@q.ValidUntil.ToString("yyyy-MM-dd")</td>
+                                <td>
+                                    @if (q.IsExpired)
+                                    {
+                                        <span class="badge badge-danger">Expired</span>
+                                    }
+                                    else if (q.IsExpiringSoon)
+                                    {
+                                        <span class="badge badge-warning">⚠ @q.DaysLeft days</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge badge-success">@q.DaysLeft days</span>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+        else
+        {
+            <div class="empty-state">
+                <i class="bi bi-file-earmark-x"></i>
+                <p>No quotations yet</p>
+            </div>
+        }
+    </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════ -->
+<!-- SECTION: RECENT ORDERS + CUSTOMERS -->
+<!-- ══════════════════════════════════════════════════════════ -->
+<div class="section-title"><i class="bi bi-clock-history"></i> Recent Activity</div>
+
 <div class="two-columns">
+    <!-- Recent Orders -->
     <div class="card">
         <div class="card-header">
             <h4><i class="bi bi-clock-history"></i> Recent Orders</h4>
-            <button class="btn-link" onclick="location.href='@Url.Action("Index", "Orders", new { area = "Admin" })'">
-                View All →
-            </button>
+            <a class="btn-link" href="@Url.Action("Index", "Orders", new { area = "Admin" })">View All →</a>
         </div>
         <div class="card-body p-0">
             <div class="data-table-wrapper">
@@ -755,11 +1063,19 @@
                         @foreach (var order in Model.RecentOrders)
                         {
                             <tr>
-                                <td data-label="Order #">@order.OrderNumber</td>
-                                <td data-label="Customer">@order.CustomerName</td>
-                                <td data-label="Amount">@order.TotalAmount.ToString("C")</td>
-                                <td data-label="Status"><span class="badge badge-@(order.Status == "Completed" ? "success" : order.Status == "Pending" ? "warning" : "info")">@order.Status</span></td>
-                                <td data-label="Date">@order.OrderDate.ToString("yyyy-MM-dd")</td>
+                                <td>
+                                    <a href="@Url.Action("Details", "Orders", new { area = "Admin", id = order.Id })">
+                                        @order.OrderNumber
+                                    </a>
+                                </td>
+                                <td>@order.CustomerName</td>
+                                <td>@order.TotalAmount.ToString("C")</td>
+                                <td>
+                                    <span class="badge @GetOrderBadgeClass(order.Status)">
+                                        @order.Status
+                                    </span>
+                                </td>
+                                <td>@order.OrderDate.ToString("yyyy-MM-dd")</td>
                             </tr>
                         }
                     </tbody>
@@ -768,10 +1084,11 @@
         </div>
     </div>
 
+    <!-- Recent Customers -->
     <div class="card">
         <div class="card-header">
             <h4><i class="bi bi-person-plus"></i> Recent Customers</h4>
-            <button class="btn-link" onclick="location.href='@Url.Action("Index", "Customers", new { area = "Admin" })'">View All →</button>
+            <a class="btn-link" href="@Url.Action("Index", "Customers", new { area = "Admin" })">View All →</a>
         </div>
         <div class="card-body p-0">
             <div class="data-table-wrapper">
@@ -789,11 +1106,17 @@
                         @foreach (var customer in Model.RecentCustomers)
                         {
                             <tr>
-                                <td data-label="Name">@customer.Name</td>
-                                <td data-label="Contact">@(!string.IsNullOrEmpty(customer.Email) ? customer.Email : "—")</td>
-                                <td data-label="Orders">@customer.TotalOrders</td>
-                                <td data-label="Spent">@customer.TotalSpent.ToString("C")</td>
-                                <td data-label="Joined">@customer.JoinDate.ToString("yyyy-MM-dd")</td>
+                                <td>
+                                    <a href="@Url.Action("Details", "Customers", new { area = "Admin", id = customer.Id })">
+                                        @customer.Name
+                                    </a>
+                                </td>
+                                <td style="font-size: 0.78rem; color: var(--text-muted);">
+                                    @(!string.IsNullOrEmpty(customer.Email) ? customer.Email : "—")
+                                </td>
+                                <td>@customer.TotalOrders</td>
+                                <td>@customer.TotalSpent.ToString("C")</td>
+                                <td>@customer.JoinDate.ToString("yyyy-MM-dd")</td>
                             </tr>
                         }
                     </tbody>
@@ -803,154 +1126,35 @@
     </div>
 </div>
 
-<!-- Activity Feed -->
-<div class="activity-feed">
-    <div class="activity-feed-header">
-        <h3>
-            <i class="bi bi-bell-fill"></i>
-            Live Activity Feed
-            <span class="live-indicator">
-                <span class="live-dot"></span>
-                <span class="live-text">LIVE</span>
-            </span>
-        </h3>
-        <div class="activity-stats">
-            <div class="stat-badge">
-                <i class="bi bi-calendar"></i>
-                Today: @Model.ActivityStats?.TotalActivitiesToday
-            </div>
-            <div class="stat-badge">
-                <i class="bi bi-clock"></i>
-                Last hour: @Model.ActivityStats?.ActivitiesLastHour
-            </div>
-            <div class="stat-badge">
-                <i class="bi bi-person"></i>
-                Top: @Model.ActivityStats?.MostActiveUser
-            </div>
-            <div class="stat-badge">
-                <i class="bi bi-database"></i>
-                Top Entity: @Model.ActivityStats?.MostActiveEntity
-            </div>
-        </div>
-    </div>
-    <div id="activity-list" class="activity-list">
-        @if (Model.RecentActivities != null && Model.RecentActivities.Any())
-        {
-            @foreach (var activity in Model.RecentActivities)
-            {
-                var icon = activity.Action switch
-                {
-                    "Create" => "bi-plus-circle",
-                    "Update" => "bi-pencil-square",
-                    "Delete" => "bi-trash",
-                    "Login" => "bi-box-arrow-in-right",
-                    "Logout" => "bi-box-arrow-right",
-                    "Approve" => "bi-check2-circle",
-                    "Pay" => "bi-cash",
-                    "Export" => "bi-download",
-                    "Import" => "bi-upload",
-                    "View" => "bi-eye",
-                    "Generate" => "bi-file-text",
-                    _ => "bi-activity"
-                };
-
-                var color = activity.Action switch
-                {
-                    "Create" => "success",
-                    "Update" => "primary",
-                    "Delete" => "danger",
-                    "Login" => "info",
-                    "Approve" => "success",
-                    "Pay" => "warning",
-                    "Export" => "purple",
-                    _ => "secondary"
-                };
-
-                var timeAgo = GetTimeAgo(activity.CreatedAt);
-
-                <div class="activity-item">
-                    <div class="activity-icon @color">
-                        <i class="bi @icon"></i>
-                    </div>
-                    <div class="activity-content">
-                        <div class="activity-header">
-                            <span class="activity-user">@(activity.UserName ?? "System")</span>
-                            <span class="activity-action @color">@activity.Action</span>
-                            <span class="activity-time">@timeAgo</span>
-                        </div>
-                        <div class="activity-description">
-                            @if (!string.IsNullOrEmpty(activity.Entity))
-                            {
-                                <span class="activity-entity">@activity.Entity</span>
-                                if (!string.IsNullOrEmpty(activity.EntityId))
-                                {
-                                    <span> (#@activity.EntityId)</span>
-                                }
-                            }
-                            @if (!string.IsNullOrEmpty(activity.Description))
-                            {
-                                <span> - @activity.Description</span>
-                            }
-                        </div>
-                        @if (!activity.IsSuccess && !string.IsNullOrEmpty(activity.ErrorMessage))
-                        {
-                            <div class="activity-error">
-                                <i class="bi bi-exclamation-triangle"></i> @activity.ErrorMessage
-                            </div>
-                        }
-                        <div class="activity-meta">
-                            <small><i class="bi bi-geo-alt"></i> @activity.IpAddress</small>
-                        </div>
-                    </div>
-                </div>
-            }
-        }
-        else
-        {
-            <div class="text-center text-muted py-5">
-                <i class="bi bi-inbox" style="font-size: 3rem;"></i>
-                <p class="mt-2">No activities yet</p>
-            </div>
-        }
-    </div>
-</div>
-
 @section Scripts {
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
     <script>
-        // Update last update time
+        // Live clock
         setInterval(() => {
-            const timeElement = document.getElementById('last-update-time');
-            if (timeElement) {
-                timeElement.textContent = `Last updated: ${new Date().toLocaleTimeString()}`;
-            }
+            const el = document.getElementById('last-update-time');
+            if (el) el.textContent = `Last updated: ${new Date().toLocaleTimeString()}`;
         }, 1000);
 
-        // Initialize Chart with SalesData from ViewModel
+        // Sales Chart
         const ctx = document.getElementById('salesChart')?.getContext('2d');
         if (ctx) {
-            const isDarkMode = document.body.classList.contains('dark-mode');
-            const textColor = isDarkMode ? '#e2e8f0' : '#1e293b';
-            const gridColor = isDarkMode ? '#334155' : '#e2e8f0';
-            
-            // Use SalesData property which is derived from MonthlySales
+            const dark = document.body.classList.contains('dark-mode');
+            const textColor = dark ? '#e2e8f0' : '#1e293b';
+            const gridColor = dark ? '#334155' : '#e2e8f0';
             const salesData = @Html.Raw(Json.Serialize(Model.SalesData));
-            
-            const labels = salesData.map(item => item.month);
-            const values = salesData.map(item => item.total);
-            
+
             new Chart(ctx, {
                 type: 'line',
                 data: {
-                    labels: labels,
+                    labels: salesData.map(d => d.month),
                     datasets: [{
                         label: 'Sales',
-                        data: values,
+                        data: salesData.map(d => d.total),
                         borderColor: '#6366f1',
-                        backgroundColor: 'rgba(99, 102, 241, 0.1)',
-                        borderWidth: 2,
+                        backgroundColor: 'rgba(99,102,241,0.08)',
+                        borderWidth: 2.5,
                         fill: true,
-                        tension: 0.3,
+                        tension: 0.35,
                         pointBackgroundColor: '#6366f1',
                         pointBorderColor: '#ffffff',
                         pointBorderWidth: 2,
@@ -963,50 +1167,82 @@
                     maintainAspectRatio: true,
                     plugins: {
                         legend: { labels: { color: textColor } },
-                        tooltip: { 
-                            callbacks: { 
-                                label: (ctx) => `Sales: ${ctx.raw.toFixed(3)} OMR` 
-                            },
-                            backgroundColor: isDarkMode ? '#1e293b' : '#ffffff',
-                            titleColor: isDarkMode ? '#f1f5f9' : '#1e293b',
-                            bodyColor: isDarkMode ? '#cbd5e1' : '#475569'
+                        tooltip: {
+                            callbacks: { label: ctx => `Sales: ${ctx.raw.toFixed(3)} OMR` },
+                            backgroundColor: dark ? '#1e293b' : '#ffffff',
+                            titleColor: dark ? '#f1f5f9' : '#1e293b',
+                            bodyColor: dark ? '#cbd5e1' : '#475569',
+                            borderColor: dark ? '#334155' : '#e2e8f0',
+                            borderWidth: 1
                         }
                     },
                     scales: {
-                        y: { 
-                            beginAtZero: true, 
-                            title: { display: true, text: 'Sales (OMR)', color: textColor }, 
-                            ticks: { color: textColor }, 
-                            grid: { color: gridColor } 
+                        y: {
+                            beginAtZero: true,
+                            title: { display: true, text: 'Sales (OMR)', color: textColor },
+                            ticks: { color: textColor },
+                            grid: { color: gridColor }
                         },
-                        x: { 
-                            ticks: { color: textColor, maxRotation: 45, minRotation: 45 }, 
-                            grid: { display: false } 
+                        x: {
+                            ticks: { color: textColor, maxRotation: 45, minRotation: 30 },
+                            grid: { display: false }
                         }
                     }
                 }
             });
         }
-
-        // Add data labels to tables for mobile
-        document.querySelectorAll('.data-table').forEach(table => {
-            const headers = Array.from(table.querySelectorAll('thead th')).map(th => th.textContent);
-            table.querySelectorAll('tbody tr').forEach(row => {
-                row.querySelectorAll('td').forEach((td, index) => {
-                    if (headers[index]) td.setAttribute('data-label', headers[index]);
-                });
-            });
-        });
     </script>
 }
 
 @functions {
-    string GetTimeAgo(DateTime dateTime)
+    string GetTimeAgo(DateTime dt)
     {
-        var timeSpan = DateTime.UtcNow - dateTime;
-        if (timeSpan.TotalSeconds < 60) return $"{timeSpan.Seconds}s ago";
-        if (timeSpan.TotalMinutes < 60) return $"{timeSpan.Minutes}m ago";
-        if (timeSpan.TotalHours < 24) return $"{timeSpan.Hours}h ago";
-        return $"{timeSpan.Days}d ago";
+        var ts = DateTime.UtcNow - dt;
+        if (ts.TotalSeconds < 60) return $"{ts.Seconds}s ago";
+        if (ts.TotalMinutes < 60) return $"{ts.Minutes}m ago";
+        if (ts.TotalHours < 24) return $"{ts.Hours}h ago";
+        return $"{ts.Days}d ago";
     }
+
+    string GetOrderBadgeClass(string status) => status switch
+    {
+        "Completed" => "badge-success",
+        "Delivered" => "badge-success",
+        "Pending" => "badge-warning",
+        "Confirmed" => "badge-info",
+        "Shipped" => "badge-info",
+        "ReadyToShip" => "badge-info",
+        "Cancelled" => "badge-danger",
+        _ => "badge-secondary"
+    };
+
+    string GetQuotationBadgeClass(string status) => status switch
+    {
+        "Draft" => "badge-secondary",
+        "Sent" => "badge-info",
+        "Viewed" => "badge-info",
+        "Negotiating" => "badge-warning",
+        "Approved" => "badge-success",
+        "Accepted" => "badge-success",
+        "Converted" => "badge-success",
+        "Rejected" => "badge-danger",
+        "Expired" => "badge-danger",
+        "Cancelled" => "badge-secondary",
+        _ => "badge-secondary"
+    };
+
+    string GetQuotationStatusIcon(string status) => status switch
+    {
+        "Draft" => "📝",
+        "Sent" => "📤",
+        "Viewed" => "👁️",
+        "Negotiating" => "🤝",
+        "Approved" => "✅",
+        "Accepted" => "✅",
+        "Converted" => "🔄",
+        "Rejected" => "❌",
+        "Expired" => "⏰",
+        "Cancelled" => "🚫",
+        _ => "📄"
+    };
 }

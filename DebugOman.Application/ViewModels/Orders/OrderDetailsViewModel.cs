@@ -19,6 +19,8 @@ namespace DebugOman.Application.ViewModels.Orders
         public decimal Tax { get; set; }
         public decimal ShippingCost { get; set; }
         public decimal TotalAmount { get; set; }
+        public decimal CouponDiscountAmount { get; set; }
+        public string? CouponCode { get; set; }
 
         // Shipping
         public string? ShippingMethod { get; set; }

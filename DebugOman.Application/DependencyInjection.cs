@@ -16,6 +16,7 @@ namespace DebugOman.Application
             services.AddScoped<IBrandService, BrandService>();
             services.AddScoped<IProductCoreService, ProductCoreService>();
             services.AddScoped<IInventoryService, InventoryService>();
+            services.AddScoped<IInventoryNotificationService, InventoryNotificationService>();
             services.AddScoped<IProductImageService, ProductImageService>();
             services.AddScoped<IProductRatingService, ProductRatingService>();
             services.AddScoped<IProductVariantService, ProductVariantService>();
@@ -47,7 +48,6 @@ namespace DebugOman.Application
             services.AddScoped<IBannerService, BannerService>();
 
             services.AddScoped<INotificationService, NotificationService>();
-            services.AddScoped<IAuditLogService, AuditLogService>();
             services.AddScoped<IRoleService, RoleService>();
             services.AddScoped<IProductFeatureService, ProductFeatureService>();
 

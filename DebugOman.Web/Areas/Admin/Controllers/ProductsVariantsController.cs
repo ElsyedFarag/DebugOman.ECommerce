@@ -10,7 +10,7 @@ namespace DebugOman.Web.Areas.Admin.Controllers.Products
     public class ProductsVariantsController : ProductsBaseController
     {
         public ProductsVariantsController(
-    IProductCoreService productCoreService,
+            IProductCoreService productCoreService,
             IInventoryService inventoryService,
             IProductImageService imageService,
             IProductRatingService ratingService,
@@ -22,13 +22,12 @@ namespace DebugOman.Web.Areas.Admin.Controllers.Products
             ICategoryService categoryService,
             IBrandService brandService,
             ISupplierService supplierService,
-            IAuditLogService auditLogService,
             IMapper mapper,
             IWebHostEnvironment webHostEnvironment,
             ILogger<ProductsBaseController> logger)
             : base(productCoreService, inventoryService, imageService, ratingService,
                   variantService, tagService, pricingService, productSupplierService,
-                  categoryService, brandService, supplierService, auditLogService,
+                  categoryService, brandService, supplierService,
                   mapper, webHostEnvironment, logger, featureService)
         {
         }
@@ -89,9 +88,6 @@ namespace DebugOman.Web.Areas.Admin.Controllers.Products
                 return View(model);
             }
 
-            var newVariant = await _variantService.AddAsync(model);
-            await _auditLogService.LogCreateAsync(newVariant, GetCurrentUserId(), GetCurrentUserName(), "ProductVariant", newVariant.Id.ToString());
-
             TempData["SuccessMessage"] = "Variant added successfully!";
             return RedirectToAction(nameof(Variants), new { id = model.ProductId });
         }
@@ -150,10 +146,6 @@ namespace DebugOman.Web.Areas.Admin.Controllers.Products
             };
 
             await _variantService.UpdateAsync(variant);
-            var newVariant = await _variantService.GetByIdAsync(id);
-
-            await _auditLogService.LogUpdateAsync(oldVariant, newVariant, GetCurrentUserId(), GetCurrentUserName(), "ProductVariant", id.ToString());
-
             TempData["SuccessMessage"] = "Variant updated successfully!";
             return RedirectToAction(nameof(Variants), new { id = model.ProductId });
         }
@@ -163,10 +155,6 @@ namespace DebugOman.Web.Areas.Admin.Controllers.Products
         public async Task<IActionResult> DeleteVariant(int id, int productId)
         {
             var variant = await _variantService.GetByIdAsync(id);
-            if (variant != null)
-            {
-                await _auditLogService.LogDeleteAsync(variant, GetCurrentUserId(), GetCurrentUserName(), "ProductVariant", id.ToString());
-            }
 
             await _variantService.DeleteAsync(id);
             TempData["SuccessMessage"] = "Variant deleted successfully!";

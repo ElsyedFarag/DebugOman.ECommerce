@@ -8,40 +8,17 @@ namespace DebugOman.Web.Areas.Admin.Controllers
 {
 
     [Area("Admin")]
-    public class SearchController : Controller
+    public class SearchController(
+        IRepository<Product> productRepo,
+        IRepository<Order> orderRepo,
+        IRepository<Invoice> invoiceRepo,
+        IRepository<Customer> customerRepo,
+        IRepository<Employee> employeeRepo,
+        IRepository<PurchaseOrder> purchaseOrderRepo,
+        IRepository<Supplier> supplierRepo,
+        IRepository<Brand> brandRepo,
+        IRepository<Category> categoryRepo) : Controller
     {
-        private readonly IRepository<Product> _productRepo;
-        private readonly IRepository<Order> _orderRepo;
-        private readonly IRepository<Invoice> _invoiceRepo;
-        private readonly IRepository<Customer> _customerRepo;
-        private readonly IRepository<Employee> _employeeRepo;
-        private readonly IRepository<PurchaseOrder> _purchaseOrderRepo;
-        private readonly IRepository<Supplier> _supplierRepo;
-        private readonly IRepository<Brand> _brandRepo;
-        private readonly IRepository<Category> _categoryRepo;
-
-        public SearchController(
-            IRepository<Product> productRepo,
-            IRepository<Order> orderRepo,
-            IRepository<Invoice> invoiceRepo,
-            IRepository<Customer> customerRepo,
-            IRepository<Employee> employeeRepo,
-            IRepository<PurchaseOrder> purchaseOrderRepo,
-            IRepository<Supplier> supplierRepo,
-            IRepository<Brand> brandRepo,
-            IRepository<Category> categoryRepo)
-        {
-            _productRepo = productRepo;
-            _orderRepo = orderRepo;
-            _invoiceRepo = invoiceRepo;
-            _customerRepo = customerRepo;
-            _employeeRepo = employeeRepo;
-            _purchaseOrderRepo = purchaseOrderRepo;
-            _supplierRepo = supplierRepo;
-            _brandRepo = brandRepo;
-            _categoryRepo = categoryRepo;
-        }
-
         [HttpGet]
         public async Task<IActionResult> Index(string q)
         {
@@ -54,7 +31,7 @@ namespace DebugOman.Web.Areas.Admin.Controllers
             var searchTerm = q.ToLower().Trim();
 
             // 1. البحث في المنتجات (Products)
-            var products = await _productRepo.GetAllAsync(
+            var products = await productRepo.GetAllAsync(
                 predicate: p => p.Name.ToLower().Contains(searchTerm) ||
                                p.Sku.ToLower().Contains(searchTerm),
                 include: query => query.Include(p => p.Brand).Include(p => p.Category),
@@ -73,7 +50,7 @@ namespace DebugOman.Web.Areas.Admin.Controllers
             }).ToList();
 
             // 2. البحث في الطلبات (Orders)
-            var orders = await _orderRepo.GetAllAsync(
+            var orders = await orderRepo.GetAllAsync(
                 predicate: o => o.OrderNumber.ToLower().Contains(searchTerm) ||
                                (o.CustomerId != null && o.Customer != null &&
                                 (o.Customer.FirstName + " " + o.Customer.LastName).ToLower().Contains(searchTerm)),
@@ -93,7 +70,7 @@ namespace DebugOman.Web.Areas.Admin.Controllers
             }).ToList();
 
             // 3. البحث في الفواتير (Invoices)
-            var invoices = await _invoiceRepo.GetAllAsync(
+            var invoices = await invoiceRepo.GetAllAsync(
                 predicate: i => i.InvoiceNumber.ToLower().Contains(searchTerm) ||
                                (i.CustomerId != null && i.Customer != null &&
                                 (i.Customer.FirstName + " " + i.Customer.LastName).ToLower().Contains(searchTerm)),
@@ -113,7 +90,7 @@ namespace DebugOman.Web.Areas.Admin.Controllers
             }).ToList();
 
             // 4. البحث في العملاء (Customers)
-            var customers = await _customerRepo.GetAllAsync(
+            var customers = await customerRepo.GetAllAsync(
                 predicate: c => (c.FirstName + " " + c.LastName).ToLower().Contains(searchTerm) ||
                                c.PhoneNumber.ToLower().Contains(searchTerm) ||
                                (c.Email != null && c.Email.ToLower().Contains(searchTerm)),
@@ -132,7 +109,7 @@ namespace DebugOman.Web.Areas.Admin.Controllers
             }).ToList();
 
             // 5. البحث في الموظفين (Employees)
-            var employees = await _employeeRepo.GetAllAsync(
+            var employees = await employeeRepo.GetAllAsync(
                 predicate: e => (e.FirstName + " " + e.LastName).ToLower().Contains(searchTerm) ||
                                e.EmployeeCode.ToLower().Contains(searchTerm) ||
                                (e.PhoneNumber != null && e.PhoneNumber.Contains(searchTerm)),
@@ -151,7 +128,7 @@ namespace DebugOman.Web.Areas.Admin.Controllers
             }).ToList();
 
             // 7. البحث في أوامر الشراء (PurchaseOrders)
-            var purchaseOrders = await _purchaseOrderRepo.GetAllAsync(
+            var purchaseOrders = await purchaseOrderRepo.GetAllAsync(
                 predicate: po => po.PONumber.ToLower().Contains(searchTerm) ||
                                 (po.SupplierId != null && po.Supplier != null &&
                                  po.Supplier.Name.ToLower().Contains(searchTerm)),
@@ -171,7 +148,7 @@ namespace DebugOman.Web.Areas.Admin.Controllers
             }).ToList();
 
             // 8. البحث في الموردين (Suppliers)
-            var suppliers = await _supplierRepo.GetAllAsync(
+            var suppliers = await supplierRepo.GetAllAsync(
                 predicate: s => s.Name.ToLower().Contains(searchTerm) ||
                                (s.Email != null && s.Email.ToLower().Contains(searchTerm)) ||
                                (s.Phone != null && s.Phone.Contains(searchTerm)),
@@ -190,7 +167,7 @@ namespace DebugOman.Web.Areas.Admin.Controllers
             }).ToList();
 
             // 9. البحث في الماركات (Brands)
-            var brands = await _brandRepo.GetAllAsync(
+            var brands = await brandRepo.GetAllAsync(
                 predicate: b => b.Name.ToLower().Contains(searchTerm),
                 asNoTracking: true
             );
@@ -207,7 +184,7 @@ namespace DebugOman.Web.Areas.Admin.Controllers
             }).ToList();
 
             // 10. البحث في التصنيفات (Categories)
-            var categories = await _categoryRepo.GetAllAsync(
+            var categories = await categoryRepo.GetAllAsync(
                 predicate: c => c.Name.ToLower().Contains(searchTerm),
                 asNoTracking: true
             );
@@ -236,7 +213,7 @@ namespace DebugOman.Web.Areas.Admin.Controllers
             var searchTerm = q.ToLower().Trim();
 
             // منتجات
-            var products = await _productRepo.GetAllAsync(
+            var products = await productRepo.GetAllAsync(
                 predicate: p => p.Name.ToLower().Contains(searchTerm) || p.Sku.ToLower().Contains(searchTerm),
                 asNoTracking: true
             );
@@ -255,7 +232,7 @@ namespace DebugOman.Web.Areas.Admin.Controllers
             }
 
             // طلبات
-            var orders = await _orderRepo.GetAllAsync(
+            var orders = await orderRepo.GetAllAsync(
                 predicate: o => o.OrderNumber.ToLower().Contains(searchTerm),
                 asNoTracking: true
             );
@@ -274,7 +251,7 @@ namespace DebugOman.Web.Areas.Admin.Controllers
             }
 
             // عملاء
-            var customers = await _customerRepo.GetAllAsync(
+            var customers = await customerRepo.GetAllAsync(
                 predicate: c => (c.FirstName + " " + c.LastName).ToLower().Contains(searchTerm) ||
                                (c.PhoneNumber != null && c.PhoneNumber.Contains(searchTerm)),
                 asNoTracking: true

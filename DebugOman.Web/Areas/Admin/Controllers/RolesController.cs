@@ -9,25 +9,11 @@ using Microsoft.EntityFrameworkCore;
 namespace DebugOman.Web.Areas.Admin.Controllers
 {
     [Area("Admin")]
-    public class RolesController : Controller
+    public class RolesController(
+        RoleManager<IdentityRole> roleManager,
+        UserManager<ApplicationUser> userManager,
+        IRoleService roleService) : Controller
     {
-        private readonly RoleManager<IdentityRole> _roleManager;
-        private readonly UserManager<ApplicationUser> _userManager;
-        private readonly IRoleService _roleService;
-        private readonly IAuditLogService _auditLogService;
-
-        public RolesController(
-            RoleManager<IdentityRole> roleManager,
-            UserManager<ApplicationUser> userManager,
-            IRoleService roleService,
-            IAuditLogService auditLogService)
-        {
-            _roleManager = roleManager;
-            _userManager = userManager;
-            _roleService = roleService;
-            _auditLogService = auditLogService;
-        }
-
         private async Task<(string userId, string userName)> GetCurrentUserAsync()
         {
             var userId = User.FindFirstValue(ClaimTypes.NameIdentifier) ?? "System";
@@ -42,14 +28,13 @@ namespace DebugOman.Web.Areas.Admin.Controllers
         public async Task<IActionResult> Index()
         {
             var (userId, userName) = await GetCurrentUserAsync();
-            var roles = await _roleService.GetAllRolesAsync();
-            var usersPerRole = await _roleService.GetUsersPerRoleAsync();
+            var roles = await roleService.GetAllRolesAsync();
+            var usersPerRole = await roleService.GetUsersPerRoleAsync();
 
             ViewBag.UsersPerRole = usersPerRole;
             ViewBag.TotalRoles = roles.Count();
-            ViewBag.TotalUsers = (await _userManager.Users.ToListAsync()).Count;
+            ViewBag.TotalUsers = (await userManager.Users.ToListAsync()).Count;
 
-            await _auditLogService.LogViewAsync(userId, userName, "Roles", null);
 
             return View(roles);
         }
@@ -73,13 +58,10 @@ namespace DebugOman.Web.Areas.Admin.Controllers
 
             try
             {
-                var result = await _roleService.CreateRoleAsync(roleName, description);
+                var result = await roleService.CreateRoleAsync(roleName, description);
 
                 if (result.Succeeded)
                 {
-                    await _auditLogService.LogAsync(userId, userName, "Create", "Role", roleName,
-                        $"Created role: {roleName}", null, null, "Roles", "Create", true, null);
-
                     TempData["Success"] = $"Role '{roleName}' created successfully!";
                     return RedirectToAction(nameof(Index));
                 }
@@ -91,8 +73,6 @@ namespace DebugOman.Web.Areas.Admin.Controllers
             }
             catch (Exception ex)
             {
-                await _auditLogService.LogAsync(userId, userName, "Create", "Role", roleName,
-                    $"Failed to create role: {roleName}", null, null, "Roles", "Create", false, ex.Message);
                 ModelState.AddModelError("", ex.Message);
             }
 
@@ -104,7 +84,7 @@ namespace DebugOman.Web.Areas.Admin.Controllers
             if (string.IsNullOrEmpty(id))
                 return NotFound();
 
-            var role = await _roleService.GetRoleByIdAsync(id);
+            var role = await roleService.GetRoleByIdAsync(id);
             if (role == null)
                 return NotFound();
 
@@ -122,13 +102,10 @@ namespace DebugOman.Web.Areas.Admin.Controllers
 
             try
             {
-                var result = await _roleService.UpdateRoleAsync(id, roleName, description);
+                var result = await roleService.UpdateRoleAsync(id, roleName, description);
 
                 if (result.Succeeded)
                 {
-                    await _auditLogService.LogAsync(userId, userName, "Update", "Role", id,
-                        $"Updated role: {roleName}", null, null, "Roles", "Edit", true, null);
-
                     TempData["Success"] = $"Role '{roleName}' updated successfully!";
                     return RedirectToAction(nameof(Index));
                 }
@@ -140,12 +117,10 @@ namespace DebugOman.Web.Areas.Admin.Controllers
             }
             catch (Exception ex)
             {
-                await _auditLogService.LogAsync(userId, userName, "Update", "Role", id,
-                    $"Failed to update role", null, null, "Roles", "Edit", false, ex.Message);
                 ModelState.AddModelError("", ex.Message);
             }
 
-            var role = await _roleService.GetRoleByIdAsync(id);
+            var role = await roleService.GetRoleByIdAsync(id);
             return View(role);
         }
 
@@ -154,11 +129,11 @@ namespace DebugOman.Web.Areas.Admin.Controllers
             if (string.IsNullOrEmpty(id))
                 return NotFound();
 
-            var role = await _roleService.GetRoleByIdAsync(id);
+            var role = await roleService.GetRoleByIdAsync(id);
             if (role == null)
                 return NotFound();
 
-            var usersInRole = await _roleService.GetUsersInRoleAsync(role.Name!);
+            var usersInRole = await roleService.GetUsersInRoleAsync(role.Name!);
             ViewBag.UsersCount = usersInRole.Count;
 
             return View(role);
@@ -175,16 +150,13 @@ namespace DebugOman.Web.Areas.Admin.Controllers
 
             try
             {
-                var role = await _roleService.GetRoleByIdAsync(id);
+                var role = await roleService.GetRoleByIdAsync(id);
                 var roleName = role?.Name;
 
-                var result = await _roleService.DeleteRoleAsync(id);
+                var result = await roleService.DeleteRoleAsync(id);
 
                 if (result.Succeeded)
                 {
-                    await _auditLogService.LogAsync(userId, userName, "Delete", "Role", id,
-                        $"Deleted role: {roleName}", null, null, "Roles", "Delete", true, null);
-
                     TempData["Success"] = $"Role '{roleName}' deleted successfully!";
                     return RedirectToAction(nameof(Index));
                 }
@@ -196,8 +168,6 @@ namespace DebugOman.Web.Areas.Admin.Controllers
             }
             catch (Exception ex)
             {
-                await _auditLogService.LogAsync(userId, userName, "Delete", "Role", id,
-                    $"Failed to delete role", null, null, "Roles", "Delete", false, ex.Message);
                 TempData["Error"] = ex.Message;
             }
 
@@ -210,14 +180,14 @@ namespace DebugOman.Web.Areas.Admin.Controllers
 
         public async Task<IActionResult> Users(string? roleId)
         {
-            var users = await _userManager.Users.ToListAsync();
-            var roles = await _roleService.GetAllRolesAsync();
+            var users = await userManager.Users.ToListAsync();
+            var roles = await roleService.GetAllRolesAsync();
 
             // Create a dictionary to store user roles
             var userRolesDictionary = new Dictionary<string, IList<string>>();
             foreach (var user in users)
             {
-                var userRoles = await _roleService.GetUserRolesAsync(user.Id);
+                var userRoles = await roleService.GetUserRolesAsync(user.Id);
                 userRolesDictionary[user.Id] = userRoles;
             }
 
@@ -227,10 +197,10 @@ namespace DebugOman.Web.Areas.Admin.Controllers
 
             if (!string.IsNullOrEmpty(roleId))
             {
-                var role = await _roleService.GetRoleByIdAsync(roleId);
+                var role = await roleService.GetRoleByIdAsync(roleId);
                 if (role != null)
                 {
-                    var usersInRole = await _roleService.GetUsersInRoleAsync(role.Name!);
+                    var usersInRole = await roleService.GetUsersInRoleAsync(role.Name!);
                     ViewBag.UsersInRole = usersInRole.Select(u => u.Id).ToHashSet();
                 }
             }
@@ -246,27 +216,24 @@ namespace DebugOman.Web.Areas.Admin.Controllers
 
             try
             {
-                var role = await _roleService.GetRoleByIdAsync(roleId);
+                var role = await roleService.GetRoleByIdAsync(roleId);
                 if (role == null)
                 {
                     TempData["Error"] = "Role not found";
                     return RedirectToAction(nameof(Users));
                 }
 
-                var user = await _userManager.FindByIdAsync(userId);
+                var user = await userManager.FindByIdAsync(userId);
                 if (user == null)
                 {
                     TempData["Error"] = "User not found";
                     return RedirectToAction(nameof(Users));
                 }
 
-                var result = await _roleService.AssignRoleToUserAsync(userId, role.Name!);
+                var result = await roleService.AssignRoleToUserAsync(userId, role.Name!);
 
                 if (result.Succeeded)
                 {
-                    await _auditLogService.LogAsync(currentUserId, currentUserName, "Assign", "UserRole", userId,
-                        $"Assigned role '{role.Name}' to user '{user.Email}'", null, null, "Roles", "AssignRole", true, null);
-
                     TempData["Success"] = $"Role '{role.Name}' assigned to user '{user.Email}' successfully!";
                 }
                 else
@@ -279,8 +246,6 @@ namespace DebugOman.Web.Areas.Admin.Controllers
             }
             catch (Exception ex)
             {
-                await _auditLogService.LogAsync(currentUserId, currentUserName, "Assign", "UserRole", userId,
-                    $"Failed to assign role", null, null, "Roles", "AssignRole", false, ex.Message);
                 TempData["Error"] = ex.Message;
             }
 
@@ -295,27 +260,24 @@ namespace DebugOman.Web.Areas.Admin.Controllers
 
             try
             {
-                var role = await _roleService.GetRoleByIdAsync(roleId);
+                var role = await roleService.GetRoleByIdAsync(roleId);
                 if (role == null)
                 {
                     TempData["Error"] = "Role not found";
                     return RedirectToAction(nameof(Users));
                 }
 
-                var user = await _userManager.FindByIdAsync(userId);
+                var user = await userManager.FindByIdAsync(userId);
                 if (user == null)
                 {
                     TempData["Error"] = "User not found";
                     return RedirectToAction(nameof(Users));
                 }
 
-                var result = await _roleService.RemoveRoleFromUserAsync(userId, role.Name!);
+                var result = await roleService.RemoveRoleFromUserAsync(userId, role.Name!);
 
                 if (result.Succeeded)
                 {
-                    await _auditLogService.LogAsync(currentUserId, currentUserName, "Remove", "UserRole", userId,
-                        $"Removed role '{role.Name}' from user '{user.Email}'", null, null, "Roles", "RemoveRole", true, null);
-
                     TempData["Success"] = $"Role '{role.Name}' removed from user '{user.Email}' successfully!";
                 }
                 else
@@ -328,8 +290,6 @@ namespace DebugOman.Web.Areas.Admin.Controllers
             }
             catch (Exception ex)
             {
-                await _auditLogService.LogAsync(currentUserId, currentUserName, "Remove", "UserRole", userId,
-                    $"Failed to remove role", null, null, "Roles", "RemoveRole", false, ex.Message);
                 TempData["Error"] = ex.Message;
             }
 
@@ -345,11 +305,11 @@ namespace DebugOman.Web.Areas.Admin.Controllers
             if (string.IsNullOrEmpty(id))
                 return NotFound();
 
-            var role = await _roleService.GetRoleByIdAsync(id);
+            var role = await roleService.GetRoleByIdAsync(id);
             if (role == null)
                 return NotFound();
 
-            var permissions = await _roleService.GetRolePermissionsAsync(role.Name!);
+            var permissions = await roleService.GetRolePermissionsAsync(role.Name!);
             var allPermissions = GetAvailablePermissions();
 
             ViewBag.Role = role;
@@ -367,20 +327,17 @@ namespace DebugOman.Web.Areas.Admin.Controllers
 
             try
             {
-                var role = await _roleService.GetRoleByIdAsync(roleId);
+                var role = await roleService.GetRoleByIdAsync(roleId);
                 if (role == null)
                 {
                     TempData["Error"] = "Role not found";
                     return RedirectToAction(nameof(Index));
                 }
 
-                var result = await _roleService.AddPermissionToRoleAsync(role.Name!, permission);
+                var result = await roleService.AddPermissionToRoleAsync(role.Name!, permission);
 
                 if (result.Succeeded)
                 {
-                    await _auditLogService.LogAsync(userId, userName, "AddPermission", "Role", roleId,
-                        $"Added permission '{permission}' to role '{role.Name}'", null, null, "Roles", "AddPermission", true, null);
-
                     TempData["Success"] = $"Permission '{permission}' added to role '{role.Name}'!";
                 }
                 else
@@ -393,8 +350,6 @@ namespace DebugOman.Web.Areas.Admin.Controllers
             }
             catch (Exception ex)
             {
-                await _auditLogService.LogAsync(userId, userName, "AddPermission", "Role", roleId,
-                    $"Failed to add permission", null, null, "Roles", "AddPermission", false, ex.Message);
                 TempData["Error"] = ex.Message;
             }
 
@@ -409,20 +364,17 @@ namespace DebugOman.Web.Areas.Admin.Controllers
 
             try
             {
-                var role = await _roleService.GetRoleByIdAsync(roleId);
+                var role = await roleService.GetRoleByIdAsync(roleId);
                 if (role == null)
                 {
                     TempData["Error"] = "Role not found";
                     return RedirectToAction(nameof(Index));
                 }
 
-                var result = await _roleService.RemovePermissionFromRoleAsync(role.Name!, permission);
+                var result = await roleService.RemovePermissionFromRoleAsync(role.Name!, permission);
 
                 if (result.Succeeded)
                 {
-                    await _auditLogService.LogAsync(userId, userName, "RemovePermission", "Role", roleId,
-                        $"Removed permission '{permission}' from role '{role.Name}'", null, null, "Roles", "RemovePermission", true, null);
-
                     TempData["Success"] = $"Permission '{permission}' removed from role '{role.Name}'!";
                 }
                 else
@@ -435,8 +387,6 @@ namespace DebugOman.Web.Areas.Admin.Controllers
             }
             catch (Exception ex)
             {
-                await _auditLogService.LogAsync(userId, userName, "RemovePermission", "Role", roleId,
-                    $"Failed to remove permission", null, null, "Roles", "RemovePermission", false, ex.Message);
                 TempData["Error"] = ex.Message;
             }
 

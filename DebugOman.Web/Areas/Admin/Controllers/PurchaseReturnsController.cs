@@ -9,21 +9,11 @@ using static DebugOman.Web.Areas.Admin.Controllers.PurchaseOrdersController;
 namespace DebugOman.Web.Areas.Admin.Controllers
 {
     [Area("Admin")]
-    public class PurchaseReturnsController : Controller
+    public class PurchaseReturnsController(
+        IPurchaseReturnService purchaseReturnService,
+        IPurchaseOrderService purchaseOrderService,
+        ISupplierService supplierService) : Controller
     {
-        private readonly IPurchaseReturnService _purchaseReturnService;
-        private readonly IPurchaseOrderService _purchaseOrderService;
-        private readonly ISupplierService _supplierService;
-
-        public PurchaseReturnsController(
-            IPurchaseReturnService purchaseReturnService,
-            IPurchaseOrderService purchaseOrderService,
-            ISupplierService supplierService)
-        {
-            _purchaseReturnService = purchaseReturnService;
-            _purchaseOrderService = purchaseOrderService;
-            _supplierService = supplierService;
-        }
 
         // ========================
         // Index - List all returns
@@ -34,22 +24,22 @@ namespace DebugOman.Web.Areas.Admin.Controllers
 
             if (fromDate.HasValue && toDate.HasValue)
             {
-                returns = await _purchaseReturnService.GetReturnsByDateRangeAsync(fromDate.Value, toDate.Value);
+                returns = await purchaseReturnService.GetReturnsByDateRangeAsync(fromDate.Value, toDate.Value);
             }
             else if (supplierId.HasValue)
             {
-                returns = await _purchaseReturnService.GetReturnsBySupplierAsync(supplierId.Value);
+                returns = await purchaseReturnService.GetReturnsBySupplierAsync(supplierId.Value);
             }
             else
             {
-                returns = await _purchaseReturnService.GetAllAsync();
+                returns = await purchaseReturnService.GetAllAsync();
             }
 
-            var suppliers = await _supplierService.GetAllAsync();
+            var suppliers = await supplierService.GetAllAsync();
             ViewBag.Suppliers = new SelectList(suppliers, "Id", "Name", supplierId);
             ViewBag.FromDate = fromDate?.ToString("yyyy-MM-dd");
             ViewBag.ToDate = toDate?.ToString("yyyy-MM-dd");
-            ViewBag.TotalReturnValue = await _purchaseReturnService.GetTotalReturnValueAsync(fromDate, toDate);
+            ViewBag.TotalReturnValue = await purchaseReturnService.GetTotalReturnValueAsync(fromDate, toDate);
 
             return View(returns);
         }
@@ -59,7 +49,7 @@ namespace DebugOman.Web.Areas.Admin.Controllers
         // ========================
         public async Task<IActionResult> Details(int id)
         {
-            var purchaseReturn = await _purchaseReturnService.GetReturnWithDetailsAsync(id);
+            var purchaseReturn = await purchaseReturnService.GetReturnWithDetailsAsync(id);
             if (purchaseReturn == null)
                 return NotFound();
 
@@ -70,7 +60,7 @@ namespace DebugOman.Web.Areas.Admin.Controllers
         // ========================
         public async Task<IActionResult> Create(int purchaseOrderId)
         {
-            var order = await _purchaseOrderService.GetOrderWithDetailsAsync(purchaseOrderId);
+            var order = await purchaseOrderService.GetOrderWithDetailsAsync(purchaseOrderId);
             if (order == null)
                 return NotFound();
 
@@ -127,7 +117,7 @@ namespace DebugOman.Web.Areas.Admin.Controllers
 
             try
             {
-                var purchaseReturn = await _purchaseOrderService.ReturnGoodsAsync(request.Id, returnDto, request.Reason);
+                var purchaseReturn = await purchaseOrderService.ReturnGoodsAsync(request.Id, returnDto, request.Reason);
                 return Json(new { success = true, message = $"Goods returned successfully! Return #{purchaseReturn.Id}", redirectUrl = Url.Action("Details", new { id = request.Id }) });
             }
             catch (Exception ex)
@@ -142,7 +132,7 @@ namespace DebugOman.Web.Areas.Admin.Controllers
         // ========================
         public async Task<IActionResult> Delete(int id)
         {
-            var purchaseReturn = await _purchaseReturnService.GetReturnWithDetailsAsync(id);
+            var purchaseReturn = await purchaseReturnService.GetReturnWithDetailsAsync(id);
             if (purchaseReturn == null)
                 return NotFound();
 
@@ -155,7 +145,7 @@ namespace DebugOman.Web.Areas.Admin.Controllers
         {
             try
             {
-                await _purchaseReturnService.DeleteReturnAsync(id);
+                await purchaseReturnService.DeleteReturnAsync(id);
                 TempData["Success"] = "Return deleted successfully!";
                 return RedirectToAction(nameof(Index));
             }
@@ -171,10 +161,10 @@ namespace DebugOman.Web.Areas.Admin.Controllers
         // ========================
         public async Task<IActionResult> Reports(DateTime? fromDate, DateTime? toDate)
         {
-            var totalValue = await _purchaseReturnService.GetTotalReturnValueAsync(fromDate, toDate);
-            var bySupplier = await _purchaseReturnService.GetReturnValueBySupplierAsync(fromDate, toDate);
-            var byReason = await _purchaseReturnService.GetReturnReasonsStatisticsAsync();
-            var monthlyStats = await _purchaseReturnService.GetMonthlyReturnsCountAsync(DateTime.Now.Year);
+            var totalValue = await purchaseReturnService.GetTotalReturnValueAsync(fromDate, toDate);
+            var bySupplier = await purchaseReturnService.GetReturnValueBySupplierAsync(fromDate, toDate);
+            var byReason = await purchaseReturnService.GetReturnReasonsStatisticsAsync();
+            var monthlyStats = await purchaseReturnService.GetMonthlyReturnsCountAsync(DateTime.Now.Year);
 
             ViewBag.TotalValue = totalValue;
             ViewBag.BySupplier = bySupplier;
@@ -192,7 +182,7 @@ namespace DebugOman.Web.Areas.Admin.Controllers
         [HttpPost]
         public async Task<IActionResult> Export(DateTime? fromDate, DateTime? toDate)
         {
-            var excelData = await _purchaseReturnService.ExportReturnsToExcelAsync(fromDate, toDate);
+            var excelData = await purchaseReturnService.ExportReturnsToExcelAsync(fromDate, toDate);
             return File(excelData, "text/csv", $"Returns_{DateTime.Now:yyyyMMdd}.csv");
         }
 
@@ -202,7 +192,7 @@ namespace DebugOman.Web.Areas.Admin.Controllers
         [HttpGet]
         public async Task<IActionResult> GetAvailableQuantity(int purchaseOrderId, int productId)
         {
-            var quantity = await _purchaseReturnService.GetAvailableReturnQuantityAsync(purchaseOrderId, productId);
+            var quantity = await purchaseReturnService.GetAvailableReturnQuantityAsync(purchaseOrderId, productId);
             return Json(new { success = true, availableQuantity = quantity });
         }
     }

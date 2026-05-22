@@ -7,23 +7,15 @@ namespace DebugOman.Web.Areas.Admin.Controllers
 {
     [Area("Admin")]
     [Authorize(Roles = "Admin,SuperAdmin")]
-    public class CouponsController : Controller
+    public class CouponsController(ICouponService couponService, ILogger<CouponsController> logger) : Controller
     {
-        private readonly ICouponService _couponService;
-        private readonly ILogger<CouponsController> _logger;
-
-        public CouponsController(ICouponService couponService, ILogger<CouponsController> logger)
-        {
-            _couponService = couponService;
-            _logger = logger;
-        }
 
         // ============================================================
         // الصفحة الرئيسية
         // ============================================================
         public async Task<IActionResult> Index(int page = 1, int pageSize = 20, string? search = null, bool? isActive = null)
         {
-            var result = await _couponService.GetPagedAsync(page, pageSize, search, isActive);
+            var result = await couponService.GetPagedAsync(page, pageSize, search, isActive);
             ViewBag.SearchTerm = search;
             ViewBag.IsActiveFilter = isActive;
             ViewBag.CurrentPage = page;
@@ -56,7 +48,7 @@ namespace DebugOman.Web.Areas.Admin.Controllers
             {
                 try
                 {
-                    await _couponService.CreateAsync(coupon);
+                    await couponService.CreateAsync(coupon);
                     TempData["Success"] = "Coupon created successfully!";
                     return RedirectToAction(nameof(Index));
                 }
@@ -73,7 +65,7 @@ namespace DebugOman.Web.Areas.Admin.Controllers
         // ============================================================
         public async Task<IActionResult> Edit(int id)
         {
-            var coupon = await _couponService.GetByIdAsync(id);
+            var coupon = await couponService.GetByIdAsync(id);
             if (coupon == null)
             {
                 return NotFound();
@@ -94,7 +86,7 @@ namespace DebugOman.Web.Areas.Admin.Controllers
             {
                 try
                 {
-                    await _couponService.UpdateAsync(coupon);
+                    await couponService.UpdateAsync(coupon);
                     TempData["Success"] = "Coupon updated successfully!";
                     return RedirectToAction(nameof(Index));
                 }
@@ -111,12 +103,12 @@ namespace DebugOman.Web.Areas.Admin.Controllers
         // ============================================================
         public async Task<IActionResult> Details(int id)
         {
-            var coupon = await _couponService.GetByIdAsync(id);
+            var coupon = await couponService.GetByIdAsync(id);
             if (coupon == null)
             {
                 return NotFound();
             }
-            ViewBag.UsageCount = await _couponService.GetUsageCountAsync(id);
+            ViewBag.UsageCount = await couponService.GetUsageCountAsync(id);
             return View(coupon);
         }
 
@@ -127,7 +119,7 @@ namespace DebugOman.Web.Areas.Admin.Controllers
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Delete(int id)
         {
-            var success = await _couponService.SoftDeleteAsync(id);
+            var success = await couponService.SoftDeleteAsync(id);
             if (success)
             {
                 TempData["Success"] = "Coupon deleted successfully!";
@@ -145,7 +137,7 @@ namespace DebugOman.Web.Areas.Admin.Controllers
         [HttpPost]
         public async Task<IActionResult> ToggleStatus(int id)
         {
-            var success = await _couponService.ToggleStatusAsync(id);
+            var success = await couponService.ToggleStatusAsync(id);
             return Json(new { success, message = success ? "Status updated" : "Failed to update status" });
         }
 
@@ -154,7 +146,7 @@ namespace DebugOman.Web.Areas.Admin.Controllers
         // ============================================================
         public async Task<IActionResult> Statistics()
         {
-            var stats = await _couponService.GetStatisticsAsync();
+            var stats = await couponService.GetStatisticsAsync();
             return View(stats);
         }
 
@@ -163,7 +155,7 @@ namespace DebugOman.Web.Areas.Admin.Controllers
         // ============================================================
         public async Task<IActionResult> Export()
         {
-            var csv = await _couponService.ExportToCsvAsync();
+            var csv = await couponService.ExportToCsvAsync();
             var bytes = System.Text.Encoding.UTF8.GetBytes(csv);
             return File(bytes, "text/csv", $"coupons_{DateTime.Now:yyyyMMdd_HHmmss}.csv");
         }
@@ -174,7 +166,7 @@ namespace DebugOman.Web.Areas.Admin.Controllers
         [HttpPost]
         public async Task<IActionResult> ValidateCoupon([FromBody] ValidateCouponRequest request)
         {
-            var result = await _couponService.ValidateCouponAsync(request.Code, request.OrderAmount, request.UserId);
+            var result = await couponService.ValidateCouponAsync(request.Code, request.OrderAmount, request.UserId);
 
             if (result.IsValid)
             {

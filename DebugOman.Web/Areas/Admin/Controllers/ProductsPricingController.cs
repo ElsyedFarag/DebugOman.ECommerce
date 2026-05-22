@@ -20,13 +20,12 @@ namespace DebugOman.Web.Areas.Admin.Controllers.Products
             ICategoryService categoryService,
             IBrandService brandService,
             ISupplierService supplierService,
-            IAuditLogService auditLogService,
             IMapper mapper,
             IWebHostEnvironment webHostEnvironment,
             ILogger<ProductsBaseController> logger)
             : base(productCoreService, inventoryService, imageService, ratingService,
                   variantService, tagService, pricingService, productSupplierService,
-                  categoryService, brandService, supplierService, auditLogService,
+                  categoryService, brandService, supplierService,
                   mapper, webHostEnvironment, logger, featureService)
         {
         }
@@ -87,8 +86,6 @@ namespace DebugOman.Web.Areas.Admin.Controllers.Products
             await _pricingService.UpdatePriceAsync(productId, newPrice, reason);
             var newProduct = await _productCoreService.GetByIdAsync(productId);
 
-            await _auditLogService.LogUpdateAsync(oldProduct, newProduct, GetCurrentUserId(), GetCurrentUserName(), "Product", productId.ToString());
-
             var discountedPrice = newProduct?.DiscountedPrice ?? newPrice;
 
             return Json(new { success = true, newPrice, discountedPrice });
@@ -106,7 +103,6 @@ namespace DebugOman.Web.Areas.Admin.Controllers.Products
                 return RedirectToAction(nameof(PriceHistory), new { id = productId });
             }
 
-            await _auditLogService.LogExportAsync(GetCurrentUserId(), GetCurrentUserName(), "PriceHistory", "CSV");
 
             var csv = new StringBuilder();
             csv.AppendLine("Date,Old Price,New Price,Change,Change %,Reason");

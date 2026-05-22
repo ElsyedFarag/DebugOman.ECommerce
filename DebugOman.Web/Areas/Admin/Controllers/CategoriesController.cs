@@ -2,46 +2,28 @@
 using Microsoft.AspNetCore.Mvc.Rendering;
 using DebugOman.Application.Interfaces;
 using DebugOman.Application.Helpers.Constants;
-using DebugOman.Domain.Enums;
 using Microsoft.AspNetCore.Identity;
 using DebugOman.Application.ViewModels.Categories;
-using System.Text.Json;
 using DebugOman.Domain.Entities;
 
 namespace DebugOman.Web.Areas.Admin.Controllers
 {
     [Area("Admin")]
-    public class CategoriesController : Controller
+    public class CategoriesController(
+        ICategoryService categoryService,
+        UserManager<ApplicationUser> userManager,
+        ILogger<CategoriesController> logger) : Controller
     {
-        private readonly ICategoryService _categoryService;
-        private readonly INotificationService _notificationService;
-        private readonly UserManager<ApplicationUser> _userManager;
-        private readonly IAuditLogService _auditLogService;
-        private readonly ILogger<CategoriesController> _logger;
-
-        public CategoriesController(
-            ICategoryService categoryService,
-            INotificationService notificationService,
-            UserManager<ApplicationUser> userManager,
-            IAuditLogService auditLogService,
-            ILogger<CategoriesController> logger)
-        {
-            _categoryService = categoryService;
-            _notificationService = notificationService;
-            _userManager = userManager;
-            _auditLogService = auditLogService;
-            _logger = logger;
-        }
 
         // ================================
         // Helpers
         // ================================
-        private string GetUserId() => _userManager.GetUserId(User) ?? "Anonymous";
+        private string GetUserId() => userManager.GetUserId(User) ?? "Anonymous";
         private string GetUserName() => User.Identity?.Name ?? "Anonymous";
 
         private async Task LoadParentCategoriesAsync()
         {
-            var categories = await _categoryService.GetCategoriesSelectList();
+            var categories = await categoryService.GetCategoriesSelectList();
             ViewBag.ParentCategoryId = new SelectList(categories, "Id", "Name");
         }
 
@@ -52,13 +34,7 @@ namespace DebugOman.Web.Areas.Admin.Controllers
         {
             try
             {
-                var categories = await _categoryService.GetAllAsync();
-
-                await _auditLogService.LogViewAsync(
-                    GetUserId(),
-                    GetUserName(),
-                    "Category"
-                );
+                var categories = await categoryService.GetAllAsync();
 
                 var data = categories.Select(c => new CategoryDisplayViewModel
                 {
@@ -88,22 +64,7 @@ namespace DebugOman.Web.Areas.Admin.Controllers
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Error loading categories index");
-
-                await _auditLogService.LogAsync(
-                    GetUserId(),
-                    GetUserName(),
-                    "View",
-                    "Category",
-                    null,
-                    $"Failed to load categories list: {ex.Message}",
-                    null,
-                    null,
-                    "Categories",
-                    "Index",
-                    false,
-                    ex.Message
-                );
+                logger.LogError(ex, "Error loading categories index");
 
                 TempData["Error"] = "An error occurred while loading categories list.";
 
@@ -122,54 +83,20 @@ namespace DebugOman.Web.Areas.Admin.Controllers
         {
             try
             {
-                var category = await _categoryService.GetByIdAsync(id);
+                var category = await categoryService.GetByIdAsync(id);
 
                 if (category == null)
                 {
-                    await _auditLogService.LogAsync(
-                        GetUserId(),
-                        GetUserName(),
-                        "View",
-                        "Category",
-                        id.ToString(),
-                        $"Category with ID {id} not found",
-                        null,
-                        null,
-                        "Categories",
-                        "Details",
-                        false,
-                        "Category not found"
-                    );
                     TempData["Error"] = $"Category with ID {id} not found.";
                     return NotFound();
                 }
 
-                await _auditLogService.LogViewAsync(
-                    GetUserId(),
-                    GetUserName(),
-                    "Category",
-                    id.ToString()
-                );
-
+                
                 return View(category);
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Error viewing category details for ID {CategoryId}", id);
-                await _auditLogService.LogAsync(
-                    GetUserId(),
-                    GetUserName(),
-                    "View",
-                    "Category",
-                    id.ToString(),
-                    $"Failed to load category details: {ex.Message}",
-                    null,
-                    null,
-                    "Categories",
-                    "Details",
-                    false,
-                    ex.Message
-                );
+                logger.LogError(ex, "Error viewing category details for ID {CategoryId}", id);
                 TempData["Error"] = "An error occurred while loading category details.";
                 return RedirectToAction(nameof(Index));
             }
@@ -187,7 +114,7 @@ namespace DebugOman.Web.Areas.Admin.Controllers
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Error loading create category form");
+                logger.LogError(ex, "Error loading create category form");
                 TempData["Error"] = "An error occurred while loading the create form.";
                 return RedirectToAction(nameof(Index));
             }
@@ -206,51 +133,20 @@ namespace DebugOman.Web.Areas.Admin.Controllers
 
             try
             {
-                var createdCategory = await _categoryService.CreateAsync(model, GetUserId(), GetUserName());
+                var createdCategory = await categoryService.CreateAsync(model, GetUserId(), GetUserName());
 
-                // Log create action in controller
-                await _auditLogService.LogCreateAsync(
-                    createdCategory,
-                    GetUserId(),
-                    GetUserName(),
-                    "Category",
-                    createdCategory.Id.ToString()
-                );
 
                 TempData["Success"] = $"Category '{model.Name}' created successfully!";
 
-                var admins = await _userManager.GetUsersInRoleAsync(RoleConst.Admin);
+                var admins = await userManager.GetUsersInRoleAsync(RoleConst.Admin);
                 var adminIds = admins.Select(u => u.Id).ToList();
-
-                await _notificationService.SendBulkNotificationAsync(
-                    adminIds,
-                    "New Category Created",
-                    $"Category '{model.Name}' was created by {GetUserName()}",
-                    NotificationType.Info,
-                    "/Admin/Categories"
-                );
 
                 return RedirectToAction(nameof(Index));
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Error creating category");
+                logger.LogError(ex, "Error creating category");
 
-                // Log error
-                await _auditLogService.LogAsync(
-                    GetUserId(),
-                    GetUserName(),
-                    "Create",
-                    "Category",
-                    null,
-                    $"Failed to create category '{model.Name}': {ex.Message}",
-                    JsonSerializer.Serialize(model),
-                    null,
-                    "Categories",
-                    "Create",
-                    false,
-                    ex.Message
-                );
 
                 TempData["Error"] = $"Failed to create category: {ex.Message}";
                 ModelState.AddModelError("", ex.Message);
@@ -266,24 +162,10 @@ namespace DebugOman.Web.Areas.Admin.Controllers
         {
             try
             {
-                var category = await _categoryService.GetByIdAsync(id);
+                var category = await categoryService.GetByIdAsync(id);
 
                 if (category == null)
                 {
-                    await _auditLogService.LogAsync(
-                        GetUserId(),
-                        GetUserName(),
-                        "View",
-                        "Category",
-                        id.ToString(),
-                        $"Attempted to edit non-existent category with ID {id}",
-                        null,
-                        null,
-                        "Categories",
-                        "Edit",
-                        false,
-                        "Category not found"
-                    );
                     TempData["Error"] = $"Category with ID {id} not found.";
                     return NotFound();
                 }
@@ -307,21 +189,7 @@ namespace DebugOman.Web.Areas.Admin.Controllers
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Error loading edit form for category ID {CategoryId}", id);
-                await _auditLogService.LogAsync(
-                    GetUserId(),
-                    GetUserName(),
-                    "View",
-                    "Category",
-                    id.ToString(),
-                    $"Failed to load edit form: {ex.Message}",
-                    null,
-                    null,
-                    "Categories",
-                    "Edit",
-                    false,
-                    ex.Message
-                );
+                logger.LogError(ex, "Error loading edit form for category ID {CategoryId}", id);
                 TempData["Error"] = "An error occurred while loading the edit form.";
                 return RedirectToAction(nameof(Index));
             }
@@ -333,20 +201,6 @@ namespace DebugOman.Web.Areas.Admin.Controllers
         {
             if (id != model.Id)
             {
-                await _auditLogService.LogAsync(
-                    GetUserId(),
-                    GetUserName(),
-                    "Update",
-                    "Category",
-                    id.ToString(),
-                    $"ID mismatch: URL ID ({id}) != Model ID ({model.Id})",
-                    null,
-                    null,
-                    "Categories",
-                    "Edit",
-                    false,
-                    "ID mismatch"
-                );
                 TempData["Error"] = "ID mismatch occurred.";
                 return NotFound();
             }
@@ -360,49 +214,15 @@ namespace DebugOman.Web.Areas.Admin.Controllers
 
             try
             {
-                // Get old category before update for audit
-                var oldCategory = await _categoryService.GetByIdAsync(id);
-                if (oldCategory == null)
-                {
-                    TempData["Error"] = $"Category with ID {id} not found.";
-                    return NotFound();
-                }
 
-                await _categoryService.UpdateAsync(model, GetUserId(), GetUserName());
-
-                // Log update action in controller
-                var updatedCategory = await _categoryService.GetByIdAsync(id);
-                await _auditLogService.LogUpdateAsync(
-                    oldCategory,
-                    updatedCategory,
-                    GetUserId(),
-                    GetUserName(),
-                    "Category",
-                    id.ToString()
-                );
+                await categoryService.UpdateAsync(model, GetUserId(), GetUserName());
 
                 TempData["Success"] = $"Category '{model.Name}' updated successfully!";
                 return RedirectToAction(nameof(Index));
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Error updating category ID {CategoryId}", id);
-
-                // Log error
-                await _auditLogService.LogAsync(
-                    GetUserId(),
-                    GetUserName(),
-                    "Update",
-                    "Category",
-                    id.ToString(),
-                    $"Failed to update category: {ex.Message}",
-                    JsonSerializer.Serialize(model),
-                    null,
-                    "Categories",
-                    "Edit",
-                    false,
-                    ex.Message
-                );
+                logger.LogError(ex, "Error updating category ID {CategoryId}", id);
 
                 TempData["Error"] = $"Failed to update category: {ex.Message}";
                 ModelState.AddModelError("", ex.Message);
@@ -418,24 +238,10 @@ namespace DebugOman.Web.Areas.Admin.Controllers
         {
             try
             {
-                var category = await _categoryService.GetByIdAsync(id);
+                var category = await categoryService.GetByIdAsync(id);
 
                 if (category == null)
                 {
-                    await _auditLogService.LogAsync(
-                        GetUserId(),
-                        GetUserName(),
-                        "View",
-                        "Category",
-                        id.ToString(),
-                        $"Attempted to delete non-existent category with ID {id}",
-                        null,
-                        null,
-                        "Categories",
-                        "Delete",
-                        false,
-                        "Category not found"
-                    );
                     TempData["Error"] = $"Category with ID {id} not found.";
                     return NotFound();
                 }
@@ -457,21 +263,7 @@ namespace DebugOman.Web.Areas.Admin.Controllers
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Error loading delete confirmation for category ID {CategoryId}", id);
-                await _auditLogService.LogAsync(
-                    GetUserId(),
-                    GetUserName(),
-                    "View",
-                    "Category",
-                    id.ToString(),
-                    $"Failed to load delete confirmation: {ex.Message}",
-                    null,
-                    null,
-                    "Categories",
-                    "Delete",
-                    false,
-                    ex.Message
-                );
+                logger.LogError(ex, "Error loading delete confirmation for category ID {CategoryId}", id);
                 TempData["Error"] = "An error occurred while loading delete confirmation.";
                 return RedirectToAction(nameof(Index));
             }
@@ -484,23 +276,9 @@ namespace DebugOman.Web.Areas.Admin.Controllers
             try
             {
                 // Get category before deletion for audit
-                var categoryToDelete = await _categoryService.GetByIdAsync(id);
+                var categoryToDelete = await categoryService.GetByIdAsync(id);
                 if (categoryToDelete == null)
                 {
-                    await _auditLogService.LogAsync(
-                        GetUserId(),
-                        GetUserName(),
-                        "Delete",
-                        "Category",
-                        id.ToString(),
-                        $"Attempted to delete non-existent category with ID {id}",
-                        null,
-                        null,
-                        "Categories",
-                        "DeleteConfirmed",
-                        false,
-                        "Category not found"
-                    );
                     TempData["Error"] = $"Category with ID {id} not found.";
                     return RedirectToAction(nameof(Index));
                 }
@@ -509,20 +287,6 @@ namespace DebugOman.Web.Areas.Admin.Controllers
                 if (categoryToDelete.SubCategoriesCount > 0)
                 {
                     var errorMsg = $"Cannot delete category '{categoryToDelete.Name}' because it has {categoryToDelete.SubCategoriesCount} sub-category(s).";
-                    await _auditLogService.LogAsync(
-                        GetUserId(),
-                        GetUserName(),
-                        "Delete",
-                        "Category",
-                        id.ToString(),
-                        errorMsg,
-                        null,
-                        null,
-                        "Categories",
-                        "DeleteConfirmed",
-                        false,
-                        errorMsg
-                    );
                     TempData["Error"] = errorMsg;
                     return RedirectToAction(nameof(Index));
                 }
@@ -530,68 +294,21 @@ namespace DebugOman.Web.Areas.Admin.Controllers
                 if (categoryToDelete.ProductsCount > 0)
                 {
                     var errorMsg = $"Cannot delete category '{categoryToDelete.Name}' because it has {categoryToDelete.ProductsCount} product(s).";
-                    await _auditLogService.LogAsync(
-                        GetUserId(),
-                        GetUserName(),
-                        "Delete",
-                        "Category",
-                        id.ToString(),
-                        errorMsg,
-                        null,
-                        null,
-                        "Categories",
-                        "DeleteConfirmed",
-                        false,
-                        errorMsg
-                    );
+                   
                     TempData["Error"] = errorMsg;
                     return RedirectToAction(nameof(Index));
                 }
 
-                await _categoryService.DeleteAsync(id, GetUserId(), GetUserName());
+                await categoryService.DeleteAsync(id, GetUserId(), GetUserName());
 
-                // Log delete action in controller
-                await _auditLogService.LogDeleteAsync(
-                    categoryToDelete,
-                    GetUserId(),
-                    GetUserName(),
-                    "Category",
-                    id.ToString()
-                );
 
                 TempData["Success"] = $"Category '{categoryToDelete.Name}' deleted successfully!";
 
-                // Send notification to admins
-                var admins = await _userManager.GetUsersInRoleAsync(RoleConst.Admin);
-                var adminIds = admins.Select(u => u.Id).ToList();
-
-                await _notificationService.SendBulkNotificationAsync(
-                    adminIds,
-                    "Category Deleted",
-                    $"Category '{categoryToDelete.Name}' was deleted by {GetUserName()}",
-                    NotificationType.Warning,
-                    "/Admin/Categories"
-                );
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Error deleting category ID {CategoryId}", id);
+                logger.LogError(ex, "Error deleting category ID {CategoryId}", id);
 
-                // Log error
-                await _auditLogService.LogAsync(
-                    GetUserId(),
-                    GetUserName(),
-                    "Delete",
-                    "Category",
-                    id.ToString(),
-                    $"Failed to delete category: {ex.Message}",
-                    null,
-                    null,
-                    "Categories",
-                    "DeleteConfirmed",
-                    false,
-                    ex.Message
-                );
 
                 TempData["Error"] = $"Failed to delete category: {ex.Message}";
             }
@@ -607,15 +324,9 @@ namespace DebugOman.Web.Areas.Admin.Controllers
         {
             try
             {
-                // Log export action
-                await _auditLogService.LogExportAsync(
-                    GetUserId(),
-                    GetUserName(),
-                    "Category",
-                    format
-                );
+               
 
-                var categories = await _categoryService.GetAllAsync();
+                var categories = await categoryService.GetAllAsync();
                 var data = categories.Select(c => new CategoryDisplayViewModel
                 {
                     Id = c.Id,
@@ -641,22 +352,7 @@ namespace DebugOman.Web.Areas.Admin.Controllers
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Error exporting categories");
-
-                await _auditLogService.LogAsync(
-                    GetUserId(),
-                    GetUserName(),
-                    "Export",
-                    "Category",
-                    null,
-                    $"Failed to export categories: {ex.Message}",
-                    null,
-                    null,
-                    "Categories",
-                    "Export",
-                    false,
-                    ex.Message
-                );
+                logger.LogError(ex, "Error exporting categories");
 
                 TempData["Error"] = $"Failed to export categories: {ex.Message}";
                 return RedirectToAction(nameof(Index));

@@ -38,6 +38,8 @@
         [Column(TypeName = "decimal(5,2)")]
         public decimal AppliedCommissionRate { get; set; }
 
+        public string? CouponCode { get; set; }
+
         [Required]
         public OrderStatus Status { get; set; } = OrderStatus.Pending;
 
@@ -48,6 +50,9 @@
 
         [Column(TypeName = "decimal(18,2)")]
         public decimal Discount { get; set; }
+        
+        [Column(TypeName = "decimal(18,2)")]
+        public decimal CouponDiscountAmount { get; set; }
 
         [Column(TypeName = "decimal(18,2)")]
         public decimal Tax { get; set; }

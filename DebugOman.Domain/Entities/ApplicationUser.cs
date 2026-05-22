@@ -6,7 +6,7 @@ namespace DebugOman.Domain.Entities
         public string Name { get; set; } = null!;
         public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 
-        public virtual ICollection<RefreshToken> RefreshTokens { get; set; }
+        public virtual ICollection<RefreshToken>? RefreshTokens { get; set; }
 
     }
 }

@@ -6,18 +6,10 @@ using Microsoft.AspNetCore.Mvc;
 namespace DebugOman.Web.Areas.Admin.Controllers
 {
     [Area("Admin")]
-    public class EmployeeAttendanceController : Controller
+    public class EmployeeAttendanceController(
+        IEmployeeAttendanceService attendanceService,
+        IEmployeeService employeeService) : Controller
     {
-        private readonly IEmployeeAttendanceService _attendanceService;
-        private readonly IEmployeeService _employeeService;
-
-        public EmployeeAttendanceController(
-            IEmployeeAttendanceService attendanceService,
-            IEmployeeService employeeService)
-        {
-            _attendanceService = attendanceService;
-            _employeeService = employeeService;
-        }
 
         // ========================
         // Attendance Views
@@ -28,11 +20,11 @@ namespace DebugOman.Web.Areas.Admin.Controllers
             if (!employeeId.HasValue)
             {
                 // Show list of employees with attendance summary
-                var employees = await _employeeService.GetAllAsync();
+                var employees = await employeeService.GetAllAsync();
                 var currentYear = year ?? DateTime.Now.Year;
                 var currentMonth = month ?? DateTime.Now.Month;
 
-                var summary = await _attendanceService.GetAllEmployeesMonthlySummaryAsync(currentYear, currentMonth);
+                var summary = await attendanceService.GetAllEmployeesMonthlySummaryAsync(currentYear, currentMonth);
 
                 ViewBag.Year = currentYear;
                 ViewBag.Month = currentMonth;
@@ -41,7 +33,7 @@ namespace DebugOman.Web.Areas.Admin.Controllers
                 return View("EmployeeList", summary);
             }
 
-            var employee = await _employeeService.GetByIdAsync(employeeId.Value);
+            var employee = await employeeService.GetByIdAsync(employeeId.Value);
             if (employee == null || employee.Id == 0)
                 return NotFound();
 
@@ -51,27 +43,27 @@ namespace DebugOman.Web.Areas.Admin.Controllers
             var startDate = new DateTime(currentYear2, currentMonth2, 1);
             var endDate = startDate.AddMonths(1).AddDays(-1);
 
-            var attendances = await _attendanceService.GetEmployeeAttendancesAsync(employeeId.Value, startDate, endDate);
+            var attendances = await attendanceService.GetEmployeeAttendancesAsync(employeeId.Value, startDate, endDate);
 
             ViewBag.EmployeeName = employee.FullName;
             ViewBag.EmployeeId = employee.Id;
             ViewBag.Year = currentYear2;
             ViewBag.Month = currentMonth2;
             ViewBag.MonthName = startDate.ToString("MMMM yyyy");
-            ViewBag.TotalWorkHours = await _attendanceService.GetTotalWorkHoursAsync(employeeId.Value, startDate, endDate);
-            ViewBag.AbsentDays = await _attendanceService.GetAbsentDaysCountAsync(employeeId.Value, currentYear2, currentMonth2);
-            ViewBag.LateDays = await _attendanceService.GetLateDaysCountAsync(employeeId.Value, currentYear2, currentMonth2);
+            ViewBag.TotalWorkHours = await attendanceService.GetTotalWorkHoursAsync(employeeId.Value, startDate, endDate);
+            ViewBag.AbsentDays = await attendanceService.GetAbsentDaysCountAsync(employeeId.Value, currentYear2, currentMonth2);
+            ViewBag.LateDays = await attendanceService.GetLateDaysCountAsync(employeeId.Value, currentYear2, currentMonth2);
 
             return View("Index", attendances);
         }
 
         public async Task<IActionResult> Details(int id)
         {
-            var attendance = await _attendanceService.GetAttendanceByIdAsync(id);
+            var attendance = await attendanceService.GetAttendanceByIdAsync(id);
             if (attendance == null)
                 return NotFound();
 
-            var employee = await _employeeService.GetByIdAsync(attendance.EmployeeId);
+            var employee = await employeeService.GetByIdAsync(attendance.EmployeeId);
             ViewBag.EmployeeName = employee?.FullName;
 
             return View(attendance);
@@ -86,7 +78,7 @@ namespace DebugOman.Web.Areas.Admin.Controllers
         {
             try
             {
-                var attendance = await _attendanceService.CheckInAsync(employeeId);
+                var attendance = await attendanceService.CheckInAsync(employeeId);
                 return Json(new
                 {
                     success = true,
@@ -106,7 +98,7 @@ namespace DebugOman.Web.Areas.Admin.Controllers
         {
             try
             {
-                var attendance = await _attendanceService.CheckOutAsync(employeeId);
+                var attendance = await attendanceService.CheckOutAsync(employeeId);
                 return Json(new
                 {
                     success = true,
@@ -127,7 +119,7 @@ namespace DebugOman.Web.Areas.Admin.Controllers
 
         public async Task<IActionResult> Create(int employeeId)
         {
-            var employee = await _employeeService.GetByIdAsync(employeeId);
+            var employee = await employeeService.GetByIdAsync(employeeId);
             if (employee == null || employee.Id == 0)
                 return NotFound();
 
@@ -145,7 +137,7 @@ namespace DebugOman.Web.Areas.Admin.Controllers
             {
                 try
                 {
-                    await _attendanceService.AddManualAttendanceAsync(attendance);
+                    await attendanceService.AddManualAttendanceAsync(attendance);
                     TempData["Success"] = "Attendance record added successfully";
                     return RedirectToAction(nameof(Index), new { employeeId = attendance.EmployeeId });
                 }
@@ -155,7 +147,7 @@ namespace DebugOman.Web.Areas.Admin.Controllers
                 }
             }
 
-            var employee = await _employeeService.GetByIdAsync(attendance.EmployeeId);
+            var employee = await employeeService.GetByIdAsync(attendance.EmployeeId);
             ViewBag.EmployeeName = employee?.FullName;
 
             return View(attendance);
@@ -163,11 +155,11 @@ namespace DebugOman.Web.Areas.Admin.Controllers
 
         public async Task<IActionResult> Edit(int id)
         {
-            var attendance = await _attendanceService.GetAttendanceByIdAsync(id);
+            var attendance = await attendanceService.GetAttendanceByIdAsync(id);
             if (attendance == null)
                 return NotFound();
 
-            var employee = await _employeeService.GetByIdAsync(attendance.EmployeeId);
+            var employee = await employeeService.GetByIdAsync(attendance.EmployeeId);
             ViewBag.EmployeeName = employee?.FullName;
 
             return View(attendance);
@@ -184,7 +176,7 @@ namespace DebugOman.Web.Areas.Admin.Controllers
             {
                 try
                 {
-                    await _attendanceService.UpdateAttendanceAsync(attendance);
+                    await attendanceService.UpdateAttendanceAsync(attendance);
                     TempData["Success"] = "Attendance record updated successfully";
                     return RedirectToAction(nameof(Index), new { employeeId = attendance.EmployeeId });
                 }
@@ -194,7 +186,7 @@ namespace DebugOman.Web.Areas.Admin.Controllers
                 }
             }
 
-            var employee = await _employeeService.GetByIdAsync(attendance.EmployeeId);
+            var employee = await employeeService.GetByIdAsync(attendance.EmployeeId);
             ViewBag.EmployeeName = employee?.FullName;
 
             return View(attendance);
@@ -202,11 +194,11 @@ namespace DebugOman.Web.Areas.Admin.Controllers
 
         public async Task<IActionResult> Delete(int id)
         {
-            var attendance = await _attendanceService.GetAttendanceByIdAsync(id);
+            var attendance = await attendanceService.GetAttendanceByIdAsync(id);
             if (attendance == null)
                 return NotFound();
 
-            var employee = await _employeeService.GetByIdAsync(attendance.EmployeeId);
+            var employee = await employeeService.GetByIdAsync(attendance.EmployeeId);
             ViewBag.EmployeeName = employee?.FullName;
 
             return View(attendance);
@@ -216,11 +208,11 @@ namespace DebugOman.Web.Areas.Admin.Controllers
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> DeleteConfirmed(int id)
         {
-            var attendance = await _attendanceService.GetAttendanceByIdAsync(id);
+            var attendance = await attendanceService.GetAttendanceByIdAsync(id);
             if (attendance != null)
             {
                 var employeeId = attendance.EmployeeId;
-                await _attendanceService.DeleteAttendanceAsync(id);
+                await attendanceService.DeleteAttendanceAsync(id);
                 TempData["Success"] = "Attendance record deleted successfully";
                 return RedirectToAction(nameof(Index), new { employeeId });
             }
@@ -238,7 +230,7 @@ namespace DebugOman.Web.Areas.Admin.Controllers
         {
             if (attendanceIds != null && attendanceIds.Any())
             {
-                await _attendanceService.BulkApproveAttendanceAsync(attendanceIds, User.Identity?.Name ?? "System");
+                await attendanceService.BulkApproveAttendanceAsync(attendanceIds, User.Identity?.Name ?? "System");
                 TempData["Success"] = $"{attendanceIds.Length} attendance records approved successfully";
             }
             return RedirectToAction(nameof(Index));
@@ -250,14 +242,14 @@ namespace DebugOman.Web.Areas.Admin.Controllers
 
         public async Task<IActionResult> Report(int employeeId, DateTime? fromDate, DateTime? toDate)
         {
-            var employee = await _employeeService.GetByIdAsync(employeeId);
+            var employee = await employeeService.GetByIdAsync(employeeId);
             if (employee == null || employee.Id == 0)
                 return NotFound();
 
             var from = fromDate ?? new DateTime(DateTime.Now.Year, DateTime.Now.Month, 1);
             var to = toDate ?? from.AddMonths(1).AddDays(-1);
 
-            var attendances = await _attendanceService.GetEmployeeAttendancesAsync(employeeId, from, to);
+            var attendances = await attendanceService.GetEmployeeAttendancesAsync(employeeId, from, to);
 
             ViewBag.EmployeeName = employee.FullName;
             ViewBag.FromDate = from.ToString("yyyy-MM-dd");
@@ -274,7 +266,7 @@ namespace DebugOman.Web.Areas.Admin.Controllers
         [HttpPost]
         public async Task<IActionResult> Export(int employeeId, DateTime fromDate, DateTime toDate)
         {
-            var report = await _attendanceService.ExportAttendanceReportAsync(employeeId, fromDate, toDate);
+            var report = await attendanceService.ExportAttendanceReportAsync(employeeId, fromDate, toDate);
             return File(report, "text/csv", $"Attendance_{employeeId}_{DateTime.Now:yyyyMMdd}.csv");
         }
 
@@ -285,7 +277,7 @@ namespace DebugOman.Web.Areas.Admin.Controllers
         [HttpGet]
         public async Task<IActionResult> GetTodayStatus(int employeeId)
         {
-            var todayAttendance = await _attendanceService.GetTodayAttendanceAsync(employeeId);
+            var todayAttendance = await attendanceService.GetTodayAttendanceAsync(employeeId);
 
             return Json(new
             {
@@ -304,7 +296,7 @@ namespace DebugOman.Web.Areas.Admin.Controllers
             var startDate = new DateTime(year, month, 1);
             var endDate = startDate.AddMonths(1).AddDays(-1);
 
-            var attendances = await _attendanceService.GetEmployeeAttendancesAsync(employeeId, startDate, endDate);
+            var attendances = await attendanceService.GetEmployeeAttendancesAsync(employeeId, startDate, endDate);
 
             return Json(new
             {

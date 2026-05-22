@@ -1,4 +1,4 @@
-﻿@model Microsoft.AspNetCore.Identity.IdentityUser
+﻿@model ApplicationUser
 @{
     ViewData["Title"] = "Edit User - " + Model.Email;
     var roles = ViewBag.Roles as SelectList;
@@ -43,7 +43,13 @@
                         <input type="hidden" asp-for="Id" />
 
                         <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
-
+                        <div class="mb-3">
+                            <label asp-for="Name" class="form-label fw-bold small text-dark-mode required-field">
+                                <i class="bi bi-envelope me-1"></i> Name
+                            </label>
+                            <input asp-for="Name" class="form-control form-control-sm" type="text" />
+                            <span asp-validation-for="Name" class="text-danger small"></span>
+                        </div>
                         <div class="mb-3">
                             <label asp-for="Email" class="form-label fw-bold small text-dark-mode required-field">
                                 <i class="bi bi-envelope me-1"></i> Email

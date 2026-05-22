@@ -10,22 +10,10 @@ namespace DebugOman.Web.Areas.Admin.Controllers
     [Area("Admin")]
     [Authorize]
     [Route("Admin/[controller]")]
-    public class NotificationsController : Controller
+    public class NotificationsController(
+        INotificationService notificationService,
+        ILogger<NotificationsController> logger) : Controller
     {
-        private readonly INotificationService _notificationService;
-        private readonly IAuditLogService _auditLogService;
-        private readonly ILogger<NotificationsController> _logger;
-
-        public NotificationsController(
-            INotificationService notificationService,
-            IAuditLogService auditLogService,
-            ILogger<NotificationsController> logger)
-        {
-            _notificationService = notificationService ?? throw new ArgumentNullException(nameof(notificationService));
-            _auditLogService = auditLogService ?? throw new ArgumentNullException(nameof(auditLogService));
-            _logger = logger ?? throw new ArgumentNullException(nameof(logger));
-        }
-
         private string GetCurrentUserId()
         {
             return User.FindFirstValue(ClaimTypes.NameIdentifier) ?? "Unknown";
@@ -47,12 +35,12 @@ namespace DebugOman.Web.Areas.Admin.Controllers
                 if (string.IsNullOrEmpty(userId) || userId == "Unknown")
                     return Json(new { count = 0 });
 
-                var count = await _notificationService.GetUnreadCountAsync(userId);
+                var count = await notificationService.GetUnreadCountAsync(userId);
                 return Json(new { count = count });
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Error in GetUnreadCount for user {UserId}", GetCurrentUserId());
+                logger.LogError(ex, "Error in GetUnreadCount for user {UserId}", GetCurrentUserId());
                 return Json(new { count = 0 });
             }
         }
@@ -66,7 +54,7 @@ namespace DebugOman.Web.Areas.Admin.Controllers
                 if (string.IsNullOrEmpty(userId) || userId == "Unknown")
                     return Json(new List<Notification>());
 
-                var notifications = await _notificationService.GetUserNotificationsAsync(userId, count);
+                var notifications = await notificationService.GetUserNotificationsAsync(userId, count);
 
                 var result = notifications.Select(n => new
                 {
@@ -85,7 +73,7 @@ namespace DebugOman.Web.Areas.Admin.Controllers
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Error in GetLatest for user {UserId}", GetCurrentUserId());
+                logger.LogError(ex, "Error in GetLatest for user {UserId}", GetCurrentUserId());
                 return Json(new List<Notification>());
             }
         }
@@ -95,7 +83,7 @@ namespace DebugOman.Web.Areas.Admin.Controllers
         {
             try
             {
-                var notification = await _notificationService.GetNotificationByIdAsync(id);
+                var notification = await notificationService.GetNotificationByIdAsync(id);
                 if (notification == null)
                 {
                     return NotFound(new { success = false, error = "Notification not found" });
@@ -125,7 +113,7 @@ namespace DebugOman.Web.Areas.Admin.Controllers
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Error getting notification details for {NotificationId}", id);
+                logger.LogError(ex, "Error getting notification details for {NotificationId}", id);
                 return BadRequest(new { success = false, error = ex.Message });
             }
         }
@@ -142,7 +130,7 @@ namespace DebugOman.Web.Areas.Admin.Controllers
                 if (id <= 0)
                     return BadRequest(new { success = false, error = "Invalid notification ID" });
 
-                var notification = await _notificationService.GetNotificationByIdAsync(id);
+                var notification = await notificationService.GetNotificationByIdAsync(id);
                 if (notification == null)
                     return NotFound(new { success = false, error = "Notification not found" });
 
@@ -150,26 +138,12 @@ namespace DebugOman.Web.Areas.Admin.Controllers
                 if (notification.UserId != userId && !User.IsInRole("Admin"))
                     return Forbid();
 
-                await _notificationService.MarkAsReadAsync(id);
-
-                // تسجيل عملية تحديث حالة الإشعار
-                await _auditLogService.LogAsync(
-                    GetCurrentUserId(), GetCurrentUserName(), "MarkAsRead", "Notification", id.ToString(),
-                    $"Notification '{notification.Title}' marked as read",
-                    null, null,
-                    "Notifications", "MarkAsRead", true, null
-                );
-
+                await notificationService.MarkAsReadAsync(id);
                 return Ok(new { success = true });
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Error in MarkAsRead for notification {NotificationId}", id);
-                await _auditLogService.LogAsync(
-                    GetCurrentUserId(), GetCurrentUserName(), "Update", "Notification", id.ToString(),
-                    $"Failed to mark notification as read: {ex.Message}", null, null,
-                    "Notifications", "MarkAsRead", false, ex.Message
-                );
+                logger.LogError(ex, "Error in MarkAsRead for notification {NotificationId}", id);
                 return BadRequest(new { success = false, error = ex.Message });
             }
         }
@@ -183,27 +157,19 @@ namespace DebugOman.Web.Areas.Admin.Controllers
                 if (string.IsNullOrEmpty(userId) || userId == "Unknown")
                     return BadRequest(new { success = false, error = "User not authenticated" });
 
-                var unreadCount = await _notificationService.GetUnreadCountAsync(userId);
+                var unreadCount = await notificationService.GetUnreadCountAsync(userId);
 
                 if (unreadCount == 0)
                 {
                     return Ok(new { success = true, markedCount = 0, message = "No unread notifications" });
                 }
 
-                await _notificationService.MarkAllAsReadAsync(userId);
-
-                await _auditLogService.LogAsync(
-                    GetCurrentUserId(), GetCurrentUserName(), "MarkAllAsRead", "Notification", null,
-                    $"Marked all notifications as read. Total unread: {unreadCount}",
-                    null, null,
-                    "Notifications", "MarkAllAsRead", true, null
-                );
-
+                await notificationService.MarkAllAsReadAsync(userId);
                 return Ok(new { success = true, markedCount = unreadCount });
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Error in MarkAllAsRead for user {UserId}", GetCurrentUserId());
+                logger.LogError(ex, "Error in MarkAllAsRead for user {UserId}", GetCurrentUserId());
                 return BadRequest(new { success = false, error = ex.Message });
             }
         }
@@ -220,7 +186,7 @@ namespace DebugOman.Web.Areas.Admin.Controllers
                 if (id <= 0)
                     return BadRequest(new { success = false, error = "Invalid notification ID" });
 
-                var notification = await _notificationService.GetNotificationByIdAsync(id);
+                var notification = await notificationService.GetNotificationByIdAsync(id);
                 if (notification == null)
                     return NotFound(new { success = false, error = "Notification not found" });
 
@@ -228,24 +194,15 @@ namespace DebugOman.Web.Areas.Admin.Controllers
                 if (notification.UserId != userId && !User.IsInRole("Admin"))
                     return Forbid();
 
-                await _notificationService.DeleteNotificationAsync(id);
-
-                await _auditLogService.LogDeleteAsync(
-                    notification,
-                    GetCurrentUserId(),
-                    GetCurrentUserName(),
-                    "Notification",
-                    id.ToString()
-                );
-
-                _logger.LogInformation("Notification deleted by {User}: {NotificationId} - {Title}",
+                await notificationService.DeleteNotificationAsync(id);
+                logger.LogInformation("Notification deleted by {User}: {NotificationId} - {Title}",
                     GetCurrentUserName(), id, notification.Title);
 
                 return Ok(new { success = true });
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Error deleting notification {NotificationId}", id);
+                logger.LogError(ex, "Error deleting notification {NotificationId}", id);
                 return BadRequest(new { success = false, error = ex.Message });
             }
         }
@@ -259,7 +216,7 @@ namespace DebugOman.Web.Areas.Admin.Controllers
                 if (string.IsNullOrEmpty(userId) || userId == "Unknown")
                     return BadRequest(new { success = false, error = "User not authenticated" });
 
-                var notifications = await _notificationService.GetUserNotificationsAsync(userId, 1000);
+                var notifications = await notificationService.GetUserNotificationsAsync(userId, 1000);
                 var count = notifications.Count();
 
                 if (count == 0)
@@ -267,23 +224,15 @@ namespace DebugOman.Web.Areas.Admin.Controllers
                     return Ok(new { success = true, deletedCount = 0, message = "No notifications to delete" });
                 }
 
-                await _notificationService.DeleteAllNotificationsAsync(userId);
-
-                await _auditLogService.LogAsync(
-                    GetCurrentUserId(), GetCurrentUserName(), "DeleteAll", "Notification", null,
-                    $"Deleted all notifications. Total deleted: {count}",
-                    null, null,
-                    "Notifications", "DeleteAll", true, null
-                );
-
-                _logger.LogInformation("All notifications deleted by {User}. Deleted count: {Count}",
+                await notificationService.DeleteAllNotificationsAsync(userId);
+                logger.LogInformation("All notifications deleted by {User}. Deleted count: {Count}",
                     GetCurrentUserName(), count);
 
                 return Ok(new { success = true, deletedCount = count });
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Error deleting all notifications for user {UserId}", GetCurrentUserId());
+                logger.LogError(ex, "Error deleting all notifications for user {UserId}", GetCurrentUserId());
                 return BadRequest(new { success = false, error = ex.Message });
             }
         }
@@ -308,7 +257,7 @@ namespace DebugOman.Web.Areas.Admin.Controllers
                     return BadRequest(new { success = false, error = "UserId, Title and Message are required" });
                 }
 
-                await _notificationService.SendNotificationAsync(
+                await notificationService.SendNotificationAsync(
                     model.UserId,
                     model.Title,
                     model.Message,
@@ -316,14 +265,14 @@ namespace DebugOman.Web.Areas.Admin.Controllers
                     model.Link
                 );
 
-                _logger.LogInformation("Notification sent by {User} to {TargetUser}: {Title}",
+                logger.LogInformation("Notification sent by {User} to {TargetUser}: {Title}",
                     GetCurrentUserName(), model.UserId, model.Title);
 
                 return Ok(new { success = true, message = "Notification sent successfully" });
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Error sending notification to user {TargetUserId}", model?.UserId);
+                logger.LogError(ex, "Error sending notification to user {TargetUserId}", model?.UserId);
                 return BadRequest(new { success = false, error = ex.Message });
             }
         }
@@ -344,7 +293,7 @@ namespace DebugOman.Web.Areas.Admin.Controllers
                     return BadRequest(new { success = false, error = "UserIds, Title and Message are required" });
                 }
 
-                await _notificationService.SendBulkNotificationAsync(
+                await notificationService.SendBulkNotificationAsync(
                     model.UserIds,
                     model.Title,
                     model.Message,
@@ -352,14 +301,14 @@ namespace DebugOman.Web.Areas.Admin.Controllers
                     model.Link
                 );
 
-                _logger.LogInformation("Bulk notification sent by {User} to {Count} users: {Title}",
+                logger.LogInformation("Bulk notification sent by {User} to {Count} users: {Title}",
                     GetCurrentUserName(), model.UserIds.Count, model.Title);
 
                 return Ok(new { success = true, message = $"Notification sent to {model.UserIds.Count} users successfully" });
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Error sending bulk notification to {Count} users", model?.UserIds?.Count);
+                logger.LogError(ex, "Error sending bulk notification to {Count} users", model?.UserIds?.Count);
                 return BadRequest(new { success = false, error = ex.Message });
             }
         }
@@ -378,8 +327,8 @@ namespace DebugOman.Web.Areas.Admin.Controllers
                 if (string.IsNullOrEmpty(userId) || userId == "Unknown")
                     return Challenge();
 
-                var notifications = await _notificationService.GetUserNotificationsAsync(userId, 50);
-                var unreadCount = await _notificationService.GetUnreadCountAsync(userId);
+                var notifications = await notificationService.GetUserNotificationsAsync(userId, 50);
+                var unreadCount = await notificationService.GetUnreadCountAsync(userId);
 
                 ViewBag.UnreadCount = unreadCount;
                 ViewBag.TotalCount = notifications.Count();
@@ -388,7 +337,7 @@ namespace DebugOman.Web.Areas.Admin.Controllers
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Error loading notifications index for user {UserId}", GetCurrentUserId());
+                logger.LogError(ex, "Error loading notifications index for user {UserId}", GetCurrentUserId());
                 TempData["Error"] = "An error occurred while loading notifications.";
                 return View(new List<Notification>());
             }

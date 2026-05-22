@@ -24,13 +24,12 @@ namespace DebugOman.Web.Areas.Admin.Controllers.Products
             ICategoryService categoryService,
             IBrandService brandService,
             ISupplierService supplierService,
-            IAuditLogService auditLogService,
             IMapper mapper,
             IWebHostEnvironment webHostEnvironment,
             ILogger<ProductsBaseController> logger)
             : base(productCoreService, inventoryService, imageService, ratingService,
                   variantService, tagService, pricingService, productSupplierService,
-                  categoryService, brandService, supplierService, auditLogService,
+                  categoryService, brandService, supplierService,
                   mapper, webHostEnvironment, logger, featureService)
         {
         }
@@ -58,23 +57,12 @@ namespace DebugOman.Web.Areas.Admin.Controllers.Products
                 ViewBag.SortBy = sortBy;
                 ViewBag.SortDescending = desc;
 
-                await _auditLogService.LogViewAsync(
-                    GetCurrentUserId(),
-                    GetCurrentUserName(),
-                    "Product",
-                    null
-                );
 
                 return View(viewModel);
             }
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error loading products index");
-                await _auditLogService.LogAsync(
-                    GetCurrentUserId(), GetCurrentUserName(), "View", "Product", null,
-                    $"Failed to load products list: {ex.Message}", null, null,
-                    "Products", "Index", false, ex.Message
-                );
                 TempData["ErrorMessage"] = "An error occurred while loading products.";
                 return View(new ProductListViewModel());
             }
@@ -88,11 +76,6 @@ namespace DebugOman.Web.Areas.Admin.Controllers.Products
                 var product = await _productCoreService.GetByIdAsync(id);
                 if (product == null)
                 {
-                    await _auditLogService.LogAsync(
-                        GetCurrentUserId(), GetCurrentUserName(), "View", "Product", id.ToString(),
-                        $"Product with ID {id} not found", null, null,
-                        "Products", "Details", false, "Product not found"
-                    );
                     TempData["ErrorMessage"] = "Product not found.";
                     return RedirectToAction(nameof(Index));
                 }
@@ -112,24 +95,13 @@ namespace DebugOman.Web.Areas.Admin.Controllers.Products
                 ViewBag.AverageRating = ratings.Any() ? ratings.Average(r => r.Stars) : 0;
                 ViewBag.VariantsCount = variants.Count();
 
-                // تسجيل عملية عرض تفاصيل المنتج
-                await _auditLogService.LogViewAsync(
-                    GetCurrentUserId(),
-                    GetCurrentUserName(),
-                    "Product",
-                    id.ToString()
-                );
+               
 
                 return View(product);
             }
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error loading product details for ID: {ProductId}", id);
-                await _auditLogService.LogAsync(
-                    GetCurrentUserId(), GetCurrentUserName(), "View", "Product", id.ToString(),
-                    $"Failed to load product details: {ex.Message}", null, null,
-                    "Products", "Details", false, ex.Message
-                );
                 TempData["ErrorMessage"] = "An error occurred while loading product details.";
                 return RedirectToAction(nameof(Index));
             }
@@ -147,11 +119,6 @@ namespace DebugOman.Web.Areas.Admin.Controllers.Products
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error loading create product form");
-                await _auditLogService.LogAsync(
-                    GetCurrentUserId(), GetCurrentUserName(), "View", "Product", null,
-                    $"Failed to load create form: {ex.Message}", null, null,
-                    "Products", "Create", false, ex.Message
-                );
                 TempData["ErrorMessage"] = "An error occurred while loading the form.";
                 return RedirectToAction(nameof(Index));
             }
@@ -190,14 +157,6 @@ namespace DebugOman.Web.Areas.Admin.Controllers.Products
                     await _inventoryService.UpdateFullStockAsync(createdProduct.Id, 0, 0, 5);
                 }
 
-                // تسجيل عملية إنشاء منتج جديد
-                await _auditLogService.LogCreateAsync(
-                    createdProduct,
-                    GetCurrentUserId(),
-                    GetCurrentUserName(),
-                    "Product",
-                    createdProduct.Id.ToString()
-                );
 
                 TempData["SuccessMessage"] = $"Product '{createdProduct.Name}' created successfully!";
 
@@ -211,12 +170,6 @@ namespace DebugOman.Web.Areas.Admin.Controllers.Products
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error creating product");
-                await _auditLogService.LogAsync(
-                    GetCurrentUserId(), GetCurrentUserName(), "Create", "Product", null,
-                    $"Failed to create product: {ex.Message}",
-                    JsonSerializer.Serialize(model), null,
-                    "Products", "Create", false, ex.Message
-                );
                 ModelState.AddModelError("", "An error occurred while creating the product. Please try again.");
                 await LoadCreateSelectLists(model);
                 return View(model);
@@ -231,11 +184,6 @@ namespace DebugOman.Web.Areas.Admin.Controllers.Products
                 var product = await _productCoreService.GetByIdAsync(id);
                 if (product == null)
                 {
-                    await _auditLogService.LogAsync(
-                        GetCurrentUserId(), GetCurrentUserName(), "View", "Product", id.ToString(),
-                        $"Product with ID {id} not found for editing", null, null,
-                        "Products", "Edit", false, "Product not found"
-                    );
                     TempData["ErrorMessage"] = "Product not found.";
                     return RedirectToAction(nameof(Index));
                 }
@@ -274,11 +222,6 @@ namespace DebugOman.Web.Areas.Admin.Controllers.Products
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error loading edit form for product ID: {ProductId}", id);
-                await _auditLogService.LogAsync(
-                    GetCurrentUserId(), GetCurrentUserName(), "View", "Product", id.ToString(),
-                    $"Failed to load edit form: {ex.Message}", null, null,
-                    "Products", "Edit", false, ex.Message
-                );
                 TempData["ErrorMessage"] = "An error occurred while loading the edit form.";
                 return RedirectToAction(nameof(Index));
             }
@@ -306,17 +249,6 @@ namespace DebugOman.Web.Areas.Admin.Controllers.Products
                 model.UpdatedBy = GetCurrentUserName();
                 await _productCoreService.UpdateAsync(model);
 
-                var newProduct = await _productCoreService.GetByIdAsync(id);
-
-                // تسجيل عملية تحديث المنتج
-                await _auditLogService.LogUpdateAsync(
-                    oldProduct,
-                    newProduct,
-                    GetCurrentUserId(),
-                    GetCurrentUserName(),
-                    "Product",
-                    id.ToString()
-                );
 
                 TempData["SuccessMessage"] = "Product updated successfully!";
                 return RedirectToAction(nameof(Details), new { id = model.Id });
@@ -324,12 +256,6 @@ namespace DebugOman.Web.Areas.Admin.Controllers.Products
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error updating product ID: {ProductId}", id);
-                await _auditLogService.LogAsync(
-                    GetCurrentUserId(), GetCurrentUserName(), "Update", "Product", id.ToString(),
-                    $"Failed to update product: {ex.Message}",
-                    JsonSerializer.Serialize(model), null,
-                    "Products", "Edit", false, ex.Message
-                );
                 ModelState.AddModelError("", ex.Message);
                 await LoadEditSelectLists(model);
                 return View(model);
@@ -377,15 +303,6 @@ namespace DebugOman.Web.Areas.Admin.Controllers.Products
                     return RedirectToAction(nameof(Index));
                 }
 
-                // تسجيل عملية حذف المنتج (Soft Delete)
-                await _auditLogService.LogDeleteAsync(
-                    product,
-                    GetCurrentUserId(),
-                    GetCurrentUserName(),
-                    "Product",
-                    id.ToString()
-                );
-
                 await _productCoreService.SoftDeleteAsync(id);
 
                 TempData["SuccessMessage"] = $"Product '{product.Name}' deleted successfully!";
@@ -394,11 +311,6 @@ namespace DebugOman.Web.Areas.Admin.Controllers.Products
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error deleting product ID: {ProductId}", id);
-                await _auditLogService.LogAsync(
-                    GetCurrentUserId(), GetCurrentUserName(), "Delete", "Product", id.ToString(),
-                    $"Failed to delete product: {ex.Message}", null, null,
-                    "Products", "DeleteConfirmed", false, ex.Message
-                );
                 TempData["ErrorMessage"] = "An error occurred while deleting the product.";
                 return RedirectToAction(nameof(Index));
             }
@@ -424,14 +336,6 @@ namespace DebugOman.Web.Areas.Admin.Controllers.Products
                     await _imageService.DeleteImageWithFileAsync(image.Id, filePath);
                 }
 
-                // تسجيل عملية الحذف الدائم
-                await _auditLogService.LogAsync(
-                    GetCurrentUserId(), GetCurrentUserName(), "PermanentDelete", "Product", id.ToString(),
-                    $"Product '{product.Name}' (SKU: {product.Sku}) permanently deleted with all associated data",
-                    JsonSerializer.Serialize(product), null,
-                    "Products", "PermanentDelete", true, null
-                );
-
                 await _productCoreService.DeleteAsync(id);
 
                 TempData["SuccessMessage"] = $"Product '{product.Name}' permanently deleted successfully!";
@@ -440,11 +344,6 @@ namespace DebugOman.Web.Areas.Admin.Controllers.Products
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error permanently deleting product ID: {ProductId}", id);
-                await _auditLogService.LogAsync(
-                    GetCurrentUserId(), GetCurrentUserName(), "PermanentDelete", "Product", id.ToString(),
-                    $"Failed to permanently delete product: {ex.Message}", null, null,
-                    "Products", "PermanentDelete", false, ex.Message
-                );
                 TempData["ErrorMessage"] = "An error occurred while permanently deleting the product.";
                 return RedirectToAction(nameof(Index));
             }
@@ -480,16 +379,6 @@ namespace DebugOman.Web.Areas.Admin.Controllers.Products
                 await _productCoreService.UpdateAsync(updateModel);
 
                 var newProduct = await _productCoreService.GetByIdAsync(id);
-
-                // تسجيل عملية تبديل حالة Featured
-                await _auditLogService.LogUpdateAsync(
-                    oldProduct,
-                    newProduct,
-                    GetCurrentUserId(),
-                    GetCurrentUserName(),
-                    "Product",
-                    id.ToString()
-                );
 
                 return Json(new { success = true, isFeatured = !oldProduct.IsFeatured });
             }
@@ -528,14 +417,7 @@ namespace DebugOman.Web.Areas.Admin.Controllers.Products
 
                 var newProduct = await _productCoreService.GetByIdAsync(id);
 
-                await _auditLogService.LogUpdateAsync(
-                    oldProduct,
-                    newProduct,
-                    GetCurrentUserId(),
-                    GetCurrentUserName(),
-                    "Product",
-                    id.ToString()
-                );
+                
 
                 return Json(new { success = true, isActive = !oldProduct.IsActive });
             }
@@ -574,14 +456,7 @@ namespace DebugOman.Web.Areas.Admin.Controllers.Products
 
                 var newProduct = await _productCoreService.GetByIdAsync(id);
 
-                await _auditLogService.LogUpdateAsync(
-                    oldProduct,
-                    newProduct,
-                    GetCurrentUserId(),
-                    GetCurrentUserName(),
-                    "Product",
-                    id.ToString()
-                );
+               
 
                 return Json(new { success = true, isPublished = !oldProduct.IsPublished });
             }

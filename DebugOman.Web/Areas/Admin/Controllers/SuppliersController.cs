@@ -3,7 +3,6 @@ using Microsoft.AspNetCore.Authorization;
 using DebugOman.Domain.Entities;
 using DebugOman.Application.Interfaces;
 using DebugOman.Application.ViewModels.Suppliers;
-using System.Text.Json;
 using System.Security.Claims;
 
 namespace DebugOman.Web.Areas.Admin.Controllers
@@ -14,19 +13,16 @@ namespace DebugOman.Web.Areas.Admin.Controllers
     {
         private readonly ISupplierService _supplierService;
         private readonly IProductSupplierService _productSupplierService;
-        private readonly IAuditLogService _auditLogService;
         private readonly ILogger<SuppliersController> _logger;
 
         public SuppliersController(
             ISupplierService supplierService,
             IProductSupplierService productSupplierService,
-            IAuditLogService auditLogService,
             ILogger<SuppliersController> logger)
         {
-            _supplierService = supplierService ?? throw new ArgumentNullException(nameof(supplierService));
-            _productSupplierService = productSupplierService ?? throw new ArgumentNullException(nameof(productSupplierService));
-            _auditLogService = auditLogService ?? throw new ArgumentNullException(nameof(auditLogService));
-            _logger = logger ?? throw new ArgumentNullException(nameof(logger));
+            _supplierService = supplierService;
+            _productSupplierService = productSupplierService;
+            _logger = logger;
         }
 
         // Helper methods to get current user info
@@ -61,24 +57,12 @@ namespace DebugOman.Web.Areas.Admin.Controllers
                 ViewBag.PageSize = pageSize;
                 ViewBag.TotalCount = totalCount;
 
-                // تسجيل عملية عرض قائمة الموردين
-                await _auditLogService.LogViewAsync(
-                    GetCurrentUserId(),
-                    GetCurrentUserName(),
-                    "Supplier",
-                    null
-                );
 
                 return View(pagedSuppliers);
             }
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error loading suppliers index");
-                await _auditLogService.LogAsync(
-                    GetCurrentUserId(), GetCurrentUserName(), "View", "Supplier", null,
-                    $"Failed to load suppliers list: {ex.Message}", null, null,
-                    "Suppliers", "Index", false, ex.Message
-                );
                 TempData["Error"] = "An error occurred while loading suppliers list.";
                 return View(new List<Supplier>());
             }
@@ -94,11 +78,6 @@ namespace DebugOman.Web.Areas.Admin.Controllers
                 var supplier = await _supplierService.GetByIdAsync(id);
                 if (supplier == null)
                 {
-                    await _auditLogService.LogAsync(
-                        GetCurrentUserId(), GetCurrentUserName(), "View", "Supplier", id.ToString(),
-                        $"Supplier with ID {id} not found", null, null,
-                        "Suppliers", "Details", false, "Supplier not found"
-                    );
                     return NotFound();
                 }
 
@@ -132,24 +111,11 @@ namespace DebugOman.Web.Areas.Admin.Controllers
                     PrimaryProductsCount = products.Count(p => p.IsPrimary)
                 };
 
-                // تسجيل عملية عرض تفاصيل المورد
-                await _auditLogService.LogViewAsync(
-                    GetCurrentUserId(),
-                    GetCurrentUserName(),
-                    "Supplier",
-                    id.ToString()
-                );
-
                 return View(vm);
             }
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error viewing supplier details for ID {SupplierId}", id);
-                await _auditLogService.LogAsync(
-                    GetCurrentUserId(), GetCurrentUserName(), "View", "Supplier", id.ToString(),
-                    $"Failed to load supplier details: {ex.Message}", null, null,
-                    "Suppliers", "Details", false, ex.Message
-                );
                 TempData["Error"] = "An error occurred while loading supplier details.";
                 return RedirectToAction(nameof(Index));
             }
@@ -173,38 +139,17 @@ namespace DebugOman.Web.Areas.Admin.Controllers
             {
                 var created = await _supplierService.CreateAsync(supplier);
 
-                // تسجيل عملية إنشاء المورد
-                await _auditLogService.LogCreateAsync(
-                    created,
-                    GetCurrentUserId(),
-                    GetCurrentUserName(),
-                    "Supplier",
-                    created.Id.ToString()
-                );
-
                 TempData["Success"] = $"Supplier '{created.Name}' created successfully!";
                 _logger.LogInformation("Supplier created successfully by {User}", GetCurrentUserName());
                 return RedirectToAction(nameof(Index));
             }
             catch (ArgumentException ex)
             {
-                await _auditLogService.LogAsync(
-                    GetCurrentUserId(), GetCurrentUserName(), "Create", "Supplier", null,
-                    $"Validation failed while creating supplier: {ex.Message}",
-                    JsonSerializer.Serialize(supplier), null,
-                    "Suppliers", "Create", false, ex.Message
-                );
                 ModelState.AddModelError("", ex.Message);
             }
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error creating supplier");
-                await _auditLogService.LogAsync(
-                    GetCurrentUserId(), GetCurrentUserName(), "Create", "Supplier", null,
-                    $"Failed to create supplier: {ex.Message}",
-                    JsonSerializer.Serialize(supplier), null,
-                    "Suppliers", "Create", false, ex.Message
-                );
                 ModelState.AddModelError("", "An error occurred while creating the supplier. Please try again.");
             }
 
@@ -222,11 +167,6 @@ namespace DebugOman.Web.Areas.Admin.Controllers
                 var supplier = await _supplierService.GetByIdAsync(id.Value);
                 if (supplier == null)
                 {
-                    await _auditLogService.LogAsync(
-                        GetCurrentUserId(), GetCurrentUserName(), "View", "Supplier", id.ToString(),
-                        $"Supplier with ID {id} not found for editing", null, null,
-                        "Suppliers", "Edit", false, "Supplier not found"
-                    );
                     return NotFound();
                 }
 
@@ -248,11 +188,6 @@ namespace DebugOman.Web.Areas.Admin.Controllers
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error loading edit form for supplier {SupplierId}", id);
-                await _auditLogService.LogAsync(
-                    GetCurrentUserId(), GetCurrentUserName(), "View", "Supplier", id.ToString(),
-                    $"Failed to load edit form: {ex.Message}", null, null,
-                    "Suppliers", "Edit", false, ex.Message
-                );
                 TempData["Error"] = "An error occurred while loading the edit form.";
                 return RedirectToAction(nameof(Index));
             }
@@ -265,11 +200,6 @@ namespace DebugOman.Web.Areas.Admin.Controllers
         {
             if (id != supplier.Id)
             {
-                await _auditLogService.LogAsync(
-                    GetCurrentUserId(), GetCurrentUserName(), "Update", "Supplier", id.ToString(),
-                    $"ID mismatch: URL ID ({id}) != Model ID ({supplier.Id})", null, null,
-                    "Suppliers", "Edit", false, "ID mismatch"
-                );
                 return NotFound();
             }
 
@@ -284,49 +214,21 @@ namespace DebugOman.Web.Areas.Admin.Controllers
 
                 var newSupplier = await _supplierService.GetByIdAsync(id);
 
-                // تسجيل عملية تحديث المورد
-                await _auditLogService.LogUpdateAsync(
-                    oldSupplier,
-                    newSupplier,
-                    GetCurrentUserId(),
-                    GetCurrentUserName(),
-                    "Supplier",
-                    id.ToString()
-                );
-
                 TempData["Success"] = $"Supplier '{supplier.Name}' updated successfully!";
                 _logger.LogInformation("Supplier updated successfully by {User}", GetCurrentUserName());
                 return RedirectToAction(nameof(Index));
             }
             catch (InvalidOperationException ex)
             {
-                await _auditLogService.LogAsync(
-                    GetCurrentUserId(), GetCurrentUserName(), "Update", "Supplier", id.ToString(),
-                    $"Invalid operation while updating supplier: {ex.Message}",
-                    JsonSerializer.Serialize(supplier), null,
-                    "Suppliers", "Edit", false, ex.Message
-                );
                 ModelState.AddModelError("", ex.Message);
             }
             catch (ArgumentException ex)
             {
-                await _auditLogService.LogAsync(
-                    GetCurrentUserId(), GetCurrentUserName(), "Update", "Supplier", id.ToString(),
-                    $"Validation failed while updating supplier: {ex.Message}",
-                    JsonSerializer.Serialize(supplier), null,
-                    "Suppliers", "Edit", false, ex.Message
-                );
                 ModelState.AddModelError("", ex.Message);
             }
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error updating supplier {SupplierId}", id);
-                await _auditLogService.LogAsync(
-                    GetCurrentUserId(), GetCurrentUserName(), "Update", "Supplier", id.ToString(),
-                    $"Failed to update supplier: {ex.Message}",
-                    JsonSerializer.Serialize(supplier), null,
-                    "Suppliers", "Edit", false, ex.Message
-                );
                 ModelState.AddModelError("", "An error occurred while updating the supplier. Please try again.");
             }
 
@@ -357,11 +259,6 @@ namespace DebugOman.Web.Areas.Admin.Controllers
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error loading delete confirmation for supplier {SupplierId}", id);
-                await _auditLogService.LogAsync(
-                    GetCurrentUserId(), GetCurrentUserName(), "View", "Supplier", id.ToString(),
-                    $"Failed to load delete confirmation: {ex.Message}", null, null,
-                    "Suppliers", "Delete", false, ex.Message
-                );
                 TempData["Error"] = "An error occurred.";
                 return RedirectToAction(nameof(Index));
             }
@@ -377,11 +274,6 @@ namespace DebugOman.Web.Areas.Admin.Controllers
                 var supplier = await _supplierService.GetByIdAsync(id);
                 if (supplier == null)
                 {
-                    await _auditLogService.LogAsync(
-                        GetCurrentUserId(), GetCurrentUserName(), "Delete", "Supplier", id.ToString(),
-                        $"Attempted to delete non-existent supplier with ID {id}", null, null,
-                        "Suppliers", "DeleteConfirmed", false, "Supplier not found"
-                    );
                     TempData["Error"] = $"Supplier with ID {id} not found.";
                     return RedirectToAction(nameof(Index));
                 }
@@ -390,24 +282,9 @@ namespace DebugOman.Web.Areas.Admin.Controllers
 
                 if (hasProducts)
                 {
-                    await _auditLogService.LogAsync(
-                        GetCurrentUserId(), GetCurrentUserName(), "Delete", "Supplier", id.ToString(),
-                        $"Cannot delete supplier with associated products", null, null,
-                        "Suppliers", "DeleteConfirmed", false, "Supplier has products"
-                    );
                     TempData["Error"] = "Cannot delete supplier because it has associated products. Please remove product associations first.";
                     return RedirectToAction(nameof(Delete), new { id });
                 }
-
-                // تسجيل عملية حذف المورد (Soft Delete)
-                await _auditLogService.LogDeleteAsync(
-                    supplier,
-                    GetCurrentUserId(),
-                    GetCurrentUserName(),
-                    "Supplier",
-                    id.ToString()
-                );
-
                 await _supplierService.DeleteAsync(id);
 
                 TempData["Success"] = $"Supplier '{supplier.Name}' deleted successfully!";
@@ -416,11 +293,6 @@ namespace DebugOman.Web.Areas.Admin.Controllers
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error deleting supplier {SupplierId}", id);
-                await _auditLogService.LogAsync(
-                    GetCurrentUserId(), GetCurrentUserName(), "Delete", "Supplier", id.ToString(),
-                    $"Failed to delete supplier: {ex.Message}", null, null,
-                    "Suppliers", "DeleteConfirmed", false, ex.Message
-                );
                 TempData["Error"] = ex.Message;
             }
 
@@ -443,34 +315,11 @@ namespace DebugOman.Web.Areas.Admin.Controllers
                 await _supplierService.ToggleStatusAsync(id);
 
                 var newSupplier = await _supplierService.GetByIdAsync(id);
-
-                // تسجيل عملية تغيير حالة المورد
-                await _auditLogService.LogUpdateAsync(
-                    oldSupplier,
-                    newSupplier,
-                    GetCurrentUserId(),
-                    GetCurrentUserName(),
-                    "Supplier",
-                    id.ToString()
-                );
-
-                await _auditLogService.LogAsync(
-                    GetCurrentUserId(), GetCurrentUserName(), "ToggleStatus", "Supplier", id.ToString(),
-                    $"Supplier status changed from {(oldSupplier.IsActive ? "Active" : "Inactive")} to {(newSupplier?.IsActive == true ? "Active" : "Inactive")}",
-                    null, null,
-                    "Suppliers", "ToggleStatus", true, null
-                );
-
                 return Json(new { success = true, isActive = newSupplier?.IsActive });
             }
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error toggling supplier status {SupplierId}", id);
-                await _auditLogService.LogAsync(
-                    GetCurrentUserId(), GetCurrentUserName(), "ToggleStatus", "Supplier", id.ToString(),
-                    $"Failed to toggle supplier status: {ex.Message}", null, null,
-                    "Suppliers", "ToggleStatus", false, ex.Message
-                );
                 return Json(new { success = false, error = ex.Message });
             }
         }
@@ -485,11 +334,6 @@ namespace DebugOman.Web.Areas.Admin.Controllers
                 var supplier = await _supplierService.GetByIdAsync(id);
                 if (supplier == null)
                 {
-                    await _auditLogService.LogAsync(
-                        GetCurrentUserId(), GetCurrentUserName(), "View", "SupplierProducts", id.ToString(),
-                        $"Supplier with ID {id} not found", null, null,
-                        "Suppliers", "Products", false, "Supplier not found"
-                    );
                     return NotFound();
                 }
 
@@ -511,25 +355,11 @@ namespace DebugOman.Web.Areas.Admin.Controllers
                         CreatedAt = p.CreatedAt
                     }).ToList()
                 };
-
-                // تسجيل عملية عرض منتجات المورد
-                await _auditLogService.LogViewAsync(
-                    GetCurrentUserId(),
-                    GetCurrentUserName(),
-                    "SupplierProducts",
-                    id.ToString()
-                );
-
                 return View(vm);
             }
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error viewing products for supplier {SupplierId}", id);
-                await _auditLogService.LogAsync(
-                    GetCurrentUserId(), GetCurrentUserName(), "View", "SupplierProducts", id.ToString(),
-                    $"Failed to load supplier products: {ex.Message}", null, null,
-                    "Suppliers", "Products", false, ex.Message
-                );
                 TempData["Error"] = "An error occurred while loading products.";
                 return RedirectToAction(nameof(Details), new { id });
             }
@@ -543,25 +373,11 @@ namespace DebugOman.Web.Areas.Admin.Controllers
                 count = Math.Clamp(count, 1, 50);
                 var suppliers = await _supplierService.GetTopRatedSuppliersAsync(count);
                 ViewBag.TopCount = count;
-
-                // تسجيل عملية عرض أفضل الموردين
-                await _auditLogService.LogExportAsync(
-                    GetCurrentUserId(),
-                    GetCurrentUserName(),
-                    "TopRatedSuppliers",
-                    "View"
-                );
-
                 return View(suppliers);
             }
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error loading top rated suppliers");
-                await _auditLogService.LogAsync(
-                    GetCurrentUserId(), GetCurrentUserName(), "View", "TopRatedSuppliers", null,
-                    $"Failed to load top rated suppliers: {ex.Message}", null, null,
-                    "Suppliers", "TopRated", false, ex.Message
-                );
                 TempData["Error"] = "An error occurred while loading top rated suppliers.";
                 return View(new List<Supplier>());
             }
@@ -575,25 +391,11 @@ namespace DebugOman.Web.Areas.Admin.Controllers
                 var suppliers = await _supplierService.GetActiveSuppliersAsync();
                 ViewBag.SearchTerm = "";
                 ViewBag.CurrentSort = "name";
-
-                // تسجيل عملية عرض الموردين النشطين
-                await _auditLogService.LogViewAsync(
-                    GetCurrentUserId(),
-                    GetCurrentUserName(),
-                    "ActiveSuppliers",
-                    null
-                );
-
                 return View("Index", suppliers);
             }
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error loading active suppliers");
-                await _auditLogService.LogAsync(
-                    GetCurrentUserId(), GetCurrentUserName(), "View", "ActiveSuppliers", null,
-                    $"Failed to load active suppliers: {ex.Message}", null, null,
-                    "Suppliers", "Active", false, ex.Message
-                );
                 TempData["Error"] = "An error occurred while loading active suppliers.";
                 return RedirectToAction(nameof(Index));
             }
@@ -614,34 +416,11 @@ namespace DebugOman.Web.Areas.Admin.Controllers
 
                 await _supplierService.UpdateSupplierRatingAsync(id, rating);
 
-                var newSupplier = await _supplierService.GetByIdAsync(id);
-
-                // تسجيل عملية تحديث التقييم
-                await _auditLogService.LogUpdateAsync(
-                    oldSupplier,
-                    newSupplier,
-                    GetCurrentUserId(),
-                    GetCurrentUserName(),
-                    "Supplier",
-                    id.ToString()
-                );
-
-                await _auditLogService.LogAsync(
-                    GetCurrentUserId(), GetCurrentUserName(), "UpdateRating", "Supplier", id.ToString(),
-                    $"Supplier rating updated from {oldSupplier.Rating} to {rating}", null, null,
-                    "Suppliers", "UpdateRating", true, null
-                );
-
                 return Json(new { success = true });
             }
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error updating rating for supplier {SupplierId}", id);
-                await _auditLogService.LogAsync(
-                    GetCurrentUserId(), GetCurrentUserName(), "UpdateRating", "Supplier", id.ToString(),
-                    $"Failed to update rating: {ex.Message}", null, null,
-                    "Suppliers", "UpdateRating", false, ex.Message
-                );
                 return Json(new { success = false, error = ex.Message });
             }
         }
@@ -662,34 +441,11 @@ namespace DebugOman.Web.Areas.Admin.Controllers
                 await _supplierService.IncrementDelayCountAsync(id);
 
                 var newSupplier = await _supplierService.GetByIdAsync(id);
-
-                // تسجيل عملية زيادة التأخير
-                await _auditLogService.LogUpdateAsync(
-                    oldSupplier,
-                    newSupplier,
-                    GetCurrentUserId(),
-                    GetCurrentUserName(),
-                    "Supplier",
-                    id.ToString()
-                );
-
-                await _auditLogService.LogAsync(
-                    GetCurrentUserId(), GetCurrentUserName(), "IncrementDelay", "Supplier", id.ToString(),
-                    $"Supplier delay count incremented from {oldSupplier.DelayCount} to {(newSupplier?.DelayCount ?? oldSupplier.DelayCount + 1)}",
-                    null, null,
-                    "Suppliers", "IncrementDelay", true, null
-                );
-
                 return Json(new { success = true, delayCount = newSupplier?.DelayCount, rating = newSupplier?.Rating });
             }
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error incrementing delay for supplier {SupplierId}", id);
-                await _auditLogService.LogAsync(
-                    GetCurrentUserId(), GetCurrentUserName(), "IncrementDelay", "Supplier", id.ToString(),
-                    $"Failed to increment delay: {ex.Message}", null, null,
-                    "Suppliers", "IncrementDelay", false, ex.Message
-                );
                 return Json(new { success = false, error = ex.Message });
             }
         }
@@ -700,14 +456,6 @@ namespace DebugOman.Web.Areas.Admin.Controllers
             try
             {
                 var suppliers = await GetFilteredSuppliers(search);
-
-                // تسجيل عملية التصدير
-                await _auditLogService.LogExportAsync(
-                    GetCurrentUserId(),
-                    GetCurrentUserName(),
-                    "Supplier",
-                    "CSV"
-                );
 
                 // Create CSV content
                 var csv = new System.Text.StringBuilder();
@@ -725,11 +473,6 @@ namespace DebugOman.Web.Areas.Admin.Controllers
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error exporting suppliers");
-                await _auditLogService.LogAsync(
-                    GetCurrentUserId(), GetCurrentUserName(), "Export", "Supplier", null,
-                    $"Failed to export suppliers: {ex.Message}", null, null,
-                    "Suppliers", "Export", false, ex.Message
-                );
                 TempData["Error"] = "Failed to export suppliers.";
                 return RedirectToAction(nameof(Index));
             }

@@ -71,6 +71,18 @@ public class OrderConfiguration : IEntityTypeConfiguration<Order>
             .HasMaxLength(20)
             .IsRequired(false);
 
+        //===============================
+        // Coupon Code
+        //===============================
+
+        builder.Property(o => o.CouponCode)
+            .HasMaxLength(50)
+            .IsRequired(false);
+
+        builder.Property(o => o.CouponDiscountAmount)
+            .HasColumnType("decimal(18,2)")
+            .HasDefaultValue(0);
+
         // =========================
         // Commission
         // =========================

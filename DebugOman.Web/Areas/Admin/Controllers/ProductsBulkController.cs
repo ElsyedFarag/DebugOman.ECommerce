@@ -19,13 +19,12 @@ namespace DebugOman.Web.Areas.Admin.Controllers.Products
             ICategoryService categoryService,
             IBrandService brandService,
             ISupplierService supplierService,
-            IAuditLogService auditLogService,
             IMapper mapper,
             IWebHostEnvironment webHostEnvironment,
             ILogger<ProductsBaseController> logger)
             : base(productCoreService, inventoryService, imageService, ratingService,
                   variantService, tagService, pricingService, productSupplierService,
-                  categoryService, brandService, supplierService, auditLogService,
+                  categoryService, brandService, supplierService,
                   mapper, webHostEnvironment, logger, featureService)
         {
         }
@@ -36,9 +35,6 @@ namespace DebugOman.Web.Areas.Admin.Controllers.Products
         {
             if (productIds != null && productIds.Length > 0)
             {
-                await _auditLogService.LogAsync(GetCurrentUserId(), GetCurrentUserName(), "BulkDelete", "Product", string.Join(",", productIds),
-                    $"Bulk deleting {productIds.Length} products", null, null, "Products", "BulkDelete", true, null);
-
                 await _productCoreService.BulkDeleteAsync(productIds);
                 TempData["SuccessMessage"] = $"{productIds.Length} products deleted successfully!";
             }

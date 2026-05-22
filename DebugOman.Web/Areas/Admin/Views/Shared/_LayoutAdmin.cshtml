@@ -14,8 +14,8 @@
     <link href="~/adminpanel/css/dark-mode.css" rel="stylesheet" />
     <style>
         /* ========================================
-                   CSS VARIABLES & RESET
-                ======================================== */
+                           CSS VARIABLES & RESET
+                        ======================================== */
         :root {
             --sidebar-width: 280px;
             --header-height: 70px;
@@ -81,8 +81,8 @@
         }
 
         /* ========================================
-                   SCROLLBAR
-                ======================================== */
+                           SCROLLBAR
+                        ======================================== */
         ::-webkit-scrollbar {
             width: 6px;
             height: 6px;
@@ -103,8 +103,8 @@
             }
 
         /* ========================================
-                   APP LAYOUT
-                ======================================== */
+                           APP LAYOUT
+                        ======================================== */
         .app {
             display: flex;
             min-height: 100vh;
@@ -523,37 +523,32 @@
             color: var(--gray-400);
             padding: 0 4px;
         }
+
         @@media (max-width: 480px) {
-            .custom-toast-notification
-
-        {
-            left: 20px;
-            right: 20px;
-            min-width: auto;
-        }
-
+            .custom-toast-notification {
+                left: 20px;
+                right: 20px;
+                min-width: auto;
+            }
         }
 
         /* Animations */
         @@keyframes shakeBell {
-            0%, 100%
+            0%, 100% {
+                transform: rotate(0);
+            }
 
-        {
-            transform: rotate(0);
-        }
+            25% {
+                transform: rotate(15deg);
+            }
 
-        25% {
-            transform: rotate(15deg);
-        }
+            50% {
+                transform: rotate(-15deg);
+            }
 
-        50% {
-            transform: rotate(-15deg);
-        }
-
-        75% {
-            transform: rotate(10deg);
-        }
-
+            75% {
+                transform: rotate(10deg);
+            }
         }
 
         .shake {
@@ -562,46 +557,41 @@
 
         /* Responsive */
         @@media (max-width: 992px) {
-            .app-sidebar
+            .app-sidebar {
+                transform: translateX(-100%);
+            }
 
-        {
-            transform: translateX(-100%);
+                .app-sidebar.show {
+                    transform: translateX(0);
+                }
+
+            .app-main {
+                margin-left: 0;
+            }
+
+            .header-toggle {
+                display: block;
+            }
+
+            .app-breadcrumb {
+                padding: 12px 20px;
+            }
         }
 
-        .app-sidebar.show {
-            transform: translateX(0);
-        }
-
-        .app-main {
-            margin-left: 0;
-        }
-
-        .header-toggle {
-            display: block;
-        }
-
-        .app-breadcrumb {
-            padding: 12px 20px;
-        }
-
-        }
         @@media (max-width: 768px) {
-            .app-header
+            .app-header {
+                padding: 0 16px;
+            }
 
-        {
-            padding: 0 16px;
-        }
+            .app-content {
+                padding: 20px;
+            }
 
-        .app-content {
-            padding: 20px;
-        }
-
-        .app-footer {
-            flex-direction: column;
-            gap: 12px;
-            text-align: center;
-        }
-
+            .app-footer {
+                flex-direction: column;
+                gap: 12px;
+                text-align: center;
+            }
         }
     </style>
 
@@ -697,7 +687,8 @@
     <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
-
+    <script src="~/adminpanel/js/admin.js"></script>
+    <script src="~/adminpanel/js/toast.js"></script>
     <script>
         // ========================================
         // COMPLETE ADMIN PANEL SCRIPT

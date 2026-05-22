@@ -6,18 +6,10 @@ using Microsoft.AspNetCore.Mvc;
 namespace DebugOman.Web.Areas.Admin.Controllers
 {
     [Area("Admin")]
-    public class EmployeeBonusesController : Controller
+    public class EmployeeBonusesController(
+        IEmployeeBonusService bonusService,
+        IEmployeeService employeeService) : Controller
     {
-        private readonly IEmployeeBonusService _bonusService;
-        private readonly IEmployeeService _employeeService;
-
-        public EmployeeBonusesController(
-            IEmployeeBonusService bonusService,
-            IEmployeeService employeeService)
-        {
-            _bonusService = bonusService;
-            _employeeService = employeeService;
-        }
 
         // ========================
         // Bonus Views
@@ -28,12 +20,12 @@ namespace DebugOman.Web.Areas.Admin.Controllers
             if (!employeeId.HasValue)
             {
                 // Show list of employees with bonus summary
-                var employees = await _employeeService.GetAllAsync();
+                var employees = await employeeService.GetAllAsync();
                 var summary = new List<EmployeeBonusSummary>();
 
                 foreach (var emp in employees)
                 {
-                    var total = await _bonusService.GetEmployeeTotalBonusesAsync(emp.Id);
+                    var total = await bonusService.GetEmployeeTotalBonusesAsync(emp.Id);
                     if (total > 0)
                     {
                         summary.Add(new EmployeeBonusSummary
@@ -48,17 +40,17 @@ namespace DebugOman.Web.Areas.Admin.Controllers
                 return View("EmployeeList", summary);
             }
 
-            var employee = await _employeeService.GetByIdAsync(employeeId.Value);
+            var employee = await employeeService.GetByIdAsync(employeeId.Value);
             if (employee == null || employee.Id == 0)
                 return NotFound();
 
-            var bonuses = await _bonusService.GetEmployeeBonusesAsync(employeeId.Value, isPaid);
+            var bonuses = await bonusService.GetEmployeeBonusesAsync(employeeId.Value, isPaid);
 
             ViewBag.EmployeeName = employee.FullName;
             ViewBag.EmployeeId = employee.Id;
-            ViewBag.TotalBonuses = await _bonusService.GetEmployeeTotalBonusesAsync(employeeId.Value);
-            ViewBag.PendingBonuses = await _bonusService.GetEmployeeTotalBonusesAsync(employeeId.Value, false);
-            ViewBag.PaidBonuses = await _bonusService.GetEmployeeTotalBonusesAsync(employeeId.Value, true);
+            ViewBag.TotalBonuses = await bonusService.GetEmployeeTotalBonusesAsync(employeeId.Value);
+            ViewBag.PendingBonuses = await bonusService.GetEmployeeTotalBonusesAsync(employeeId.Value, false);
+            ViewBag.PaidBonuses = await bonusService.GetEmployeeTotalBonusesAsync(employeeId.Value, true);
             ViewBag.CurrentFilter = isPaid;
 
             return View("Index", bonuses);
@@ -66,8 +58,8 @@ namespace DebugOman.Web.Areas.Admin.Controllers
 
         public async Task<IActionResult> Details(int id)
         {
-            var bonuses = await _bonusService.GetEmployeeBonusesAsync(id);
-            var employee = await _employeeService.GetByIdAsync(id);
+            var bonuses = await bonusService.GetEmployeeBonusesAsync(id);
+            var employee = await employeeService.GetByIdAsync(id);
 
             if (employee == null || employee.Id == 0)
                 return NotFound();
@@ -85,7 +77,7 @@ namespace DebugOman.Web.Areas.Admin.Controllers
 
         public async Task<IActionResult> Create(int employeeId)
         {
-            var employee = await _employeeService.GetByIdAsync(employeeId);
+            var employee = await employeeService.GetByIdAsync(employeeId);
             if (employee == null || employee.Id == 0)
                 return NotFound();
 
@@ -107,7 +99,7 @@ namespace DebugOman.Web.Areas.Admin.Controllers
             {
                 try
                 {
-                    await _bonusService.AddBonusAsync(bonus);
+                    await bonusService.AddBonusAsync(bonus);
                     TempData["Success"] = "Bonus added successfully";
                     return RedirectToAction(nameof(Index), new { employeeId = bonus.EmployeeId });
                 }
@@ -117,7 +109,7 @@ namespace DebugOman.Web.Areas.Admin.Controllers
                 }
             }
 
-            var employee = await _employeeService.GetByIdAsync(bonus.EmployeeId);
+            var employee = await employeeService.GetByIdAsync(bonus.EmployeeId);
             ViewBag.EmployeeName = employee?.FullName;
             ViewBag.BonusTypes = Enum.GetValues(typeof(BonusType));
 
@@ -126,13 +118,13 @@ namespace DebugOman.Web.Areas.Admin.Controllers
 
         public async Task<IActionResult> Edit(int id,int empId)
         {
-            var bonuses = await _bonusService.GetEmployeeBonusesAsync(empId);
+            var bonuses = await bonusService.GetEmployeeBonusesAsync(empId);
             var bonus = bonuses.FirstOrDefault(b => b.Id == id);
 
             if (bonus == null)
                 return NotFound();
 
-            var employee = await _employeeService.GetByIdAsync(bonus.EmployeeId);
+            var employee = await employeeService.GetByIdAsync(bonus.EmployeeId);
             ViewBag.EmployeeName = employee?.FullName;
             ViewBag.BonusTypes = Enum.GetValues(typeof(BonusType));
 
@@ -150,7 +142,7 @@ namespace DebugOman.Web.Areas.Admin.Controllers
             {
                 try
                 {
-                    await _bonusService.UpdateBonusAsync(bonus);
+                    await bonusService.UpdateBonusAsync(bonus);
                     TempData["Success"] = "Bonus updated successfully";
                     return RedirectToAction(nameof(Index), new { employeeId = bonus.EmployeeId });
                 }
@@ -160,7 +152,7 @@ namespace DebugOman.Web.Areas.Admin.Controllers
                 }
             }
 
-            var employee = await _employeeService.GetByIdAsync(bonus.EmployeeId);
+            var employee = await employeeService.GetByIdAsync(bonus.EmployeeId);
             ViewBag.EmployeeName = employee?.FullName;
             ViewBag.BonusTypes = Enum.GetValues(typeof(BonusType));
 
@@ -169,13 +161,13 @@ namespace DebugOman.Web.Areas.Admin.Controllers
 
         public async Task<IActionResult> Delete(int id)
         {
-            var bonuses = await _bonusService.GetEmployeeBonusesAsync(0);
+            var bonuses = await bonusService.GetEmployeeBonusesAsync(0);
             var bonus = bonuses.FirstOrDefault(b => b.Id == id);
 
             if (bonus == null)
                 return NotFound();
 
-            var employee = await _employeeService.GetByIdAsync(bonus.EmployeeId);
+            var employee = await employeeService.GetByIdAsync(bonus.EmployeeId);
             ViewBag.EmployeeName = employee?.FullName;
 
             return View(bonus);
@@ -185,13 +177,13 @@ namespace DebugOman.Web.Areas.Admin.Controllers
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> DeleteConfirmed(int id)
         {
-            var bonuses = await _bonusService.GetEmployeeBonusesAsync(0);
+            var bonuses = await bonusService.GetEmployeeBonusesAsync(0);
             var bonus = bonuses.FirstOrDefault(b => b.Id == id);
 
             if (bonus != null)
             {
                 var employeeId = bonus.EmployeeId;
-                await _bonusService.DeleteBonusAsync(id);
+                await bonusService.DeleteBonusAsync(id);
                 TempData["Success"] = "Bonus deleted successfully";
                 return RedirectToAction(nameof(Index), new { employeeId });
             }
@@ -209,7 +201,7 @@ namespace DebugOman.Web.Areas.Admin.Controllers
         {
             try
             {
-                await _bonusService.MarkBonusAsPaidAsync(bonusId);
+                await bonusService.MarkBonusAsPaidAsync(bonusId);
                 TempData["Success"] = "Bonus marked as paid";
                 return RedirectToAction(nameof(Index), new { employeeId });
             }
@@ -226,7 +218,7 @@ namespace DebugOman.Web.Areas.Admin.Controllers
         {
             if (bonusIds != null && bonusIds.Any())
             {
-                await _bonusService.MarkMultipleBonusesAsPaidAsync(bonusIds);
+                await bonusService.MarkMultipleBonusesAsPaidAsync(bonusIds);
                 TempData["Success"] = $"{bonusIds.Length} bonuses marked as paid";
             }
             return RedirectToAction(nameof(Index), new { employeeId });
@@ -242,7 +234,7 @@ namespace DebugOman.Web.Areas.Admin.Controllers
         {
             try
             {
-                await _bonusService.AddPerformanceBonusAsync(employeeId, amount, reason);
+                await bonusService.AddPerformanceBonusAsync(employeeId, amount, reason);
                 TempData["Success"] = "Performance bonus added successfully";
                 return RedirectToAction(nameof(Index), new { employeeId });
             }
@@ -259,7 +251,7 @@ namespace DebugOman.Web.Areas.Admin.Controllers
         {
             try
             {
-                await _bonusService.AddYearEndBonusAsync(employeeId, amount);
+                await bonusService.AddYearEndBonusAsync(employeeId, amount);
                 TempData["Success"] = "Year-end bonus added successfully";
                 return RedirectToAction(nameof(Index), new { employeeId });
             }
@@ -276,11 +268,11 @@ namespace DebugOman.Web.Areas.Admin.Controllers
 
         public async Task<IActionResult> Report(int employeeId, DateTime? fromDate, DateTime? toDate)
         {
-            var employee = await _employeeService.GetByIdAsync(employeeId);
+            var employee = await employeeService.GetByIdAsync(employeeId);
             if (employee == null || employee.Id == 0)
                 return NotFound();
 
-            var bonuses = await _bonusService.GetEmployeeBonusesAsync(employeeId, null, fromDate, toDate);
+            var bonuses = await bonusService.GetEmployeeBonusesAsync(employeeId, null, fromDate, toDate);
 
             ViewBag.EmployeeName = employee.FullName;
             ViewBag.EmployeeId = employeeId;
@@ -297,13 +289,13 @@ namespace DebugOman.Web.Areas.Admin.Controllers
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Export(int employeeId, DateTime? fromDate, DateTime? toDate)
         {
-            var report = await _bonusService.ExportBonusReportAsync(employeeId, fromDate, toDate);
+            var report = await bonusService.ExportBonusReportAsync(employeeId, fromDate, toDate);
             return File(report, "text/csv", $"Bonuses_{employeeId}_{DateTime.Now:yyyyMMdd}.csv");
         }
 
         public async Task<IActionResult> TopReceivers(int count = 10)
         {
-            var topReceivers = await _bonusService.GetTopBonusReceiversAsync(count);
+            var topReceivers = await bonusService.GetTopBonusReceiversAsync(count);
             return View(topReceivers);
         }
 
@@ -314,8 +306,8 @@ namespace DebugOman.Web.Areas.Admin.Controllers
         [HttpGet]
         public async Task<IActionResult> GetEmployeeBonusSummary(int employeeId)
         {
-            var total = await _bonusService.GetEmployeeTotalBonusesAsync(employeeId);
-            var pending = await _bonusService.GetEmployeeTotalBonusesAsync(employeeId, false);
+            var total = await bonusService.GetEmployeeTotalBonusesAsync(employeeId);
+            var pending = await bonusService.GetEmployeeTotalBonusesAsync(employeeId, false);
             var paid = total - pending;
 
             return Json(new

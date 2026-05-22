@@ -583,6 +583,16 @@ namespace DebugOman.Infrastructure.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
+                    b.Property<string>("AppliedCouponCode")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int?>("AppliedCouponId")
+                        .HasColumnType("int");
+
+                    b.Property<decimal>("CouponDiscount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("datetime2");
 
@@ -597,6 +607,8 @@ namespace DebugOman.Infrastructure.Migrations
                         .HasColumnType("datetime2");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("AppliedCouponId");
 
                     b.ToTable("Carts");
                 });
@@ -1943,6 +1955,16 @@ namespace DebugOman.Infrastructure.Migrations
 
                     b.Property<int?>("CashierId")
                         .HasColumnType("int");
+
+                    b.Property<string>("CouponCode")
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<decimal>("CouponDiscountAmount")
+                        .ValueGeneratedOnAdd()
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)")
+                        .HasDefaultValue(0m);
 
                     b.Property<DateTime>("CreatedAt")
                         .ValueGeneratedOnAdd()
@@ -4171,6 +4193,15 @@ namespace DebugOman.Infrastructure.Migrations
                         .IsRequired();
 
                     b.Navigation("Employee");
+                });
+
+            modelBuilder.Entity("DebugOman.Domain.Entities.Cart", b =>
+                {
+                    b.HasOne("DebugOman.Domain.Entities.Coupon", "AppliedCoupon")
+                        .WithMany()
+                        .HasForeignKey("AppliedCouponId");
+
+                    b.Navigation("AppliedCoupon");
                 });
 
             modelBuilder.Entity("DebugOman.Domain.Entities.CartItem", b =>

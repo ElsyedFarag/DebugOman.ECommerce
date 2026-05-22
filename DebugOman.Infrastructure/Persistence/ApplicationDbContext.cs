@@ -50,7 +50,6 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
     public DbSet<Bonus> Bonuses { get; set; }
     public DbSet<Deduction> Deductions { get; set; }
     public DbSet<Salary> Salaries { get; set; }
-    public DbSet<AuditLog> AuditLogs { get; set; }
     public DbSet<PaymentMethod> PaymentMethods { get; set; }
     public DbSet<Payment> Payments { get; set; }
     public DbSet<PaymentTransaction> PaymentTransactions { get; set; }

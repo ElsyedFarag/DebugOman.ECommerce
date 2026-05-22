@@ -21,13 +21,12 @@ namespace DebugOman.Web.Areas.Admin.Controllers.Products
             ICategoryService categoryService,
             IBrandService brandService,
             ISupplierService supplierService,
-            IAuditLogService auditLogService,
             IMapper mapper,
             IWebHostEnvironment webHostEnvironment,
             ILogger<ProductsBaseController> logger)
             : base(productCoreService, inventoryService, imageService, ratingService,
                   variantService, tagService, pricingService, productSupplierService,
-                  categoryService, brandService, supplierService, auditLogService,
+                  categoryService, brandService, supplierService,
                   mapper, webHostEnvironment, logger, featureService)
         {
         }
@@ -87,9 +86,6 @@ namespace DebugOman.Web.Areas.Admin.Controllers.Products
 
             var oldInventory = await _inventoryService.GetByProductIdAsync(id);
             await _inventoryService.UpdateFullStockAsync(id, quantity, reservedQuantity, minimumStockThreshold);
-            var newInventory = await _inventoryService.GetByProductIdAsync(id);
-
-            await _auditLogService.LogUpdateAsync(oldInventory, newInventory, GetCurrentUserId(), GetCurrentUserName(), "Inventory", id.ToString());
 
             TempData["SuccessMessage"] = "Stock updated successfully!";
             return RedirectToAction("Details", "ProductsCRUD", new { id });

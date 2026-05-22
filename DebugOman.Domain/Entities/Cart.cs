@@ -8,10 +8,14 @@
         [Required]
         public string CustomerId { get; set; }
         public bool IsCheckedOut { get; set; } = false;
-
+        public string? AppliedCouponCode { get; set; }
+        public int? AppliedCouponId { get; set; }
+        public decimal CouponDiscount { get; set; }
         public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
         public DateTime? UpdatedAt { get; set; }
 
+        [ForeignKey("AppliedCouponId")]
+        public virtual Coupon? AppliedCoupon { get; set; }
         public virtual ICollection<CartItem> Items { get; set; } = new List<CartItem>();
     }
 

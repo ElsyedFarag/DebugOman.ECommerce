@@ -21,13 +21,12 @@ namespace DebugOman.Web.Areas.Admin.Controllers.Products
             ICategoryService categoryService,
             IBrandService brandService,
             ISupplierService supplierService,
-            IAuditLogService auditLogService,
             IMapper mapper,
             IWebHostEnvironment webHostEnvironment,
             ILogger<ProductsBaseController> logger)
             : base(productCoreService, inventoryService, imageService, ratingService,
                   variantService, tagService, pricingService, productSupplierService,
-                  categoryService, brandService, supplierService, auditLogService,
+                  categoryService, brandService, supplierService,
                   mapper, webHostEnvironment, logger, featureService)
         {
         }
@@ -43,7 +42,6 @@ namespace DebugOman.Web.Areas.Admin.Controllers.Products
                 return RedirectToAction("Index", "ProductsCRUD");
             }
 
-            await _auditLogService.LogExportAsync(GetCurrentUserId(), GetCurrentUserName(), "Product", format.ToUpper());
 
             if (format.ToLower() == "excel")
             {

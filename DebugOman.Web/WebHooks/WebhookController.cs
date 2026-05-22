@@ -5,27 +5,18 @@ using DebugOman.Domain.Entities;
 using DebugOman.Domain.Enums;
 using DebugOman.Infrastructure.Persistence;
 using DebugOman.Infrastructure.Payments.Thawani;
+using DebugOman.Application.Interfaces;
 
 namespace DebugOman.Web.WebHooks
 {
     [ApiController]
     [Route("api/webhook")]
-    public class WebhookController : ControllerBase
+    public class WebhookController(
+        ApplicationDbContext dbContext,
+        ILogger<WebhookController> logger,
+        IConfiguration configuration,
+        IOrderNotificationService orderNotificationService) : ControllerBase
     {
-        private readonly ApplicationDbContext _dbContext;
-        private readonly ILogger<WebhookController> _logger;
-        private readonly IConfiguration _configuration;
-
-        public WebhookController(
-            ApplicationDbContext dbContext,
-            ILogger<WebhookController> logger,
-            IConfiguration configuration)
-        {
-            _dbContext = dbContext;
-            _logger = logger;
-            _configuration = configuration;
-        }
-
         [HttpPost("thawani")]
         public async Task<IActionResult> ThawaniWebhook()
         {
@@ -39,26 +30,25 @@ namespace DebugOman.Web.WebHooks
                     body = await reader.ReadToEndAsync();
                 }
 
-                _logger.LogInformation("Raw webhook body: {Body}", body?.Length > 1000 ? body[..1000] : body);
+                logger.LogInformation("Raw webhook body: {Body}", body?.Length > 1000 ? body[..1000] : body);
 
-                // التحقق من التوقيع
                 if (Request.Headers.TryGetValue("thawani-signature", out var signature) && !string.IsNullOrEmpty(signature))
                 {
                     var timestamp = Request.Headers["thawani-timestamp"].ToString();
-                    var webhookSecret = _configuration["Thawani:WebhookSecret"];
+                    var webhookSecret = configuration["Thawani:WebhookSecret"];
 
                     if (!string.IsNullOrEmpty(webhookSecret) && !string.IsNullOrEmpty(timestamp))
                     {
                         if (!WebhookSignatureService.VerifySignature(body, timestamp, signature!, webhookSecret))
                         {
-                            _logger.LogWarning("Invalid webhook signature - request may be fraudulent");
+                            logger.LogWarning("Invalid webhook signature - request may be fraudulent");
                         }
                     }
                 }
 
                 if (string.IsNullOrWhiteSpace(body))
                 {
-                    _logger.LogInformation("Empty webhook body received - accepted");
+                    logger.LogInformation("Empty webhook body received - accepted");
                     return Ok(new { received = true });
                 }
 
@@ -66,7 +56,7 @@ namespace DebugOman.Web.WebHooks
                 var root = jsonDoc.RootElement;
                 eventType = root.TryGetProperty("event_type", out var et) ? et.GetString() : "unknown";
 
-                _logger.LogInformation("Processing webhook event: {EventType}", eventType);
+                logger.LogInformation("Processing webhook event: {EventType}", eventType);
 
                 switch (eventType?.ToLower())
                 {
@@ -83,10 +73,10 @@ namespace DebugOman.Web.WebHooks
                         await HandlePaymentFailed(root);
                         break;
                     case "payment.pending":
-                        _logger.LogInformation("Payment pending - awaiting completion");
+                        logger.LogInformation("Payment pending - awaiting completion");
                         break;
                     default:
-                        _logger.LogInformation("Unhandled event type: {EventType}", eventType);
+                        logger.LogInformation("Unhandled event type: {EventType}", eventType);
                         break;
                 }
 
@@ -94,7 +84,7 @@ namespace DebugOman.Web.WebHooks
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Webhook processing failed for event: {EventType}", eventType);
+                logger.LogError(ex, "Webhook processing failed for event: {EventType}", eventType);
                 return Ok(new { received = true, error = "Processed with error" });
             }
         }
@@ -109,28 +99,27 @@ namespace DebugOman.Web.WebHooks
                     var clientReferenceId = data.TryGetProperty("client_reference_id", out var crId) ? crId.GetString() : null;
                     var invoice = data.TryGetProperty("invoice", out var inv) ? inv.GetString() : null;
 
-                    _logger.LogInformation("Checkout session created - SessionId: {SessionId}, ClientReference: {ClientReference}, Invoice: {Invoice}",
+                    logger.LogInformation("Checkout session created - SessionId: {SessionId}, ClientReference: {ClientReference}, Invoice: {Invoice}",
                         sessionId, clientReferenceId, invoice);
 
-                    // يمكن تحديث الـ Payment هنا مع session_id كمرجع
                     if (!string.IsNullOrEmpty(clientReferenceId))
                     {
-                        var payment = await _dbContext.Payments
+                        var payment = await dbContext.Payments
                             .FirstOrDefaultAsync(p => p.ReferenceNumber == clientReferenceId);
 
                         if (payment != null && string.IsNullOrEmpty(payment.TransactionId))
                         {
                             payment.TransactionId = sessionId;
                             payment.UpdatedAt = DateTime.UtcNow;
-                            await _dbContext.SaveChangesAsync();
-                            _logger.LogInformation("Updated payment {PaymentId} with session_id {SessionId}", payment.Id, sessionId);
+                            await dbContext.SaveChangesAsync();
+                            logger.LogInformation("Updated payment {PaymentId} with session_id {SessionId}", payment.Id, sessionId);
                         }
                     }
                 }
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Error handling checkout.created webhook");
+                logger.LogError(ex, "Error handling checkout.created webhook");
             }
         }
 
@@ -144,32 +133,32 @@ namespace DebugOman.Web.WebHooks
                     var paymentStatus = data.TryGetProperty("payment_status", out var ps) ? ps.GetString() : null;
                     var invoice = data.TryGetProperty("invoice", out var inv) ? inv.GetString() : null;
 
-                    _logger.LogInformation("Checkout completed - SessionId: {SessionId}, PaymentStatus: {PaymentStatus}, Invoice: {Invoice}",
+                    logger.LogInformation("Checkout completed - SessionId: {SessionId}, PaymentStatus: {PaymentStatus}, Invoice: {Invoice}",
                         sessionId, paymentStatus, invoice);
 
-                    // checkout.completed يعني اكتملت الجلسة، لكن قد لا يكون الدفع تم بعد
-                    // ننتظر payment.succeeded للتأكيد النهائي
                     if (paymentStatus == "paid")
                     {
-                        // إذا كان الدفع مدفوع حسب الجلسة، نبحث عن الـ payment
-                        var payment = await _dbContext.Payments
+                        var payment = await dbContext.Payments
                             .FirstOrDefaultAsync(p => p.TransactionId == sessionId);
 
                         if (payment != null && payment.Status != PaymentStatus.Paid)
                         {
-                            _logger.LogInformation("Checkout completed with paid status for payment {PaymentId}, but waiting for payment.succeeded webhook", payment.Id);
+                            logger.LogInformation("Checkout completed with paid status for payment {PaymentId}, but waiting for payment.succeeded webhook", payment.Id);
                         }
                     }
                 }
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Error handling checkout.completed webhook");
+                logger.LogError(ex, "Error handling checkout.completed webhook");
             }
         }
 
         private async Task HandlePaymentSucceeded(JsonElement root)
         {
+            OrderStatus oldStatus = OrderStatus.Pending;
+            OrderStatus newStatus = OrderStatus.Processing;
+
             try
             {
                 string? paymentId = null;
@@ -189,15 +178,14 @@ namespace DebugOman.Web.WebHooks
 
                 if (string.IsNullOrEmpty(paymentId))
                 {
-                    _logger.LogWarning("No payment_id found in payment.succeeded webhook");
+                    logger.LogWarning("No payment_id found in payment.succeeded webhook");
                     return;
                 }
 
-                _logger.LogInformation("Processing payment.succeeded - PaymentId: {PaymentId}, CheckoutInvoice: {CheckoutInvoice}, Amount: {Amount}",
+                logger.LogInformation("Processing payment.succeeded - PaymentId: {PaymentId}, CheckoutInvoice: {CheckoutInvoice}, Amount: {Amount}",
                     paymentId, checkoutInvoice, amount);
 
-                // البحث عن الدفع باستخدام GatewayPaymentId
-                var payment = await _dbContext.Payments
+                var payment = await dbContext.Payments
                     .Include(p => p.Invoice)
                         .ThenInclude(i => i!.Order)
                             .ThenInclude(o => o!.OrderLines)
@@ -205,7 +193,7 @@ namespace DebugOman.Web.WebHooks
 
                 if (payment == null && !string.IsNullOrEmpty(checkoutInvoice))
                 {
-                    payment = await _dbContext.Payments
+                    payment = await dbContext.Payments
                         .Include(p => p.Invoice)
                             .ThenInclude(i => i!.Order)
                                 .ThenInclude(o => o!.OrderLines)
@@ -214,14 +202,19 @@ namespace DebugOman.Web.WebHooks
 
                 if (payment == null)
                 {
-                    _logger.LogWarning("Payment not found for payment_id: {PaymentId} or checkout_invoice: {CheckoutInvoice}",
+                    logger.LogWarning("Payment not found for payment_id: {PaymentId} or checkout_invoice: {CheckoutInvoice}",
                         paymentId, checkoutInvoice);
                     return;
                 }
 
                 if (payment.Status != PaymentStatus.Paid)
                 {
-                    using var dbTransaction = await _dbContext.Database.BeginTransactionAsync();
+                    if (payment.Invoice?.Order != null)
+                    {
+                        oldStatus = payment.Invoice.Order.Status;
+                    }
+
+                    using var dbTransaction = await dbContext.Database.BeginTransactionAsync();
 
                     try
                     {
@@ -245,7 +238,7 @@ namespace DebugOman.Web.WebHooks
                             Status = "Paid",
                             CreatedAt = DateTime.UtcNow
                         };
-                        await _dbContext.PaymentTransactions.AddAsync(transaction);
+                        await dbContext.PaymentTransactions.AddAsync(transaction);
 
                         if (payment.Invoice != null)
                         {
@@ -270,27 +263,46 @@ namespace DebugOman.Web.WebHooks
                             }
                         }
 
-                        await _dbContext.SaveChangesAsync();
+                        await dbContext.SaveChangesAsync();
                         await dbTransaction.CommitAsync();
 
-                        _logger.LogInformation("✅ Payment confirmed for PaymentId: {PaymentId} with GatewayPaymentId: {GatewayPaymentId}",
+                        logger.LogInformation("✅ Payment confirmed for PaymentId: {PaymentId} with GatewayPaymentId: {GatewayPaymentId}",
                             payment.Id, paymentId);
+
+                        if (payment.Invoice?.Order != null)
+                        {
+                            try
+                            {
+                                await orderNotificationService.SendOrderStatusChangedNotificationAsync(
+                                    payment.Invoice.Order,
+                                    oldStatus,
+                                    newStatus);
+
+                                logger.LogInformation("✅ Order status notification email sent for order {OrderNumber}",
+                                    payment.Invoice.Order.OrderNumber);
+                            }
+                            catch (Exception emailEx)
+                            {
+                                logger.LogError(emailEx, "Failed to send order status notification email for order {OrderNumber}",
+                                    payment.Invoice.Order.OrderNumber);
+                            }
+                        }
                     }
                     catch (Exception ex)
                     {
                         await dbTransaction.RollbackAsync();
-                        _logger.LogError(ex, "Error processing payment.succeeded webhook");
+                        logger.LogError(ex, "Error processing payment.succeeded webhook");
                         throw;
                     }
                 }
                 else
                 {
-                    _logger.LogInformation("Payment {PaymentId} already marked as paid", payment.Id);
+                    logger.LogInformation("Payment {PaymentId} already marked as paid", payment.Id);
                 }
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Error handling payment.succeeded webhook");
+                logger.LogError(ex, "Error handling payment.succeeded webhook");
             }
         }
 
@@ -311,18 +323,18 @@ namespace DebugOman.Web.WebHooks
 
                 if (string.IsNullOrEmpty(paymentId))
                 {
-                    _logger.LogWarning("No payment_id found in payment.failed webhook");
+                    logger.LogWarning("No payment_id found in payment.failed webhook");
                     return;
                 }
 
-                var payment = await _dbContext.Payments
+                var payment = await dbContext.Payments
                     .Include(p => p.Invoice)
                         .ThenInclude(i => i!.Order)
                     .FirstOrDefaultAsync(p => p.GatewayPaymentId == paymentId);
 
                 if (payment == null && !string.IsNullOrEmpty(checkoutInvoice))
                 {
-                    payment = await _dbContext.Payments
+                    payment = await dbContext.Payments
                         .Include(p => p.Invoice)
                             .ThenInclude(i => i!.Order)
                         .FirstOrDefaultAsync(p => p.ReferenceNumber == checkoutInvoice);
@@ -330,13 +342,15 @@ namespace DebugOman.Web.WebHooks
 
                 if (payment == null)
                 {
-                    _logger.LogWarning("Payment not found for payment_id: {PaymentId} or checkout_invoice: {CheckoutInvoice}",
+                    logger.LogWarning("Payment not found for payment_id: {PaymentId} or checkout_invoice: {CheckoutInvoice}",
                         paymentId, checkoutInvoice);
                     return;
                 }
 
                 if (payment.Status != PaymentStatus.Failed)
                 {
+                    OrderStatus oldStatus = payment.Invoice?.Order?.Status ?? OrderStatus.Pending;
+
                     payment.Status = PaymentStatus.Failed;
                     payment.UpdatedAt = DateTime.UtcNow;
 
@@ -350,7 +364,7 @@ namespace DebugOman.Web.WebHooks
                         Status = "Failed",
                         CreatedAt = DateTime.UtcNow
                     };
-                    await _dbContext.PaymentTransactions.AddAsync(transaction);
+                    await dbContext.PaymentTransactions.AddAsync(transaction);
 
                     if (payment.Invoice?.Order != null)
                     {
@@ -359,16 +373,30 @@ namespace DebugOman.Web.WebHooks
                         order.Status = OrderStatus.Cancelled;
                         order.UpdatedAt = DateTime.UtcNow;
 
-                        //await ReleaseOrderReservations(order);
+                        try
+                        {
+                            await orderNotificationService.SendOrderStatusChangedNotificationAsync(
+                                order,
+                                oldStatus,
+                                OrderStatus.Cancelled);
+
+                            logger.LogInformation("✅ Payment failure notification email sent for order {OrderNumber}",
+                                order.OrderNumber);
+                        }
+                        catch (Exception emailEx)
+                        {
+                            logger.LogError(emailEx, "Failed to send payment failure notification email for order {OrderNumber}",
+                                order.OrderNumber);
+                        }
                     }
 
-                    await _dbContext.SaveChangesAsync();
-                    _logger.LogWarning("Payment failed for PaymentId: {PaymentId}, Reason: {Reason}", payment.Id, reason);
+                    await dbContext.SaveChangesAsync();
+                    logger.LogWarning("Payment failed for PaymentId: {PaymentId}, Reason: {Reason}", payment.Id, reason);
                 }
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Error handling payment.failed webhook");
+                logger.LogError(ex, "Error handling payment.failed webhook");
             }
         }
 
@@ -376,7 +404,7 @@ namespace DebugOman.Web.WebHooks
         {
             foreach (var orderLine in order.OrderLines)
             {
-                var inventory = await _dbContext.Inventories
+                var inventory = await dbContext.Inventories
                     .FirstOrDefaultAsync(i => i.ProductId == orderLine.ProductId);
 
                 if (inventory != null)
@@ -393,7 +421,7 @@ namespace DebugOman.Web.WebHooks
                         MovementDate = DateTime.UtcNow,
                         CreatedBy = "Webhook"
                     };
-                    await _dbContext.InventoryMovements.AddAsync(movement);
+                    await dbContext.InventoryMovements.AddAsync(movement);
 
                     var sale = new InventorySale
                     {
@@ -402,12 +430,12 @@ namespace DebugOman.Web.WebHooks
                         OrderReference = order.OrderNumber,
                         SaleDate = DateTime.UtcNow
                     };
-                    await _dbContext.InventorySales.AddAsync(sale);
+                    await dbContext.InventorySales.AddAsync(sale);
                 }
 
                 if (orderLine.VariantId.HasValue && orderLine.VariantId.Value > 0)
                 {
-                    var variant = await _dbContext.ProductVariants
+                    var variant = await dbContext.ProductVariants
                         .FirstOrDefaultAsync(v => v.Id == orderLine.VariantId.Value);
 
                     if (variant != null)
@@ -418,19 +446,19 @@ namespace DebugOman.Web.WebHooks
                 }
             }
 
-            await _dbContext.SaveChangesAsync();
-            _logger.LogInformation("Stock confirmed for order {OrderNumber}", order.OrderNumber);
+            await dbContext.SaveChangesAsync();
+            logger.LogInformation("Stock confirmed for order {OrderNumber}", order.OrderNumber);
         }
 
         private async Task ReleaseOrderReservations(Order order)
         {
-            var reservations = await _dbContext.InventoryReservations
+            var reservations = await dbContext.InventoryReservations
                 .Where(r => r.Reference == $"Order_{order.OrderNumber}" && !r.IsReleased)
                 .ToListAsync();
 
             foreach (var reservation in reservations)
             {
-                var inventory = await _dbContext.Inventories
+                var inventory = await dbContext.Inventories
                     .FirstOrDefaultAsync(i => i.ProductId == reservation.ProductId);
 
                 if (inventory != null)
@@ -445,7 +473,7 @@ namespace DebugOman.Web.WebHooks
             {
                 if (orderLine.VariantId.HasValue && orderLine.VariantId.Value > 0)
                 {
-                    var variant = await _dbContext.ProductVariants
+                    var variant = await dbContext.ProductVariants
                         .FirstOrDefaultAsync(v => v.Id == orderLine.VariantId.Value);
 
                     if (variant != null)
@@ -458,8 +486,8 @@ namespace DebugOman.Web.WebHooks
 
             if (reservations.Any())
             {
-                await _dbContext.SaveChangesAsync();
-                _logger.LogInformation("Released {Count} reservations for order {OrderNumber}",
+                await dbContext.SaveChangesAsync();
+                logger.LogInformation("Released {Count} reservations for order {OrderNumber}",
                     reservations.Count, order.OrderNumber);
             }
         }

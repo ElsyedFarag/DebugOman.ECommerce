@@ -10,16 +10,13 @@ namespace DebugOman.Application.Services
     {
         private readonly RoleManager<IdentityRole> _roleManager;
         private readonly UserManager<ApplicationUser> _userManager;
-        private readonly IAuditLogService _auditLogService;
 
         public RoleService(
             RoleManager<IdentityRole> roleManager,
-            UserManager<ApplicationUser> userManager,
-            IAuditLogService auditLogService)
+            UserManager<ApplicationUser> userManager)
         {
             _roleManager = roleManager;
             _userManager = userManager;
-            _auditLogService = auditLogService;
         }
 
 

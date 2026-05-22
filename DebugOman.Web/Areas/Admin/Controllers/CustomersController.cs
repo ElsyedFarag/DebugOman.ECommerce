@@ -4,27 +4,15 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using System.Security.Claims;
 using System.Text;
-using System.Text.Json;
 
 namespace DebugOman.Web.Areas.Admin.Controllers
 {
     [Area("Admin")]
     [Authorize]
-    public class CustomersController : Controller
+    public class CustomersController(
+        ICustomerService customerService,
+        ILogger<CustomersController> logger) : Controller
     {
-        private readonly ICustomerService _customerService;
-        private readonly IAuditLogService _auditLogService;
-        private readonly ILogger<CustomersController> _logger;
-
-        public CustomersController(
-            ICustomerService customerService,
-            IAuditLogService auditLogService,
-            ILogger<CustomersController> logger)
-        {
-            _customerService = customerService;
-            _auditLogService = auditLogService;
-            _logger = logger;
-        }
 
         // Helper methods to get current user info
         private string GetCurrentUserId()
@@ -44,29 +32,17 @@ namespace DebugOman.Web.Areas.Admin.Controllers
         {
             try
             {
-                var viewModel = await _customerService.GetAllCustomersAsync(searchTerm, statusFilter, verifiedFilter);
+                var viewModel = await customerService.GetAllCustomersAsync(searchTerm, statusFilter, verifiedFilter);
 
                 ViewBag.SearchTerm = searchTerm;
                 ViewBag.StatusFilter = statusFilter;
                 ViewBag.VerifiedFilter = verifiedFilter;
 
-                await _auditLogService.LogViewAsync(
-                    GetCurrentUserId(),
-                    GetCurrentUserName(),
-                    "Customer",
-                    null
-                );
-
                 return View(viewModel);
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Error loading customers index");
-                await _auditLogService.LogAsync(
-                    GetCurrentUserId(), GetCurrentUserName(), "View", "Customer", null,
-                    $"Failed to load customers list: {ex.Message}", null, null,
-                    "Customers", "Index", false, ex.Message
-                );
+                logger.LogError(ex, "Error loading customers index");
                 TempData["Error"] = "An error occurred while loading customers list.";
                 return View(new CustomersListViewModel());
             }
@@ -79,35 +55,18 @@ namespace DebugOman.Web.Areas.Admin.Controllers
         {
             try
             {
-                var customer = await _customerService.GetCustomerDetailsByIdAsync(id);
+                var customer = await customerService.GetCustomerDetailsByIdAsync(id);
                 if (customer == null)
                 {
-                    await _auditLogService.LogAsync(
-                        GetCurrentUserId(), GetCurrentUserName(), "View", "Customer", id.ToString(),
-                        $"Customer with ID {id} not found", null, null,
-                        "Customers", "Details", false, "Customer not found"
-                    );
                     TempData["Error"] = $"Customer with ID {id} not found.";
                     return NotFound();
                 }
-
-                await _auditLogService.LogViewAsync(
-                    GetCurrentUserId(),
-                    GetCurrentUserName(),
-                    "Customer",
-                    id.ToString()
-                );
 
                 return View(customer);
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Error viewing customer details for ID {CustomerId}", id);
-                await _auditLogService.LogAsync(
-                    GetCurrentUserId(), GetCurrentUserName(), "View", "Customer", id.ToString(),
-                    $"Failed to load customer details: {ex.Message}", null, null,
-                    "Customers", "Details", false, ex.Message
-                );
+                logger.LogError(ex, "Error viewing customer details for ID {CustomerId}", id);
                 TempData["Error"] = "An error occurred while loading customer details.";
                 return RedirectToAction(nameof(Index));
             }
@@ -134,29 +93,16 @@ namespace DebugOman.Web.Areas.Admin.Controllers
             try
             {
                 model.CreatedBy = GetCurrentUserName();
-                var customerId = await _customerService.CreateCustomerAsync(model);
+                var customerId = await customerService.CreateCustomerAsync(model);
 
-                var newCustomer = await _customerService.GetCustomerDetailsByIdAsync(customerId);
-                await _auditLogService.LogCreateAsync(
-                    newCustomer,
-                    GetCurrentUserId(),
-                    GetCurrentUserName(),
-                    "Customer",
-                    customerId.ToString()
-                );
+                var newCustomer = await customerService.GetCustomerDetailsByIdAsync(customerId);
 
                 TempData["Success"] = $"Customer '{model.FirstName} {model.LastName}' created successfully!";
                 return RedirectToAction(nameof(Index));
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Error creating customer");
-                await _auditLogService.LogAsync(
-                    GetCurrentUserId(), GetCurrentUserName(), "Create", "Customer", null,
-                    $"Failed to create customer: {ex.Message}",
-                    JsonSerializer.Serialize(model), null,
-                    "Customers", "Create", false, ex.Message
-                );
+                logger.LogError(ex, "Error creating customer");
                 TempData["Error"] = $"Failed to create customer: {ex.Message}";
                 ModelState.AddModelError("", ex.Message);
                 return View(model);
@@ -171,14 +117,9 @@ namespace DebugOman.Web.Areas.Admin.Controllers
         {
             try
             {
-                var customer = await _customerService.GetCustomerForEditByIdAsync(id);
+                var customer = await customerService.GetCustomerForEditByIdAsync(id);
                 if (customer == null)
                 {
-                    await _auditLogService.LogAsync(
-                        GetCurrentUserId(), GetCurrentUserName(), "View", "Customer", id.ToString(),
-                        $"Attempted to edit non-existent customer with ID {id}", null, null,
-                        "Customers", "Edit", false, "Customer not found"
-                    );
                     TempData["Error"] = $"Customer with ID {id} not found.";
                     return NotFound();
                 }
@@ -187,12 +128,7 @@ namespace DebugOman.Web.Areas.Admin.Controllers
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Error loading edit form for customer ID {CustomerId}", id);
-                await _auditLogService.LogAsync(
-                    GetCurrentUserId(), GetCurrentUserName(), "View", "Customer", id.ToString(),
-                    $"Failed to load edit form: {ex.Message}", null, null,
-                    "Customers", "Edit", false, ex.Message
-                );
+                logger.LogError(ex, "Error loading edit form for customer ID {CustomerId}", id);
                 TempData["Error"] = "An error occurred while loading the edit form.";
                 return RedirectToAction(nameof(Index));
             }
@@ -204,11 +140,6 @@ namespace DebugOman.Web.Areas.Admin.Controllers
         {
             if (id != model.Id)
             {
-                await _auditLogService.LogAsync(
-                    GetCurrentUserId(), GetCurrentUserName(), "Update", "Customer", id.ToString(),
-                    $"ID mismatch: URL ID ({id}) != Model ID ({model.Id})", null, null,
-                    "Customers", "Edit", false, "ID mismatch"
-                );
                 TempData["Error"] = "ID mismatch occurred.";
                 return NotFound();
             }
@@ -221,7 +152,7 @@ namespace DebugOman.Web.Areas.Admin.Controllers
 
             try
             {
-                var oldCustomer = await _customerService.GetCustomerDetailsByIdAsync(id);
+                var oldCustomer = await customerService.GetCustomerDetailsByIdAsync(id);
                 if (oldCustomer == null)
                 {
                     TempData["Error"] = $"Customer with ID {id} not found.";
@@ -229,30 +160,16 @@ namespace DebugOman.Web.Areas.Admin.Controllers
                 }
 
                 model.UpdatedBy = GetCurrentUserName();
-                await _customerService.UpdateCustomerAsync(model);
+                await customerService.UpdateCustomerAsync(model);
 
-                var newCustomer = await _customerService.GetCustomerDetailsByIdAsync(id);
-                await _auditLogService.LogUpdateAsync(
-                    oldCustomer,
-                    newCustomer,
-                    GetCurrentUserId(),
-                    GetCurrentUserName(),
-                    "Customer",
-                    id.ToString()
-                );
+                var newCustomer = await customerService.GetCustomerDetailsByIdAsync(id);
 
                 TempData["Success"] = $"Customer '{model.FullName}' updated successfully!";
                 return RedirectToAction(nameof(Details), new { id = model.Id });
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Error updating customer {CustomerId}", id);
-                await _auditLogService.LogAsync(
-                    GetCurrentUserId(), GetCurrentUserName(), "Update", "Customer", id.ToString(),
-                    $"Failed to update customer: {ex.Message}",
-                    JsonSerializer.Serialize(model), null,
-                    "Customers", "Edit", false, ex.Message
-                );
+                logger.LogError(ex, "Error updating customer {CustomerId}", id);
                 TempData["Error"] = $"Failed to update customer: {ex.Message}";
                 ModelState.AddModelError("", ex.Message);
                 return View(model);
@@ -266,14 +183,9 @@ namespace DebugOman.Web.Areas.Admin.Controllers
         {
             try
             {
-                var customer = await _customerService.GetCustomerDetailsByIdAsync(id);
+                var customer = await customerService.GetCustomerDetailsByIdAsync(id);
                 if (customer == null)
                 {
-                    await _auditLogService.LogAsync(
-                        GetCurrentUserId(), GetCurrentUserName(), "View", "Customer", id.ToString(),
-                        $"Attempted to delete non-existent customer with ID {id}", null, null,
-                        "Customers", "Delete", false, "Customer not found"
-                    );
                     TempData["Error"] = $"Customer with ID {id} not found.";
                     return NotFound();
                 }
@@ -282,12 +194,7 @@ namespace DebugOman.Web.Areas.Admin.Controllers
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Error loading delete confirmation for customer ID {CustomerId}", id);
-                await _auditLogService.LogAsync(
-                    GetCurrentUserId(), GetCurrentUserName(), "View", "Customer", id.ToString(),
-                    $"Failed to load delete confirmation: {ex.Message}", null, null,
-                    "Customers", "Delete", false, ex.Message
-                );
+                logger.LogError(ex, "Error loading delete confirmation for customer ID {CustomerId}", id);
                 TempData["Error"] = "An error occurred while loading delete confirmation.";
                 return RedirectToAction(nameof(Index));
             }
@@ -299,37 +206,20 @@ namespace DebugOman.Web.Areas.Admin.Controllers
         {
             try
             {
-                var customer = await _customerService.GetCustomerDetailsByIdAsync(id);
+                var customer = await customerService.GetCustomerDetailsByIdAsync(id);
                 if (customer == null)
                 {
-                    await _auditLogService.LogAsync(
-                        GetCurrentUserId(), GetCurrentUserName(), "Delete", "Customer", id.ToString(),
-                        $"Attempted to delete non-existent customer with ID {id}", null, null,
-                        "Customers", "DeleteConfirmed", false, "Customer not found"
-                    );
                     TempData["Error"] = $"Customer with ID {id} not found.";
                     return RedirectToAction(nameof(Index));
                 }
 
-                await _auditLogService.LogDeleteAsync(
-                    customer,
-                    GetCurrentUserId(),
-                    GetCurrentUserName(),
-                    "Customer",
-                    id.ToString()
-                );
 
-                await _customerService.SoftDeleteCustomerAsync(id);
+                await customerService.SoftDeleteCustomerAsync(id);
                 TempData["Success"] = $"Customer '{customer.FullName}' deleted successfully!";
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Error deleting customer {CustomerId}", id);
-                await _auditLogService.LogAsync(
-                    GetCurrentUserId(), GetCurrentUserName(), "Delete", "Customer", id.ToString(),
-                    $"Failed to delete customer: {ex.Message}", null, null,
-                    "Customers", "DeleteConfirmed", false, ex.Message
-                );
+                logger.LogError(ex, "Error deleting customer {CustomerId}", id);
                 TempData["Error"] = $"Failed to delete customer: {ex.Message}";
             }
 
@@ -343,11 +233,11 @@ namespace DebugOman.Web.Areas.Admin.Controllers
         {
             try
             {
-                var customer = await _customerService.GetCustomerDetailsByIdAsync(id);
+                var customer = await customerService.GetCustomerDetailsByIdAsync(id);
                 if (customer == null || customer.Id == 0)
                     return NotFound();
 
-                var addresses = await _customerService.GetCustomerAddressesAsync(id);
+                var addresses = await customerService.GetCustomerAddressesAsync(id);
 
                 ViewBag.CustomerName = customer.FullName;
                 ViewBag.CustomerId = customer.Id;
@@ -356,7 +246,7 @@ namespace DebugOman.Web.Areas.Admin.Controllers
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Error loading addresses for customer {CustomerId}", id);
+                logger.LogError(ex, "Error loading addresses for customer {CustomerId}", id);
                 TempData["Error"] = "An error occurred while loading addresses.";
                 return RedirectToAction(nameof(Index));
             }
@@ -365,13 +255,13 @@ namespace DebugOman.Web.Areas.Admin.Controllers
         [HttpGet]
         public async Task<IActionResult> AddAddress(int customerId)
         {
-            var customer = await _customerService.GetCustomerDetailsByIdAsync(customerId);
+            var customer = await customerService.GetCustomerDetailsByIdAsync(customerId);
             if (customer == null)
                 return NotFound();
 
             ViewBag.CustomerName = customer.FullName;
             ViewBag.CustomerId = customerId;
-            ViewBag.AddressTypes = await _customerService.GetAddressTypeSelectList();
+            ViewBag.AddressTypes = await customerService.GetAddressTypeSelectList();
 
             return View(new AddCustomerAddressViewModel { CustomerId = customerId });
         }
@@ -382,24 +272,24 @@ namespace DebugOman.Web.Areas.Admin.Controllers
         {
             if (!ModelState.IsValid)
             {
-                ViewBag.AddressTypes = await _customerService.GetAddressTypeSelectList();
+                ViewBag.AddressTypes = await customerService.GetAddressTypeSelectList();
                 ViewBag.CustomerId = model.CustomerId;
 
-                var customer = await _customerService.GetCustomerDetailsByIdAsync(model.CustomerId);
+                var customer = await customerService.GetCustomerDetailsByIdAsync(model.CustomerId);
                 ViewBag.CustomerName = customer?.FullName;
                 return View(model);
             }
 
             try
             {
-                await _customerService.AddAddressToCustomerAsync(model);
+                await customerService.AddAddressToCustomerAsync(model);
                 TempData["Success"] = "Address added successfully!";
                 return RedirectToAction(nameof(Addresses), new { id = model.CustomerId });
             }
             catch (Exception ex)
             {
                 ModelState.AddModelError("", ex.Message);
-                ViewBag.AddressTypes = await _customerService.GetAddressTypeSelectList();
+                ViewBag.AddressTypes = await customerService.GetAddressTypeSelectList();
                 return View(model);
             }
         }
@@ -407,11 +297,11 @@ namespace DebugOman.Web.Areas.Admin.Controllers
         [HttpGet]
         public async Task<IActionResult> EditAddress(int id, int customerId)
         {
-            var address = await _customerService.GetAddressForEditByIdAsync(id, customerId);
+            var address = await customerService.GetAddressForEditByIdAsync(id, customerId);
             if (address == null)
                 return NotFound();
 
-            ViewBag.AddressTypes = await _customerService.GetAddressTypeSelectList(address.Type);
+            ViewBag.AddressTypes = await customerService.GetAddressTypeSelectList(address.Type);
             return View(address);
         }
 
@@ -424,20 +314,20 @@ namespace DebugOman.Web.Areas.Admin.Controllers
 
             if (!ModelState.IsValid)
             {
-                ViewBag.AddressTypes = await _customerService.GetAddressTypeSelectList(model.Type);
+                ViewBag.AddressTypes = await customerService.GetAddressTypeSelectList(model.Type);
                 return View(model);
             }
 
             try
             {
-                var result = await _customerService.UpdateCustomerAddressAsync(model);
+                var result = await customerService.UpdateCustomerAddressAsync(model);
                 TempData["Success"] = "Address updated successfully!";
                 return RedirectToAction(nameof(Addresses), new { id = result.CustomerId });
             }
             catch (Exception ex)
             {
                 ModelState.AddModelError("", ex.Message);
-                ViewBag.AddressTypes = await _customerService.GetAddressTypeSelectList(model.Type);
+                ViewBag.AddressTypes = await customerService.GetAddressTypeSelectList(model.Type);
                 return View(model);
             }
         }
@@ -447,12 +337,12 @@ namespace DebugOman.Web.Areas.Admin.Controllers
         {
             try
             {
-                await _customerService.DeleteCustomerAddressAsync(id);
+                await customerService.DeleteCustomerAddressAsync(id);
                 return Json(new { success = true });
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Error deleting address {AddressId}", id);
+                logger.LogError(ex, "Error deleting address {AddressId}", id);
                 return Json(new { success = false, error = ex.Message });
             }
         }
@@ -462,12 +352,12 @@ namespace DebugOman.Web.Areas.Admin.Controllers
         {
             try
             {
-                await _customerService.SetDefaultAddressForCustomerAsync(customerId, addressId, (Domain.Enums.AddressType)addressType);
+                await customerService.SetDefaultAddressForCustomerAsync(customerId, addressId, (Domain.Enums.AddressType)addressType);
                 return Json(new { success = true });
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Error setting default address");
+                logger.LogError(ex, "Error setting default address");
                 return Json(new { success = false, error = ex.Message });
             }
         }
@@ -477,11 +367,11 @@ namespace DebugOman.Web.Areas.Admin.Controllers
         // ========================
         public async Task<IActionResult> Orders(int id)
         {
-            var customer = await _customerService.GetCustomerDetailsByIdAsync(id);
+            var customer = await customerService.GetCustomerDetailsByIdAsync(id);
             if (customer == null || customer.Id == 0)
                 return NotFound();
 
-            var orders = await _customerService.GetCustomerOrdersAsync(id);
+            var orders = await customerService.GetCustomerOrdersAsync(id);
             ViewBag.CustomerName = customer.FullName;
             ViewBag.CustomerId = customer.Id;
             return View(orders);
@@ -492,7 +382,7 @@ namespace DebugOman.Web.Areas.Admin.Controllers
             if (id <= 0)
                 return BadRequest();
 
-            var order = await _customerService.GetCustomerOrderDetailsByIdAsync(id);
+            var order = await customerService.GetCustomerOrderDetailsByIdAsync(id);
 
             if (order == null)
                 return NotFound();
@@ -505,12 +395,12 @@ namespace DebugOman.Web.Areas.Admin.Controllers
         {
             try
             {
-                await _customerService.UpdateCustomerOrderStatusAsync(orderId, (Domain.Enums.OrderStatus)status);
+                await customerService.UpdateCustomerOrderStatusAsync(orderId, (Domain.Enums.OrderStatus)status);
                 return Json(new { success = true });
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Error updating order status {OrderId}", orderId);
+                logger.LogError(ex, "Error updating order status {OrderId}", orderId);
                 return Json(new { success = false, error = ex.Message });
             }
         }
@@ -520,7 +410,7 @@ namespace DebugOman.Web.Areas.Admin.Controllers
         // ========================
         public async Task<IActionResult> Reports()
         {
-            var reportsData = await _customerService.GetCustomerReportsDataAsync();
+            var reportsData = await customerService.GetCustomerReportsDataAsync();
             return View(reportsData);
         }
         // GET: Admin/Customers/ExportReport
@@ -528,7 +418,7 @@ namespace DebugOman.Web.Areas.Admin.Controllers
         {
             try
             {
-                var reportData = await _customerService.GetCustomerReportsDataAsync(dateFrom, dateTo);
+                var reportData = await customerService.GetCustomerReportsDataAsync(dateFrom, dateTo);
 
                 // Build CSV
                 var csv = new StringBuilder();
@@ -559,7 +449,7 @@ namespace DebugOman.Web.Areas.Admin.Controllers
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Error exporting customer report");
+                logger.LogError(ex, "Error exporting customer report");
                 TempData["Error"] = "Failed to export report";
                 return RedirectToAction(nameof(Reports));
             }
@@ -574,7 +464,7 @@ namespace DebugOman.Web.Areas.Admin.Controllers
         {
             if (customerIds != null && customerIds.Any())
             {
-                await _customerService.BulkDeleteCustomersAsync(customerIds);
+                await customerService.BulkDeleteCustomersAsync(customerIds);
                 TempData["Success"] = $"{customerIds.Length} customers deleted successfully!";
             }
             return RedirectToAction(nameof(Index));
@@ -586,7 +476,7 @@ namespace DebugOman.Web.Areas.Admin.Controllers
         {
             if (customerIds != null && customerIds.Any())
             {
-                await _customerService.BulkUpdateCustomerStatusAsync(customerIds, isActive);
+                await customerService.BulkUpdateCustomerStatusAsync(customerIds, isActive);
                 TempData["Success"] = $"{customerIds.Length} customers updated successfully!";
             }
             return RedirectToAction(nameof(Index));
@@ -600,7 +490,7 @@ namespace DebugOman.Web.Areas.Admin.Controllers
 
             try
             {
-                var result = await _customerService.ToggleCustomerStatusAsync(id);
+                var result = await customerService.ToggleCustomerStatusAsync(id);
                 return Json(new
                 {
                     success = result,
@@ -609,7 +499,7 @@ namespace DebugOman.Web.Areas.Admin.Controllers
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Error toggling customer status {CustomerId}", id);
+                logger.LogError(ex, "Error toggling customer status {CustomerId}", id);
                 return Json(new { success = false, message = ex.Message });
             }
         }
@@ -622,25 +512,13 @@ namespace DebugOman.Web.Areas.Admin.Controllers
         {
             try
             {
-                await _auditLogService.LogExportAsync(
-                    GetCurrentUserId(),
-                    GetCurrentUserName(),
-                    "Customer",
-                    format
-                );
-
-                var csvData = await _customerService.ExportCustomersToCsvAsync();
+                var csvData = await customerService.ExportCustomersToCsvAsync();
                 TempData["Success"] = "Customers exported successfully!";
                 return File(Encoding.UTF8.GetBytes(csvData), "text/csv", $"customers_{DateTime.Now:yyyyMMdd_HHmmss}.csv");
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Error exporting customers");
-                await _auditLogService.LogAsync(
-                    GetCurrentUserId(), GetCurrentUserName(), "Export", "Customer", null,
-                    $"Failed to export customers: {ex.Message}", null, null,
-                    "Customers", "Export", false, ex.Message
-                );
+                logger.LogError(ex, "Error exporting customers");
                 return Json(new { success = false, message = $"Error exporting customers: {ex.Message}" });
             }
         }

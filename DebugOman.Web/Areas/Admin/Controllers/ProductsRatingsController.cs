@@ -19,13 +19,12 @@ namespace DebugOman.Web.Areas.Admin.Controllers.Products
             ICategoryService categoryService,
             IBrandService brandService,
             ISupplierService supplierService,
-            IAuditLogService auditLogService,
             IMapper mapper,
             IWebHostEnvironment webHostEnvironment,
             ILogger<ProductsBaseController> logger)
             : base(productCoreService, inventoryService, imageService, ratingService,
                   variantService, tagService, pricingService, productSupplierService,
-                  categoryService, brandService, supplierService, auditLogService,
+                  categoryService, brandService, supplierService,
                   mapper, webHostEnvironment, logger, featureService)
         {
         }
@@ -55,11 +54,6 @@ namespace DebugOman.Web.Areas.Admin.Controllers.Products
         {
             var rating = await _ratingService.GetRatingByIdAsync(ratingId);
             await _ratingService.DeleteRatingAsync(ratingId);
-
-            if (rating != null)
-            {
-                await _auditLogService.LogDeleteAsync(rating, GetCurrentUserId(), GetCurrentUserName(), "ProductRating", ratingId.ToString());
-            }
 
             TempData["SuccessMessage"] = "Rating deleted successfully!";
             return RedirectToAction(nameof(Ratings), new { id = productId });

@@ -1,81 +1,35 @@
 ﻿using Microsoft.AspNetCore.Mvc;
 using DebugOman.Application.Interfaces;
 using DebugOman.Application.ViewModels.Brands;
-using System.Security.Claims;
 using System.Text;
 using System.Text.Json;
 
 namespace DebugOman.Web.Areas.Admin.Controllers
 {
-    [Area("Admin")]
-    public class BrandsController : Controller
+    public class BrandsController(
+        IBrandService brandService,
+        IWebHostEnvironment webHostEnvironment,
+        ILogger<BrandsController> logger
+            ) : AdminControllerBase(logger)
     {
-        private readonly IBrandService _brandService;
-        private readonly IWebHostEnvironment _webHostEnvironment;
-        private readonly ILogger<BrandsController> _logger;
-        private readonly IAuditLogService _auditLogService;
-
-        public BrandsController(
-            IBrandService brandService,
-            IWebHostEnvironment webHostEnvironment,
-            ILogger<BrandsController> logger,
-            IAuditLogService auditLogService)
-        {
-            _brandService = brandService;
-            _webHostEnvironment = webHostEnvironment;
-            _logger = logger;
-            _auditLogService = auditLogService;
-        }
-
-        // Helper methods to get current user info
-        private string GetCurrentUserId()
-        {
-            return User.FindFirstValue(ClaimTypes.NameIdentifier) ?? "Unknown";
-        }
-
-        private string GetCurrentUserName()
-        {
-            return User.Identity?.Name ?? "System";
-        }
 
         // GET: Admin/Brands
         public async Task<IActionResult> Index(string searchTerm, string statusFilter, string featuredFilter)
         {
             try
             {
-                var viewModel = await _brandService.GetAllAsync(searchTerm, statusFilter, featuredFilter);
+                var viewModel = await brandService.GetAllAsync(searchTerm, statusFilter, featuredFilter);
 
                 ViewBag.SearchTerm = searchTerm;
                 ViewBag.StatusFilter = statusFilter;
                 ViewBag.FeaturedFilter = featuredFilter;
 
-                // Log view action
-                await _auditLogService.LogViewAsync(
-                    GetCurrentUserId(),
-                    GetCurrentUserName(),
-                    "Brand",
-                    null
-                );
 
                 return View(viewModel);
             }
             catch (Exception ex)
-            {
-                _logger.LogError(ex, "Error loading brands index");
-                await _auditLogService.LogAsync(
-                    GetCurrentUserId(),
-                    GetCurrentUserName(),
-                    "View",
-                    "Brand",
-                    null,
-                    $"Failed to load brands list: {ex.Message}",
-                    null,
-                    null,
-                    "Brands",
-                    "Index",
-                    false,
-                    ex.Message
-                );
+            { 
+                Logger.LogError(ex, "Error loading brands index");
                 TempData["Error"] = "An error occurred while loading brands list.";
                 return View(new BrandsManagementViewModel());
             }
@@ -86,56 +40,21 @@ namespace DebugOman.Web.Areas.Admin.Controllers
         {
             try
             {
-                var brand = await _brandService.GetByIdAsync(id);
+                var brand = await brandService.GetByIdAsync(id);
                 if (brand == null)
                 {
-                    await _auditLogService.LogAsync(
-                        GetCurrentUserId(),
-                        GetCurrentUserName(),
-                        "View",
-                        "Brand",
-                        id.ToString(),
-                        $"Brand with ID {id} not found",
-                        null,
-                        null,
-                        "Brands",
-                        "Details",
-                        false,
-                        "Brand not found"
-                    );
                     TempData["Error"] = $"Brand with ID {id} not found.";
                     return NotFound();
                 }
 
-                await _brandService.IncrementViewCountAsync(id);
+                await brandService.IncrementViewCountAsync(id);
 
-                // Log view details
-                await _auditLogService.LogViewAsync(
-                    GetCurrentUserId(),
-                    GetCurrentUserName(),
-                    "Brand",
-                    id.ToString()
-                );
 
                 return View(brand);
             }
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error viewing brand details for ID {BrandId}", id);
-                await _auditLogService.LogAsync(
-                    GetCurrentUserId(),
-                    GetCurrentUserName(),
-                    "View",
-                    "Brand",
-                    id.ToString(),
-                    $"Failed to load brand details: {ex.Message}",
-                    null,
-                    null,
-                    "Brands",
-                    "Details",
-                    false,
-                    ex.Message
-                );
                 TempData["Error"] = "An error occurred while loading brand details.";
                 return RedirectToAction(nameof(Index));
             }
@@ -177,17 +96,10 @@ namespace DebugOman.Web.Areas.Admin.Controllers
 
                 model.CreatedBy = GetCurrentUserName();
 
-                var brandId = await _brandService.CreateAsync(model);
+                var brandId = await brandService.CreateAsync(model);
 
                 // Log create action with full details
-                var newBrand = await _brandService.GetByIdAsync(brandId);
-                await _auditLogService.LogCreateAsync(
-                    newBrand,
-                    GetCurrentUserId(),
-                    GetCurrentUserName(),
-                    "Brand",
-                    brandId.ToString()
-                );
+                var newBrand = await brandService.GetByIdAsync(brandId);
 
                 TempData["Success"] = $"Brand '{model.Name}' created successfully!";
                 return RedirectToAction(nameof(Index));
@@ -196,21 +108,6 @@ namespace DebugOman.Web.Areas.Admin.Controllers
             {
                 _logger.LogError(ex, "Error creating brand");
 
-                // Log error
-                await _auditLogService.LogAsync(
-                    GetCurrentUserId(),
-                    GetCurrentUserName(),
-                    "Create",
-                    "Brand",
-                    null,
-                    $"Failed to create brand: {ex.Message}",
-                    JsonSerializer.Serialize(model),
-                    null,
-                    "Brands",
-                    "Create",
-                    false,
-                    ex.Message
-                );
 
                 TempData["Error"] = $"Failed to create brand: {ex.Message}";
                 ModelState.AddModelError("", ex.Message);
@@ -223,23 +120,9 @@ namespace DebugOman.Web.Areas.Admin.Controllers
         {
             try
             {
-                var brand = await _brandService.GetByIdAsync(id);
+                var brand = await brandService.GetByIdAsync(id);
                 if (brand == null)
                 {
-                    await _auditLogService.LogAsync(
-                        GetCurrentUserId(),
-                        GetCurrentUserName(),
-                        "View",
-                        "Brand",
-                        id.ToString(),
-                        $"Attempted to edit non-existent brand with ID {id}",
-                        null,
-                        null,
-                        "Brands",
-                        "Edit",
-                        false,
-                        "Brand not found"
-                    );
                     TempData["Error"] = $"Brand with ID {id} not found.";
                     return NotFound();
                 }
@@ -274,20 +157,6 @@ namespace DebugOman.Web.Areas.Admin.Controllers
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error loading edit form for brand ID {BrandId}", id);
-                await _auditLogService.LogAsync(
-                    GetCurrentUserId(),
-                    GetCurrentUserName(),
-                    "View",
-                    "Brand",
-                    id.ToString(),
-                    $"Failed to load edit form: {ex.Message}",
-                    null,
-                    null,
-                    "Brands",
-                    "Edit",
-                    false,
-                    ex.Message
-                );
                 TempData["Error"] = "An error occurred while loading the edit form.";
                 return RedirectToAction(nameof(Index));
             }
@@ -300,20 +169,6 @@ namespace DebugOman.Web.Areas.Admin.Controllers
         {
             if (id != model.Id)
             {
-                await _auditLogService.LogAsync(
-                    GetCurrentUserId(),
-                    GetCurrentUserName(),
-                    "Update",
-                    "Brand",
-                    id.ToString(),
-                    $"ID mismatch: URL ID ({id}) != Model ID ({model.Id})",
-                    null,
-                    null,
-                    "Brands",
-                    "Edit",
-                    false,
-                    "ID mismatch"
-                );
                 TempData["Error"] = "ID mismatch occurred.";
                 return NotFound();
             }
@@ -327,7 +182,7 @@ namespace DebugOman.Web.Areas.Admin.Controllers
             try
             {
                 // Get old brand data before update for audit
-                var oldBrand = await _brandService.GetByIdAsync(id);
+                var oldBrand = await brandService.GetByIdAsync(id);
                 if (oldBrand == null)
                 {
                     TempData["Error"] = $"Brand with ID {id} not found.";
@@ -372,19 +227,10 @@ namespace DebugOman.Web.Areas.Admin.Controllers
                 model.CreatedBy = GetCurrentUserName();
                 model.ViewCount = oldBrand.ViewCount;
 
-                await _brandService.UpdateAsync(model);
+                await brandService.UpdateAsync(model);
 
                 // Log update action with old and new values
-                var newBrand = await _brandService.GetByIdAsync(id);
-                await _auditLogService.LogUpdateAsync(
-                    oldBrand,
-                    newBrand,
-                    GetCurrentUserId(),
-                    GetCurrentUserName(),
-                    "Brand",
-                    id.ToString()
-                );
-
+                var newBrand = await brandService.GetByIdAsync(id);
                 TempData["Success"] = $"Brand '{model.Name}' updated successfully!";
                 return RedirectToAction(nameof(Index));
             }
@@ -392,21 +238,6 @@ namespace DebugOman.Web.Areas.Admin.Controllers
             {
                 _logger.LogError(ex, "Error updating brand {BrandId}", id);
 
-                // Log error
-                await _auditLogService.LogAsync(
-                    GetCurrentUserId(),
-                    GetCurrentUserName(),
-                    "Update",
-                    "Brand",
-                    id.ToString(),
-                    $"Failed to update brand: {ex.Message}",
-                    JsonSerializer.Serialize(model),
-                    null,
-                    "Brands",
-                    "Edit",
-                    false,
-                    ex.Message
-                );
 
                 TempData["Error"] = $"Failed to update brand: {ex.Message}";
                 ModelState.AddModelError("", ex.Message);
@@ -419,23 +250,9 @@ namespace DebugOman.Web.Areas.Admin.Controllers
         {
             try
             {
-                var brand = await _brandService.GetByIdAsync(id);
+                var brand = await brandService.GetByIdAsync(id);
                 if (brand == null)
                 {
-                    await _auditLogService.LogAsync(
-                        GetCurrentUserId(),
-                        GetCurrentUserName(),
-                        "View",
-                        "Brand",
-                        id.ToString(),
-                        $"Attempted to delete non-existent brand with ID {id}",
-                        null,
-                        null,
-                        "Brands",
-                        "Delete",
-                        false,
-                        "Brand not found"
-                    );
                     TempData["Error"] = $"Brand with ID {id} not found.";
                     return NotFound();
                 }
@@ -445,20 +262,6 @@ namespace DebugOman.Web.Areas.Admin.Controllers
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error loading delete confirmation for brand ID {BrandId}", id);
-                await _auditLogService.LogAsync(
-                    GetCurrentUserId(),
-                    GetCurrentUserName(),
-                    "View",
-                    "Brand",
-                    id.ToString(),
-                    $"Failed to load delete confirmation: {ex.Message}",
-                    null,
-                    null,
-                    "Brands",
-                    "Delete",
-                    false,
-                    ex.Message
-                );
                 TempData["Error"] = "An error occurred while loading delete confirmation.";
                 return RedirectToAction(nameof(Index));
             }
@@ -471,23 +274,9 @@ namespace DebugOman.Web.Areas.Admin.Controllers
         {
             try
             {
-                var brand = await _brandService.GetByIdAsync(id);
+                var brand = await brandService.GetByIdAsync(id);
                 if (brand == null)
                 {
-                    await _auditLogService.LogAsync(
-                        GetCurrentUserId(),
-                        GetCurrentUserName(),
-                        "Delete",
-                        "Brand",
-                        id.ToString(),
-                        $"Attempted to delete non-existent brand with ID {id}",
-                        null,
-                        null,
-                        "Brands",
-                        "DeleteConfirmed",
-                        false,
-                        "Brand not found"
-                    );
                     TempData["Error"] = $"Brand with ID {id} not found.";
                     return RedirectToAction(nameof(Index));
                 }
@@ -496,60 +285,23 @@ namespace DebugOman.Web.Areas.Admin.Controllers
                 if (brand.ProductsCount > 0)
                 {
                     var errorMsg = $"Cannot delete brand '{brand.Name}' because it has {brand.ProductsCount} products.";
-                    await _auditLogService.LogAsync(
-                        GetCurrentUserId(),
-                        GetCurrentUserName(),
-                        "Delete",
-                        "Brand",
-                        id.ToString(),
-                        errorMsg,
-                        null,
-                        null,
-                        "Brands",
-                        "DeleteConfirmed",
-                        false,
-                        errorMsg
-                    );
+                   
                     TempData["Error"] = errorMsg;
                     return RedirectToAction(nameof(Index));
                 }
-
-                // Log delete action before deletion
-                await _auditLogService.LogDeleteAsync(
-                    brand,
-                    GetCurrentUserId(),
-                    GetCurrentUserName(),
-                    "Brand",
-                    id.ToString()
-                );
 
                 if (!string.IsNullOrEmpty(brand.Logo))
                     DeleteImageFile(brand.Logo);
                 if (!string.IsNullOrEmpty(brand.BannerImage))
                     DeleteImageFile(brand.BannerImage);
 
-                await _brandService.DeleteAsync(id);
+                await brandService.DeleteAsync(id);
                 TempData["Success"] = $"Brand '{brand.Name}' deleted successfully!";
             }
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error deleting brand {BrandId}", id);
 
-                // Log error
-                await _auditLogService.LogAsync(
-                    GetCurrentUserId(),
-                    GetCurrentUserName(),
-                    "Delete",
-                    "Brand",
-                    id.ToString(),
-                    $"Failed to delete brand: {ex.Message}",
-                    null,
-                    null,
-                    "Brands",
-                    "DeleteConfirmed",
-                    false,
-                    ex.Message
-                );
 
                 TempData["Error"] = $"Failed to delete brand: {ex.Message}";
             }
@@ -563,64 +315,21 @@ namespace DebugOman.Web.Areas.Admin.Controllers
         {
             try
             {
-                var brand = await _brandService.GetByIdAsync(id);
+                var brand = await brandService.GetByIdAsync(id);
                 if (brand == null)
                 {
-                    await _auditLogService.LogAsync(
-                        GetCurrentUserId(),
-                        GetCurrentUserName(),
-                        "Approve",
-                        "Brand",
-                        id.ToString(),
-                        $"Attempted to toggle status for non-existent brand with ID {id}",
-                        null,
-                        null,
-                        "Brands",
-                        "ToggleStatus",
-                        false,
-                        "Brand not found"
-                    );
                     return Json(new { success = false, message = "Brand not found" });
                 }
 
                 var oldStatus = brand.IsActive;
-                await _brandService.ToggleStatusAsync(id);
+                await brandService.ToggleStatusAsync(id);
 
-                // Log status change
-                await _auditLogService.LogAsync(
-                    GetCurrentUserId(),
-                    GetCurrentUserName(),
-                    "Approve",
-                    "Brand",
-                    id.ToString(),
-                    $"Brand status toggled from {(oldStatus ? "Active" : "Inactive")} to {(oldStatus ? "Inactive" : "Active")}",
-                    null,
-                    null,
-                    "Brands",
-                    "ToggleStatus",
-                    true,
-                    null
-                );
 
                 return Json(new { success = true, message = $"Brand status updated successfully!" });
             }
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error toggling brand status {BrandId}", id);
-                await _auditLogService.LogAsync(
-                    GetCurrentUserId(),
-                    GetCurrentUserName(),
-                    "Approve",
-                    "Brand",
-                    id.ToString(),
-                    $"Failed to toggle status: {ex.Message}",
-                    null,
-                    null,
-                    "Brands",
-                    "ToggleStatus",
-                    false,
-                    ex.Message
-                );
                 return Json(new { success = false, message = $"Error toggling status: {ex.Message}" });
             }
         }
@@ -638,44 +347,15 @@ namespace DebugOman.Web.Areas.Admin.Controllers
 
                 foreach (var order in orders)
                 {
-                    await _brandService.UpdateDisplayOrderAsync(order.Id, order.DisplayOrder);
+                    await brandService.UpdateDisplayOrderAsync(order.Id, order.DisplayOrder);
                 }
-
-                // Log order update
-                await _auditLogService.LogAsync(
-                    GetCurrentUserId(),
-                    GetCurrentUserName(),
-                    "Update",
-                    "Brand",
-                    null,
-                    $"Updated display order for {orders.Count} brands",
-                    null,
-                    JsonSerializer.Serialize(orders),
-                    "Brands",
-                    "UpdateOrder",
-                    true,
-                    null
-                );
 
                 return Json(new { success = true, message = $"Display order updated for {orders.Count} brands successfully!" });
             }
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error updating brand orders");
-                await _auditLogService.LogAsync(
-                    GetCurrentUserId(),
-                    GetCurrentUserName(),
-                    "Update",
-                    "Brand",
-                    null,
-                    $"Failed to update display orders: {ex.Message}",
-                    null,
-                    null,
-                    "Brands",
-                    "UpdateOrder",
-                    false,
-                    ex.Message
-                );
+               
                 return Json(new { success = false, message = $"Error updating orders: {ex.Message}" });
             }
         }
@@ -691,41 +371,12 @@ namespace DebugOman.Web.Areas.Admin.Controllers
 
                 var url = await SaveImage(file, "banners");
 
-                // Log banner upload
-                await _auditLogService.LogAsync(
-                    GetCurrentUserId(),
-                    GetCurrentUserName(),
-                    "Import",
-                    "Brand",
-                    null,
-                    $"Uploaded banner image: {file.FileName}",
-                    null,
-                    url,
-                    "Brands",
-                    "UploadBanner",
-                    true,
-                    null
-                );
 
                 return Json(new { success = true, url, message = "Banner uploaded successfully!" });
             }
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error uploading banner");
-                await _auditLogService.LogAsync(
-                    GetCurrentUserId(),
-                    GetCurrentUserName(),
-                    "Import",
-                    "Brand",
-                    null,
-                    $"Failed to upload banner: {ex.Message}",
-                    null,
-                    null,
-                    "Brands",
-                    "UploadBanner",
-                    false,
-                    ex.Message
-                );
                 return Json(new { success = false, message = $"Error uploading banner: {ex.Message}" });
             }
         }
@@ -741,41 +392,13 @@ namespace DebugOman.Web.Areas.Admin.Controllers
 
                 DeleteImageFile(logoUrl);
 
-                // Log logo deletion
-                await _auditLogService.LogAsync(
-                    GetCurrentUserId(),
-                    GetCurrentUserName(),
-                    "Delete",
-                    "Brand",
-                    null,
-                    $"Deleted logo image: {logoUrl}",
-                    logoUrl,
-                    null,
-                    "Brands",
-                    "DeleteLogo",
-                    true,
-                    null
-                );
 
                 return Json(new { success = true, message = "Logo deleted successfully!" });
             }
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error deleting logo");
-                await _auditLogService.LogAsync(
-                    GetCurrentUserId(),
-                    GetCurrentUserName(),
-                    "Delete",
-                    "Brand",
-                    null,
-                    $"Failed to delete logo: {ex.Message}",
-                    null,
-                    null,
-                    "Brands",
-                    "DeleteLogo",
-                    false,
-                    ex.Message
-                );
+                
                 return Json(new { success = false, message = $"Error deleting logo: {ex.Message}" });
             }
         }
@@ -791,41 +414,12 @@ namespace DebugOman.Web.Areas.Admin.Controllers
 
                 DeleteImageFile(bannerUrl);
 
-                // Log banner deletion
-                await _auditLogService.LogAsync(
-                    GetCurrentUserId(),
-                    GetCurrentUserName(),
-                    "Delete",
-                    "Brand",
-                    null,
-                    $"Deleted banner image: {bannerUrl}",
-                    bannerUrl,
-                    null,
-                    "Brands",
-                    "DeleteBanner",
-                    true,
-                    null
-                );
 
                 return Json(new { success = true, message = "Banner deleted successfully!" });
             }
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error deleting banner");
-                await _auditLogService.LogAsync(
-                    GetCurrentUserId(),
-                    GetCurrentUserName(),
-                    "Delete",
-                    "Brand",
-                    null,
-                    $"Failed to delete banner: {ex.Message}",
-                    null,
-                    null,
-                    "Brands",
-                    "DeleteBanner",
-                    false,
-                    ex.Message
-                );
                 return Json(new { success = false, message = $"Error deleting banner: {ex.Message}" });
             }
         }
@@ -836,15 +430,8 @@ namespace DebugOman.Web.Areas.Admin.Controllers
         {
             try
             {
-                // Log export action
-                await _auditLogService.LogExportAsync(
-                    GetCurrentUserId(),
-                    GetCurrentUserName(),
-                    "Brand",
-                    format
-                );
 
-                var brands = await _brandService.GetAllAsync();
+                var brands = await brandService.GetAllAsync();
 
                 if (format.ToUpper() == "CSV")
                 {
@@ -858,20 +445,6 @@ namespace DebugOman.Web.Areas.Admin.Controllers
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error exporting brands");
-                await _auditLogService.LogAsync(
-                    GetCurrentUserId(),
-                    GetCurrentUserName(),
-                    "Export",
-                    "Brand",
-                    null,
-                    $"Failed to export brands: {ex.Message}",
-                    null,
-                    null,
-                    "Brands",
-                    "Export",
-                    false,
-                    ex.Message
-                );
                 return Json(new { success = false, message = $"Error exporting brands: {ex.Message}" });
             }
         }
@@ -899,7 +472,7 @@ namespace DebugOman.Web.Areas.Admin.Controllers
                 throw new Exception($"Invalid file type. Allowed: {string.Join(", ", allowedExtensions)}");
 
             var fileName = $"{Guid.NewGuid()}_{DateTime.Now.Ticks}{extension}";
-            var folderPath = Path.Combine(_webHostEnvironment.WebRootPath, "uploads", "brands", subFolder);
+            var folderPath = Path.Combine(webHostEnvironment.WebRootPath, "uploads", "brands", subFolder);
             var fullPath = Path.Combine(folderPath, fileName);
 
             if (!Directory.Exists(folderPath))
@@ -917,7 +490,7 @@ namespace DebugOman.Web.Areas.Admin.Controllers
         {
             if (string.IsNullOrEmpty(imageUrl)) return;
 
-            var filePath = Path.Combine(_webHostEnvironment.WebRootPath, imageUrl.TrimStart('/'));
+            var filePath = Path.Combine(webHostEnvironment.WebRootPath, imageUrl.TrimStart('/'));
             if (System.IO.File.Exists(filePath))
             {
                 System.IO.File.Delete(filePath);

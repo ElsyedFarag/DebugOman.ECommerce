@@ -8,37 +8,23 @@ using OfficeOpenXml;
 
 namespace DebugOman.Application.Services
 {
-    public class InventoryService : IInventoryService
+    public class InventoryService(
+        IUnitOfWork unitOfWork,
+        ILogger<InventoryService> logger,
+        ICacheService cacheService,
+        IInventoryNotificationService inventoryNotificationService) : IInventoryService
     {
-        private readonly IUnitOfWork _unitOfWork;
-        private readonly ILogger<InventoryService> _logger;
-        private readonly INotificationService _notificationService;
-        private readonly ICacheService _cacheService;
-
-        public InventoryService(
-            IUnitOfWork unitOfWork,
-            ILogger<InventoryService> logger,
-            INotificationService notificationService,
-            ICacheService cacheService)
-        {
-            _unitOfWork = unitOfWork;
-            _logger = logger;
-            _notificationService = notificationService;
-            _cacheService = cacheService;
-
-        }
-
         public async Task<Inventory?> GetByProductIdAsync(int productId)
         {
             try
             {
                 var cacheKey = $"inventory_product_{productId}";
-                var cached = await _cacheService.GetAsync<Inventory>(cacheKey);
+                var cached = await cacheService.GetAsync<Inventory>(cacheKey);
 
                 if (cached != null)
                     return cached;
 
-                var inventory = await _unitOfWork.Repository<Inventory>()
+                var inventory = await unitOfWork.Repository<Inventory>()
                     .FirstOrDefaultAsync(
                         i => i.ProductId == productId,
                         include: q => q
@@ -48,13 +34,13 @@ namespace DebugOman.Application.Services
                                 .ThenInclude(p => p!.Brand));
 
                 if (inventory != null)
-                    await _cacheService.SetAsync(cacheKey, inventory, TimeSpan.FromMinutes(5));
+                    await cacheService.SetAsync(cacheKey, inventory, TimeSpan.FromMinutes(5));
 
                 return inventory;
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Error getting inventory for product ID: {ProductId}", productId);
+                logger.LogError(ex, "Error getting inventory for product ID: {ProductId}", productId);
                 throw;
             }
         }
@@ -63,14 +49,14 @@ namespace DebugOman.Application.Services
         {
             try
             {
-                return await _unitOfWork.Repository<Inventory>()
+                return await unitOfWork.Repository<Inventory>()
                     .FirstOrDefaultAsync(
                         i => i.Id == id,
                         include: q => q.Include(i => i.Product));
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Error getting inventory by ID: {Id}", id);
+                logger.LogError(ex, "Error getting inventory by ID: {Id}", id);
                 throw;
             }
         }
@@ -79,7 +65,7 @@ namespace DebugOman.Application.Services
         {
             try
             {
-                return await _unitOfWork.Repository<Inventory>()
+                return await unitOfWork.Repository<Inventory>()
                     .GetAllAsync(
                         include: q => q
                             .Include(i => i.Product)
@@ -90,7 +76,7 @@ namespace DebugOman.Application.Services
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Error getting all inventories");
+                logger.LogError(ex, "Error getting all inventories");
                 throw;
             }
         }
@@ -99,7 +85,7 @@ namespace DebugOman.Application.Services
         {
             try
             {
-                return await _unitOfWork.Repository<Inventory>()
+                return await unitOfWork.Repository<Inventory>()
                     .GetAllAsync(
                         predicate: i => i.StockStatus == status,
                         include: q => q.Include(i => i.Product),
@@ -107,7 +93,7 @@ namespace DebugOman.Application.Services
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Error getting inventories by status: {Status}", status);
+                logger.LogError(ex, "Error getting inventories by status: {Status}", status);
                 throw;
             }
         }
@@ -120,7 +106,7 @@ namespace DebugOman.Application.Services
 
                 if (inventory == null)
                 {
-                    var product = await _unitOfWork.Repository<Product>().GetByIdAsync(productId);
+                    var product = await unitOfWork.Repository<Product>().GetByIdAsync(productId);
                     if (product == null)
                         throw new InvalidOperationException($"Product with ID {productId} not found");
 
@@ -137,7 +123,9 @@ namespace DebugOman.Application.Services
                         UpdatedAt = DateTime.UtcNow
                     };
 
-                    await _unitOfWork.Repository<Inventory>().AddAsync(inventory);
+                    await unitOfWork.Repository<Inventory>().AddAsync(inventory);
+                    await unitOfWork.SaveChangesAsync();
+                    await InvalidateInventoryCache(productId);
                 }
                 else
                 {
@@ -147,7 +135,7 @@ namespace DebugOman.Application.Services
                     inventory.UpdateStockStatus();
                     inventory.UpdatedAt = DateTime.UtcNow;
 
-                    _unitOfWork.Repository<Inventory>().Update(inventory);
+                    unitOfWork.Repository<Inventory>().Update(inventory);
 
                     await LogInventoryMovementAsync(
                         productId,
@@ -155,22 +143,23 @@ namespace DebugOman.Application.Services
                         "stock_update",
                         $"Stock updated from {oldQuantity} to {quantity}");
 
-                    if (oldQuantity > inventory.MinimumStockThreshold &&
-                        inventory.AvailableQuantity <= inventory.MinimumStockThreshold)
-                    {
-                        _logger.LogWarning("Low stock alert for product {ProductId}: {AvailableQuantity} units available",
-                            productId, inventory.AvailableQuantity);
-                    }
-                }
+                    await unitOfWork.SaveChangesAsync();
+                    await InvalidateInventoryCache(productId);
 
-                await _unitOfWork.SaveChangesAsync();
-                await InvalidateInventoryCache(productId);
+                    // إشعارات بعد التحديث
+                    if (inventory.IsOutOfStock)
+                        await inventoryNotificationService.NotifyOutOfStockAsync(inventory);
+                    else if (inventory.IsLowStock)
+                        await inventoryNotificationService.NotifyLowStockAsync(inventory);
+                    else if (oldQuantity == 0 && inventory.Quantity > 0)
+                        await inventoryNotificationService.NotifyStockRestoredAsync(inventory, quantity);
+                }
 
                 return inventory;
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Error creating/updating inventory for product ID: {ProductId}", productId);
+                logger.LogError(ex, "Error creating/updating inventory for product ID: {ProductId}", productId);
                 throw;
             }
         }
@@ -192,23 +181,31 @@ namespace DebugOman.Application.Services
                     inventory.UpdateStockStatus();
                     inventory.UpdatedAt = DateTime.UtcNow;
 
-                    _unitOfWork.Repository<Inventory>().Update(inventory);
+                    unitOfWork.Repository<Inventory>().Update(inventory);
 
                     await LogInventoryMovementAsync(
                         productId,
                         quantity - oldQuantity,
                         "direct_update",
                         $"Direct stock update from {oldQuantity} to {quantity}");
-                }
 
-                await _unitOfWork.SaveChangesAsync();
-                await InvalidateInventoryCache(productId);
+                    await unitOfWork.SaveChangesAsync();
+                    await InvalidateInventoryCache(productId);
+
+                    // إشعارات بعد التحديث المباشر
+                    if (inventory.IsOutOfStock)
+                        await inventoryNotificationService.NotifyOutOfStockAsync(inventory);
+                    else if (inventory.IsLowStock)
+                        await inventoryNotificationService.NotifyLowStockAsync(inventory);
+                    else if (oldQuantity == 0 && inventory.Quantity > 0)
+                        await inventoryNotificationService.NotifyStockRestoredAsync(inventory, quantity - oldQuantity);
+                }
 
                 return true;
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Error updating stock for product ID: {ProductId}", productId);
+                logger.LogError(ex, "Error updating stock for product ID: {ProductId}", productId);
                 throw;
             }
         }
@@ -232,7 +229,7 @@ namespace DebugOman.Application.Services
                 inventory.UpdateStockStatus();
                 inventory.UpdatedAt = DateTime.UtcNow;
 
-                _unitOfWork.Repository<Inventory>().Update(inventory);
+                unitOfWork.Repository<Inventory>().Update(inventory);
 
                 await LogInventoryMovementAsync(
                     productId,
@@ -240,20 +237,22 @@ namespace DebugOman.Application.Services
                     "adjustment",
                     $"Stock adjustment: {reason}. Change: {adjustmentQuantity:+0;-#}");
 
-                await _unitOfWork.SaveChangesAsync();
+                await unitOfWork.SaveChangesAsync();
                 await InvalidateInventoryCache(productId);
 
-                if (oldQuantity > inventory.MinimumStockThreshold &&
-                    inventory.AvailableQuantity <= inventory.MinimumStockThreshold)
-                {
-                    _logger.LogWarning("Low stock alert for product {ProductId} after adjustment", productId);
-                }
+                // إشعارات بعد التعديل
+                if (inventory.IsOutOfStock)
+                    await inventoryNotificationService.NotifyOutOfStockAsync(inventory);
+                else if (inventory.IsLowStock)
+                    await inventoryNotificationService.NotifyLowStockAsync(inventory);
+                else if (oldQuantity == 0 && inventory.Quantity > 0)
+                    await inventoryNotificationService.NotifyStockRestoredAsync(inventory, adjustmentQuantity);
 
                 return true;
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Error adjusting stock for product ID: {ProductId}, Adjustment: {Adjustment}",
+                logger.LogError(ex, "Error adjusting stock for product ID: {ProductId}, Adjustment: {Adjustment}",
                     productId, adjustmentQuantity);
                 throw;
             }
@@ -275,22 +274,26 @@ namespace DebugOman.Application.Services
                 inventory.UpdateStockStatus();
                 inventory.UpdatedAt = DateTime.UtcNow;
 
-                _unitOfWork.Repository<Inventory>().Update(inventory);
-                await _unitOfWork.SaveChangesAsync();
+                unitOfWork.Repository<Inventory>().Update(inventory);
+                await unitOfWork.SaveChangesAsync();
                 await InvalidateInventoryCache(productId);
+
+                // إشعار إذا أصبح المخزون منخفضاً بسبب تغيير الحد الأدنى
+                if (inventory.IsLowStock)
+                    await inventoryNotificationService.NotifyLowStockAsync(inventory);
 
                 return true;
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Error setting minimum stock threshold for product ID: {ProductId}", productId);
+                logger.LogError(ex, "Error setting minimum stock threshold for product ID: {ProductId}", productId);
                 throw;
             }
         }
 
         public async Task<bool> ReserveStockAsync(int productId, int quantity, string reference)
         {
-            await using var transaction = await _unitOfWork.BeginTransactionAsync();
+            await using var transaction = await unitOfWork.BeginTransactionAsync();
 
             try
             {
@@ -309,20 +312,29 @@ namespace DebugOman.Application.Services
                 inventory.UpdateStockStatus();
                 inventory.UpdatedAt = DateTime.UtcNow;
 
-                _unitOfWork.Repository<Inventory>().Update(inventory);
+                unitOfWork.Repository<Inventory>().Update(inventory);
 
-                await LogInventoryReservationAsync(productId, quantity, reference, "reserve");
+                var reservation = await LogInventoryReservationAsync(productId, quantity, reference, "reserve");
 
-                await _unitOfWork.SaveChangesAsync();
+                await unitOfWork.SaveChangesAsync();
                 await transaction.CommitAsync();
                 await InvalidateInventoryCache(productId);
+
+                // إشعار الحجز
+                await inventoryNotificationService.NotifyReservationCreatedAsync(reservation, "system");
+
+                // إشعار إذا أصبح المخزون منخفضاً بعد الحجز
+                if (inventory.IsLowStock)
+                    await inventoryNotificationService.NotifyLowStockAsync(inventory);
+                else if (inventory.IsOutOfStock)
+                    await inventoryNotificationService.NotifyOutOfStockAsync(inventory);
 
                 return true;
             }
             catch (Exception ex)
             {
                 await transaction.RollbackAsync();
-                _logger.LogError(ex, "Error reserving stock for product ID: {ProductId}, Quantity: {Quantity}, Reference: {Reference}",
+                logger.LogError(ex, "Error reserving stock for product ID: {ProductId}, Quantity: {Quantity}, Reference: {Reference}",
                     productId, quantity, reference);
                 throw;
             }
@@ -330,7 +342,7 @@ namespace DebugOman.Application.Services
 
         public async Task<bool> ReleaseReservedStockAsync(int productId, int quantity, string reference)
         {
-            await using var transaction = await _unitOfWork.BeginTransactionAsync();
+            await using var transaction = await unitOfWork.BeginTransactionAsync();
 
             try
             {
@@ -349,27 +361,30 @@ namespace DebugOman.Application.Services
                 inventory.UpdateStockStatus();
                 inventory.UpdatedAt = DateTime.UtcNow;
 
-                _unitOfWork.Repository<Inventory>().Update(inventory);
+                unitOfWork.Repository<Inventory>().Update(inventory);
 
-                await LogInventoryReservationAsync(productId, quantity, reference, "release");
+                var reservation = await LogInventoryReservationAsync(productId, quantity, reference, "release");
 
-                await _unitOfWork.SaveChangesAsync();
+                await unitOfWork.SaveChangesAsync();
                 await transaction.CommitAsync();
                 await InvalidateInventoryCache(productId);
+
+                // إشعار الإفراج عن الحجز
+                await inventoryNotificationService.NotifyReservationReleasedAsync(reservation, "system");
 
                 return true;
             }
             catch (Exception ex)
             {
                 await transaction.RollbackAsync();
-                _logger.LogError(ex, "Error releasing reserved stock for product ID: {ProductId}", productId);
+                logger.LogError(ex, "Error releasing reserved stock for product ID: {ProductId}", productId);
                 throw;
             }
         }
 
         public async Task<bool> ConfirmSaleAsync(int productId, int quantity, string orderReference)
         {
-            await using var transaction = await _unitOfWork.BeginTransactionAsync();
+            await using var transaction = await unitOfWork.BeginTransactionAsync();
 
             try
             {
@@ -390,20 +405,29 @@ namespace DebugOman.Application.Services
                 inventory.UpdateStockStatus();
                 inventory.UpdatedAt = DateTime.UtcNow;
 
-                _unitOfWork.Repository<Inventory>().Update(inventory);
+                unitOfWork.Repository<Inventory>().Update(inventory);
 
-                await LogInventorySaleAsync(productId, quantity, orderReference);
+                var sale = await LogInventorySaleAsync(productId, quantity, orderReference);
 
-                await _unitOfWork.SaveChangesAsync();
+                await unitOfWork.SaveChangesAsync();
                 await transaction.CommitAsync();
                 await InvalidateInventoryCache(productId);
+
+                // إشعار تأكيد البيع
+                await inventoryNotificationService.NotifySaleConfirmedAsync(sale, "system");
+
+                // إشعار حالة المخزون بعد البيع
+                if (inventory.IsOutOfStock)
+                    await inventoryNotificationService.NotifyOutOfStockAsync(inventory);
+                else if (inventory.IsLowStock)
+                    await inventoryNotificationService.NotifyLowStockAsync(inventory);
 
                 return true;
             }
             catch (Exception ex)
             {
                 await transaction.RollbackAsync();
-                _logger.LogError(ex, "Error confirming sale for product ID: {ProductId}, Order: {OrderReference}",
+                logger.LogError(ex, "Error confirming sale for product ID: {ProductId}, Order: {OrderReference}",
                     productId, orderReference);
                 throw;
             }
@@ -416,14 +440,12 @@ namespace DebugOman.Application.Services
 
         public async Task<bool> BulkUpdateStockAsync(Dictionary<int, int> stockUpdates)
         {
-            await using var transaction = await _unitOfWork.BeginTransactionAsync();
+            await using var transaction = await unitOfWork.BeginTransactionAsync();
 
             try
             {
                 foreach (var update in stockUpdates)
-                {
                     await UpdateStockAsync(update.Key, update.Value);
-                }
 
                 await transaction.CommitAsync();
                 return true;
@@ -431,21 +453,19 @@ namespace DebugOman.Application.Services
             catch (Exception ex)
             {
                 await transaction.RollbackAsync();
-                _logger.LogError(ex, "Error bulk updating stock");
+                logger.LogError(ex, "Error bulk updating stock");
                 throw;
             }
         }
 
         public async Task<bool> BulkUpdateThresholdsAsync(Dictionary<int, int> thresholdUpdates)
         {
-            await using var transaction = await _unitOfWork.BeginTransactionAsync();
+            await using var transaction = await unitOfWork.BeginTransactionAsync();
 
             try
             {
                 foreach (var update in thresholdUpdates)
-                {
                     await SetMinimumStockThresholdAsync(update.Key, update.Value);
-                }
 
                 await transaction.CommitAsync();
                 return true;
@@ -453,21 +473,19 @@ namespace DebugOman.Application.Services
             catch (Exception ex)
             {
                 await transaction.RollbackAsync();
-                _logger.LogError(ex, "Error bulk updating thresholds");
+                logger.LogError(ex, "Error bulk updating thresholds");
                 throw;
             }
         }
 
         public async Task<bool> BulkAdjustStockAsync(Dictionary<int, int> adjustments, string reason)
         {
-            await using var transaction = await _unitOfWork.BeginTransactionAsync();
+            await using var transaction = await unitOfWork.BeginTransactionAsync();
 
             try
             {
                 foreach (var adjustment in adjustments)
-                {
                     await AdjustStockAsync(adjustment.Key, adjustment.Value, reason);
-                }
 
                 await transaction.CommitAsync();
                 return true;
@@ -475,7 +493,7 @@ namespace DebugOman.Application.Services
             catch (Exception ex)
             {
                 await transaction.RollbackAsync();
-                _logger.LogError(ex, "Error bulk adjusting stock");
+                logger.LogError(ex, "Error bulk adjusting stock");
                 throw;
             }
         }
@@ -486,7 +504,7 @@ namespace DebugOman.Application.Services
             {
                 var actualThreshold = threshold ?? 5;
 
-                var inventories = await _unitOfWork.Repository<Inventory>()
+                return await unitOfWork.Repository<Inventory>()
                     .GetAllAsync(
                         predicate: i => (i.Quantity - i.ReservedQuantity) <= (i.MinimumStockThreshold > 0 ? i.MinimumStockThreshold : actualThreshold)
                                      && (i.Quantity - i.ReservedQuantity) > 0,
@@ -497,12 +515,10 @@ namespace DebugOman.Application.Services
                                 .ThenInclude(p => p!.Category),
                         orderBy: q => q.OrderBy(i => i.Quantity - i.ReservedQuantity),
                         asNoTracking: true);
-
-                return inventories;
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Error getting low stock products");
+                logger.LogError(ex, "Error getting low stock products");
                 throw;
             }
         }
@@ -511,7 +527,7 @@ namespace DebugOman.Application.Services
         {
             try
             {
-                return await _unitOfWork.Repository<Inventory>()
+                return await unitOfWork.Repository<Inventory>()
                     .GetAllAsync(
                         predicate: i => (i.Quantity - i.ReservedQuantity) <= 0,
                         include: q => q
@@ -522,7 +538,7 @@ namespace DebugOman.Application.Services
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Error getting out of stock products");
+                logger.LogError(ex, "Error getting out of stock products");
                 throw;
             }
         }
@@ -531,7 +547,7 @@ namespace DebugOman.Application.Services
         {
             try
             {
-                return await _unitOfWork.Repository<Inventory>()
+                return await unitOfWork.Repository<Inventory>()
                     .GetAllAsync(
                         predicate: i => (i.Quantity - i.ReservedQuantity) > overstockThreshold,
                         include: q => q.Include(i => i.Product),
@@ -540,7 +556,7 @@ namespace DebugOman.Application.Services
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Error getting overstocked products");
+                logger.LogError(ex, "Error getting overstocked products");
                 throw;
             }
         }
@@ -550,7 +566,7 @@ namespace DebugOman.Application.Services
             try
             {
                 var inventory = await GetByProductIdAsync(productId);
-                var oldThreshold = 0;
+                var oldQuantity = 0;
 
                 if (inventory == null)
                 {
@@ -565,32 +581,35 @@ namespace DebugOman.Application.Services
                         CreatedAt = DateTime.UtcNow,
                         UpdatedAt = DateTime.UtcNow
                     };
-                    await _unitOfWork.Repository<Inventory>().AddAsync(inventory);
+                    await unitOfWork.Repository<Inventory>().AddAsync(inventory);
                 }
                 else
                 {
-                    oldThreshold = inventory.MinimumStockThreshold;
+                    oldQuantity = inventory.Quantity;
                     inventory.Quantity = quantity;
                     inventory.ReservedQuantity = reservedQuantity;
                     inventory.MinimumStockThreshold = minimumStockThreshold;
                     inventory.UpdateStockStatus();
                     inventory.UpdatedAt = DateTime.UtcNow;
-                    _unitOfWork.Repository<Inventory>().Update(inventory);
+                    unitOfWork.Repository<Inventory>().Update(inventory);
                 }
 
-                await _unitOfWork.SaveChangesAsync();
+                await unitOfWork.SaveChangesAsync();
                 await InvalidateInventoryCache(productId);
 
-                if (oldThreshold != minimumStockThreshold && inventory.AvailableQuantity <= minimumStockThreshold && inventory.AvailableQuantity > 0)
-                {
-                    _logger.LogWarning("Stock threshold changed for product {ProductId}", productId);
-                }
+                // إشعارات بعد التحديث الكامل
+                if (inventory.IsOutOfStock)
+                    await inventoryNotificationService.NotifyOutOfStockAsync(inventory);
+                else if (inventory.IsLowStock)
+                    await inventoryNotificationService.NotifyLowStockAsync(inventory);
+                else if (oldQuantity == 0 && inventory.Quantity > 0)
+                    await inventoryNotificationService.NotifyStockRestoredAsync(inventory, quantity);
 
                 return true;
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Error updating full stock for product ID: {ProductId}", productId);
+                logger.LogError(ex, "Error updating full stock for product ID: {ProductId}", productId);
                 throw;
             }
         }
@@ -599,10 +618,10 @@ namespace DebugOman.Application.Services
         {
             try
             {
-                var allInventories = await _unitOfWork.Repository<Inventory>()
+                var allInventories = await unitOfWork.Repository<Inventory>()
                     .GetAllAsync(include: q => q.Include(i => i.Product), asNoTracking: true);
 
-                var summary = new InventorySummaryDto
+                return new InventorySummaryDto
                 {
                     TotalProducts = allInventories.Count(),
                     TotalQuantity = allInventories.Sum(i => i.Quantity),
@@ -615,12 +634,10 @@ namespace DebugOman.Application.Services
                     TotalValue = allInventories.Sum(i => i.Product != null ? i.Quantity * i.Product.Price : 0),
                     LastUpdated = DateTime.UtcNow
                 };
-
-                return summary;
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Error getting inventory summary");
+                logger.LogError(ex, "Error getting inventory summary");
                 throw;
             }
         }
@@ -630,7 +647,7 @@ namespace DebugOman.Application.Services
         {
             try
             {
-                var query = _unitOfWork.Repository<InventoryMovement>()
+                var query = unitOfWork.Repository<InventoryMovement>()
                     .Query()
                     .Where(m => m.ProductId == productId);
 
@@ -659,7 +676,7 @@ namespace DebugOman.Application.Services
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Error getting inventory movement history for product ID: {ProductId}", productId);
+                logger.LogError(ex, "Error getting inventory movement history for product ID: {ProductId}", productId);
                 throw;
             }
         }
@@ -673,7 +690,7 @@ namespace DebugOman.Application.Services
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Error validating stock availability for product ID: {ProductId}", productId);
+                logger.LogError(ex, "Error validating stock availability for product ID: {ProductId}", productId);
                 throw;
             }
         }
@@ -711,7 +728,7 @@ namespace DebugOman.Application.Services
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Error checking stock availability for product ID: {ProductId}", productId);
+                logger.LogError(ex, "Error checking stock availability for product ID: {ProductId}", productId);
                 throw;
             }
         }
@@ -724,40 +741,46 @@ namespace DebugOman.Application.Services
                 if (inventory == null)
                     return false;
 
-                var totalReserved = await _unitOfWork.Repository<InventoryReservation>()
+                var totalReserved = await unitOfWork.Repository<InventoryReservation>()
                     .Where(r => r.ProductId == productId && !r.IsExpired && !r.IsReleased)
                     .SumAsync(r => r.Quantity);
 
-                var totalSold = await _unitOfWork.Repository<OrderLine>()
+                var totalSold = await unitOfWork.Repository<OrderLine>()
                     .Where(o => o.ProductId == productId && o.Order.Status == OrderStatus.Completed)
                     .SumAsync(o => o.Quantity);
 
                 if (inventory.ReservedQuantity != totalReserved)
                 {
-                    _logger.LogWarning($"Reserved quantity mismatch for product {productId}. " +
-                        $"Expected: {totalReserved}, Actual: {inventory.ReservedQuantity}. Correcting...");
+                    logger.LogWarning("Reserved quantity mismatch for product {ProductId}. Expected: {Expected}, Actual: {Actual}. Correcting...",
+                        productId, totalReserved, inventory.ReservedQuantity);
                     inventory.ReservedQuantity = totalReserved;
                 }
 
                 if (inventory.SoldQuantity != totalSold)
                 {
-                    _logger.LogWarning($"Sold quantity mismatch for product {productId}. " +
-                        $"Expected: {totalSold}, Actual: {inventory.SoldQuantity}. Correcting...");
+                    logger.LogWarning("Sold quantity mismatch for product {ProductId}. Expected: {Expected}, Actual: {Actual}. Correcting...",
+                        productId, totalSold, inventory.SoldQuantity);
                     inventory.SoldQuantity = totalSold;
                 }
 
                 inventory.UpdateStockStatus();
                 inventory.UpdatedAt = DateTime.UtcNow;
 
-                _unitOfWork.Repository<Inventory>().Update(inventory);
-                await _unitOfWork.SaveChangesAsync();
+                unitOfWork.Repository<Inventory>().Update(inventory);
+                await unitOfWork.SaveChangesAsync();
                 await InvalidateInventoryCache(productId);
+
+                // إشعارات بعد إعادة الحساب
+                if (inventory.IsOutOfStock)
+                    await inventoryNotificationService.NotifyOutOfStockAsync(inventory);
+                else if (inventory.IsLowStock)
+                    await inventoryNotificationService.NotifyLowStockAsync(inventory);
 
                 return true;
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Error recalculating inventory for product ID: {ProductId}", productId);
+                logger.LogError(ex, "Error recalculating inventory for product ID: {ProductId}", productId);
                 throw;
             }
         }
@@ -766,12 +789,12 @@ namespace DebugOman.Application.Services
         {
             try
             {
-                _logger.LogInformation($"Syncing inventory for product {productId} with supplier");
+                logger.LogInformation("Syncing inventory for product {ProductId} with supplier", productId);
                 return true;
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Error syncing inventory with supplier for product ID: {ProductId}", productId);
+                logger.LogError(ex, "Error syncing inventory with supplier for product ID: {ProductId}", productId);
                 throw;
             }
         }
@@ -780,7 +803,7 @@ namespace DebugOman.Application.Services
         {
             try
             {
-                var lowStockProducts = await GetLowStockProductsAsync();
+                var lowStockProducts = (await GetLowStockProductsAsync()).ToList();
 
                 foreach (var inventory in lowStockProducts)
                 {
@@ -788,16 +811,20 @@ namespace DebugOman.Application.Services
 
                     if (suggestedOrderQuantity > 0)
                     {
-                        _logger.LogInformation("Reorder suggestion for product {ProductId}: Order {Quantity} units",
+                        logger.LogInformation("Reorder suggestion for product {ProductId}: Order {Quantity} units",
                             inventory.ProductId, suggestedOrderQuantity);
                     }
                 }
+
+                // إشعار جماعي بالمنتجات المنخفضة التي تحتاج إعادة طلب
+                if (lowStockProducts.Any())
+                    await inventoryNotificationService.NotifyBulkLowStockAsync(lowStockProducts);
 
                 return true;
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Error generating reorder suggestions");
+                logger.LogError(ex, "Error generating reorder suggestions");
                 throw;
             }
         }
@@ -806,7 +833,7 @@ namespace DebugOman.Application.Services
         {
             try
             {
-                var query = _unitOfWork.Repository<Inventory>()
+                var query = unitOfWork.Repository<Inventory>()
                     .Query()
                     .Include(i => i.Product)
                         .ThenInclude(p => p!.Brand)
@@ -874,12 +901,11 @@ namespace DebugOman.Application.Services
                 }
 
                 worksheet.Cells.AutoFitColumns();
-
                 return await Task.FromResult(package.GetAsByteArray());
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Error exporting inventory report");
+                logger.LogError(ex, "Error exporting inventory report");
                 throw;
             }
         }
@@ -924,12 +950,11 @@ namespace DebugOman.Application.Services
                 }
 
                 worksheet.Cells.AutoFitColumns();
-
                 return await Task.FromResult(package.GetAsByteArray());
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Error exporting low stock report");
+                logger.LogError(ex, "Error exporting low stock report");
                 throw;
             }
         }
@@ -950,72 +975,60 @@ namespace DebugOman.Application.Services
                     CreatedBy = "System"
                 };
 
-                await _unitOfWork.Repository<InventoryMovement>().AddAsync(movement);
+                await unitOfWork.Repository<InventoryMovement>().AddAsync(movement);
+
+                // إشعار حركة المخزون
+                await inventoryNotificationService.NotifyInventoryMovementAsync(movement, "system");
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Error logging inventory movement");
+                logger.LogError(ex, "Error logging inventory movement");
             }
         }
 
-        private async Task LogInventoryReservationAsync(int productId, int quantity, string reference, string action)
+        private async Task<InventoryReservation> LogInventoryReservationAsync(
+            int productId, int quantity, string reference, string action)
         {
-            try
+            var reservation = new InventoryReservation
             {
-                var reservation = new InventoryReservation
-                {
-                    ProductId = productId,
-                    Quantity = quantity,
-                    Reference = reference,
-                    Action = action,
-                    ReservationDate = DateTime.UtcNow,
-                    ExpiryDate = DateTime.UtcNow.AddHours(24),
-                    IsReleased = action == "release"
-                };
+                ProductId = productId,
+                Quantity = quantity,
+                Reference = reference,
+                Action = action,
+                ReservationDate = DateTime.UtcNow,
+                ExpiryDate = DateTime.UtcNow.AddHours(24),
+                IsReleased = action == "release",
+                ReleasedAt = action == "release" ? DateTime.UtcNow : null
+            };
 
-                if (action == "release")
-                {
-                    reservation.ReleasedAt = DateTime.UtcNow;
-                }
-
-                await _unitOfWork.Repository<InventoryReservation>().AddAsync(reservation);
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, "Error logging inventory reservation");
-            }
+            await unitOfWork.Repository<InventoryReservation>().AddAsync(reservation);
+            return reservation;
         }
 
-        private async Task LogInventorySaleAsync(int productId, int quantity, string orderReference)
+        private async Task<InventorySale> LogInventorySaleAsync(int productId, int quantity, string orderReference)
         {
-            try
+            var sale = new InventorySale
             {
-                var sale = new InventorySale
-                {
-                    ProductId = productId,
-                    Quantity = quantity,
-                    OrderReference = orderReference,
-                    SaleDate = DateTime.UtcNow
-                };
+                ProductId = productId,
+                Quantity = quantity,
+                OrderReference = orderReference,
+                SaleDate = DateTime.UtcNow
+            };
 
-                await _unitOfWork.Repository<InventorySale>().AddAsync(sale);
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, "Error logging inventory sale");
-            }
+            await unitOfWork.Repository<InventorySale>().AddAsync(sale);
+            return sale;
         }
 
         private async Task InvalidateInventoryCache(int productId)
         {
             try
             {
-                await _cacheService.RemoveAsync($"inventory_product_{productId}");
-                await _cacheService.RemoveAsync($"product_{productId}");
+                await cacheService.RemoveAsync($"inventory_product_{productId}");
+                await cacheService.RemoveAsync($"product_{productId}");
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Error invalidating inventory cache for product ID: {ProductId}", productId);
+                logger.LogError(ex, "Error invalidating inventory cache for product ID: {ProductId}", productId);
             }
         }
 

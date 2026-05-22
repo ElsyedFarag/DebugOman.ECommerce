@@ -5,18 +5,10 @@ using Microsoft.AspNetCore.Mvc;
 namespace DebugOman.Web.Areas.Admin.Controllers
 {
     [Area("Admin")]
-    public class EmployeeCommissionsController : Controller
+    public class EmployeeCommissionsController(
+        IEmployeeCommissionService commissionService,
+        IEmployeeService employeeService) : Controller
     {
-        private readonly IEmployeeCommissionService _commissionService;
-        private readonly IEmployeeService _employeeService;
-
-        public EmployeeCommissionsController(
-            IEmployeeCommissionService commissionService,
-            IEmployeeService employeeService)
-        {
-            _commissionService = commissionService;
-            _employeeService = employeeService;
-        }
 
         // ========================
         // Commission Views
@@ -27,12 +19,12 @@ namespace DebugOman.Web.Areas.Admin.Controllers
             if (!employeeId.HasValue)
             {
                 // Show list of employees with commission summary
-                var employees = await _employeeService.GetAllAsync();
+                var employees = await employeeService.GetAllAsync();
                 var summary = new List<EmployeeCommissionSummary>();
 
                 foreach (var emp in employees)
                 {
-                    var total = await _commissionService.GetEmployeeTotalCommissionAsync(emp.Id);
+                    var total = await commissionService.GetEmployeeTotalCommissionAsync(emp.Id);
                     if (total > 0)
                     {
                         summary.Add(new EmployeeCommissionSummary
@@ -47,17 +39,17 @@ namespace DebugOman.Web.Areas.Admin.Controllers
                 return View("EmployeeList", summary);
             }
 
-            var employee = await _employeeService.GetByIdAsync(employeeId.Value);
+            var employee = await employeeService.GetByIdAsync(employeeId.Value);
             if (employee == null || employee.Id == 0)
                 return NotFound();
 
-            var commissions = await _commissionService.GetEmployeeCommissionsAsync(employeeId.Value, isPaid);
+            var commissions = await commissionService.GetEmployeeCommissionsAsync(employeeId.Value, isPaid);
 
             ViewBag.EmployeeName = employee.FullName;
             ViewBag.EmployeeId = employee.Id;
-            ViewBag.TotalCommission = await _commissionService.GetEmployeeTotalCommissionAsync(employeeId.Value);
-            ViewBag.PendingCommission = await _commissionService.GetEmployeePendingCommissionAsync(employeeId.Value);
-            ViewBag.PaidCommission = await _commissionService.GetEmployeeTotalCommissionAsync(employeeId.Value, true);
+            ViewBag.TotalCommission = await commissionService.GetEmployeeTotalCommissionAsync(employeeId.Value);
+            ViewBag.PendingCommission = await commissionService.GetEmployeePendingCommissionAsync(employeeId.Value);
+            ViewBag.PaidCommission = await commissionService.GetEmployeeTotalCommissionAsync(employeeId.Value, true);
             ViewBag.CurrentFilter = isPaid;
 
             return View("Index", commissions);
@@ -65,8 +57,8 @@ namespace DebugOman.Web.Areas.Admin.Controllers
 
         public async Task<IActionResult> Details(int id)
         {
-            var commissions = await _commissionService.GetEmployeeCommissionsAsync(id);
-            var employee = await _employeeService.GetByIdAsync(id);
+            var commissions = await commissionService.GetEmployeeCommissionsAsync(id);
+            var employee = await employeeService.GetByIdAsync(id);
 
             if (employee == null || employee.Id == 0)
                 return NotFound();
@@ -84,7 +76,7 @@ namespace DebugOman.Web.Areas.Admin.Controllers
 
         public async Task<IActionResult> Create(int employeeId)
         {
-            var employee = await _employeeService.GetByIdAsync(employeeId);
+            var employee = await employeeService.GetByIdAsync(employeeId);
             if (employee == null || employee.Id == 0)
                 return NotFound();
 
@@ -110,13 +102,13 @@ namespace DebugOman.Web.Areas.Admin.Controllers
                     // Calculate amount if not set
                     if (commission.Amount == 0 && commission.BaseAmount > 0)
                     {
-                        commission.Amount = await _commissionService.CalculateCommissionAsync(
+                        commission.Amount = await commissionService.CalculateCommissionAsync(
                             commission.BaseAmount,
                             commission.Rate
                         );
                     }
 
-                    await _commissionService.AddCommissionAsync(commission);
+                    await commissionService.AddCommissionAsync(commission);
                     TempData["Success"] = "Commission added successfully";
                     return RedirectToAction(nameof(Index), new { employeeId = commission.EmployeeId });
                 }
@@ -126,7 +118,7 @@ namespace DebugOman.Web.Areas.Admin.Controllers
                 }
             }
 
-            var employee = await _employeeService.GetByIdAsync(commission.EmployeeId);
+            var employee = await employeeService.GetByIdAsync(commission.EmployeeId);
             ViewBag.EmployeeName = employee?.FullName;
             ViewBag.EmployeeRate = employee?.CommissionRate ?? 0;
 
@@ -135,13 +127,13 @@ namespace DebugOman.Web.Areas.Admin.Controllers
 
         public async Task<IActionResult> Edit(int id)
         {
-            var commissions = await _commissionService.GetEmployeeCommissionsAsync(0);
+            var commissions = await commissionService.GetEmployeeCommissionsAsync(0);
             var commission = commissions.FirstOrDefault(c => c.Id == id);
 
             if (commission == null)
                 return NotFound();
 
-            var employee = await _employeeService.GetByIdAsync(commission.EmployeeId);
+            var employee = await employeeService.GetByIdAsync(commission.EmployeeId);
             ViewBag.EmployeeName = employee?.FullName;
 
             return View(commission);
@@ -161,13 +153,13 @@ namespace DebugOman.Web.Areas.Admin.Controllers
                     // Recalculate amount if base amount or rate changed
                     if (commission.BaseAmount > 0 && commission.Rate > 0)
                     {
-                        commission.Amount = await _commissionService.CalculateCommissionAsync(
+                        commission.Amount = await commissionService.CalculateCommissionAsync(
                             commission.BaseAmount,
                             commission.Rate
                         );
                     }
 
-                    await _commissionService.UpdateCommissionAsync(commission);
+                    await commissionService.UpdateCommissionAsync(commission);
                     TempData["Success"] = "Commission updated successfully";
                     return RedirectToAction(nameof(Index), new { employeeId = commission.EmployeeId });
                 }
@@ -177,7 +169,7 @@ namespace DebugOman.Web.Areas.Admin.Controllers
                 }
             }
 
-            var employee = await _employeeService.GetByIdAsync(commission.EmployeeId);
+            var employee = await employeeService.GetByIdAsync(commission.EmployeeId);
             ViewBag.EmployeeName = employee?.FullName;
 
             return View(commission);
@@ -185,13 +177,13 @@ namespace DebugOman.Web.Areas.Admin.Controllers
 
         public async Task<IActionResult> Delete(int id)
         {
-            var commissions = await _commissionService.GetEmployeeCommissionsAsync(0);
+            var commissions = await commissionService.GetEmployeeCommissionsAsync(0);
             var commission = commissions.FirstOrDefault(c => c.Id == id);
 
             if (commission == null)
                 return NotFound();
 
-            var employee = await _employeeService.GetByIdAsync(commission.EmployeeId);
+            var employee = await employeeService.GetByIdAsync(commission.EmployeeId);
             ViewBag.EmployeeName = employee?.FullName;
 
             return View(commission);
@@ -201,13 +193,13 @@ namespace DebugOman.Web.Areas.Admin.Controllers
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> DeleteConfirmed(int id)
         {
-            var commissions = await _commissionService.GetEmployeeCommissionsAsync(0);
+            var commissions = await commissionService.GetEmployeeCommissionsAsync(0);
             var commission = commissions.FirstOrDefault(c => c.Id == id);
 
             if (commission != null)
             {
                 var employeeId = commission.EmployeeId;
-                await _commissionService.DeleteCommissionAsync(id);
+                await commissionService.DeleteCommissionAsync(id);
                 TempData["Success"] = "Commission deleted successfully";
                 return RedirectToAction(nameof(Index), new { employeeId });
             }
@@ -225,7 +217,7 @@ namespace DebugOman.Web.Areas.Admin.Controllers
         {
             try
             {
-                await _commissionService.MarkCommissionAsPaidAsync(commissionId, paymentReference);
+                await commissionService.MarkCommissionAsPaidAsync(commissionId, paymentReference);
                 TempData["Success"] = "Commission marked as paid";
                 return RedirectToAction(nameof(Index), new { employeeId });
             }
@@ -242,7 +234,7 @@ namespace DebugOman.Web.Areas.Admin.Controllers
         {
             if (commissionIds != null && commissionIds.Any())
             {
-                await _commissionService.MarkMultipleCommissionsAsPaidAsync(commissionIds, paymentReference);
+                await commissionService.MarkMultipleCommissionsAsPaidAsync(commissionIds, paymentReference);
                 TempData["Success"] = $"{commissionIds.Length} commissions marked as paid";
             }
             return RedirectToAction(nameof(Index), new { employeeId });
@@ -254,11 +246,11 @@ namespace DebugOman.Web.Areas.Admin.Controllers
 
         public async Task<IActionResult> Report(int employeeId, DateTime? fromDate, DateTime? toDate)
         {
-            var employee = await _employeeService.GetByIdAsync(employeeId);
+            var employee = await employeeService.GetByIdAsync(employeeId);
             if (employee == null || employee.Id == 0)
                 return NotFound();
 
-            var commissions = await _commissionService.GetEmployeeCommissionsAsync(employeeId, null, fromDate, toDate);
+            var commissions = await commissionService.GetEmployeeCommissionsAsync(employeeId, null, fromDate, toDate);
 
             ViewBag.EmployeeName = employee.FullName;
             ViewBag.EmployeeId = employeeId;
@@ -275,23 +267,23 @@ namespace DebugOman.Web.Areas.Admin.Controllers
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Export(int employeeId, DateTime? fromDate, DateTime? toDate)
         {
-            var report = await _commissionService.ExportCommissionReportAsync(employeeId, fromDate, toDate);
+            var report = await commissionService.ExportCommissionReportAsync(employeeId, fromDate, toDate);
             return File(report, "text/csv", $"Commissions_{employeeId}_{DateTime.Now:yyyyMMdd}.csv");
         }
 
         public async Task<IActionResult> TopEarners(int count = 10)
         {
-            var topEarners = await _commissionService.GetTopCommissionEarnersAsync(count);
+            var topEarners = await commissionService.GetTopCommissionEarnersAsync(count);
             return View(topEarners);
         }
 
         public async Task<IActionResult> MonthlyReport(int employeeId, int year)
         {
-            var employee = await _employeeService.GetByIdAsync(employeeId);
+            var employee = await employeeService.GetByIdAsync(employeeId);
             if (employee == null || employee.Id == 0)
                 return NotFound();
 
-            var monthlyData = await _commissionService.GetMonthlyCommissionReportAsync(employeeId, year);
+            var monthlyData = await commissionService.GetMonthlyCommissionReportAsync(employeeId, year);
 
             ViewBag.EmployeeName = employee.FullName;
             ViewBag.EmployeeId = employeeId;
@@ -308,8 +300,8 @@ namespace DebugOman.Web.Areas.Admin.Controllers
         [HttpGet]
         public async Task<IActionResult> GetEmployeeCommissionSummary(int employeeId)
         {
-            var total = await _commissionService.GetEmployeeTotalCommissionAsync(employeeId);
-            var pending = await _commissionService.GetEmployeePendingCommissionAsync(employeeId);
+            var total = await commissionService.GetEmployeeTotalCommissionAsync(employeeId);
+            var pending = await commissionService.GetEmployeePendingCommissionAsync(employeeId);
             var paid = total - pending;
 
             return Json(new
@@ -317,14 +309,14 @@ namespace DebugOman.Web.Areas.Admin.Controllers
                 total = total,
                 pending = pending,
                 paid = paid,
-                commissionRate = (await _employeeService.GetByIdAsync(employeeId))?.CommissionRate ?? 0
+                commissionRate = (await employeeService.GetByIdAsync(employeeId))?.CommissionRate ?? 0
             });
         }
 
         [HttpPost]
         public async Task<IActionResult> CalculateCommission(decimal amount, decimal rate)
         {
-            var commission = await _commissionService.CalculateCommissionAsync(amount, rate);
+            var commission = await commissionService.CalculateCommissionAsync(amount, rate);
             return Json(new { commission = commission });
         }
     }

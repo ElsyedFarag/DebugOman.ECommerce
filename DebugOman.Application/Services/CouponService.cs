@@ -29,6 +29,7 @@ namespace DebugOman.Application.Services
         public async Task<Coupon?> GetByCodeAsync(string code)
         {
             return await _coupons
+                 .AsNoTracking()
                 .FirstOrDefaultAsync(x => x.Code.ToUpper() == code.ToUpper() && !x.IsDeleted);
         }
 

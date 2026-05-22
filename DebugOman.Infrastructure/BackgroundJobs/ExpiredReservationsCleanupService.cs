@@ -1,4 +1,5 @@
-﻿using DebugOman.Infrastructure.Persistence;
+﻿using DebugOman.Application.Interfaces;
+using DebugOman.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
@@ -25,8 +26,12 @@ namespace DebugOman.Infrastructure.BackgroundJobs
             {
                 try
                 {
-                    await Task.Delay(TimeSpan.FromHours(1), stoppingToken); 
+                    await Task.Delay(TimeSpan.FromHours(1), stoppingToken);
                     await CleanupExpiredReservations();
+                }
+                catch (OperationCanceledException)
+                {
+                    break;
                 }
                 catch (Exception ex)
                 {
@@ -39,22 +44,35 @@ namespace DebugOman.Infrastructure.BackgroundJobs
         {
             using var scope = _scopeFactory.CreateScope();
             var dbContext = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+            var inventoryNotificationService = scope.ServiceProvider
+                .GetRequiredService<IInventoryNotificationService>(); // ✅
 
             var expiredReservations = await dbContext.InventoryReservations
+                .Include(r => r.Product)
                 .Where(r => !r.IsReleased && r.ExpiryDate < DateTime.UtcNow)
                 .ToListAsync();
 
             foreach (var reservation in expiredReservations)
             {
                 var inventory = await dbContext.Inventories
+                    .Include(i => i.Product)
                     .FirstOrDefaultAsync(i => i.ProductId == reservation.ProductId);
 
                 if (inventory != null)
-                {
                     inventory.ReleaseReservation(reservation.Quantity);
-                }
 
                 reservation.Release();
+
+                // ✅ إشعار انتهاء الحجز
+                try
+                {
+                    await inventoryNotificationService
+                        .NotifyReservationExpiredAsync(reservation, "system");
+                }
+                catch (Exception ex)
+                {
+                    _logger.LogError(ex, "Failed to send expiry notification for ReservationId {Id}", reservation.Id);
+                }
             }
 
             if (expiredReservations.Any())

@@ -8,28 +8,17 @@ using Microsoft.AspNetCore.Mvc.Rendering;
 namespace DebugOman.Web.Areas.Admin.Controllers
 {
     [Area("Admin")]
-    public class InventoryController : Controller
+    public class InventoryController(
+        IInventoryService inventoryService,
+        IProductCoreService productService,
+        ILogger<InventoryController> logger) : Controller
     {
-        private readonly IInventoryService _inventoryService;
-        private readonly IProductCoreService _productService;
-        private readonly ILogger<InventoryController> _logger;
-
-        public InventoryController(
-            IInventoryService inventoryService,
-            IProductCoreService productService,
-            ILogger<InventoryController> logger)
-        {
-            _inventoryService = inventoryService;
-            _productService = productService;
-            _logger = logger;
-        }
-
         public async Task<IActionResult> Index(string? searchTerm, StockStatus? status, int? categoryId, int page = 1, int pageSize = 20)
         {
             try
             {
-                var inventories = (await _inventoryService.GetAllInventoriesAsync()).ToList();
-                var summary = await _inventoryService.GetInventorySummaryAsync();
+                var inventories = (await inventoryService.GetAllInventoriesAsync()).ToList();
+                var summary = await inventoryService.GetInventorySummaryAsync();
 
                 if (!string.IsNullOrWhiteSpace(searchTerm))
                 {
@@ -71,7 +60,7 @@ namespace DebugOman.Web.Areas.Admin.Controllers
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Error loading inventory index");
+                logger.LogError(ex, "Error loading inventory index");
                 TempData["Error"] = "An error occurred while loading inventory data";
                 return View(new InventoryListViewModel());
             }
@@ -81,14 +70,14 @@ namespace DebugOman.Web.Areas.Admin.Controllers
         {
             try
             {
-                var inventory = await _inventoryService.GetByProductIdAsync(productId);
+                var inventory = await inventoryService.GetByProductIdAsync(productId);
                 if (inventory == null)
                 {
                     TempData["Error"] = "Inventory not found";
                     return RedirectToAction(nameof(Index));
                 }
 
-                var movements = await _inventoryService.GetInventoryMovementHistoryAsync(productId, DateTime.UtcNow.AddDays(-30));
+                var movements = await inventoryService.GetInventoryMovementHistoryAsync(productId, DateTime.UtcNow.AddDays(-30));
 
                 var viewModel = new InventoryDetailsViewModel
                 {
@@ -101,7 +90,7 @@ namespace DebugOman.Web.Areas.Admin.Controllers
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Error loading inventory details for product {ProductId}", productId);
+                logger.LogError(ex, "Error loading inventory details for product {ProductId}", productId);
                 TempData["Error"] = "An error occurred while loading inventory details";
                 return RedirectToAction(nameof(Index));
             }
@@ -111,7 +100,7 @@ namespace DebugOman.Web.Areas.Admin.Controllers
         {
             try
             {
-                var products = await _productService.GetAllAsync();
+                var products = await productService.GetAllAsync();
                 if (products == null || !products.Any())
                 {
                     TempData["Error"] = "No products found. Please create a product first.";
@@ -128,7 +117,7 @@ namespace DebugOman.Web.Areas.Admin.Controllers
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Error loading inventory create form");
+                logger.LogError(ex, "Error loading inventory create form");
                 TempData["Error"] = "An error occurred while loading the form";
                 return RedirectToAction(nameof(Index));
             }
@@ -147,7 +136,7 @@ namespace DebugOman.Web.Areas.Admin.Controllers
 
                 if (!ModelState.IsValid)
                 {
-                    var products = await _productService.GetAllAsync();
+                    var products = await productService.GetAllAsync();
                     ViewBag.Products = products.Select(p => new SelectListItem
                     {
                         Value = p.Id.ToString(),
@@ -156,7 +145,7 @@ namespace DebugOman.Web.Areas.Admin.Controllers
                     return View(model);
                 }
 
-                var inventory = await _inventoryService.CreateOrUpdateInventoryAsync(
+                var inventory = await inventoryService.CreateOrUpdateInventoryAsync(
                     model.ProductId,
                     model.Quantity,
                     model.MinimumStockThreshold);
@@ -166,10 +155,10 @@ namespace DebugOman.Web.Areas.Admin.Controllers
             }
             catch (InvalidOperationException ex)
             {
-                _logger.LogWarning(ex, "Validation error while creating inventory");
+                logger.LogWarning(ex, "Validation error while creating inventory");
                 ModelState.AddModelError("", ex.Message);
 
-                var products = await _productService.GetAllAsync();
+                var products = await productService.GetAllAsync();
                 ViewBag.Products = products.Select(p => new SelectListItem
                 {
                     Value = p.Id.ToString(),
@@ -180,10 +169,10 @@ namespace DebugOman.Web.Areas.Admin.Controllers
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Error creating inventory");
+                logger.LogError(ex, "Error creating inventory");
                 ModelState.AddModelError("", "An error occurred while creating inventory. Please try again.");
 
-                var products = await _productService.GetAllAsync();
+                var products = await productService.GetAllAsync();
                 ViewBag.Products = products.Select(p => new SelectListItem
                 {
                     Value = p.Id.ToString(),
@@ -205,7 +194,7 @@ namespace DebugOman.Web.Areas.Admin.Controllers
                     return RedirectToAction(nameof(Index));
                 }
 
-                var inventory = await _inventoryService.GetByProductIdAsync(productId);
+                var inventory = await inventoryService.GetByProductIdAsync(productId);
                 if (inventory == null)
                 {
                     TempData["Error"] = "Inventory not found for this product";
@@ -231,7 +220,7 @@ namespace DebugOman.Web.Areas.Admin.Controllers
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Error loading inventory edit form for product ID: {ProductId}", productId);
+                logger.LogError(ex, "Error loading inventory edit form for product ID: {ProductId}", productId);
                 TempData["Error"] = "An error occurred while loading the form";
                 return RedirectToAction(nameof(Index));
             }
@@ -248,7 +237,7 @@ namespace DebugOman.Web.Areas.Admin.Controllers
                     return View(model);
                 }
 
-                var inventory = await _inventoryService.CreateOrUpdateInventoryAsync(
+                var inventory = await inventoryService.CreateOrUpdateInventoryAsync(
                     model.ProductId,
                     model.Quantity,
                     model.MinimumStockThreshold);
@@ -258,13 +247,13 @@ namespace DebugOman.Web.Areas.Admin.Controllers
             }
             catch (InvalidOperationException ex)
             {
-                _logger.LogWarning(ex, "Validation error while updating inventory");
+                logger.LogWarning(ex, "Validation error while updating inventory");
                 ModelState.AddModelError("", ex.Message);
                 return View(model);
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Error updating inventory for product ID: {ProductId}", model.ProductId);
+                logger.LogError(ex, "Error updating inventory for product ID: {ProductId}", model.ProductId);
                 ModelState.AddModelError("", "An error occurred while updating inventory. Please try again.");
                 return View(model);
             }
@@ -275,7 +264,7 @@ namespace DebugOman.Web.Areas.Admin.Controllers
         {
             try
             {
-                var inventory = await _inventoryService.GetByProductIdAsync(productId);
+                var inventory = await inventoryService.GetByProductIdAsync(productId);
                 if (inventory == null)
                 {
                     TempData["Error"] = "Inventory not found";
@@ -294,7 +283,7 @@ namespace DebugOman.Web.Areas.Admin.Controllers
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Error loading stock adjustment form");
+                logger.LogError(ex, "Error loading stock adjustment form");
                 TempData["Error"] = "An error occurred";
                 return RedirectToAction(nameof(Index));
             }
@@ -309,14 +298,14 @@ namespace DebugOman.Web.Areas.Admin.Controllers
                 if (!ModelState.IsValid)
                     return View(model);
 
-                await _inventoryService.AdjustStockAsync(model.ProductId, model.AdjustmentQuantity, model.Reason);
+                await inventoryService.AdjustStockAsync(model.ProductId, model.AdjustmentQuantity, model.Reason);
 
                 TempData["Success"] = $"Stock adjusted by {model.AdjustmentQuantity:+0;-#} successfully";
                 return RedirectToAction(nameof(Details), new { productId = model.ProductId });
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Error adjusting stock");
+                logger.LogError(ex, "Error adjusting stock");
                 ModelState.AddModelError("", ex.Message);
                 return View(model);
             }
@@ -328,13 +317,13 @@ namespace DebugOman.Web.Areas.Admin.Controllers
         {
             try
             {
-                await _inventoryService.SetMinimumStockThresholdAsync(productId, threshold);
+                await inventoryService.SetMinimumStockThresholdAsync(productId, threshold);
                 TempData["Success"] = "Minimum stock threshold updated successfully";
                 return RedirectToAction(nameof(Details), new { productId });
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Error updating threshold");
+                logger.LogError(ex, "Error updating threshold");
                 TempData["Error"] = "Failed to update threshold";
                 return RedirectToAction(nameof(Details), new { productId });
             }
@@ -344,10 +333,10 @@ namespace DebugOman.Web.Areas.Admin.Controllers
         {
             try
             {
-                var lowStock = await _inventoryService.GetLowStockProductsAsync();
-                var outOfStock = await _inventoryService.GetOutOfStockProductsAsync();
-                var overstocked = await _inventoryService.GetOverStockedProductsAsync();
-                var summary = await _inventoryService.GetInventorySummaryAsync();
+                var lowStock = await inventoryService.GetLowStockProductsAsync();
+                var outOfStock = await inventoryService.GetOutOfStockProductsAsync();
+                var overstocked = await inventoryService.GetOverStockedProductsAsync();
+                var summary = await inventoryService.GetInventorySummaryAsync();
 
                 var viewModel = new InventoryReportsViewModel
                 {
@@ -361,7 +350,7 @@ namespace DebugOman.Web.Areas.Admin.Controllers
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Error loading inventory reports");
+                logger.LogError(ex, "Error loading inventory reports");
                 TempData["Error"] = "An error occurred while loading reports";
                 return View(new InventoryReportsViewModel());
             }
@@ -379,14 +368,14 @@ namespace DebugOman.Web.Areas.Admin.Controllers
                     BrandId = brandId
                 };
 
-                var reportData = await _inventoryService.ExportInventoryReportAsync(filter);
+                var reportData = await inventoryService.ExportInventoryReportAsync(filter);
                 var fileName = $"Inventory_Report_{DateTime.Now:yyyyMMdd_HHmmss}.xlsx";
 
                 return File(reportData, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", fileName);
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Error exporting report");
+                logger.LogError(ex, "Error exporting report");
                 TempData["Error"] = "Failed to export report";
                 return RedirectToAction(nameof(Reports));
             }
@@ -397,14 +386,14 @@ namespace DebugOman.Web.Areas.Admin.Controllers
         {
             try
             {
-                var reportData = await _inventoryService.ExportLowStockReportAsync();
+                var reportData = await inventoryService.ExportLowStockReportAsync();
                 var fileName = $"Low_Stock_Report_{DateTime.Now:yyyyMMdd_HHmmss}.xlsx";
 
                 return File(reportData, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", fileName);
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Error exporting low stock report");
+                logger.LogError(ex, "Error exporting low stock report");
                 TempData["Error"] = "Failed to export low stock report";
                 return RedirectToAction(nameof(Reports));
             }
@@ -415,12 +404,12 @@ namespace DebugOman.Web.Areas.Admin.Controllers
         {
             try
             {
-                var summary = await _inventoryService.GetInventorySummaryAsync();
+                var summary = await inventoryService.GetInventorySummaryAsync();
                 return Json(new { success = true, data = summary });
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Error getting inventory summary");
+                logger.LogError(ex, "Error getting inventory summary");
                 return Json(new { success = false, error = ex.Message });
             }
         }
@@ -430,12 +419,12 @@ namespace DebugOman.Web.Areas.Admin.Controllers
         {
             try
             {
-                var availability = await _inventoryService.CheckStockAvailabilityAsync(productId, quantity);
+                var availability = await inventoryService.CheckStockAvailabilityAsync(productId, quantity);
                 return Json(new { success = true, data = availability });
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Error checking availability");
+                logger.LogError(ex, "Error checking availability");
                 return Json(new { success = false, error = ex.Message });
             }
         }
@@ -445,13 +434,13 @@ namespace DebugOman.Web.Areas.Admin.Controllers
         {
             try
             {
-                await _inventoryService.GenerateReorderSuggestionsAsync();
+                await inventoryService.GenerateReorderSuggestionsAsync();
                 TempData["Success"] = "Reorder suggestions have been generated and notifications sent";
                 return RedirectToAction(nameof(Reports));
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Error generating reorder suggestions");
+                logger.LogError(ex, "Error generating reorder suggestions");
                 TempData["Error"] = "Failed to generate reorder suggestions";
                 return RedirectToAction(nameof(Reports));
             }
@@ -462,7 +451,7 @@ namespace DebugOman.Web.Areas.Admin.Controllers
         {
             try
             {
-                var result = await _inventoryService.RecalculateInventoryAsync(productId);
+                var result = await inventoryService.RecalculateInventoryAsync(productId);
                 if (result)
                     TempData["Success"] = "Inventory recalculated successfully";
                 else
@@ -472,7 +461,7 @@ namespace DebugOman.Web.Areas.Admin.Controllers
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Error recalculating inventory");
+                logger.LogError(ex, "Error recalculating inventory");
                 TempData["Error"] = "An error occurred while recalculating";
                 return RedirectToAction(nameof(Details), new { productId });
             }
@@ -492,17 +481,17 @@ namespace DebugOman.Web.Areas.Admin.Controllers
             {
                 if (model.UpdateType == "stock" && model.StockUpdates != null && model.StockUpdates.Any())
                 {
-                    await _inventoryService.BulkUpdateStockAsync(model.StockUpdates);
+                    await inventoryService.BulkUpdateStockAsync(model.StockUpdates);
                     TempData["Success"] = $"Bulk stock update completed for {model.StockUpdates.Count} products";
                 }
                 else if (model.UpdateType == "threshold" && model.ThresholdUpdates != null && model.ThresholdUpdates.Any())
                 {
-                    await _inventoryService.BulkUpdateThresholdsAsync(model.ThresholdUpdates);
+                    await inventoryService.BulkUpdateThresholdsAsync(model.ThresholdUpdates);
                     TempData["Success"] = $"Bulk threshold update completed for {model.ThresholdUpdates.Count} products";
                 }
                 else if (model.UpdateType == "adjustment" && model.Adjustments != null && model.Adjustments.Any())
                 {
-                    await _inventoryService.BulkAdjustStockAsync(model.Adjustments, model.AdjustmentReason ?? "Bulk adjustment");
+                    await inventoryService.BulkAdjustStockAsync(model.Adjustments, model.AdjustmentReason ?? "Bulk adjustment");
                     TempData["Success"] = $"Bulk stock adjustment completed for {model.Adjustments.Count} products";
                 }
                 else
@@ -515,7 +504,7 @@ namespace DebugOman.Web.Areas.Admin.Controllers
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Error in bulk update");
+                logger.LogError(ex, "Error in bulk update");
                 TempData["Error"] = $"Bulk update failed: {ex.Message}";
                 return View(model);
             }
@@ -532,7 +521,7 @@ namespace DebugOman.Web.Areas.Admin.Controllers
                     var stockUpdates = System.Text.Json.JsonSerializer.Deserialize<Dictionary<int, int>>(stockUpdatesJson);
                     if (stockUpdates != null && stockUpdates.Any())
                     {
-                        await _inventoryService.BulkUpdateStockAsync(stockUpdates);
+                        await inventoryService.BulkUpdateStockAsync(stockUpdates);
                         TempData["Success"] = $"Bulk stock update completed for {stockUpdates.Count} products";
                     }
                 }
@@ -541,7 +530,7 @@ namespace DebugOman.Web.Areas.Admin.Controllers
                     var thresholdUpdates = System.Text.Json.JsonSerializer.Deserialize<Dictionary<int, int>>(thresholdUpdatesJson);
                     if (thresholdUpdates != null && thresholdUpdates.Any())
                     {
-                        await _inventoryService.BulkUpdateThresholdsAsync(thresholdUpdates);
+                        await inventoryService.BulkUpdateThresholdsAsync(thresholdUpdates);
                         TempData["Success"] = $"Bulk threshold update completed for {thresholdUpdates.Count} products";
                     }
                 }
@@ -550,7 +539,7 @@ namespace DebugOman.Web.Areas.Admin.Controllers
                     var adjustments = System.Text.Json.JsonSerializer.Deserialize<Dictionary<int, int>>(adjustmentsJson);
                     if (adjustments != null && adjustments.Any())
                     {
-                        await _inventoryService.BulkAdjustStockAsync(adjustments, adjustmentReason ?? "Bulk adjustment");
+                        await inventoryService.BulkAdjustStockAsync(adjustments, adjustmentReason ?? "Bulk adjustment");
                         TempData["Success"] = $"Bulk stock adjustment completed for {adjustments.Count} products";
                     }
                 }
@@ -564,7 +553,7 @@ namespace DebugOman.Web.Areas.Admin.Controllers
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Error in bulk update");
+                logger.LogError(ex, "Error in bulk update");
                 TempData["Error"] = $"Bulk update failed: {ex.Message}";
                 return RedirectToAction(nameof(BulkUpdate));
             }
@@ -582,14 +571,14 @@ namespace DebugOman.Web.Areas.Admin.Controllers
                     BrandId = brandId
                 };
 
-                var reportData = await _inventoryService.ExportInventoryReportAsync(filter);
+                var reportData = await inventoryService.ExportInventoryReportAsync(filter);
                 var fileName = $"Full_Inventory_Report_{DateTime.Now:yyyyMMdd_HHmmss}.xlsx";
 
                 return File(reportData, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", fileName);
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Error exporting full report");
+                logger.LogError(ex, "Error exporting full report");
                 TempData["Error"] = "Failed to export report";
                 return RedirectToAction(nameof(Reports));
             }
@@ -600,7 +589,7 @@ namespace DebugOman.Web.Areas.Admin.Controllers
         {
             try
             {
-                var result = await _inventoryService.ReserveStockAsync(productId, quantity, reference);
+                var result = await inventoryService.ReserveStockAsync(productId, quantity, reference);
                 if (result)
                 {
                     TempData["Success"] = $"Successfully reserved {quantity} units of stock";
@@ -610,7 +599,7 @@ namespace DebugOman.Web.Areas.Admin.Controllers
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Error reserving stock");
+                logger.LogError(ex, "Error reserving stock");
                 return Json(new { success = false, message = ex.Message });
             }
         }
@@ -620,7 +609,7 @@ namespace DebugOman.Web.Areas.Admin.Controllers
         {
             try
             {
-                var result = await _inventoryService.ReleaseReservedStockAsync(productId, quantity, reference);
+                var result = await inventoryService.ReleaseReservedStockAsync(productId, quantity, reference);
                 if (result)
                 {
                     TempData["Success"] = $"Successfully released {quantity} units of reserved stock";
@@ -630,7 +619,7 @@ namespace DebugOman.Web.Areas.Admin.Controllers
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Error releasing reserved stock");
+                logger.LogError(ex, "Error releasing reserved stock");
                 return Json(new { success = false, message = ex.Message });
             }
         }
@@ -640,7 +629,7 @@ namespace DebugOman.Web.Areas.Admin.Controllers
         {
             try
             {
-                var result = await _inventoryService.ConfirmSaleAsync(productId, quantity, orderReference);
+                var result = await inventoryService.ConfirmSaleAsync(productId, quantity, orderReference);
                 if (result)
                 {
                     TempData["Success"] = $"Sale confirmed for {quantity} units";
@@ -650,7 +639,7 @@ namespace DebugOman.Web.Areas.Admin.Controllers
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Error confirming sale");
+                logger.LogError(ex, "Error confirming sale");
                 return Json(new { success = false, message = ex.Message });
             }
         }
@@ -660,12 +649,12 @@ namespace DebugOman.Web.Areas.Admin.Controllers
         {
             try
             {
-                var movements = await _inventoryService.GetInventoryMovementHistoryAsync(productId, startDate, endDate);
+                var movements = await inventoryService.GetInventoryMovementHistoryAsync(productId, startDate, endDate);
                 return Json(new { success = true, data = movements });
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Error getting movement history");
+                logger.LogError(ex, "Error getting movement history");
                 return Json(new { success = false, error = ex.Message });
             }
         }
@@ -675,12 +664,12 @@ namespace DebugOman.Web.Areas.Admin.Controllers
         {
             try
             {
-                var isValid = await _inventoryService.ValidateStockAvailabilityAsync(productId, quantity);
+                var isValid = await inventoryService.ValidateStockAvailabilityAsync(productId, quantity);
                 return Json(new { success = true, isValid = isValid });
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Error validating stock");
+                logger.LogError(ex, "Error validating stock");
                 return Json(new { success = false, error = ex.Message });
             }
         }

@@ -9,33 +9,13 @@ namespace DebugOman.Web.Areas.Admin.Controllers
 {
     [Area("Admin")]
     [Authorize]
-    public class BannersController : Controller
+    public class BannersController(
+        IBannerService bannerService,
+        ILogger<BannersController> logger) : Controller
     {
-        private readonly IBannerService _bannerService;
-        private readonly IAuditLogService _auditLogService;
-        private readonly ILogger<BannersController> _logger;
         private readonly string[] _allowedImageExtensions = { ".jpg", ".jpeg", ".png", ".gif", ".webp", ".bmp" };
         private const long _maxImageSize = 5 * 1024 * 1024; // 5 MB
 
-        public BannersController(
-            IBannerService bannerService,
-            IAuditLogService auditLogService,
-            ILogger<BannersController> logger)
-        {
-            _bannerService = bannerService;
-            _auditLogService = auditLogService;
-            _logger = logger;
-        }
-
-        private string GetCurrentUserId()
-        {
-            return User.FindFirstValue(ClaimTypes.NameIdentifier) ?? "Unknown";
-        }
-
-        private string GetCurrentUserName()
-        {
-            return User.Identity?.Name ?? "System";
-        }
 
         private bool IsValidImageFile(IFormFile? file)
         {
@@ -52,32 +32,22 @@ namespace DebugOman.Web.Areas.Admin.Controllers
         {
             try
             {
-                var banners = await _bannerService.GetActiveAsync();
+                var banners = await bannerService.GetActiveAsync();
 
                 // Get all banners for stats (including inactive)
-                var allBanners = await _bannerService.GetAllAsync();
+                var allBanners = await bannerService.GetAllAsync();
 
                 ViewBag.TotalBanners = allBanners.Count();
                 ViewBag.ActiveBanners = allBanners.Count(b => b.IsActive);
                 ViewBag.InactiveBanners = allBanners.Count(b => !b.IsActive);
 
-                await _auditLogService.LogViewAsync(
-                    GetCurrentUserId(),
-                    GetCurrentUserName(),
-                    "Banner",
-                    null
-                );
+                
 
                 return View(banners);
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Error loading banners index");
-                await _auditLogService.LogAsync(
-                    GetCurrentUserId(), GetCurrentUserName(), "View", "Banner", null,
-                    $"Failed to load banners list: {ex.Message}", null, null,
-                    "Banners", "Index", false, ex.Message
-                );
+                logger.LogError(ex, "Error loading banners index");
                 TempData["Error"] = "An error occurred while loading banners list.";
                 return View(new List<Banner>());
             }
@@ -87,36 +57,19 @@ namespace DebugOman.Web.Areas.Admin.Controllers
         {
             try
             {
-                var banner = await _bannerService.GetByIdAsync(id);
+                var banner = await bannerService.GetByIdAsync(id);
 
                 if (banner == null)
                 {
-                    await _auditLogService.LogAsync(
-                        GetCurrentUserId(), GetCurrentUserName(), "View", "Banner", id.ToString(),
-                        $"Banner with ID {id} not found", null, null,
-                        "Banners", "Details", false, "Not found"
-                    );
                     TempData["Error"] = $"Banner with ID {id} not found.";
                     return NotFound();
                 }
-
-                await _auditLogService.LogViewAsync(
-                    GetCurrentUserId(),
-                    GetCurrentUserName(),
-                    "Banner",
-                    id.ToString()
-                );
 
                 return View(banner);
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Error viewing banner details for ID {BannerId}", id);
-                await _auditLogService.LogAsync(
-                    GetCurrentUserId(), GetCurrentUserName(), "View", "Banner", id.ToString(),
-                    $"Failed to load banner details: {ex.Message}", null, null,
-                    "Banners", "Details", false, ex.Message
-                );
+                logger.LogError(ex, "Error viewing banner details for ID {BannerId}", id);
                 TempData["Error"] = "An error occurred while loading banner details.";
                 return RedirectToAction(nameof(Index));
             }
@@ -172,28 +125,15 @@ namespace DebugOman.Web.Areas.Admin.Controllers
             {
                 try
                 {
-                    await _bannerService.AddAsync(banner);
+                    await bannerService.AddAsync(banner);
 
-                    await _auditLogService.LogCreateAsync(
-                        banner,
-                        GetCurrentUserId(),
-                        GetCurrentUserName(),
-                        "Banner",
-                        banner.Id.ToString()
-                    );
-
+                    
                     TempData["Success"] = $"Banner '{banner.Title}' created successfully!";
                     return RedirectToAction(nameof(Index));
                 }
                 catch (Exception ex)
                 {
-                    _logger.LogError(ex, "Error creating banner");
-                    await _auditLogService.LogAsync(
-                        GetCurrentUserId(), GetCurrentUserName(), "Create", "Banner", null,
-                        $"Failed to create banner: {ex.Message}",
-                        JsonSerializer.Serialize(new { banner.Title, banner.ImageUrl, FileName = imageFile?.FileName }), null,
-                        "Banners", "Create", false, ex.Message
-                    );
+                    logger.LogError(ex, "Error creating banner");
                     ModelState.AddModelError("", "An error occurred while creating the banner.");
                 }
             }
@@ -210,7 +150,7 @@ namespace DebugOman.Web.Areas.Admin.Controllers
         {
             try
             {
-                var banner = await _bannerService.GetByIdAsync(id);
+                var banner = await bannerService.GetByIdAsync(id);
 
                 if (banner == null)
                 {
@@ -222,7 +162,7 @@ namespace DebugOman.Web.Areas.Admin.Controllers
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Error loading edit form for banner {BannerId}", id);
+                logger.LogError(ex, "Error loading edit form for banner {BannerId}", id);
                 TempData["Error"] = "An error occurred while loading the edit form.";
                 return RedirectToAction(nameof(Index));
             }
@@ -234,11 +174,6 @@ namespace DebugOman.Web.Areas.Admin.Controllers
         {
             if (id != banner.Id)
             {
-                await _auditLogService.LogAsync(
-                    GetCurrentUserId(), GetCurrentUserName(), "Update", "Banner", id.ToString(),
-                    $"ID mismatch: URL ID ({id}) != Model ID ({banner.Id})", null, null,
-                    "Banners", "Edit", false, "ID mismatch"
-                );
                 return NotFound();
             }
 
@@ -260,7 +195,7 @@ namespace DebugOman.Web.Areas.Admin.Controllers
                 else
                 {
                     // حذف الصورة القديمة إذا كانت موجودة
-                    var oldBanner = await _bannerService.GetByIdAsync(id);
+                    var oldBanner = await bannerService.GetByIdAsync(id);
                     if (oldBanner != null && !string.IsNullOrEmpty(oldBanner.ImageUrl) && !oldBanner.ImageUrl.StartsWith("http"))
                     {
                         DeleteOldImage(oldBanner.ImageUrl);
@@ -272,7 +207,7 @@ namespace DebugOman.Web.Areas.Admin.Controllers
             else
             {
                 // الاحتفاظ بالصورة القديمة
-                var oldBanner = await _bannerService.GetByIdAsync(id);
+                var oldBanner = await bannerService.GetByIdAsync(id);
                 if (oldBanner != null)
                 {
                     banner.ImageUrl = oldBanner.ImageUrl;
@@ -283,31 +218,17 @@ namespace DebugOman.Web.Areas.Admin.Controllers
             {
                 try
                 {
-                    var oldBanner = await _bannerService.GetByIdAsync(id);
+                    var oldBanner = await bannerService.GetByIdAsync(id);
 
-                    await _bannerService.UpdateAsync(banner);
+                    await bannerService.UpdateAsync(banner);
 
-                    await _auditLogService.LogUpdateAsync(
-                        oldBanner,
-                        banner,
-                        GetCurrentUserId(),
-                        GetCurrentUserName(),
-                        "Banner",
-                        id.ToString()
-                    );
 
                     TempData["Success"] = $"Banner '{banner.Title}' updated successfully!";
                     return RedirectToAction(nameof(Index));
                 }
                 catch (Exception ex)
                 {
-                    _logger.LogError(ex, "Error updating banner {BannerId}", id);
-                    await _auditLogService.LogAsync(
-                        GetCurrentUserId(), GetCurrentUserName(), "Update", "Banner", id.ToString(),
-                        $"Failed to update banner: {ex.Message}",
-                        JsonSerializer.Serialize(new { banner.Title, banner.ImageUrl, FileName = imageFile?.FileName }), null,
-                        "Banners", "Edit", false, ex.Message
-                    );
+                    logger.LogError(ex, "Error updating banner {BannerId}", id);
                     ModelState.AddModelError("", "An error occurred while updating the banner.");
                 }
             }
@@ -323,7 +244,7 @@ namespace DebugOman.Web.Areas.Admin.Controllers
         {
             try
             {
-                var banner = await _bannerService.GetByIdAsync(id);
+                var banner = await bannerService.GetByIdAsync(id);
 
                 if (banner == null)
                 {
@@ -335,7 +256,7 @@ namespace DebugOman.Web.Areas.Admin.Controllers
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Error loading delete confirmation for banner {BannerId}", id);
+                logger.LogError(ex, "Error loading delete confirmation for banner {BannerId}", id);
                 TempData["Error"] = "An error occurred.";
                 return RedirectToAction(nameof(Index));
             }
@@ -347,46 +268,28 @@ namespace DebugOman.Web.Areas.Admin.Controllers
         {
             try
             {
-                var banner = await _bannerService.GetByIdAsync(id);
+                var banner = await bannerService.GetByIdAsync(id);
 
                 if (banner == null)
                 {
-                    await _auditLogService.LogAsync(
-                        GetCurrentUserId(), GetCurrentUserName(), "Delete", "Banner", id.ToString(),
-                        $"Attempted to delete non-existent banner with ID {id}", null, null,
-                        "Banners", "DeleteConfirmed", false, "Banner not found"
-                    );
                     TempData["Error"] = $"Banner with ID {id} not found.";
                     return RedirectToAction(nameof(Index));
                 }
 
-                // حذف الصورة من السيرفر
                 if (!string.IsNullOrEmpty(banner.ImageUrl) && !banner.ImageUrl.StartsWith("http"))
                 {
                     DeleteOldImage(banner.ImageUrl);
                 }
 
-                await _auditLogService.LogDeleteAsync(
-                    banner,
-                    GetCurrentUserId(),
-                    GetCurrentUserName(),
-                    "Banner",
-                    id.ToString()
-                );
 
-                await _bannerService.DeleteAsync(id);
+                await bannerService.DeleteAsync(id);
 
                 TempData["Success"] = $"Banner '{banner.Title}' deleted successfully!";
                 return RedirectToAction(nameof(Index));
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Error deleting banner {BannerId}", id);
-                await _auditLogService.LogAsync(
-                    GetCurrentUserId(), GetCurrentUserName(), "Delete", "Banner", id.ToString(),
-                    $"Failed to delete banner: {ex.Message}", null, null,
-                    "Banners", "DeleteConfirmed", false, ex.Message
-                );
+                logger.LogError(ex, "Error deleting banner {BannerId}", id);
                 TempData["Error"] = ex.Message;
                 return RedirectToAction(nameof(Delete), new { id });
             }
@@ -402,7 +305,7 @@ namespace DebugOman.Web.Areas.Admin.Controllers
         {
             try
             {
-                var banner = await _bannerService.GetByIdAsync(id);
+                var banner = await bannerService.GetByIdAsync(id);
                 if (banner == null)
                 {
                     TempData["Error"] = $"Banner with ID {id} not found.";
@@ -411,34 +314,15 @@ namespace DebugOman.Web.Areas.Admin.Controllers
 
                 string oldStatus = banner.IsActive ? "Active" : "Inactive";
                 banner.IsActive = !banner.IsActive;
-                await _bannerService.UpdateAsync(banner);
+                await bannerService.UpdateAsync(banner);
                 string newStatus = banner.IsActive ? "Active" : "Inactive";
 
-                await _auditLogService.LogUpdateAsync(
-                    new { IsActive = oldStatus },
-                    new { IsActive = newStatus },
-                    GetCurrentUserId(),
-                    GetCurrentUserName(),
-                    "Banner",
-                    id.ToString()
-                );
-
-                await _auditLogService.LogAsync(
-                    GetCurrentUserId(), GetCurrentUserName(), "ToggleActive", "Banner", id.ToString(),
-                    $"Banner status changed from {oldStatus} to {newStatus}", null, null,
-                    "Banners", "ToggleActive", true, null
-                );
 
                 TempData["Success"] = $"Banner '{banner.Title}' is now {(banner.IsActive ? "active" : "inactive")}.";
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Error toggling active status for banner {BannerId}", id);
-                await _auditLogService.LogAsync(
-                    GetCurrentUserId(), GetCurrentUserName(), "ToggleActive", "Banner", id.ToString(),
-                    $"Failed to toggle status: {ex.Message}", null, null,
-                    "Banners", "ToggleActive", false, ex.Message
-                );
+                logger.LogError(ex, "Error toggling active status for banner {BannerId}", id);
                 TempData["Error"] = ex.Message;
             }
 
@@ -482,7 +366,7 @@ namespace DebugOman.Web.Areas.Admin.Controllers
             }
             catch (Exception ex)
             {
-                _logger.LogWarning(ex, "Error deleting old image: {ImageUrl}", imageUrl);
+                logger.LogWarning(ex, "Error deleting old image: {ImageUrl}", imageUrl);
             }
         }
 
